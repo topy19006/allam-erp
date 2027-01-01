@@ -53,7 +53,7 @@ public sealed record OperationModeComparison(
 
 /// <summary>
 /// محرك تكلفة الأمر حسب نوع التشغيل.
-/// القاعدة الوحيدة اللي بتفرّق: بضاعة العميل (القماش) بتدخل التكلفة في «لحسابي» بس،
+/// القاعدة الوحيدة اللي بتفرّق: خامة العميل (القماش) بتدخل التكلفة في «لحسابي» بس،
 /// وموادنا إحنا (حبر / شبلونة / فيلم / خيط) بتدخل التكلفة في التلاتة.
 /// الهالك نسبة من المواد اللي دخلت التكلفة فعلاً، ونسبة الهالك مدخلة من الشاشة.
 /// </summary>
@@ -65,7 +65,7 @@ public static class OperationModeCosting
         // فيبقى العميل شايف تكلفة ناقصة وهو مش واخد باله.
         if (input.Qty < 0m) throw new DomainException("الكمية مالهاش قيمة سالبة.");
         if (input.PricePerUnit < 0m) throw new DomainException("سعر الوحدة مالهوش قيمة سالبة.");
-        if (input.CustomerGoodsPerUnit < 0m) throw new DomainException("بضاعة العميل مالهاش قيمة سالبة.");
+        if (input.CustomerGoodsPerUnit < 0m) throw new DomainException("خامة العميل مالهاش قيمة سالبة.");
         if (input.MaterialsPerUnit < 0m || input.LabourPerUnit < 0m || input.DirectExpensesPerUnit < 0m)
             throw new DomainException("بنود التكلفة (مواد/عمالة/مصاريف) مالهاش قيمة سالبة.");
         if (input.MachineDepreciationPerUnit < 0m || input.MachineOutsourcePerUnit < 0m)
@@ -141,7 +141,7 @@ public static class OperationModeCosting
         input.MachineOwned);
 
     /// <summary>
-    /// التكلفة اللي بتتحمّل على القسم: نفس حساب الأمر لكن بضاعة العميل مستبعدة دايماً،
+    /// التكلفة اللي بتتحمّل على القسم: نفس حساب الأمر لكن خامة العميل مستبعدة دايماً،
     /// لأن القسم استهلك موادنا وعمالتنا بس — قماش العميل مش تكلفة علينا.
     /// </summary>
     public static decimal DepartmentCostPerUnit(OperationModeCostInput input) =>

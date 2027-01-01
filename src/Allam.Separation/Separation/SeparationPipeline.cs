@@ -159,7 +159,7 @@ public sealed class SeparationPipeline
             };
             Notes.Add($"{channel.Name}: {formatLabel} " +
                       $"{layout.SheetLabel} {layout.SheetWidthMm:0.0}×{layout.SheetHeightMm:0.0} مم، " +
-                      $"التصميم مطبوع ١:١ = {layout.PrintedWidthMm:0.0} مم — {bytes / 1024} كيلو على القرص.");
+                      $"التصميم مطبوع 1:1 = {layout.PrintedWidthMm:0.0} مم — {bytes / 1024} كيلو على القرص.");
 
             GC.Collect(2, GCCollectionMode.Forced, true, true);
             GC.WaitForPendingFinalizers();
@@ -310,7 +310,7 @@ public sealed class SeparationPipeline
                 height = rows.Height;
                 Notes.Add($"{channel.Name}: صفحة {rows.Layout.SheetLabel} " +
                           $"{rows.Layout.SheetWidthMm:0.0}×{rows.Layout.SheetHeightMm:0.0} مم، " +
-                          $"التصميم مطبوع ١:١ = {rows.Layout.PrintedWidthMm:0.0} مم.");
+                          $"التصميم مطبوع 1:1 = {rows.Layout.PrintedWidthMm:0.0} مم.");
             }
         }
 

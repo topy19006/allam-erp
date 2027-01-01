@@ -148,7 +148,7 @@ public sealed class SublimationService
         if (request.DueDate < request.OrderDate)
             return Result.Failure<SublimationOrder>(new Error("sub.dates", "تاريخ التسليم قبل تاريخ الأمر"));
         if (request.WastePercent is < 0m or > 100m)
-            return Result.Failure<SublimationOrder>(new Error("sub.waste", "نسبة الهالك لازم تكون بين ٠ و١٠٠٪"));
+            return Result.Failure<SublimationOrder>(new Error("sub.waste", "نسبة الهالك لازم تكون بين 0 و100٪"));
         if (request.SalePricePerMetre < 0m || request.FabricPricePerMetre < 0m)
             return Result.Failure<SublimationOrder>(new Error("sub.price", "السعر مالهوش قيمة سالبة"));
 

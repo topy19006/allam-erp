@@ -26,7 +26,7 @@ public sealed partial class InventoryService
         // التسوية بتتخزن بـ٣ خانات؛ كمية أصغر من كده كانت بتتحول لحركة بكمية صفر وتخبط على قيد القاعدة.
         if (RoundingPolicy.Quantity(qty) == 0m)
             return Result.Failure<StockAdjustment>(new Error("adjust.qty",
-                $"كمية التسوية {qty} أصغر من دقة القياس (٣ خانات عشرية) — لازم كمية تتحس"));
+                $"كمية التسوية {qty} أصغر من دقة القياس (3 خانات عشرية) — لازم كمية تتحس"));
 
         // الرصيد والحركة والقيمة كلهم على نفس الكمية المقرّبة.
         qty = RoundingPolicy.Quantity(qty);

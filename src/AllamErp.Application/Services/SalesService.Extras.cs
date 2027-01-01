@@ -677,10 +677,10 @@ public sealed partial class SalesService
 
     private static string WorstBucket(AgingBuckets buckets)
     {
-        if (buckets.Over90 > 0m) return "أكتر من ٩٠ يوم";
-        if (buckets.Days61To90 > 0m) return "٦١-٩٠ يوم";
-        if (buckets.Days31To60 > 0m) return "٣١-٦٠ يوم";
-        if (buckets.Days1To30 > 0m) return "١-٣٠ يوم";
+        if (buckets.Over90 > 0m) return "أكتر من 90 يوم";
+        if (buckets.Days61To90 > 0m) return "61-90 يوم";
+        if (buckets.Days31To60 > 0m) return "31-60 يوم";
+        if (buckets.Days1To30 > 0m) return "1-30 يوم";
         return "حالي";
     }
 

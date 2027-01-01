@@ -16,5 +16,5 @@ public sealed record SeparationQuality(
     public string Summary =>
         $"ألوان الملف {ColorsInFile} ← أحبار قبل الدمج {InksBeforeMerge} ← بعد الدمج {InksAfterMerge} · " +
         $"ΔE متوسط {MeanDeltaE:0.00} · P95 {P95DeltaE:0.00} · أقصى {MaxDeltaE:0.00} · " +
-        $"بكسلات فوق ΔE ٣: {ShareOverThreePercent:0.00}٪";
+        $"بكسلات فوق ΔE 3: {ShareOverThreePercent:0.00}٪";
 }

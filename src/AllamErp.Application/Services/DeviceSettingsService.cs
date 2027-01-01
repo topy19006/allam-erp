@@ -59,7 +59,7 @@ public sealed class DeviceSettingsService
             return Result.Failure(new Error("device.identity", "اسم المستخدم والجهاز مطلوبين"));
 
         if (settings.MarginMm is < 0 or > 40)
-            return Result.Failure(new Error("device.margin", "الهامش لازم يكون بين ٠ و٤٠ مم"));
+            return Result.Failure(new Error("device.margin", "الهامش لازم يكون بين 0 و40 مم"));
 
         var value = string.Join('|',
             settings.InvoicePrinter ?? string.Empty,

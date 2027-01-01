@@ -247,7 +247,7 @@ public sealed class UserAdminService
         var guard = Guard(PermissionAction.Edit);
         if (guard.IsFailure) return guard;
         if (string.IsNullOrWhiteSpace(pin) || pin.Length is < 4 or > 8 || !pin.All(char.IsDigit))
-            return Result.Failure(new Error("user.pin", "الـPIN من ٤ إلى ٨ أرقام"));
+            return Result.Failure(new Error("user.pin", "الـPIN من 4 إلى 8 أرقام"));
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure(new Error("user.missing", "المستخدم غير موجود"));
@@ -405,13 +405,13 @@ public sealed class UserAdminService
         var guard = Guard(PermissionAction.Edit);
         if (guard.IsFailure) return guard;
         if (policy.MinLength is < 6 or > 32)
-            return Result.Failure(new Error("policy.length", "أقل طول لكلمة السر من ٦ إلى ٣٢"));
+            return Result.Failure(new Error("policy.length", "أقل طول لكلمة السر من 6 إلى 32"));
         if (policy.HistoryCount is < 0 or > 10)
-            return Result.Failure(new Error("policy.history", "عدد كلمات السر المحفوظة من ٠ إلى ١٠"));
+            return Result.Failure(new Error("policy.history", "عدد كلمات السر المحفوظة من 0 إلى 10"));
         if (policy.LockoutMinutes is < 1 or > 1440)
-            return Result.Failure(new Error("policy.lockout", "مدة القفل من ١ إلى ١٤٤٠ دقيقة"));
+            return Result.Failure(new Error("policy.lockout", "مدة القفل من 1 إلى 1440 دقيقة"));
         if (policy.MinClasses is < 2 or > 4)
-            return Result.Failure(new Error("policy.classes", "أنواع الحروف المطلوبة من ٢ إلى ٤"));
+            return Result.Failure(new Error("policy.classes", "أنواع الحروف المطلوبة من 2 إلى 4"));
 
         var before = await PasswordPolicyAsync(cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.PasswordMinLength, policy.MinLength.ToString(), cancellationToken);

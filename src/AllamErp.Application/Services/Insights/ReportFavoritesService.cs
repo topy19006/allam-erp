@@ -71,7 +71,7 @@ public sealed class ReportFavoritesService
     public static string TitleFor(string key) => key switch
     {
         "owner" => "لوحة المالك",
-        "cash" => "توقع الكاش ٣٠ يوم",
+        "cash" => "توقع الكاش 30 يوم",
         "supplierAging" => "أعمار ديون الموردين",
         "orderCost" => "تكلفة القطعة الفعلية",
         "onTime" => "الالتزام بالتسليم",

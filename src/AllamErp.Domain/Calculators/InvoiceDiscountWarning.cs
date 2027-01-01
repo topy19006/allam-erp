@@ -27,7 +27,7 @@ public static class InvoiceDiscountWarning
         return kind switch
         {
             DiscountKind.Percent when discountValue >= FullDiscountPct =>
-                "الخصم ١٠٠٪ هيخلّي قيمة الفاتورة صفر. متأكد؟",
+                "الخصم 100٪ هيخلّي قيمة الفاتورة صفر. متأكد؟",
             DiscountKind.Amount when RoundingPolicy.Money(discountValue) >= RoundingPolicy.Money(lineNetTotal) =>
                 $"الخصم {(discountValue).ToString("N2", CultureInfo.InvariantCulture)} بيساوي إجمالي البنود، وهيخلّي قيمة الفاتورة صفر. متأكد؟",
             _ => null

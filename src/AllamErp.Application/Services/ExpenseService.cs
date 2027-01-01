@@ -254,7 +254,7 @@ public sealed class ExpenseService
         if (request.Amount <= 0m)
             return Result.Failure<RecurringExpense>(new Error("recurring.amount", "المبلغ يجب أن يكون أكبر من صفر"));
         if (request.DayOfMonth is < 1 or > 28)
-            return Result.Failure<RecurringExpense>(new Error("recurring.day", "يوم الترحيل من ١ إلى ٢٨"));
+            return Result.Failure<RecurringExpense>(new Error("recurring.day", "يوم الترحيل من 1 إلى 28"));
 
         RecurringExpense entity;
         if (request.Id > 0)

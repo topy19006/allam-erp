@@ -102,7 +102,7 @@ public sealed partial class PayrollService
         if (toAmount is not null && toAmount <= fromAmount)
             return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.to", "نهاية الشريحة لازم تكون أكبر من بدايتها"));
         if (ratePct < 0m || ratePct > 100m)
-            return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.rate", "نسبة الضريبة بين ٠ و١٠٠"));
+            return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.rate", "نسبة الضريبة بين 0 و100"));
 
         PayrollTaxBracket bracket;
         if (id is int bracketId)
