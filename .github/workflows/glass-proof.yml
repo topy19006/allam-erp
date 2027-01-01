@@ -34,6 +34,10 @@ on:
         description: 'فرع حفظ اللقطات — حطّ اسم فيه اسم شغلك عشان ماتلغيش لقطات وكيل تاني'
         type: string
         default: ""
+      shots_theme:
+        description: 'ثيم اللقطات: light أو dark أو الاتنين مفصولين بفاصلة (فاضي = الافتراضي)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -146,7 +150,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           # shots_theme بياخد ثيم واحد أو أكتر مفصولين بفاصلة (light,dark) — التشغيل الواحد
-          # بيطلّع الثيمين، لأن كل تشغيل بيبني قاعدة بياناته بنفسه ومقارنة تشغيلين مش مقارنة عادلة.
+          # بيطلّع الثيمين، لأن كل تشغيل بيبني قاعدة بياناته بنفسه، ومقارنة تشغيلين مش مقارنة عادلة.
           $themes = @('')
           if ('${{ inputs.shots_theme }}' -ne '') { $themes = ('${{ inputs.shots_theme }}' -split ',') }
           foreach ($name in ('${{ inputs.screens }}' -split ',')) {
