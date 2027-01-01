@@ -104,13 +104,9 @@ public static class PaperDocuments
                         col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
                     });
 
-                });
-
-                // السلّم تحت الإجمالي الكبير وعلى نفس المحاذاة اليمين: الإجمالي عنوانه والسلّم شرحه،
-                // فكتلة واحدة. قبل كده كان ملزوق في حد الصفحة الشمال والإجمالي في أقصى اليمين،
-                // والفراغ في وسط الصفحة هو اللي كان بيخلّي الورقة تبان مكسورة.
-                column.Item().PaddingTop(2).Row(row =>
-                {
+                    // السلّم جنب الإجمالي الكبير، عرضه ١٥٠ مش ٢٠٠: البلوك بيقرب من الإجمالي
+                    // بدل ما يبقى ملزوق في حد الصفحة الشمال، من غير ما ياخد ارتفاع جديد
+                    // (نقله تحت الإجمالي كان بيزوّد صفحة على الفاتورة الصغيرة).
                     row.ConstantItem(150).Column(col =>
                     {
                         // سلّم المجاميع من فوق لتحت على أساس واحد: صافي → ضريبة → الإجمالي.
@@ -125,7 +121,6 @@ public static class PaperDocuments
                             col.Item().PaddingTop(2).Element(c => AllamPaperV2.Rtl(c, caption, 7f));
                         }
                     });
-                    row.RelativeItem();
                 });
 
                 // ===== ٠٣ السداد =====
@@ -140,8 +135,14 @@ public static class PaperDocuments
                     column.Item().PaddingTop(2).Element(c => AllamPaperV2.Caption(c, $"شروط: {model.Terms}"));
 
                 // ===== ٠٤ الحركات على الفاتورة =====
-                column.Item().Element(c => AllamPaperV2.Section(c, "04", "الحركات على الفاتورة", "كل دفعة ومرجعها"));
-                column.Item().Table(table =>
+                // العنوان والجدول كتلة واحدة: قسم مقسوم (عنوان في صفحة وجدوله في اللي بعدها) بيلبّس
+                // الورقة، وعدد الصفحات مابيغيّرش عشان محدش ياخد باله. الارتفاع محسوب من عدد الصفوف
+                // مش مخمّن: هيدر القسم ٢٢ + هيدر الجدول ١٦ + ١٥ لكل صف (حشو ٤٫٨ + سطر ٨pt) + ٨ هامش.
+                var movementRows = 1 + (model.Payments?.Count ?? 0);
+                column.Item().EnsureSpace(22f + 16f + movementRows * 15f + 8f).Column(movements =>
+                {
+                movements.Item().Element(c => AllamPaperV2.Section(c, "04", "الحركات على الفاتورة", "كل دفعة ومرجعها"));
+                movements.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
@@ -189,6 +190,7 @@ public static class PaperDocuments
                             .Element(c => AllamPaperV2.Strong(c, Money(payment.Balance), 8f, rightAligned: false));
                     }
 
+                });
                 });
 
                 // ===== ٠٥ التسليم =====
@@ -261,8 +263,10 @@ public static class PaperDocuments
         column.Item().PaddingTop(2).Row(row =>
         {
             // ٨pt مش Caption (٤٫٦): تسمية السلّم بتتقري على ورق بيتسلّم لعميل.
-            row.RelativeItem().Element(c => AllamPaperV2.Rtl(c, label, 8f));
-            row.ConstantItem(82).AlignLeft().Element(c => AllamPaperV2.LtrText(c, value, bold ? 9.5f : 8.5f, bold));
+            row.RelativeItem().AlignLeft().Element(c => AllamPaperV2.Rtl(c, label, 8f));
+            // AlignRight: طرف القيمة اليمين ثابت مهما كان طول الرقم، فالمسافة بينها وبين
+            // التسمية ثابتة. بـAlignLeft كان الطرف اليسار هو الثابت والفراغ يتغيّر مع الطول.
+            row.ConstantItem(82).AlignRight().PaddingRight(6).Element(c => AllamPaperV2.LtrText(c, value, bold ? 9.5f : 8.5f, bold));
         });
     }
 

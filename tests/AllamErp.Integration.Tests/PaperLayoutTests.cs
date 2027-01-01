@@ -3,6 +3,7 @@ using FluentAssertions;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SkiaSharp;
+using UglyToad.PdfPig;
 using Xunit;
 
 namespace AllamErp.Integration.Tests;
@@ -31,7 +32,7 @@ public sealed class PaperLayoutTests
 
     [Theory]
     [MemberData(nameof(Documents))]
-    public void Document_is_one_black_page_under_the_ink_ceiling(string name)
+    public void Document_page_count_matches_the_model_and_no_section_header_is_orphaned(string name)
     {
         QuestPDF.Settings.License = LicenseType.Community;
         var sample = PaperSamples.All().Single(s => s.Name == name);
@@ -69,6 +70,25 @@ public sealed class PaperLayoutTests
 
                 var ink = nonWhite * 100.0 / (bitmap.Width * (long)bitmap.Height);
                 ink.Should().BeLessThan(ceiling, $"الحبر في {name} صفحة {pageIndex + 1} لازم يفضل تحت السقف");
+            }
+
+            // عنوان قسم مش بيتيم: أي شارة قسم (01..09) لازم يكون تحتها محتواها في نفس الصفحة.
+            // ده بيمسك «العنوان في آخر صفحة والجدول في اللي بعدها» — ومش بيمسك جدول بيتقسم
+            // في نصه (ده محتاج فحص بنية الجدول، مش نص وصور).
+            var pdfPath = Path.Combine(folder, $"{name}.pdf");
+            sample.Document.GeneratePdf(pdfPath);
+            using var pdf = PdfDocument.Open(pdfPath);
+            var sectionBadge = new System.Text.RegularExpressions.Regex("^0[1-9]$");
+            foreach (var page in pdf.GetPages())
+            {
+                var words = page.GetWords().ToList();
+                foreach (var badge in words.Where(w => sectionBadge.IsMatch(w.Text)))
+                {
+                    words.Any(w => w != badge && w.BoundingBox.Bottom < badge.BoundingBox.Bottom - 1)
+                        .Should().BeTrue(
+                            $"شارة القسم {badge.Text} في {name} صفحة {page.Number} لازم يكون تحتها محتواها " +
+                            "في نفس الصفحة — القسم مايتقسمش على صفحتين");
+                }
             }
         }
         finally
