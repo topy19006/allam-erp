@@ -93,7 +93,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Balances}" Margin="8,0,8,0" MaxHeight="300"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أرصدة الإجازات">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="90">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
