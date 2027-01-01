@@ -43,11 +43,18 @@ public sealed class ReportSupplierAgingViewModel : InsightTableViewModel
     protected override async Task<IReadOnlyList<KpiCard>> BuildCardsAsync()
     {
         _data ??= await _service.SupplierAgingAsync();
+        // الخانات لازم تقفل على الإجمالي: غير مستحق + قريب + متأخر + أقدم من ٩٠ = الإجمالي.
+        // قبل كده كان في كروت للمتأخر والقريب بس، فمورد برصيد افتتاحي (كله في خانة «غير مستحق»)
+        // كان الإجمالي بتاعه يبان كأنه مش في أي خانة.
+        var notYetDue = _data.Rows.Sum(r => r.Current + r.DueSoon);
+        var openingNote = _data.OpeningOnlyTotal > 0m
+            ? $"منه {Money(_data.OpeningOnlyTotal)} رصيد افتتاحي غير مرتبط بفواتير"
+            : null;
         return new[]
         {
             new KpiCard("إجمالي المستحق للموردين", Money(_data.Total), "danger"),
             new KpiCard("منه متأخر", Money(_data.TotalLate), "danger"),
-            new KpiCard("مستحق قريب", Money(_data.TotalDueSoon), "warning"),
+            new KpiCard("غير مستحق بعد", Money(notYetDue), "good", openingNote),
             new KpiCard("عدد الموردين", Number(_data.Rows.Count))
         };
     }
