@@ -114,7 +114,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -174,11 +174,11 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
