@@ -147,15 +147,13 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 Warehouses.Add(new TransferOption(warehouse.Id, warehouse.NameAr));
             }
 
-            Items.Clear();
-            foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted)
-                         .OrderBy(i => i.Sku).Take(500).ToListAsync())
-            {
-                Items.Add(new TransferOption(item.Id, item.Sku + " — " + item.Name));
-            }
-
             FromWarehouse ??= Warehouses.FirstOrDefault();
             ToWarehouse ??= Warehouses.Skip(1).FirstOrDefault();
+
+            // الأصناف بتتحمّل **بعد** ما المخزن المرسل يتحدد: القايمة أصناف المخزن ده بس،
+            // واللي رصيده صفر مش بيبان. قبل كده كانت القايمة كل أصناف البرنامج،
+            // فالفورم كان بيسمح بنقل صنف مش موجود في المخزن المصدر أصلاً.
+            await LoadItemsAsync();
             SelectedItem ??= Items.FirstOrDefault();
         }
         finally
@@ -172,6 +170,47 @@ public sealed partial class StockTransferViewModel : ObservableObject
     }
     }
 
+    /// <summary>
+    /// أصناف المخزن المرسل: اللي ليهم رصيد أكبر من صفر فيه. الصنف اللي مش موجود في المخزن
+    /// مش بيتحول — التحويل بيقلل من المصدر، واللي مش موجود مفيش منه يتنقص.
+    /// </summary>
+    private async Task LoadItemsAsync()
+    {
+        var warehouseId = FromWarehouse?.Id ?? 0;
+        if (warehouseId == 0)
+        {
+            Items.Clear();
+            return;
+        }
+
+        var inStock = await _db.StockBalances.AsNoTracking()
+            .Where(b => b.WarehouseId == warehouseId && b.Qty > 0m)
+            .Select(b => b.ItemId)
+            .ToListAsync();
+
+        var keep = SelectedItem?.Id ?? 0;
+
+        Items.Clear();
+        foreach (var item in await _db.Items.AsNoTracking()
+                     .Where(i => !i.IsDeleted && inStock.Contains(i.Id))
+                     .OrderBy(i => i.Sku).Take(500).ToListAsync())
+        {
+            Items.Add(new TransferOption(item.Id, item.Sku + " — " + item.Name));
+        }
+
+        SelectedItem = Items.FirstOrDefault(i => i.Id == keep) ?? Items.FirstOrDefault();
+    }
+
+    /// <summary>الرصيد المتاح للصنف في المخزن المرسل — مصدر التحقق عند الإضافة وعند الحفظ.</summary>
+    private async Task<decimal> AvailableForAsync(int itemId)
+    {
+        if (FromWarehouse is null) return 0m;
+
+        return await _db.StockBalances.AsNoTracking()
+            .Where(b => b.ItemId == itemId && b.WarehouseId == FromWarehouse.Id)
+            .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync() ?? 0m;
+    }
+
     partial void OnSelectedItemChanged(TransferOption? value)
     {
         if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAvailableAsync);
@@ -179,7 +218,14 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
     partial void OnFromWarehouseChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAvailableAsync);
+        if (_loading || value is null) return;
+
+        // تغيير المخزن المرسل بيغيّر قايمة الأصناف نفسها، مش بس الرصيد المتاح.
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, async () =>
+        {
+            await LoadItemsAsync();
+            await LoadAvailableAsync();
+        });
     }
 
     partial void OnStepChanged(int value)
@@ -294,7 +340,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
     };
 
     [RelayCommand]
-    private void AddLine()
+    private async Task AddLineAsync()
     {
         HasMessage = false;
         if (SelectedItem is null)
@@ -314,6 +360,23 @@ public sealed partial class StockTransferViewModel : ObservableObject
         if (!AllamErp.Shared.ArabicInput.TryNumber(Qty, out var quantity) || quantity <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        // التحقق من الرصيد المتاح في المخزن المرسل: قبل كده كان الفورم بيقبل أي كمية
+        // لأي صنف، فالتحويل كان بيطلع لصنف مش موجود والرصيد بيبقى سالب.
+        var available = await AvailableForAsync(SelectedItem.Id);
+        if (available <= 0m)
+        {
+            Message = $"الصنف مش موجود في «{FromWarehouse.Label}» — المتاح 0.";
+            HasMessage = true;
+            return;
+        }
+
+        if (quantity > available)
+        {
+            Message = $"الكمية المطلوبة أكبر من المتاح (المتاح: {ArFormat.Number(available, "N2")}).";
             HasMessage = true;
             return;
         }
