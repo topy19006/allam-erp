@@ -5,6 +5,7 @@ using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
