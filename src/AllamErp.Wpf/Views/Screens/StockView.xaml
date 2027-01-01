@@ -278,7 +278,7 @@
                     <ui:EmptyState VerticalAlignment="Center"
                                    controls:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أرصدة في الفترة المختارة"
-                                   Hint="غيّر الفترة أو المخزن من فوق — الجدول بيعرض أرصدة الأصناف في الفترة دي."
+                                   Hint="غيّر المخزن من فوق — الجدول بيعرض أرصدة الأصناف في المخزن المختار."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <!-- الشريط الزجاجي العائم للإجراءات الجماعية -->
