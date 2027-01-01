@@ -4627,6 +4627,8 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
         ("EmptyCollection", () => new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter()),
         ("FilledCollection", () => new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter()),
         ("MoneyText", () => new AllamErp.Wpf.Converters.NumberTextConverter()),
+        // الاسم الجديد بعد ما المفتاح القديم اتغيّر عشان يتعارض مع Style في Typography.xaml.
+        ("MoneyTextConverter", () => new AllamErp.Wpf.Converters.NumberTextConverter()),
         ("MoneyText0", () => new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N0" }),
         ("ZoomText", () => new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N1", Suffix = "×" }),
         ("SelectionBoxContent", () => new AllamErp.Wpf.Converters.SelectionBoxContentConverter()),
