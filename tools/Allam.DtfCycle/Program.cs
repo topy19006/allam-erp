@@ -3,6 +3,7 @@ using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -145,7 +146,14 @@ if (orderId > 0)
     var price2 = Num(afterIssue.Order, "SellingPriceTotal", "SellingPrice");
     Console.WriteLine($"بعد صرف الخامات: تكلفة الأمر = {cost2.ToString("N2", CultureInfo.InvariantCulture)} · بيع = {price2.ToString("N2", CultureInfo.InvariantCulture)} · " +
         $"ربح = {(price2 - cost2).ToString("N2", CultureInfo.InvariantCulture)} · هامش = {(price2 > 0 ? (price2 - cost2) / price2 * 100m : 0m).ToString("N1", CultureInfo.InvariantCulture)}%");
-    Check("٦) تكلفة الأمر بعد الصرف = التكلفة قبل + سند الصرف", 7730.90m, cost2, null);
+    // التكلفة بعد الصرف = التقديري ناقص تقدير الخامات اللي الصرف الفعلي بدله + سند الصرف.
+    // قبل كده كان الفحص بيتوقع 7,730.90 (تقدير + فعلي مع بعض) — يعني الأداة كانت بتثبّت العيب.
+    Check("٦) تكلفة الأمر بعد الصرف = التقديري ناقص تقدير الخامات + الصرف الفعلي", 6479.55m, cost2, null);
+    var leftoverEstimate = afterIssue!.CostLines
+        .Where(l => l.Category is DtfCostCategory.Film or DtfCostCategory.InkCmyk or DtfCostCategory.InkWhite
+            or DtfCostCategory.Powder or DtfCostCategory.Blank)
+        .Sum(l => Num(l, "Amount", "Total", "TotalCost", "Cost"));
+    Check("٦) بنود الخامات التقديرية اتصفّرت بعد الصرف الفعلي", 0.00m, leftoverEstimate, null);
     var deliver = await dtf.MarkDeliveredAsync(orderId);
     Check("٧) أمر DTF بيوصل لحالة «تم التسليم»", "تم", deliver.IsSuccess ? "تم" : deliver.Error.Message);
     var deliveredStatus = await db.DtfOrders.Where(o => o.Id == orderId).Select(o => o.Status).FirstAsync();
@@ -172,6 +180,49 @@ if (orderId > 0)
         var dup = await sales.CreateInvoiceFromDtfAsync(orderId);
         Check("٨) منع تفويت الأمر مرتين", "مرفوض", dup.IsSuccess ? "اتعملت تاني" : "مرفوض");
     }
+
+    // ٩) تقرير الربحية: أمر DTF في جدول مستقل، فلو مالوش صف هنا يبقى رقم الفترة ناقص قسم كامل.
+    var analytics = new ReportsAnalyticsService(db, clock);
+    var prof = await analytics.ProfitabilityAsync(today, today);
+    var dtfNumber = (await dtf.GetAsync(orderId))!.Order.OrderNumber;
+    var dtfRows = prof.Rows.Where(r => r.OrderNumber == dtfNumber).ToList();
+    Check("٩) أمر DTF له صف واحد في تقرير الربحية", 1, dtfRows.Count, null);
+    if (dtfRows.Count == 1)
+    {
+        var row = dtfRows[0];
+        Console.WriteLine($"صف الربحية: {row.OrderNumber} · إيراد={row.Revenue.ToString("N2", inv)} · تكلفة={row.Cost.ToString("N2", inv)} · ربح={row.Profit.ToString("N2", inv)} · أساس={row.CostBasis}");
+        Check("٩) إيراد صف DTF = سعر الأمر", 2500.00m, row.Revenue, null);
+        var linesCost = (await dtf.GetAsync(orderId))!.CostLines.Sum(l => Num(l, "Amount", "Total", "TotalCost", "Cost"));
+        Check("٩) تكلفة صف DTF = تكلفة بنود الأمر", linesCost, row.Cost, null);
+    }
+
+    // ١٠) أي قسم مش داخل التقرير لازم يتكتب بالاسم — السكوت على قسم ناقص أسوأ من الرقم الناقص.
+    var dtfTitle = Departments.TitleAr(Departments.Dtf);
+    var subTitle = Departments.TitleAr(Departments.Sub);
+    Console.WriteLine("أقسام مش داخلة التقرير: " + (prof.Missing.Count == 0 ? "(مفيش)" : string.Join(" · ", prof.Missing)));
+    Check("١٠) قسم DTF مش في «أقسام مش داخلة التقرير»", "مش ناقص", prof.Missing.Contains(dtfTitle) ? "ناقص" : "مش ناقص", null);
+    // السبليميشن مالوش أوامر في الدورة دي، فالسطر لازم يقوله بالاسم. دخول صفوفه للتقرير
+    // متغطي بتست Sublimation_order_shows_up_in_the_profitability_report.
+    Check("١٠) السبليميشن (مالوش أوامر هنا) مكتوب بالاسم", "آه", prof.Missing.Contains(subTitle) ? "آه" : "لأ", null);
+    // الخياطة والسلك مفيش لهم أوامر في الدورة دي — لازم يتكتبوا بالاسم بدل ما التقرير يسكت عنهم.
+    Check("١٠) الأقسام اللي مالهاش أوامر مكتوبة بالاسم", "آه",
+        prof.Missing.Contains(Departments.TitleAr(Departments.Sewing))
+        && prof.Missing.Contains(Departments.TitleAr(Departments.Silk)) ? "آه" : "لأ", null);
+
+    // ١١) أرباح الأقسام: قسم DTF بيقدّم أرقامه من جداوله — لازم يطابق اللي على أمر DTF.
+    var dtfLedger = (await new DtfDepartmentLedgerSource(db).ReadAsync(today, today))
+        .FirstOrDefault(l => l.Department == Departments.Dtf);
+    Check("١١) قسم DTF له أرقام في مصدر أرباح الأقسام", "موجود", dtfLedger is null ? "غايب" : "موجود", null);
+    if (dtfLedger is not null)
+    {
+        Console.WriteLine($"أرباح الأقسام — DTF: إيراد={dtfLedger.Revenue.ToString("N2", inv)} · مواد={dtfLedger.Materials.ToString("N2", inv)} · عمالة={dtfLedger.Labour.ToString("N2", inv)} · مصاريف={dtfLedger.DirectExpenses.ToString("N2", inv)}");
+        Check("١١) إيراد قسم DTF = سعر الأمر", 2500.00m, dtfLedger.Revenue, null);
+        Check("١١) مواد قسم DTF = سند الصرف الفعلي", 6300.00m, dtfLedger.Materials, null);
+    }
+
+    // ١٢) كل قيود القاعدة مدين = دائن (الفاتورة والصرف داخلين فيها).
+    var allLines = await db.JournalLines.Select(l => new { l.Debit, l.Credit }).ToListAsync();
+    Check("١٢) كل القيود مدين = دائن", allLines.Sum(l => l.Debit), allLines.Sum(l => l.Credit), null);
 }
 
 Console.WriteLine();
