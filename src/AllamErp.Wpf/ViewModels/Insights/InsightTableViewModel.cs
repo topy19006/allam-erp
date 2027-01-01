@@ -50,6 +50,14 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     private DataTable? _allTable;
     private string _baseSubtitle = string.Empty;
 
+    /// <summary>
+    /// عنوان فرعي بتحدده الشاشة بنفسها لما <see cref="ShowPeriod"/> مقفول (زي التقرير الإداري
+    /// اللي فترته شهر مختار مش مدى تواريخ). القاعدة: **أي تقرير بيقرا من فترة لازم يقول
+    /// الفترة على الشاشة** — رقم من غير فترته بيبقى رقم غامض، وواحد بيشوف ٠ في يناير
+    /// وتحته ١٧٣٤ في شاشة تانية يفتكر النظام بايظ.
+    /// </summary>
+    protected virtual string? PeriodSubtitle => null;
+
     /// <summary>فيه كلمة بحث مكتوبة — بيفرّق بين «مفيش بيانات» و«مفيش نتائج للبحث».</summary>
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
 
@@ -97,7 +105,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
             // العنوان الفرعي بيوصف الفترة بس — عدد الصفوف بيتعرض في فوتر الجدول،
             // فما ينفعش يتكرر هنا كمان (كان بيطلع «١٢ سطر» فوق و«عدد الصفوف ١٢» تحت).
-            _baseSubtitle = ShowPeriod ? PeriodLabel : string.Empty;
+            _baseSubtitle = PeriodSubtitle ?? (ShowPeriod ? PeriodLabel : string.Empty);
 
             // الجدول بيتحط قبل الكروت والرسم: لو حساب كارت أو رسم اتجاه رمى استثناء،
             // الجدول كان بيفضل null و«IsEmpty» فاضل false — فالكارت بيبان فاضي تمامًا
