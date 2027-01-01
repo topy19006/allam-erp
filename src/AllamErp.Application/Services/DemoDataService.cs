@@ -33,13 +33,13 @@ public sealed class DemoDataService
 
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
-    private readonly JournalPostingService _posting;
+    private readonly InventoryService _inventory;
 
-    public DemoDataService(IAppDbContext db, IClock clock, JournalPostingService posting)
+    public DemoDataService(IAppDbContext db, IClock clock, InventoryService inventory)
     {
         _db = db;
         _clock = clock;
-        _posting = posting;
+        _inventory = inventory;
     }
 
     public async Task<Result<DemoSeedResult>> SeedAsync(bool force = false, CancellationToken cancellationToken = default)
@@ -106,45 +106,39 @@ public sealed class DemoDataService
 
         var warehouses = await _db.Warehouses.AsNoTracking().Select(w => w.Id).ToListAsync(cancellationToken);
         var stockRows = 0;
-        var stockValue = 0m;
         if (warehouses.Count > 0)
         {
-            foreach (var item in items)
-            {
-                var warehouseId = warehouses[item.Id % warehouses.Count];
-                var qty = random.Next(50, 900);
-                _db.StockBalances.Add(new StockBalance
-                {
-                    ItemId = item.Id,
-                    WarehouseId = warehouseId,
-                    Qty = qty,
-                    UpdatedAt = _clock.UtcNow
-                });
-                stockValue += qty * item.AvgCost;
-                stockRows++;
-            }
+            // الكميات زي ما هي (نفس تسلسل الـrandom) — بس بتمر على المسار الحقيقي:
+            // أمر شراء لكل مخزن واستلام عليه، فالمسار بيعمل الرصيد والحركة والقيد ورصيد
+            // المورد. قبل كده كان الرصيد بيتكتب بإيد + قيد افتتاحي مصطنع، فأي شاشة بتقرا
+            // حركة أو تكلفة كانت تشوف صفر أو ما تلاقيش حاجة.
+            var qtys = new Dictionary<int, int>(items.Count);
+            foreach (var item in items) qtys[item.Id] = random.Next(50, 900);
 
-            await _db.SaveChangesAsync(cancellationToken);
-
-            // المخزون اللي اتزرع فوق لازم يبقى له قيد — وإلا الفواتير اللي بتصرف مخزون (تكلفة مبيعات)
-            // بتخلّي حساب المخزون سالب في الميزانية. قيد افتتاحي: مخزون مدين / أرصدة افتتاحية دائن.
-            if (stockValue > 0m)
+            var orderDate = today.AddDays(-45);
+            var receiptDate = today.AddDays(-30);
+            var supplierId = suppliers[0].Id;
+            foreach (var group in items.GroupBy(i => warehouses[i.Id % warehouses.Count]))
             {
-                var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
-                var openingId = await _posting.ResolveAccountIdAsync(AccountKeys.OpeningBalanceEquity, cancellationToken);
-                if (inventoryId is int inv && openingId is int opening)
-                {
-                    var openingStock = await _posting.PostAsync(new PostJournalRequest(_clock.Today,
-                        new[]
-                        {
-                            new JournalLineRequest(inv, stockValue, 0m, null, "مخزون افتتاحي — بيانات تدريب"),
-                            new JournalLineRequest(opening, 0m, stockValue, null, "مخزون افتتاحي — بيانات تدريب")
-                        },
-                        "system", "مخزون افتتاحي لبيانات التدريب", nameof(Item), null, "مخزون افتتاحي"),
-                        cancellationToken);
-                    if (openingStock.IsFailure)
-                        return Result.Failure<DemoSeedResult>(openingStock.Error);
-                }
+                var orderLines = group
+                    .Select(i => (ItemId: i.Id, Qty: (decimal)qtys[i.Id], UnitPrice: i.AvgCost, VatRatePct: 14m))
+                    .ToList();
+                var po = await _inventory.CreatePurchaseOrderAsync(supplierId, orderDate, receiptDate, null, null,
+                    "sent", orderLines, cancellationToken);
+                if (po.IsFailure)
+                    return Result.Failure<DemoSeedResult>(po.Error);
+
+                var poLines = await _db.PurchaseOrderLines.AsNoTracking()
+                    .Where(l => l.PurchaseOrderId == po.Value.Id).ToListAsync(cancellationToken);
+                var receiptLines = poLines
+                    .Select(l => new PoReceiptLineRequest(l.Id, l.Qty, l.Qty, 0m, l.UnitPrice, null, null, null))
+                    .ToList();
+                var receipt = await _inventory.ReceiveAgainstPoAsync(po.Value.Id, group.Key, receiptDate, 0m,
+                    receiptLines, cancellationToken);
+                if (receipt.IsFailure)
+                    return Result.Failure<DemoSeedResult>(receipt.Error);
+
+                stockRows += group.Count();
             }
         }
 

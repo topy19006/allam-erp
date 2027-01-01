@@ -323,18 +323,108 @@ public sealed class OperationsAndPerformanceTests : IDisposable
     {
         _db.Warehouses.Add(new Warehouse { Code = "W1", NameAr = "مخزن" });
         _db.ProductionStages.Add(new ProductionStage { Name = "قص", SortOrder = 1 });
+        SeedStockAccounts();
         await _db.SaveChangesAsync();
 
-        var service = new DemoDataService(_db, _clock,
-            new JournalPostingService(_db, new DocumentSequenceService(_db), _clock));
+        var service = new DemoDataService(_db, _clock, StockService());
         var result = await service.SeedAsync();
 
-        result.IsSuccess.Should().BeTrue();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
         result.Value.Customers.Should().Be(50);
         result.Value.Suppliers.Should().Be(20);
         result.Value.Items.Should().Be(200);
         result.Value.ProductionOrders.Should().Be(300);
         (await service.SeedAsync()).Value.Skipped.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// الرصيد الافتتاحي في بيانات التدريب لازم يجي من مسار حقيقي (أمر شراء + استلام):
+    /// رصيد مخزن + حركة + قيد. القيد اليدوي اللي كان بيتكتب بإيد اتشال، والفحص ده بيمنع رجوعه.
+    /// </summary>
+    [Fact]
+    public async Task Demo_stock_comes_from_a_real_receipt_not_a_handwritten_entry()
+    {
+        _db.Warehouses.Add(new Warehouse { Code = "W1", NameAr = "مخزن" });
+        _db.ProductionStages.Add(new ProductionStage { Name = "قص", SortOrder = 1 });
+        SeedStockAccounts();
+        await _db.SaveChangesAsync();
+
+        var service = new DemoDataService(_db, _clock, StockService());
+        (await service.SeedAsync()).IsSuccess.Should().BeTrue();
+
+        (await _db.StockBalances.CountAsync()).Should().Be(200);
+        (await _db.StockMovements.CountAsync()).Should().Be(200);
+        (await _db.PurchaseOrders.CountAsync()).Should().Be(1);
+        (await _db.GoodsReceipts.CountAsync()).Should().Be(1);
+
+        var entries = await _db.JournalEntries.Include(e => e.Lines).ToListAsync();
+        entries.Should().Contain(e => e.ReferenceType == nameof(GoodsReceipt));
+        entries.Should().NotContain(e => e.ReferenceType == nameof(Item),
+            "قيد المخزون الافتتاحي المصطنع اتشال — القيد بقى من الاستلام");
+        entries.Sum(e => e.Lines.Sum(l => l.Debit))
+            .Should().Be(entries.Sum(e => e.Lines.Sum(l => l.Credit)));
+    }
+
+    private InventoryService StockService()
+    {
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Purchases, PermissionAction.Create));
+        user.Allowed.Add((Modules.Stock, PermissionAction.Create));
+        var audit = new FakeAudit();
+        var posting = new JournalPostingService(_db, new DocumentSequenceService(_db), _clock, user, audit);
+        return new InventoryService(_db, posting, new DocumentSequenceService(_db), new SettingsService(_db),
+            audit, user, _clock, new ApprovalService(_db, user, audit, _clock));
+    }
+
+    private void SeedStockAccounts()
+    {
+        var chart = new (string Key, string Code, string Name, string Type, string Side)[]
+        {
+            (AccountKeys.Inventory, "1310", "مخزون", "asset", "debit"),
+            (AccountKeys.AccountsPayable, "2110", "موردون", "liability", "credit")
+        };
+        foreach (var row in chart)
+        {
+            _db.Accounts.Add(new Account
+            {
+                Code = row.Code, Name = row.Name, AccountType = row.Type, NormalSide = row.Side, IsActive = true
+            });
+            _db.AccountMappings.Add(new AccountMapping { MappingKey = row.Key, AccountCode = row.Code });
+        }
+
+        var year = new FiscalYear
+        {
+            YearCode = _clock.Today.Year,
+            StartDate = new DateOnly(_clock.Today.Year, 1, 1),
+            EndDate = new DateOnly(_clock.Today.Year, 12, 31),
+            Status = FiscalStatus.Open
+        };
+        for (var month = 1; month <= 12; month++)
+        {
+            var start = new DateOnly(_clock.Today.Year, month, 1);
+            year.Periods.Add(new FiscalPeriod
+            {
+                PeriodNo = month,
+                NameAr = start.ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture),
+                StartDate = start,
+                EndDate = start.AddMonths(1).AddDays(-1),
+                Status = FiscalStatus.Open
+            });
+        }
+        _db.FiscalYears.Add(year);
+    }
+
+    private sealed class FakeUser : ICurrentUser
+    {
+        public HashSet<(string Module, PermissionAction Action)> Allowed { get; } = new();
+        public int? UserId => 7;
+        public string? UserName => "tester";
+        public string? FullName => "مختبر";
+        public string? RoleName => "محاسب";
+        public bool CanViewCost => true;
+        public bool HasPermission(string moduleKey, PermissionAction action) => Allowed.Contains((moduleKey, action));
+        public void SignIn(SessionUser user) { }
+        public void SignOut() { }
     }
 
     // ===== بند ٧٩: التصدير المتدفق =====
