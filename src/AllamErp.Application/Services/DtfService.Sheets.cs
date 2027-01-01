@@ -508,6 +508,18 @@ public sealed partial class DtfService
         var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null) return;
 
+        // الصرف الفعلي بيستبدل تقدير الخامات، مش بيتضاف عليه. قبل كده بنود الفيلم والحبر والبودر
+        // التقديرية كانت بتفضل، وسند الصرف بيتزاد فوقها — فأمر تكلفته الحقيقية ٦٬٣٠٠ كان بيتحسب
+        // ٧٬٧٣٠٫٩٠، وربح الشاشة غير ربح التقرير وأرباح الأقسام. نفس تعريف باقي التقارير:
+        // صرف فعلي لو موجود، وإلا التقديري.
+        await _db.DtfOrderCostLines
+            .Where(l => l.OrderId == orderId && l.Category != DtfCostCategory.MaterialIssue
+                        && DtfCostCategory.Materials.Contains(l.Category) && l.Amount > 0m)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(l => l.Amount, 0m)
+                .SetProperty(l => l.Description, l => l.Description + " — اتستبدل بالصرف الفعلي"),
+                cancellationToken);
+
         _db.DtfOrderCostLines.Add(new DtfOrderCostLine
         {
             OrderId = orderId,
@@ -517,15 +529,29 @@ public sealed partial class DtfService
             Amount = RoundingPolicy.Money(cost),
             IsFixed = false
         });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // التحديث اللي فوق بيحصل في القاعدة مباشرة، فالسطور اللي متتبعة في الذاكرة بتفضل بأرقامها
+        // القديمة — وأي قراءة على نفس الـcontext هترجّع التقدير القديم وتخلي الشاشة تخالف التقرير.
+        if (_db is DbContext tracked)
+        {
+            foreach (var entry in tracked.ChangeTracker.Entries<DtfOrderCostLine>()
+                         .Where(e => e.Entity.OrderId == orderId).ToList())
+                entry.State = EntityState.Detached;
+        }
+
+        // الإجمالي بيتقرا من السطور اللي في القاعدة — عشان رقم الشاشة يبقى هو رقم التقرير بالحرف.
+        var total = RoundingPolicy.Money(await _db.DtfOrderCostLines
+            .Where(l => l.OrderId == orderId)
+            .SumAsync(l => (decimal?)l.Amount, cancellationToken) ?? 0m);
 
         order.ActualMaterialsCost = RoundingPolicy.Money(order.ActualMaterialsCost + cost);
-        order.EstimatedCostTotal = RoundingPolicy.Money(order.EstimatedCostTotal + cost);
+        order.EstimatedCostTotal = total;
         order.CostPerPiece = order.QtyRequired > 0
-            ? RoundingPolicy.Money(order.EstimatedCostTotal / order.QtyRequired)
+            ? RoundingPolicy.Money(total / order.QtyRequired)
             : 0m;
         order.MarginPct = order.SellingPriceTotal > 0m
-            ? RoundingPolicy.Percent((order.SellingPriceTotal - order.EstimatedCostTotal) /
-                                     order.SellingPriceTotal * 100m)
+            ? RoundingPolicy.Percent((order.SellingPriceTotal - total) / order.SellingPriceTotal * 100m)
             : 0m;
     }
 
