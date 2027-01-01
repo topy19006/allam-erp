@@ -210,7 +210,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             // فبيعرض «—». اللي كان بيحصل: عدد الصفوف بيتعرض تحت اسم «الإجمالي»، فمحمد
             // بيقرا «4» ويفتكر إنه صرف ٤ جنيه. عدد الصفوف مكانه كارت «السطور».
             TotalLabel = MoneyFormat.Placeholder;
-            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            RowsLabel = QtyFormat.Value(page.Total);
             CurrentLabel = MoneyFormat.Placeholder;
             LateLabel = MoneyFormat.Placeholder;
         }
@@ -237,7 +237,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             Subtitle = "الأوامر اللي فات ميعاد توريدها، وعدد أيام التأخير، ومين مسؤول المتابعة";
             LateLabel = page.Items.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
             TotalLabel = Num(page.Items.Sum(r => r.RemainingValue));
-            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+
             // «مستحق حالي» كارت مبلغ — كان بياخد عدد الصفوف. التقرير مابيحسبش مستحق
             // منفصل عن الإجمالي، فبيقول «—» بدل رقم غلط تحت اسم مبلغ.
             CurrentLabel = MoneyFormat.Placeholder;

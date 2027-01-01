@@ -7,6 +7,7 @@ using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -46,7 +47,7 @@ public sealed class PayrollLineItem
         Tax = Money(tax);
         Insurance = Money(insurance);
         // سطر ظاهر لكل خصم: «٣ أيام · 923.08» — الرقم ما ينقصش في صمت.
-        UnpaidLeaveLabel = unpaidDays == 0 ? "—" : unpaidDays.ToString("N0", CultureInfo.InvariantCulture) +
+        UnpaidLeaveLabel = unpaidDays == 0 ? "—" : QtyFormat.Value(unpaidDays) +
             " يوم · " + Money(unpaidDeduction);
         Net = Money(net);
         Carried = Money(carried);

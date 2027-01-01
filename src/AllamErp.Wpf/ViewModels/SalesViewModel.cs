@@ -221,7 +221,7 @@ public sealed partial class SalesViewModel : ObservableObject
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
             CollectedHint = $"{ArFormat.Percent(rate, "N0")} من الإجمالي";
             OutstandingHint = $"{s.OpenCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة مفتوحة";
-            OverdueHint = $"{s.OverdueCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة تجاوزت المهلة";
+            OverdueHint = $"{QtyFormat.Value(s.OverdueCount)} فاتورة تجاوزت المهلة";
             Subtitle = $"فواتير البيع · {today.ToString("MMMM yyyy", new CultureInfo("ar-EG"))} · " +
                        $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
 
@@ -276,7 +276,7 @@ public sealed partial class SalesViewModel : ObservableObject
         var s = page.Summary;
         var summary = new[]
         {
-            $"فواتير: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"فواتير: {QtyFormat.Plain(page.TotalCount)}",
             $"الإجمالي: {ArFormat.Number(s.Total, "N2")} ج.م",
             $"المحصّل: {ArFormat.Number(s.Collected, "N2")} ج.م",
             $"المتبقي: {ArFormat.Number(s.Outstanding, "N2")} ج.م"

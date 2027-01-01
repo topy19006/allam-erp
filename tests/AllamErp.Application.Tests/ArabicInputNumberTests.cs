@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Shared;
 using FluentAssertions;
 using Xunit;
@@ -40,5 +41,34 @@ public sealed class ArabicInputNumberTests
     {
         ArabicInput.TryNumber("", out var value).Should().BeTrue();
         value.Should().Be(0m);
+    }
+
+    // خانة الرقم الضريبي: المستخدم بيكتب عربي، والخانة بتعرض لاتيني.
+    [Fact]
+    public void Threshold_typed_in_arabic_reads_as_5000_and_displays_as_5000()
+    {
+        ArabicInput.TryNumber("٥٠٠٠", out var typed).Should().BeTrue();
+        typed.Should().Be(5000m);
+        ArabicInput.NumberText(typed).Should().Be("5000");
+
+        ArabicInput.TryNumber("٥٠٠٠٫٥", out var fraction).Should().BeTrue();
+        fraction.Should().Be(5000.5m);
+        ArabicInput.NumberText(fraction).Should().Be("5000.5");
+    }
+
+    [Fact]
+    public void Number_text_does_not_change_with_the_device_culture()
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("ar-EG");
+            ArabicInput.NumberText(5000m).Should().Be("5000");
+            ArabicInput.NumberText(5000.5m).Should().Be("5000.5");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }

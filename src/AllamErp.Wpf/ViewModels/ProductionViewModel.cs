@@ -202,7 +202,7 @@ public sealed partial class ProductionViewModel : ObservableObject
             HasPeriodWarning = month is null;
             PeriodWarning = month is null
                 ? "كل الفترات: اللوحة بتحمّل كل الأوامر النشطة وبتعرض أول " +
-                  ListCap.DefaultLimit.ToString("N0", CultureInfo.InvariantCulture) +
+                  QtyFormat.Value(ListCap.DefaultLimit) +
                   " كارت في كل مرحلة — اختر «الشهر الحالي» للأسرع."
                 : null;
             var board = await _production.KanbanAsync(DepartmentFilter, month);

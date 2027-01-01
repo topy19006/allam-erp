@@ -129,6 +129,14 @@ public static class ArabicInput
         return DateOnly.TryParse(normalized, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
     }
 
+    /// <summary>
+    /// رقم لخانة إدخال: أرقام لاتينية بنقطة عشرية، من غير حروف عزل.
+    /// المستخدم بيكتب «٥٠٠٠» وTryNumber بيقراها، واللي بيتعرض «5000» على أي جهاز.
+    /// العرض بكولتور الجهاز معناه رقم بيتكتب بشكل وبيتقرأ بشكل تاني (خانة الرقم الضريبي).
+    /// </summary>
+    public static string NumberText(decimal value, string format = "0.##") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+
     /// <summary>التاريخ للعرض بالشكل اللي الشاشات بتستخدمه (سنة-شهر-يوم).</summary>
     public static string DateText(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

@@ -22,6 +22,14 @@ public static class QtyFormat
         ArFormat.Isolate(Math.Round(value, 3, MidpointRounding.AwayFromZero)
             .ToString(Pattern, CultureInfo.InvariantCulture));
 
+
+    /// <summary>
+    /// كمية **من غير** حروف عزل — لأي مسار بيطلع ملف (CSV/PDF/إكسل/ورد/بنك).
+    /// القاعدة: العزل للشاشة بس.
+    /// </summary>
+    public static string Plain(decimal value) =>
+        Math.Round(value, 3, MidpointRounding.AwayFromZero).ToString(Pattern, CultureInfo.InvariantCulture);
+
     /// <summary>كمية مع الوحدة — «820 قطعة».</summary>
     public static string WithUnit(decimal value, string unit) =>
         Value(value) + " " + unit;
