@@ -3024,6 +3024,19 @@ public static class Program
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         if (await db.ProductionOrders.AnyAsync()) return;
 
+        // البذر بيتصرّف كمدير النظام: مسارات البرنامج الحقيقية (تحصيل، ترحيل مخزون) بتتحقق من
+        // الصلاحيات، ومن غير الجلسة دي بترجع «لا تملك صلاحية» والبذر يبان كأنه ناقص.
+        var seedUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        seedUser.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            FullName = "مدير النظام",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = Modules.All.ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+
         var demoCustomers = new[]
         {
             "شركة النيل للملابس", "مصنع الشروق للملابس", "مصنع الدلتا للطباعة", "مؤسسة الرياض للتجارة"
@@ -3347,19 +3360,22 @@ public static class Program
                 CustomerId = customers[spec.CustomerIndex % customers.Count].Id,
                 InvoiceDate = today.AddDays(-spec.DayOffset),
                 DueDate = today.AddDays(15 - spec.DayOffset),
-                Status = spec.Status,
+                // الحالة بتبدأ «صادرة» والتحصيل اللي تحت هو اللي بيحوّلها مدفوعة/مدفوعة جزئيًا —
+                // إنشاء فاتورة «مدفوعة» بمبلغ مدفوع صفر كان بيخلي الحالة تكدب على الأرقام.
+                Status = InvoiceStatus.Issued,
                 Subtotal = lineTotal,
                 Total = lineTotal,
-                PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
+                PaidAmount = 0m
             };
-            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount, lineQty * soldItemCost));
+            var paid = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal);
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, paid, lineQty * soldItemCost));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
-            // الفاتورة المدفوعة لازم يكون ليها **مستند** بتاريخها: سند قبض مربوط بالفاتورة.
-            // قبل كده كان PaidAmount بيتكتب لوحده، فالكشف وأعمار الديون (اللي بيقروا مستندات مؤرخة)
-            // كانوا بيعرضوا العميل مدين بمبلغ دفعه فعلًا — والفحص كان بيطلع تحذير في بيانات العرض نفسها.
-            var paid = invoice.PaidAmount;
+            // التحصيل بيمشي على مسار البرنامج نفسه: CollectAllocatedAsync بيوزّع المبلغ على
+            // الفواتير، بيعمل InvoicePayment، بيسجّل سند وقيد. قبل كده كان السيدر بيكتب سند
+            // وتخصيص وPaidAmount بإيده — فكارت «التحصيل» في لوحة المالك (اللي بيجمع صفوف
+            // InvoicePayments) كان بيقول صفر، والسندات موجودة.
             if (paid > 0m)
             {
                 // الخزينة جزء من بيانات العرض: لو مش موجودة بنعملها بدل ما البذر يفشل.
@@ -3370,29 +3386,13 @@ public static class Program
                     db.CashBoxes.Add(cashBox);
                     await db.SaveChangesAsync();
                 }
-                var receipt = new Voucher
-                {
-                    VoucherNumber = $"RV-DEMO-{invoice.InvoiceNumber}",
-                    VoucherType = "receipt",
-                    CashBoxId = cashBox.Id,
-                    PartyType = "customer",
-                    PartyId = invoice.CustomerId,
-                    Amount = paid,
-                    CurrencyCode = CurrencyCodes.Base,
-                    FxRate = 1m,
-                    BaseAmount = paid,
-                    PaymentMethod = "cash",
-                    VoucherDate = invoice.InvoiceDate,
-                    Status = "posted",
-                    CreatedAt = DateTime.UtcNow
-                };
-                db.Vouchers.Add(receipt);
-                await db.SaveChangesAsync();
-                db.VoucherAllocations.Add(new VoucherAllocation
-                {
-                    VoucherId = receipt.Id, TargetType = "invoice", TargetId = invoice.Id, Amount = paid
-                });
-                await db.SaveChangesAsync();
+
+                var collect = await scope.ServiceProvider.GetRequiredService<SalesService>().CollectAllocatedAsync(
+                    invoice.CustomerId, paid, invoice.InvoiceDate, "cash", cashBox.Id,
+                    $"RV-DEMO-{invoice.InvoiceNumber}", null,
+                    new[] { new AllocationRequest(invoice.Id, paid) });
+                if (collect.IsFailure)
+                    Log($"[ERR] collection seed FAILED {invoice.InvoiceNumber}: {collect.Error?.Code} {collect.Error?.Message}");
             }
 
             // الرصيد مشتق من المستندات: السيدر بيكتب فاتورة وسند قبض، فلازم يحرّك الرصيد
@@ -3641,8 +3641,8 @@ public static class Program
         foreach (var doc in invoiceDocs)
         {
             entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
-            if (doc.Paid > 0m)
-                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+            // سطر التحصيل مابيتكتبش هنا: CollectAllocatedAsync بيرحّل قيده بنفسه (خزنة/عملاء).
+            // كتابته هنا كمان كانت بتعمل قيدين لنفس التحصيل.
         }
 
         // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
