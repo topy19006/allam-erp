@@ -52,13 +52,13 @@
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
                     <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding AmountText}"
-                             FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="مبلغ القرض"
+                             TextAlignment="Right" AutomationProperties.Name="مبلغ القرض"
                              ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
                     <TextBlock Text="عدد الأقساط" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding InstallmentsText}"
-                             FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="عدد الأقساط" />
+                             TextAlignment="Right" AutomationProperties.Name="عدد الأقساط" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
                     <TextBlock Text="شهر البداية" Style="{StaticResource FieldLabel}" />
