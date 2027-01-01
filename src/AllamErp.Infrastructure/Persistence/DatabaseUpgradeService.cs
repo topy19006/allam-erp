@@ -904,7 +904,21 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             ("StageTimeEntries", "ProductionOrderId"),
             ("StockAdjustments", "JournalEntryId"), ("StockAdjustments", "StockCountId"),
             ("StockCounts", "WarehouseId"), ("StockCountSchedules", "WarehouseId"),
-            ("PrintingMaterialIssues", "WarehouseId"), ("WorkshopCustodies", "WarehouseId")
+            ("PrintingMaterialIssues", "WarehouseId"), ("WorkshopCustodies", "WarehouseId"),
+            // الدفعة الرابعة: الفلوس بين المستندات.
+            ("ExpensePayments", "ExpenseId"), ("ExpensePayments", "CashBoxId"),
+            ("FieldCollections", "CustomerId"), ("FieldCollections", "InvoiceId"), ("FieldCollections", "JournalEntryId"),
+            ("CustomerCustodies", "CustomerId"), ("CustomerCustodies", "WarehouseId"),
+            ("CustomerCustodyVouchers", "CustomerId"), ("CustomerCustodyVouchers", "ProductionOrderId"),
+            ("CustomerCustodyCounts", "CustomerId"), ("PrintingOrderPayments", "JournalEntryId"),
+            ("EtaDocuments", "InvoiceId"), ("EtaDocuments", "CreditNoteId"), ("EtaSubmissions", "InvoiceId"),
+            ("EtaItemCodes", "ItemId"), ("PaymentMethods", "DefaultCashBoxId"), ("LoanInstallments", "PayrollRunId"),
+            ("DtfConsumables", "ItemId"), ("ItemBarcodes", "ItemId"), ("ItemUnitConversions", "ItemId"),
+            ("PriceChangeLogs", "ItemId"), ("OrderCostLines", "ItemId"),
+            ("SupplierItemLastPrices", "SupplierId"), ("SupplierItemLastPrices", "ItemId"),
+            ("WhtCertificates", "SupplierId"),
+            ("PrintingJobs", "CustomerId"), ("DtfOrders", "CustomerId"), ("SublimationOrders", "CustomerId"),
+            ("Designs", "CustomerId")
         };
 
         // من الموديل نفسه: (الجدول، العمود) → الجدول الأصلي + هل العمود إلزامي.
