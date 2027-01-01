@@ -148,7 +148,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                             ElementStyle="{StaticResource TableCellStrong}" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
@@ -217,7 +217,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                             ElementStyle="{StaticResource TableCellStrong}" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"

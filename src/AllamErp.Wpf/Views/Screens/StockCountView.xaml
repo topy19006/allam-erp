@@ -204,7 +204,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" IsReadOnly="True"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.8*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCell}" />

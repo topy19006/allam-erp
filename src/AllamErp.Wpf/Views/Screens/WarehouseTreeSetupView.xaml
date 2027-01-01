@@ -84,13 +84,13 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*"
+                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="1*"
+                            <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الدور" Binding="{Binding RoleLabel}" Width="1.2*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="الأب الحالي" Binding="{Binding ParentName}" Width="1.5*"
+                            <DataGridTextColumn Header="الأب الحالي" Binding="{Binding ParentName}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="أبناء" Binding="{Binding Children}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"

@@ -240,7 +240,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*"
+                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
@@ -341,7 +341,7 @@
                                   MaxHeight="{StaticResource TableMaxMd}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول أمانة العملاء">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*"
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*"
                                                     ElementStyle="{StaticResource TableCell}" />

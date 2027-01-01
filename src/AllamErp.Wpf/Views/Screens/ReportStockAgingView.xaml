@@ -87,7 +87,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
                                     <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
                                                         ElementStyle="{StaticResource TableCell}" MinWidth="140" />
@@ -146,7 +146,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
                                     <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"

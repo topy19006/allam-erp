@@ -353,7 +353,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="اللون" Binding="{Binding ColorNo}" Width="Auto" MinWidth="64"
                                                         ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
-                                    <DataGridTextColumn Header="اسم اللون" Binding="{Binding Name}" Width="*"
+                                    <DataGridTextColumn Header="اسم اللون" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="130"
                                                         ElementStyle="{StaticResource TableCell}" />
@@ -399,7 +399,7 @@
                         <DataGrid ItemsSource="{Binding Sizes}" MaxHeight="190" Margin="{StaticResource CardBodyPadding}"
                                   AutomationProperties.Name="المقاسات">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*"
+                                <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"

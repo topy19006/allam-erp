@@ -161,7 +161,7 @@
                                       AutomationProperties.Name="حركات البنك غير المطابقة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="110" />
-                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
+                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -183,7 +183,7 @@
                                       AutomationProperties.Name="حركات الدفاتر المطابقة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="110" />
-                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
+                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="القيد" Binding="{Binding Entry}" Width="1.1*" MinWidth="150" />
                                     <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
