@@ -73,9 +73,23 @@ ls /workspace/dotnet/dotnet
 |---|---|---|
 | `AllamErp.Domain` · `Shared` · `Application` · `Infrastructure` | `net10.0` | ✅ |
 | `AllamErp.Application.Tests` · `AllamErp.Integration.Tests` | `net10.0` | ✅ |
-| `AllamErp.Wpf` | `net10.0-windows` | ❌ (WPF محتاج ويندوز) |
+| `AllamErp.Wpf` | `net10.0-windows` | ✅ **بيترجم** بالفلاج `-p:EnableWindowsTargeting=true` |
 
-يعني منطق الأعمال كله بيتحقق منه محلياً؛ أي تغيير في `AllamErp.Wpf` بيتحقق منه CI على ويندوز.
+### WPF بيترجم على لينكس — بس مش بيشتغل
+
+```bash
+/workspace/dotnet/dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -p:EnableWindowsTargeting=true
+# Build succeeded · 0 Error(s)   (اتأكدت عملياً)
+```
+
+الفلاج بيفتح الباب للـSDK، **مش بينزّل ويندوز**. يعني:
+
+- ✅ **أخطاء الترجمة بتتلقط محلياً** — قبل الدفع.
+- ❌ **السلوك مش بيتأكد**: `AllamErp.Wpf.Tests` (`net10.0-windows`) بيرفض التشغيل:
+  `Framework Microsoft.WindowsDesktop.App version 10.0.0 must be installed`.
+- ✅ **تستات `net10.0` العادية** (`Application.Tests` · `Integration.Tests`) بتشتغل عادي.
+
+**الصياغة الصح لما تسلّم:** «اتبنى ٠ errors، والتستات محتاجة ران» — مش «التستات عدّت» ولا «التستات مش بتشتغل».
 
 ## ٧) الوصفة السريعة
 
@@ -96,6 +110,10 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 - **القرص بطيء.** `du -sh /workspace/dotnet` لوحده عدّى ٣٠ ثانية، و`git status` على مستودع
   فيه لقطات بيقع في المهلة. قسّم الشغل على رنات، وامنع `git add` على مسارات محددة بدل `-A`.
+- **البناء الطويل (أول WPF build ≈ ٦٥–١١٠ ثانية):** شغّله مفصول وارجع اقرا اللوج،
+  `(setsid nohup bash -c '... build ... > /tmp/wpfbuild.log 2>&1; echo DONE_$? >> /tmp/wpfbuild.log' &)`
+  وبعدها `tail -3 /tmp/wpfbuild.log` — أول سطر بعد «Time Elapsed» بيقول النتيجة.
+- **`git fetch origin` الكامل بيتجاوز المهلة** على المستودع ده. اللي ينجح: `git fetch origin <sha> --depth=1`.
 - **`restore` محتاج شبكة.** أول build بيعمل restore من NuGet — لو الشبكة قطعت، أعد.
 - **مفيش `pip`/`node` في صندوق الأدوات** — سكربتات بايثون/نود تشتغل في صندوق الـworkspace.
 - **الاختبارات بتقيس سلوك مش نص.** لما تغيّر رسالة أو حالة، اختبر الدالة نفسها مش الـstring في الشاشة.
