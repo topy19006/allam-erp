@@ -63,17 +63,16 @@ public sealed class DtfDepartmentLedgerSource : IDepartmentLedgerSource
         // العمالة الفعلية: أجور سجلات الإنتاج على أوامر الإنتاج المربوطة بأوامر DTF في الفترة.
         // التقدير بالساعة اللي في بنود التكلفة مش أجر — مكانه التسعير، مش تقرير ربح القسم.
         // مفيش سجل → صفر، والشاشة بتقول «مش مسجلة» بدل ما تعرض تقدير على إنه فعلي.
-        var linkedOrderIds = orders.Where(o => o.ProductionOrderId is not null)
-            .Select(o => o.ProductionOrderId!.Value)
-            .Distinct()
-            .ToList();
-
-        var labour = linkedOrderIds.Count == 0
-            ? 0m
-            : await _db.ProductionLogs.AsNoTracking()
-                .Where(l => linkedOrderIds.Contains(l.ProductionOrderId)
-                            && l.WorkDate >= fromDate && l.WorkDate <= toDate)
-                .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m;
+        // العمالة من مكان واحد (DtfLabour): أجر مسجّل → الفعلي، مفيش → التقديري ومعلّم.
+        // ربحية الأوامر بتقرا نفس الدالة، فمستحيل رقمين لنفس الأمر.
+        var labourFigures = await DtfLabour.ByOrderAsync(_db,
+            orders.Select(o => (o.Id, o.ProductionOrderId)).ToList(), fromDate, toDate, cancellationToken);
+        var labour = RoundingPolicy.Money(labourFigures.Values.Sum(f => f.Amount));
+        var labourSource = labourFigures.Values.Any(f => f.Source == DtfLabourFigure.Estimated)
+            ? DtfLabourFigure.Estimated
+            : labourFigures.Values.Any(f => f.Source == DtfLabourFigure.Actual)
+                ? DtfLabourFigure.Actual
+                : DtfLabourFigure.None;
 
         var ledger = new DepartmentLedger(Departments.Dtf,
             RoundingPolicy.Money(orders.Sum(o => o.SellingPriceTotal)),
@@ -81,7 +80,8 @@ public sealed class DtfDepartmentLedgerSource : IDepartmentLedgerSource
             RoundingPolicy.Money(labour),
             RoundingPolicy.Money(Sum(DtfCostCategory.Waste)),
             RoundingPolicy.Money(expenses),
-            operatingMinutes);
+            operatingMinutes,
+            labourSource);
 
         return new[] { ledger };
     }

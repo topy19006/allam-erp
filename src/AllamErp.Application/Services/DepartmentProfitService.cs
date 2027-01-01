@@ -178,7 +178,14 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
                     Labour = current.Labour + ledger.Labour,
                     Waste = current.Waste + ledger.Waste,
                     DirectExpenses = current.DirectExpenses + ledger.DirectExpenses,
-                    OperatingMinutes = current.OperatingMinutes + ledger.OperatingMinutes
+                    OperatingMinutes = current.OperatingMinutes + ledger.OperatingMinutes,
+                    // المصدر بيفضل من اللي جاله؛ التقديري بيغلب لو مصدرين اتجمعوا (أصدق وصف).
+                    LabourSource = ledger.LabourSource == DtfLabourFigure.Estimated
+                                   || current.LabourSource == DtfLabourFigure.Estimated
+                        ? DtfLabourFigure.Estimated
+                        : string.IsNullOrEmpty(ledger.LabourSource)
+                            ? current.LabourSource
+                            : ledger.LabourSource
                 };
             }
             else
@@ -363,7 +370,11 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             var labourValue = payrollAmount > 0m ? RoundingPolicy.Money(payrollAmount) : RoundingPolicy.Money(ledgerRow.Labour);
             // "" كانت بتطلع «—» في الشاشة، والفرق بين «مفيش عمالة» و«عمالة مش مسجلة» ضايع.
             // دلوقتي مفيش سجل = "missing" والشاشة تقول «مش مسجلة» — التكلفة ناقصة وبتقول إنها ناقصة.
-            var labourSource = payrollAmount > 0m ? "payroll" : ledgerRow.Labour > 0m ? "production" : "missing";
+            var labourSource = payrollAmount > 0m
+                ? "payroll"
+                : ledgerRow.LabourSource == DtfLabourFigure.Estimated
+                    ? "estimated"
+                    : ledgerRow.Labour > 0m ? "production" : "missing";
             var waste = RoundingPolicy.Money(ledgerRow.Waste);
             var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledgerRow.DirectExpenses);
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
@@ -585,8 +596,21 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         List<ProductionLogRow2> ProductionLogs, List<PrintingLogRow> PrintingLogs, List<WasteRow> WasteLogs)>
         LoadActivityAsync(DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
     {
+        // أوامر DTF والسبليميشن بيعملوا أمر إنتاج مربوط لما الأجر بيتسجل. أمر الإنتاج ده مالوش
+        // أرقام لوحده — قسمه بياخد أرقامه من مصدره (DtfDepartmentLedgerSource / SublimationLedgerSource).
+        // من غير الاستبعاد ده الإيراد والخامات والعمالة بيتحسبوا مرتين على نفس القسم.
+        var linkedToDepartmentOrder = await _db.DtfOrders.AsNoTracking()
+            .Where(d => !d.IsDeleted && d.ProductionOrderId != null)
+            .Select(d => d.ProductionOrderId!.Value)
+            .Concat(_db.SublimationOrders.AsNoTracking()
+                .Where(x => !x.IsDeleted && x.ProductionOrderId != null)
+                .Select(x => x.ProductionOrderId!.Value))
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.OrderDate >= fromDate && o.OrderDate <= toDate && o.Status != "cancelled")
+            .Where(o => !o.IsDeleted && o.OrderDate >= fromDate && o.OrderDate <= toDate && o.Status != "cancelled"
+                        && !linkedToDepartmentOrder.Contains(o.Id))
             .Select(o => new OrderRow(o.Id, o.OrderNumber, o.CustomerId, o.Department, o.Mode, o.Qty, o.SalePrice,
                 o.Status, o.DueDate, o.MachineOwned, o.MachineDepreciationPerUnit, o.MachineOutsourcePerUnit,
                 o.WastePercent))
