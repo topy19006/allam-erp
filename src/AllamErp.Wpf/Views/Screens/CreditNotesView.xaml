@@ -158,7 +158,7 @@
                           AutomationProperties.Name="إشعارات الدائن المسجّلة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
