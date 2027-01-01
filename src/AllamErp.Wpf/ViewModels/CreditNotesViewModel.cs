@@ -81,6 +81,51 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public CreditNotesViewModel(SalesService sales, IAppDbContext db, IClock clock, ICurrentUser user)
     {
         _sales = sales;
@@ -134,6 +179,10 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         Invoices.Clear();
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "paid" && i.Status != "cancelled")
@@ -150,6 +199,12 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
         SelectedInvoice ??= Invoices.FirstOrDefault();
         await RefreshAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     private static decimal ParseDecimal(string value) =>
@@ -218,12 +273,22 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         var today = DateOnly.FromDateTime(DateTime.Today);
         _allCreditNotes.Clear();
         foreach (var row in await _sales.ListCreditNotesAsync(ParseDate(FromDate, today.AddMonths(-3)),
                      ParseDate(ToDate, today)))
             _allCreditNotes.Add(new CreditNoteRowItem(row));
         ApplyCreditFilter();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]
