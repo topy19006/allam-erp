@@ -185,6 +185,7 @@
                                   AutomationProperties.Name="سطور العرض الإنجليزي">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />

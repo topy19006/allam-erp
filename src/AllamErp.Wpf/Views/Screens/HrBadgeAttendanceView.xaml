@@ -105,7 +105,7 @@
                             <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="تأخير" Binding="{Binding Late}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="تأخير" Binding="{Binding Late}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- ساعات (رقم صغير) — العمود ضيق عن قصد -->

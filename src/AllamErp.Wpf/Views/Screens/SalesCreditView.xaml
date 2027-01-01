@@ -136,6 +136,7 @@
                                         <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                         <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="60" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

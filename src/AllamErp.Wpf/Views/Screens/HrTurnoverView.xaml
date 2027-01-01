@@ -73,7 +73,7 @@
                                 <!-- عدد خارجين (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="خارج" Binding="{Binding Exited}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="110" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="110" />
                                 <!-- عدد عمال (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="100" controls:ColumnFloor.Ignore="True" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أسباب الخروج" Binding="{Binding Reasons}" Width="2*" MinWidth="160" />

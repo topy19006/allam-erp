@@ -425,6 +425,7 @@
                                 <DataGridTextColumn Header="31-60" Binding="{Binding Days60Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
                                 <DataGridTextColumn Header="61-90" Binding="{Binding Days90Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
                                 <DataGridTextColumn Header="+90" Binding="{Binding Over90Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="100"
                                                     ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                             </DataGrid.Columns>

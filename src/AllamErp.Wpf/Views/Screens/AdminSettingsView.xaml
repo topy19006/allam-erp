@@ -128,9 +128,11 @@
                                 <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="الخانات" Binding="{Binding Padding}" Width="Auto" MinWidth="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="Auto" MinWidth="90" IsReadOnly="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />

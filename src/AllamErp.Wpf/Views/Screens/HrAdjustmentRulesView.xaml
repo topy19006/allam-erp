@@ -72,6 +72,7 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="الحد" Binding="{Binding Threshold}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="Auto" MinWidth="90">

@@ -351,12 +351,14 @@
                             <DataGrid ItemsSource="{Binding Colors}" MaxHeight="220"
                                       AutomationProperties.Name="ألوان الشبلونة">
                                 <DataGrid.Columns>
+                                    <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                     <DataGridTextColumn Header="اللون" Binding="{Binding ColorNo}" Width="Auto" MinWidth="64"
                                                         ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="اسم اللون" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource TableCell}" />
+                                    <!-- أرضية مستثناة: عمود ضيق عن قصد -->
                                     <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="Auto" MinWidth="80"
                                                         ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="Auto" MinWidth="128"

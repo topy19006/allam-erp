@@ -279,6 +279,7 @@
                                 <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="Auto" MinWidth="60" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />

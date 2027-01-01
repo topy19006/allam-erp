@@ -68,6 +68,7 @@
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                             <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
@@ -130,7 +131,7 @@
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <!-- عدد فواتير — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="Auto" MinWidth="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
