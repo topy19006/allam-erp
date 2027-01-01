@@ -2,6 +2,7 @@ using AllamErp.Application.Abstractions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -24,7 +25,7 @@ public partial class ActivationViewModel : ObservableObject
     {
         _license = license;
         machineId = license.MachineId;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(ActivationViewModel));
     }
 
     private async Task LoadAsync()

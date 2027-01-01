@@ -10,6 +10,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -168,7 +169,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (FabricIsCustomerOwned) SelectedFabricItem = null;
     }
 
-    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => _ = LoadCustodyAsync();
+    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
 
     partial void OnMachineOwnedChanged(bool value)
     {

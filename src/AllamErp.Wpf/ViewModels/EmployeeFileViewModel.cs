@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -124,7 +125,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
 
     partial void OnSelectedEmployeeChanged(FileEmployeeOption? value)
     {
-        if (!_loading && value is not null) _ = LoadProfileAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadProfileAsync, nameof(EmployeeFileViewModel));
     }
 
     private async Task LoadProfileAsync()

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -195,7 +196,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
 
     partial void OnSelectedBoxChanged(CashBoxItem? value)
     {
-        if (!_suppressReload) _ = LoadMovementsAsync();
+        if (!_suppressReload) UiTask.Fire(LoadMovementsAsync, nameof(CashBoxesViewModel));
     }
 
     [RelayCommand]

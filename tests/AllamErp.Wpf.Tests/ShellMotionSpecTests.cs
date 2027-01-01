@@ -137,7 +137,20 @@ public sealed class ShellMotionSpecTests
                 Source = new Uri("pack://application:,,,/AllamErp;component/Theme/MotionV3.xaml")
             };
 
-            int Ms(string key) => (int)((Duration)dictionary[key]).TimeSpan.TotalMilliseconds;
+            // MotionV3.xaml بيحط المدة كـMsDuration (MarkupExtension بياخد الرقم من MotionTokens)،
+        // مش Duration خام. القيمة اللي بتتحفظ في الـResourceDictionary هي الـMsDuration نفسه.
+        // الاختبار بيسأل عن **الرقم** مش عن طريقة التخزين: التوكن ممكن يكون MsDuration
+        // (MarkupExtension) أو Duration خام أو رقم، والقيمة اللي بتتحفظ هي اللي بتتقرا.
+        int Ms(string key) => dictionary[key] switch
+        {
+            MsDuration token => token.Value,
+            Duration duration => (int)duration.TimeSpan.TotalMilliseconds,
+            TimeSpan span => (int)span.TotalMilliseconds,
+            int ms => ms,
+            double ms => (int)ms,
+            var other => throw new InvalidOperationException(
+                $"مدة غير معروفة في MotionV3.xaml: {key} → {other?.GetType().Name ?? "null"}")
+        };
 
             Ms("MotionQuick").Should().Be(MotionTokens.HoverMs);
             Ms("MotionBase").Should().Be(MotionTokens.NavBaseMs);

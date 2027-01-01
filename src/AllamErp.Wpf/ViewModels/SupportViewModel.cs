@@ -6,6 +6,7 @@ using AllamErp.Infrastructure.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -27,7 +28,7 @@ public partial class SupportViewModel : ObservableObject
         _license = license;
         _scopes = scopes;
         MachineCode = license.MachineId;
-        _ = LoadLicenseStateAsync();
+        UiTask.Fire(LoadLicenseStateAsync, nameof(SupportViewModel));
     }
 
     public string MachineCode { get; }
