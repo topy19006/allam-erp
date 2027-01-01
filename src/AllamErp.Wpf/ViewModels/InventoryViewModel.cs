@@ -242,7 +242,11 @@ public sealed partial class InventoryViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)}";
             PageCount = $"{pages.ToString("N0", CultureInfo.InvariantCulture)} صفحة";
-            SummarySubtitle = $"{page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)} صنفًا في المخازن — القيمة الدفترية {page.Summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture)} ج.م · آخر تحديث {SummaryUpdated}";
+            // رقمين مش رقم واحد: «أصناف» = أصناف مميزة، و«أرصدة» = صفوف (صنف × مخزن).
+            // قبل كده كان المعروض صفوف الأرصدة باسم «أصناف»، فالصنف في مخزنين بيتعدّ مرتين.
+            SummarySubtitle = $"{page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
+                              $"{page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)} رصيد في المخازن — " +
+                              $"القيمة الدفترية {page.Summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture)} ج.م · آخر تحديث {SummaryUpdated}";
             MarkLoaded();
         }
         finally
