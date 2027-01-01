@@ -50,3 +50,10 @@ var total = RoundingPolicy.Money((raw ?? 0m) / StorageFactor);                  
 
 `tests/AllamErp.Integration.Tests/MoneyInSqlTests.cs` بيبني قاعدة SQLite حقيقية بنفس حاوية
 الإنتاج وبيتحقق من الأرقام اللي فوق. أي حد ينقل حساب فلوس لـSQL بالشكل الغلط، التست بيقع.
+
+## مش كل `÷ 10000` عيب
+
+`÷ 10000m` في `DtfNesting` و`DtfService.Sheets` و`ReportsInsightsService.Operations:331` **صح** —
+ده تحويل مساحة من سم² لم²، مش مقياس فلوس. لو شفت `10000` في كود مش فلوس، **متلمسهاش**:
+تغييرها بيكسر حساب مساحة DTF. العيب بيبقى لما الحساب **فلوس** ويتقسم على `StorageFactor`
+من غير قصد (زي `Sum(a * b)` من غير `/ 1m`) — وده اللي القاعدة فوق بتتكلم عنه.
