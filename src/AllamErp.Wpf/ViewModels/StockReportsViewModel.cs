@@ -230,7 +230,9 @@ public sealed partial class StockReportsViewModel : ObservableObject
             {
                 Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.Qty), Num(row.Value),
                     row.LastMovement?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
-                    row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture), "راكد"));
+                    row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture),
+                    // «راكد ٣٠ يوم» رقم مقيس؛ الصنف اللي مالهوش حركة خالص مفيش أيام تتقاس.
+                    row.NeverMoved ? "لم يتحرك أبدًا" : "راكد"));
             }
 
             foreach (var row in fast)
