@@ -71,6 +71,51 @@ public sealed partial class CollectionsViewModel : ObservableObject
     [ObservableProperty] private string periodLabel = string.Empty;
     [ObservableProperty] private string summary = string.Empty;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public CollectionsViewModel(SalesService sales, IAppDbContext db)
     {
         _sales = sales;
@@ -96,6 +141,10 @@ public sealed partial class CollectionsViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         Customers.Clear();
         foreach (var customer in await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Name)
                      .Take(300).Select(c => new { c.Id, c.Name }).ToListAsync())
@@ -109,6 +158,12 @@ public sealed partial class CollectionsViewModel : ObservableObject
         SelectedCustomer ??= Customers.FirstOrDefault();
         SelectedCashBox ??= CashBoxes.FirstOrDefault();
         await LoadPeriodAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>المتوقع والمحصّل والمتبقي للفترة المختارة + شريط التقدم.</summary>

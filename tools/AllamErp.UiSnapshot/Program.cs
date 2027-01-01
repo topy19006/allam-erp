@@ -1018,6 +1018,34 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
+        // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
+        // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
+        // هنا القاعدة والبيانات واحدة، فأي فرق بين اللقطتين هو أثر الحركة بس.
+        if (ValueOf(args, "--motion-ab") is { Length: > 0 } motionAbFolder)
+        {
+            Directory.CreateDirectory(motionAbFolder);
+
+            var motionOn = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            shell.ShowScreen("Dashboard");
+            Pump(900);
+            shell.ShowScreen(screen);
+            Pump(3500);
+
+            var motionOff = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
+            Console.WriteLine($"MOTION-AB|{screen}|{motionAbFolder}");
+            return 0;
+        }
+
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
         if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
