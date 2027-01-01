@@ -38,7 +38,7 @@ public sealed class CostGapDisplayTests
 
         row.CostMissing.Should().BeFalse();
         row.CostLabel.Should().NotBe(SalesItemRowItem.CostGapText);
-        row.PctLabel.Should().Contain("٪");
+        row.PctLabel.Should().Contain("%", "النسبة بتتعرض بعلامة النسبة");
         row.PctLabel.Should().NotBe("—");
         row.Tone.Should().Be("success");
     }
