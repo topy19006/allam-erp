@@ -165,13 +165,13 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         TotalInsuranceNote = "حصة الموظف + حصة الشركة — إجماليات المسير المختار";
     }
 
-    [RelayCommand]
     /// <summary>
     /// تفصيل التأمينات: الكارت بيجمع حصة الموظف + حصة الشركة، وكارت المسير بيجمع حصة الموظف بس —
     /// فالاتنين مش نفس الرقم. النطاق لازم يبان وإلا الفرق يبان كأنه خطأ في الحساب.
     /// </summary>
     [ObservableProperty] private string totalInsuranceNote = string.Empty;
 
+    [RelayCommand]
     private async Task LoadPayslipsAsync()
     {
         if (SelectedRun is null)
