@@ -3980,6 +3980,13 @@ public static class Program
             {
                 using var scope = services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                // قياس بناء الموديل لوحده: أول لمسة لـModel هي اللي بتبنيه (EF بيبنيه مرة واحدة لكل عملية).
+                var modelWatch = System.Diagnostics.Stopwatch.StartNew();
+                var modelEntities = db.Model.GetEntityTypes().Count();
+                modelWatch.Stop();
+                Log($"MODEL|build={modelWatch.ElapsedMilliseconds}ms entities={modelEntities}");
+
                 if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
                     db.Database.EnsureCreated();
                 else
