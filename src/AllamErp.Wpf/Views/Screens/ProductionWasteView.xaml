@@ -42,6 +42,10 @@
                     <TextBlock Text="تكلفة الهالك" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalCostLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
+                    <!-- الفترة جنب الرقم: الإجمالي ده آخر ٩٠ يوم، مش الشهر — والتقرير الإداري بيجمع الشهر بس. -->
+                    <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
+                               AutomationProperties.Name="فترة إجمالي الهالك" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

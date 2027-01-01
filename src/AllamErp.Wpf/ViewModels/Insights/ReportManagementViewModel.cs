@@ -30,6 +30,21 @@ public sealed partial class ReportManagementViewModel : InsightTableViewModel
 
     public override bool ShowPeriod => false;
 
+    /// <summary>
+    /// الفترة اللي الأرقام بتقرا منها: الشهر المختار («يناير ٢٠٢٧»). كانت الشاشة بتعرض
+    /// «قيمة الهالك 0.00» من غير ما تقول إن الرقم لشهر مفيهوش هالك — فاللي بيقارنه بشاشة
+    /// الهالك (آخر ٩٠ يوم) يفتكر إن فيه رقم ضايع.
+    /// </summary>
+    protected override string? PeriodSubtitle => MonthLabel(Year, Month);
+
+    /// <summary>«يناير ٢٠٢٧» — اسم الشهر بالعربي والسنة، ومحصّن ضد سنة/شهر مش صالحين من الخانات.</summary>
+    public static string MonthLabel(int year, int month)
+    {
+        var safeYear = year is >= 1900 and <= 2200 ? year : DateTime.Today.Year;
+        var safeMonth = Math.Clamp(month, 1, 12);
+        return new DateOnly(safeYear, safeMonth, 1).ToString("MMMM yyyy", new System.Globalization.CultureInfo("ar-EG"));
+    }
+
     public IReadOnlyList<int> Months { get; } = Enumerable.Range(1, 12).ToList();
 
     private ManagementReportResult? _report;
