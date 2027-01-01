@@ -1207,7 +1207,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var exportPipeline = new SeparationPipeline();
         var result = await Task.Run(() =>
         {
-            var image = RasterImporter.Load(source);
+            var image = LoadDesignForExport(source);
             var files = exportPipeline.RunToFiles(image, _options,
                 ch => Path.Combine(dir, $"{ch.Name}{ext}"), out var notes, output);
             return (Files: files, Notes: notes, Blocked: exportPipeline.BlockedLayouts.ToList());
@@ -1292,16 +1292,33 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             return;
         }
 
+        // المتجه: بيتقرا ويتقيّم ويتنظف فوق، وهنا بيترسم على شبكة بكسلات الفيلم نفسها.
+        // مفيش أي تحويل لـPNG في النص — الرسم بيقع على نفس شبكة الشبلونة، فحدود الأفلام
+        // بتبقى حادة زي المتجه مش زي صورة مكبّرة. الرفض بيتقال بالنص، مش بتخطي صامت.
+        Allam.Separation.Vector.SvgRenderResult? rendered = null;
         if (IsVectorDesign)
         {
-            // المتجه بيتقرا ويتقيّم ويتنظف هنا، لكن الفصل نفسه بيحتاج بكسلات.
-            OnUi(() =>
+            var renderOptions = new Allam.Separation.Vector.SvgRenderOptions(PrintWidthMm, Dpi);
+            var renderPath = DesignPath;
+            rendered = await Task.Run(() => Allam.Separation.Vector.SvgRasterizer.Render(renderPath, renderOptions));
+            if (!rendered.Ok)
             {
-                Status = "ملف متجه: التقييم والتنظيف فوق — للفصل حوّله PNG أو استخدم ملف نقطي";
-                FilmError = "الفصل من SVG مباشرةً مش مدعوم: التقييم المسبق والتنظيف شغالين، " +
-                            "وبعد التنظيف صدّر التصميم PNG من برنامج الرسم ثم افصله.";
-            });
-            return;
+                var problems = rendered.Problems;
+                var notes = rendered.Notes;
+                OnUi(() =>
+                {
+                    FilmError = rendered.Message;
+                    Status = "المتجه مش بيترسم — السبب مكتوب تحت";
+                    Channels.Clear();
+                    Notes.Clear();
+                    foreach (var problem in problems) Notes.Add(problem);
+                    foreach (var note in notes) Notes.Add(note);
+                    OnPropertyChanged(nameof(HasFilms));
+                });
+                return;
+            }
+
+            foreach (var note in rendered.Notes) Notes.Add(note);
         }
 
         var path = DesignPath;
@@ -1344,16 +1361,21 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             psd = await Task.Run(() => Allam.Separation.Import.PsdReader.Read(path));
         }
 
-        var image = await Task.Run(() => psd is null ? RasterImporter.Load(path) : psd.Flatten());
+        var image = rendered?.Image
+            ?? await Task.Run(() => psd is null ? RasterImporter.Load(path) : psd.Flatten());
         _options.Layers = psd?.Layers;
 
-        _options.Process = SelectedProcess switch
-        {
-            "CMYK هافتون" => SeparationProcess.CmykHalftone,
-            "مونوتون" => SeparationProcess.MonotoneHalftone,
-            "فيكتور" => SeparationProcess.VectorFlatArt,
-            _ => SeparationProcess.SpotColor,
-        };
+        // ملف متجه بيتفصل دايماً كفيكتور مسطّح: CMYK والمونوتون مسار الصور،
+        // والفني اللي فتح SVG عايز حدود صلبة مش شبكة.
+        _options.Process = IsVectorDesign
+            ? SeparationProcess.VectorFlatArt
+            : SelectedProcess switch
+            {
+                "CMYK هافتون" => SeparationProcess.CmykHalftone,
+                "مونوتون" => SeparationProcess.MonotoneHalftone,
+                "فيكتور" => SeparationProcess.VectorFlatArt,
+                _ => SeparationProcess.SpotColor,
+            };
         Settings.PrintWidthMm = PrintWidthMm;
         Settings.LinePerInch = Lpi;
         Settings.Dpi = Dpi;
@@ -1764,6 +1786,22 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         ShowProof = true;
         Status = $"معاينة على {Garment} — {Channels.Count} حبر";
         ShowToast($"معاينة على {Garment} — بتحسب تغطية كل حبر على اللون ده");
+    }
+
+    /// <summary>
+    /// تحميل التصميم للتصدير: SVG بيترسم على شبكة الفيلم (نفس اللي بيحصل في التوليد)،
+    /// وأي ملف نقطي زي ما هو. الرسم بيتم بنفس العرض والدقة المختارين في الشاشة.
+    /// </summary>
+    private Allam.Separation.Core.PixelBuffer LoadDesignForExport(string path)
+    {
+        if (!path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            return RasterImporter.Load(path);
+
+        var render = Allam.Separation.Vector.SvgRasterizer.Render(path,
+            new Allam.Separation.Vector.SvgRenderOptions(_options.PrintWidthMm, _options.Dpi));
+        if (!render.Ok || render.Image is null)
+            throw new InvalidOperationException(render.Message);
+        return render.Image;
     }
 
     private static System.Windows.Media.Imaging.BitmapImage? LoadScaled(string path, int maxWidth)
