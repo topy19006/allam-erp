@@ -431,6 +431,17 @@ public static class Program
             Console.WriteLine($"schema bootstrap skipped: {ex.Message}");
         }
 
+        // بوابة القاعدة: لازم القاعدة تفتح فعلاً قبل ما الشل يبدأ.
+        // السبب: الخدمات الخلفية بتقرا من القاعدة في StartAsync، وعلى رنر نضيف القاعدة لسه مش موجودة،
+        // فأول استعلام بيرجع 4060 (Cannot open database) والران بيكمّل بلقطات على قاعدة مش موجودة.
+        var dbGate = EnsureDatabaseWithGate(host.Services);
+        if (!dbGate.Ok)
+        {
+            Console.Error.WriteLine($"DB-GATE FAILED: {dbGate.Message}");
+            Console.Out.Flush();
+            return 3;
+        }
+
         host.Start();
 
         // ترقية قاعدة موجودة — نفس مسار App.OnStartup بالظبط.
@@ -2154,26 +2165,9 @@ public static class Program
             // قياس سلسلة الارتفاع اللي الشاشة بتاخدها فعليًا وقت اللقطة (٣ سطور في الـlog لكل شاشة).
             // الغرض: نفصل بين «الشاشة بتقص محتواها» و«الشل مدّي الشاشة ارتفاع أقل من النافذة» —
             // العَرَض واحد في الحالتين (محتوى بيقطع عند خط أفقي وفراغ بعده).
-            if (shell.CurrentView is DependencyObject diagRoot)
-            {
-                FrameworkElement? screenHost = null;
-                for (var node = diagRoot; node is not null; node = VisualTreeHelper.GetParent(node))
-                {
-                    if (node is FrameworkElement fe && fe.Name == "ScreenHost") { screenHost = fe; break; }
-                }
-
-                Log($"diag window={window.ActualWidth:0}x{window.ActualHeight:0} "
-                    + $"ScreenHost={(screenHost is null ? "not found" : $"{screenHost.ActualWidth:0}x{screenHost.ActualHeight:0}")} "
-                    + $"page={(diagRoot as FrameworkElement)?.ActualWidth ?? 0:0}x{(diagRoot as FrameworkElement)?.ActualHeight ?? 0:0}");
-
-                var index = 0;
-                foreach (var scroller in ScrollViewers(diagRoot).Take(3))
-                {
-                    Log($"diag scroll[{index}] actual={scroller.ActualHeight:0} viewport={scroller.ViewportHeight:0} "
-                        + $"extent={scroller.ExtentHeight:0} vbar={scroller.ComputedVerticalScrollBarVisibility}");
-                    index++;
-                }
-            }
+            // diag window= بيقيس النافذة الحية (اللي بتتقصّ على مقاس شاشة الرنر)، وdiag exact=
+            // بيقيس حاوية الرسم نفسها اللي الصورة بتطلع منها — التاني هو اللي بيفسّر القص.
+            DumpLayoutDiag(shell.CurrentView as DependencyObject, "window", window.ActualWidth, window.ActualHeight);
 
             if (exactRender && shellRoot is not null)
             {
@@ -2209,6 +2203,8 @@ public static class Program
                 host.Arrange(new Rect(0, 0, width, height));
                 host.UpdateLayout();
                 Pump(200);
+
+                DumpLayoutDiag(shell.CurrentView as DependencyObject, "exact", width, height);
 
                 var visual = new DrawingVisual();
                 using (var context = visual.RenderOpen())
@@ -3566,6 +3562,62 @@ public static class Program
         var licenses = await db.Licenses.CountAsync();
         Console.WriteLine($"items={items} customers={customers} employees={employees} printingJobs={printingJobs} productionOrders={productionOrders} licenses={licenses}");
         return 0;
+    }
+
+    private static void DumpLayoutDiag(DependencyObject? diagRoot, string tag, double outerW, double outerH)
+    {
+        if (diagRoot is null) return;
+
+        FrameworkElement? screenHost = null;
+        for (var node = diagRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is FrameworkElement fe && fe.Name == "ScreenHost") { screenHost = fe; break; }
+        }
+
+        Log($"diag {tag}={outerW:0}x{outerH:0} "
+            + $"ScreenHost={(screenHost is null ? "not found" : $"{screenHost.ActualWidth:0}x{screenHost.ActualHeight:0}")} "
+            + $"page={(diagRoot as FrameworkElement)?.ActualWidth ?? 0:0}x{(diagRoot as FrameworkElement)?.ActualHeight ?? 0:0}");
+
+        var index = 0;
+        foreach (var scroller in ScrollViewers(diagRoot).Take(3))
+        {
+            Log($"diag {tag} scroll[{index}] actual={scroller.ActualHeight:0} viewport={scroller.ViewportHeight:0} "
+                + $"extent={scroller.ExtentHeight:0} vbar={scroller.ComputedVerticalScrollBarVisibility}");
+            index++;
+        }
+    }
+
+    // بوابة القاعدة: محاولات متكررة، وكل محاولة فاشلة بتتسجل WARN، والنجاح بعد فشل بيتسجل برضه.
+    private static (bool Ok, string Message) EnsureDatabaseWithGate(IServiceProvider services)
+    {
+        const int maxAttempts = 6;
+        var lastError = "unknown";
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                using var scope = services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
+                    db.Database.EnsureCreated();
+                else
+                    db.Database.Migrate();
+
+                if (!db.Database.CanConnect()) throw new InvalidOperationException("CanConnect=false");
+                _ = db.Items.Count(); // استعلام حقيقي، مش مجرد فتح اتصال
+
+                if (attempt > 1) Log($"WARN db-open recovered after {attempt - 1} failed attempt(s): {lastError}");
+                Log($"DB-READY attempt={attempt} max={maxAttempts}");
+                return (true, "ok");
+            }
+            catch (Exception ex)
+            {
+                lastError = ex.GetBaseException().Message;
+                Log($"WARN db-open attempt {attempt}/{maxAttempts} failed: {lastError}");
+                if (attempt < maxAttempts) Thread.Sleep(TimeSpan.FromSeconds(Math.Min(attempt * 2, 10)));
+            }
+        }
+        return (false, $"database not openable after {maxAttempts} attempts: {lastError}");
     }
 
     private static async Task PrepareAsync(IServiceProvider services)
