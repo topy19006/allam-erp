@@ -2,6 +2,7 @@ using System.Data;
 using System.Windows.Threading;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.ViewModels;
 using AllamErp.Wpf.ViewModels.Insights;
 using FluentAssertions;
@@ -50,12 +51,14 @@ public sealed class ReportZeroVsMissingTests
                 .Single(r => (string)r["المورد"] == "مورد متأخر 21 يوم");
 
             // ٢١ يوم فاتوا من الاستحقاق = خانة ١–٣٠، مش «مستحق قريب».
-            row["متأخر 1–30"].Should().Be("7,320.00");
-            row["متأخر 31–90"].Should().Be("0.00");
-            row["الإجمالي"].Should().Be("7,320.00");
+            // المقارنة بـMoneyFormat.Amount نفسه: الرقم بيتطبع بعوازل اتجاه مخفية (U+202A/U+202C)،
+            // فمقارنة نص خام بتفشل على نفس الرقم.
+            row["متأخر 1–30"].Should().Be(MoneyFormat.Amount(7_320m));
+            row["متأخر 31–90"].Should().Be(MoneyFormat.Amount(0m));
+            row["الإجمالي"].Should().Be(MoneyFormat.Amount(7_320m));
 
-            // والكارت لازم يشوفها — قبل الإصلاح كان «0.00» لأن المتأخر كان بيتحسب من ٣١ يوم وفوق بس.
-            vm.Cards.Single(c => c.Title == "منه متأخر").Value.Should().Be("7,320.00");
+            // والكارت لازم يشوفها — قبل الإصلاح كان صفر لأن المتأخر كان بيتحسب من ٣١ يوم وفوق بس.
+            vm.Cards.Single(c => c.Title == "منه متأخر").Value.Should().Be(MoneyFormat.Amount(7_320m));
         });
     }
 
