@@ -91,7 +91,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" />
                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="120" />
                         <DataGridTextColumn Header="حالي" Binding="{Binding Current}" Width="100" />
