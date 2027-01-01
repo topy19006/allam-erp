@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -485,12 +486,139 @@ public static class SpringMotion
         return null;
     }
 
+    // ===== ملكية الترانسفورم =====
+    // المحرك بيسجّل الترانسفورم اللي أنشأه بنفسه، وبيرجع له بالعلامة مش بالفهرس.
+    // القاعدة اللي بتمنع عيب «الصفر الكدّاب» في العدّاد: محرك الحركة مايلمسش ترانسفورم
+    // مش بتاعه. عنصر عنده إزاحة مصمّمة (تمركز أو offset) بيفضل مكانه، والمحرك يحرّك
+    // ترانسفورم بتاعه هو في مجموعة معاه.
+    private static readonly ConditionalWeakTable<FrameworkElement, OwnedTransforms> Owned = new();
+
+    private sealed class OwnedTransforms
+    {
+        public TranslateTransform? Translate;
+        public ScaleTransform? Scale;
+    }
+
+    /// <summary>
+    /// كنترول بيعرّف ترانسفورم بنفسه ويطلب من المحرك يحرّكه (زي شريط رقم جوه خانة).
+    /// من غير النداء ده المحرك مش هيلمس الترانسفورم — هيعمل واحد بتاعه.
+    /// </summary>
+    internal static void Adopt(FrameworkElement element, TranslateTransform translate)
+    {
+        if (element is null || translate is null) return;
+        Owned.GetValue(element, static _ => new OwnedTransforms()).Translate = translate;
+    }
+
+    /// <summary>نفس الفكرة للـScale.</summary>
+    internal static void Adopt(FrameworkElement element, ScaleTransform scale)
+    {
+        if (element is null || scale is null) return;
+        Owned.GetValue(element, static _ => new OwnedTransforms()).Scale = scale;
+    }
+
+    /// <summary>الترانسفورم اللي المحرك أنشأه للعنصر ده ولسه متثبّت عليه — أو null.</summary>
+    internal static TranslateTransform? OwnedTranslate(FrameworkElement element)
+        => Owned.TryGetValue(element, out var owned) && owned.Translate is { } mine && IsAttached(element, mine)
+            ? mine
+            : null;
+
+    /// <summary>نفس الفكرة للـScale.</summary>
+    internal static ScaleTransform? OwnedScale(FrameworkElement element)
+        => Owned.TryGetValue(element, out var owned) && owned.Scale is { } mine && IsAttached(element, mine)
+            ? mine
+            : null;
+
+    private static bool IsAttached(FrameworkElement element, Transform transform)
+    {
+        if (ReferenceEquals(element.RenderTransform, transform)) return true;
+        return element.RenderTransform is TransformGroup group && group.Children.Contains(transform);
+    }
+
+    /// <summary>
+    /// ترانسفورم المحرك للعنصر ده — من غير ما نلمس ترانسفورم حد تاني.
+    /// مالوش ترانسفورم؟ بنعمل واحد. عنده ترانسفورم مش بتاعنا (إزاحة مصمّمة)؟ بنحطه في
+    /// مجموعة ونضيف بتاعنا جنبه، فقيمته الأصلية بتفضل زي ما هي.
+    /// </summary>
+    internal static TranslateTransform? EnsureOwnTranslate(FrameworkElement element)
+    {
+        if (OwnedTranslate(element) is { } mine) return mine.IsFrozen ? null : mine;
+
+        var owned = Owned.GetValue(element, static _ => new OwnedTransforms());
+
+        if (element.RenderTransform is null)
+        {
+            var fresh = new TranslateTransform();
+            element.RenderTransform = fresh;
+            owned.Translate = fresh;
+            return fresh;
+        }
+
+        if (element.RenderTransform is TransformGroup group)
+        {
+            if (group.IsFrozen) return null;
+            var added = new TranslateTransform();
+            group.Children.Add(added);
+            owned.Translate = added;
+            return added;
+        }
+
+        // ترانسفورم واحد مش بتاعنا (تمركز أو إزاحة مصمّمة): بنلفّه في مجموعة مع بتاعنا.
+        var foreign = element.RenderTransform;
+        var wrapper = new TransformGroup();
+        if (!foreign.IsFrozen) element.RenderTransform = null;
+        wrapper.Children.Add(foreign);
+        var own = new TranslateTransform();
+        wrapper.Children.Add(own);
+        element.RenderTransform = wrapper;
+        owned.Translate = own;
+        return own;
+    }
+
+    /// <summary>نفس فكرة EnsureOwnTranslate للـScale — ترانسفورم المحرك بس.</summary>
+    internal static ScaleTransform? EnsureOwnScale(FrameworkElement element)
+    {
+        if (OwnedScale(element) is { } mine) return mine.IsFrozen ? null : mine;
+
+        var owned = Owned.GetValue(element, static _ => new OwnedTransforms());
+
+        if (element.RenderTransform is null)
+        {
+            var fresh = new ScaleTransform(1, 1);
+            element.RenderTransformOrigin = new Point(0.5, 0.5);
+            element.RenderTransform = fresh;
+            owned.Scale = fresh;
+            return fresh;
+        }
+
+        if (element.RenderTransform is TransformGroup group)
+        {
+            if (group.IsFrozen) return null;
+            var added = new ScaleTransform(1, 1);
+            group.Children.Add(added);
+            owned.Scale = added;
+            return added;
+        }
+
+        var foreign = element.RenderTransform;
+        var wrapper = new TransformGroup();
+        if (!foreign.IsFrozen) element.RenderTransform = null;
+        wrapper.Children.Add(foreign);
+        var own = new ScaleTransform(1, 1);
+        wrapper.Children.Add(own);
+        element.RenderTransform = wrapper;
+        element.RenderTransformOrigin = new Point(0.5, 0.5);
+        owned.Scale = own;
+        return own;
+    }
+
     /// <summary>
     /// الـTranslateTransform بتاعنا: موجود؟ نرجعه. مجموعة (زي الشاشة)؟ بنستخدم اللي جواها.
     /// ترانسفورم متجمّد من القالب؟ بنرجّع null — ممنوع نلمسه.
     /// </summary>
     internal static TranslateTransform? EnsureTranslate(FrameworkElement element)
     {
+        if (OwnedTranslate(element) is { } registered) return registered.IsFrozen ? null : registered;
+
         var existing = FindTranslate(element);
         if (existing is not null) return existing.IsFrozen ? null : existing;
 
