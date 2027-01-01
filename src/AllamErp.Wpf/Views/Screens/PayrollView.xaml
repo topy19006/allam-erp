@@ -68,12 +68,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
                     <TextBlock Text="الشهر" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
-                             Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                             TextAlignment="Right"
-                             ph:GridKeyboard.SelectAllOnFocus="True"
-                             IsEnabled="{Binding CanCompute}"
-                             AutomationProperties.Name="شهر المسير" />
+                    <!-- كومبو الشهر: العرض عربي، والقيمة اللي بتروح للكود ISO «yyyy-MM» -->
+                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,0"
+                              ItemsSource="{Binding MonthChoices}" DisplayMemberPath="Display"
+                              SelectedItem="{Binding SelectedMonthChoice}" IsEnabled="{Binding CanCompute}"
+                              AutomationProperties.Name="شهر المسير" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
                     <TextBlock Text="أساس خصم الغياب" Style="{StaticResource FieldLabel}" />

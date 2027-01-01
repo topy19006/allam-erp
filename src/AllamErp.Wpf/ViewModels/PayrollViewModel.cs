@@ -113,6 +113,10 @@ public sealed partial class PayrollViewModel : ObservableObject
         _currentUser = currentUser;
         _print = print;
         _settings = settings;
+        var today = DateTime.Today;
+        foreach (var option in MonthOptions.Around(today.Year, today.Month)) MonthChoices.Add(option);
+        SelectedMonthChoice = MonthChoices.FirstOrDefault(o => o.Value == Month) ?? MonthChoices[0];
+
         foreach (var basis in PayrollPolicy.All)
         {
             Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
@@ -178,6 +182,31 @@ public sealed partial class PayrollViewModel : ObservableObject
     public ObservableCollection<string> PresetAmounts { get; } = new() { "25", "50", "100", "200" };
 
     [ObservableProperty] private string month = DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    /// <summary>كومبو الشهر: اللي المستخدم بيشوفه عربي («يناير 2027»)، والقيمة ISO «yyyy-MM».</summary>
+    public ObservableCollection<MonthOption> MonthChoices { get; } = new();
+
+    [ObservableProperty] private MonthOption? selectedMonthChoice;
+
+    partial void OnSelectedMonthChoiceChanged(MonthOption? value)
+    {
+        // القيمة اللي بتوصل للخدمة والمقارنات وأسماء الملفات هي الـISO نفسها — مفيش تمثيل تاني.
+        if (value is not null) Month = value.Value;
+    }
+
+    partial void OnMonthChanged(string value)
+    {
+        var match = MonthChoices.FirstOrDefault(o => o.Value == value);
+        if (match is null)
+        {
+            // شهر بره نافذة الكومبو (مسير قديم): بنضيفه عشان الكومبو يعرض اللي الكود شغال عليه.
+            match = MonthOptions.FromIso(value);
+            if (match is null) return;
+            MonthChoices.Insert(0, match);
+        }
+
+        if (!ReferenceEquals(match, SelectedMonthChoice)) SelectedMonthChoice = match;
+    }
     [ObservableProperty] private PayrollBasisOption? selectedBasis;
     [ObservableProperty] private string runStatus = "لا يوجد مسير";
     [ObservableProperty] private string totalNet = "0.00";
