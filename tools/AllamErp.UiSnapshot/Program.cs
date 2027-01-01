@@ -1017,6 +1017,9 @@ public static class Program
 
         shell.ShowScreen(screen);
         Pump(3500);
+        // نفس سبب الانتظار في --motion-ab: ٣٫٥ ثانية مش مضمونة على الـrunner، واللقطة
+        // اللي بتاخد شاشة وسط التحميل بتبقى دليل غلط.
+        WaitUntilScreenReady(shell, 20000);
 
         // --wait-notifications: إشعارات الجلسة بتتحمّل async بعد فتح الشل، فاللقطة الثابتة
         // بعد ٣٫٥ ثانية ممكن تسبقها وتطلع من غير كروت. بنستنى ظهورها (أو مهلة) عشان
@@ -1051,7 +1054,7 @@ public static class Program
             // ده خلّى المقارنة تقيس **البيانات** مش الحركة (PeriodClose طلع ٢٤ فترة
             // مقابل «مفيش فترات»، وVatReturn العكس). بنستنى لحد ما الشاشة تستقر فعلاً:
             // بنصوّر، نستنى، نصوّر تاني، ونكمّل لحد ما لقطتين يتطابقوا.
-            var motionOn = CaptureWhenStable(window, "on");
+            var motionOn = CaptureWhenStable(shell, window, "on");
             ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
@@ -1060,7 +1063,7 @@ public static class Program
             Pump(900);
             shell.ShowScreen(screen);
 
-            var motionOff = CaptureWhenStable(window, "off");
+            var motionOff = CaptureWhenStable(shell, window, "off");
             ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
@@ -2430,12 +2433,13 @@ public static class Program
         timer.Stop();
     }
 
-    /// <summary>لقطة بعد ما الشاشة تستقر: لقطتين متتاليتين متطابقتين، بحد أقصى ٢٠ ثانية.</summary>
-    private static BitmapSource CaptureWhenStable(Window window, string tag)
+    /// <summary>لقطة بعد ما الشاشة تستقر: مفيش تحميل شغّال، وبعدها لقطتين متتاليتين متطابقتين.</summary>
+    private static BitmapSource CaptureWhenStable(ShellViewModel shell, Window window, string tag)
     {
         const int settleMs = 300;
         const int maxWaitMs = 20000;
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        WaitUntilScreenReady(shell, maxWaitMs);
         var previous = ScreenCapture.Capture(window, ChromeHeight, out _);
         while (watch.ElapsedMilliseconds < maxWaitMs)
         {
@@ -2454,6 +2458,48 @@ public static class Program
         // بدل ما نعلّق التشغيل كله.
         Log($"stable[{tag}]: لم تستقر خلال {maxWaitMs}ms — بناخد آخر لقطة");
         return previous;
+    }
+
+    /// <summary>
+    /// بيستنى لحد ما الشاشة تخلص تحميل/تحديث. «الإطار الثابت» لوحده مش كفاية: ستارة التحديث
+    /// (StaleVeilBrush على ShowRefreshing) وستارة أول تحميل (ShowSkeleton) ثابتة على الشاشة،
+    /// فالأداة بتفتكر الشاشة استقرت وهي لسه بتحمّل — والمقارنة بعد كده بتقيس البيانات مش الحركة.
+    /// بالانعكاس على DataContext الشاشة، من غير أي اعتماد على كود الشاشات.
+    /// </summary>
+    private static void WaitUntilScreenReady(ShellViewModel shell, int maxWaitMs)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (watch.ElapsedMilliseconds < maxWaitMs)
+        {
+            if (!IsScreenBusy(shell)) return;
+            Pump(200);
+        }
+
+        Log($"ready: لسه بيحمّل بعد {maxWaitMs}ms — بنكمّل باللقطة اللي عندنا");
+    }
+
+    private static bool IsScreenBusy(ShellViewModel shell)
+    {
+        // CurrentView هو الشاشة الحالية زي ما الشل شايفها — مش محتاجين ندوّر على ScreenHost
+        // في الشجرة (وده مش مضمون في وضع --exact-render).
+        var dataContext = shell.CurrentView switch
+        {
+            FrameworkElement element => element.DataContext,
+            null => null,
+            var view => view
+        };
+        if (dataContext is null) return false;
+
+        foreach (var name in new[] { "ShowSkeleton", "ShowRefreshing" })
+        {
+            var property = dataContext.GetType().GetProperty(
+                name,
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            if (property is null || property.PropertyType != typeof(bool)) continue;
+            if (property.GetValue(dataContext) is true) return true;
+        }
+
+        return false;
     }
 
     private static bool SamePixels(BitmapSource a, BitmapSource b)
