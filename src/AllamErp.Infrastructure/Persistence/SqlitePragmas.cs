@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace AllamErp.Infrastructure.Persistence;
 
@@ -12,6 +13,10 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
     /// <summary>مدة انتظار القفل بالمللي ثانية قبل ما القاعدة ترجع خطأ.</summary>
     public const int BusyTimeoutMs = 5000;
 
+    private readonly ILogger? _logger;
+
+    public SqlitePragmaInterceptor(ILogger? logger = null) => _logger = logger;
+
     // cache_size سالب = كيلوبايت: ١٦ ميجا كاش صفحات بدل الافتراضي ~٢ ميجا،
     // وtemp_store في الذاكرة عشان جداول التجميع والترتيب المؤقتة ما تلمسش القرص.
     private static readonly string PragmaSql =
@@ -20,16 +25,18 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
         "PRAGMA cache_size=-16000; PRAGMA temp_store=MEMORY;";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData) =>
-        Apply(connection);
+        Apply(connection, _logger);
 
     public override Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData,
         CancellationToken cancellationToken = default)
     {
-        Apply(connection);
+        Apply(connection, _logger);
         return Task.CompletedTask;
     }
 
-    public static void Apply(DbConnection connection)
+    public static void Apply(DbConnection connection) => Apply(connection, null);
+
+    public static void Apply(DbConnection connection, ILogger? logger)
     {
         try
         {
@@ -37,9 +44,12 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
             command.CommandText = PragmaSql;
             command.ExecuteNonQuery();
         }
-        catch
+        catch (Exception ex)
         {
-            // قاعدة للقراءة فقط أو نسخة مؤقتة: الـPRAGMA مش شرط لفتحها.
+            // قاعدة للقراءة فقط أو نسخة مؤقتة: الـPRAGMA مش شرط لفتحها، والبرنامج لازم يفتح.
+            // بس لازم يقول: من غير PRAGMA القيود المرجعية بتقفل بصمت، والنظام بيشتغل من غير حماية
+            // من غير أي إشارة في اللوج.
+            logger?.LogWarning(ex, "PRAGMA failed on the SQLite connection: {Message}", ex.Message);
         }
     }
 }
