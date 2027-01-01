@@ -3522,10 +3522,15 @@ public static class Program
             // الرصيد من المستندات نفسها.
             var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
                 .Select(x => x.Id).ToListAsync();
-            supplier.Balance = receiptIds.Count == 0
-                ? 0m
-                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
-                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            // الجمع في الذاكرة مش في SQL: ضرب عمودين عشريين جوه الاستعلام بيتخطى محوّل
+            // القيمة (الأعمدة مخزّنة INTEGER ×10^4) فيرجّع رقم ×10٬000 — رصيد المورد
+            // بيطلع ٩٫٣ مليار بدل ٩٣٠ ألف، والرقم بيتسرّب لكل شاشة بتقرا المستحق.
+            var receiptLines = receiptIds.Count == 0
+                ? new List<(decimal Qty, decimal Price)>()
+                : (await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                        .Select(l => new { l.AcceptedQty, l.UnitPrice }).ToListAsync())
+                    .Select(l => (Qty: l.AcceptedQty, Price: l.UnitPrice)).ToList();
+            supplier.Balance = receiptLines.Sum(l => l.Qty * l.Price);
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
             supplierBalances.Add(supplier.Balance);
@@ -3650,9 +3655,13 @@ public static class Program
         // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
         var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
         var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
-        var stockValue = await db.StockBalances
-            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
-            .SumAsync();
+        // نفس عيب رصيد المورد فوق: ضرب عمودين عشريين جوه SQL بيتخطى محوّل القيمة
+        // (الأعمدة INTEGER ×10^4) فيرجّع ×10٬000، والرقم بيدخل قيد «فاتورة مورد — خامات»
+        // مدين 1310 ودائن 2110 بنفس القيمة المكبّرة. الجمع في الذاكرة.
+        var stockRows = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+            .ToListAsync();
+        var stockValue = stockRows.Sum(r => r.Qty * r.AvgCost);
         var soldCost = invoiceDocs.Sum(d => d.Cost);
         const decimal openingInventory = 250000m;
         stockValue -= plannedIssueValue;
