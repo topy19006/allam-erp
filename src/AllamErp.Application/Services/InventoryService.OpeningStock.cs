@@ -20,6 +20,14 @@ public sealed partial class InventoryService
     /// <summary>
     /// بيرحّل أرصدة افتتاحية للمخزون. <paramref name="insideExistingTransaction"/> = true لما يكون
     /// المستدعي فاتح ترانزاكشن (ترحيل الأرصدة الافتتاحية بالقيد) — بنستخدمها ونسيب الكوميت له.
+    /// <para>
+    /// الدفعة ذرّية بالقصد: أي سطر مرفوض (كمية ≤ ٠، تكلفة سالبة، صنف أو مخزن مش موجود) بيرجّع فشل
+    /// للدفعة كلها ومفيش سطر بيترحّل — الترحيل المحاسبي لازم يبقى كلّه أو ولا حاجة.
+    /// لكن لما السطور جاية من بيانات مستخدم (استيراد ملف، زرع بيانات عرض) القاعدة مختلفة:
+    /// المستدعي لازم يتحقق **صف بصف** الأول، يبعت هنا السطور السليمة بس، ويرجّع للمستخدم تقرير
+    /// بالصفوف المرفوضة وأسبابها. سطر غلط في ملف ٥٠٠ صنف ميرفضش الـ٤٩٩ — وده اللي بيحصل لو
+    /// اتبعتت الدفعة كلها على طول. راجع SeedSnapshotOpeningStock في أداة اللقطات كمثال.
+    /// </para>
     /// </summary>
     public async Task<Result<decimal>> PostOpeningStockAsync(DateOnly date, IReadOnlyList<OpeningStockLine> lines,
         CancellationToken cancellationToken = default, bool insideExistingTransaction = false)

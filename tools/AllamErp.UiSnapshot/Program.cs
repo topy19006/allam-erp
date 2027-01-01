@@ -3255,7 +3255,17 @@ public static class Program
             }
 
             var targetWarehouseId = WarehouseFor(sku);
-            if (targetWarehouseId > 0 &&
+            if (qty <= 0m)
+            {
+                // سطر بكمية صفر بيرجّع فشل للترحيل كله (الحارس بيرفض الكمية)، فكان الرصيد
+                // الافتتاحي ما بيتزرعش خالص: مفيش مخزون، مفيش قيد، والقيمة الدفترية تطلع ٠.
+                // الصنف اللي كميته صفر بطبيعته (تحت الحد) ميتحطش في الدفعة، ويبان في السجل.
+                // قاعدة عامة (مش حالة خاصة): PostOpeningStockAsync بيترحّل الدفعة كلها أو ولا حاجة،
+                // فأي بيانات مستخدم (استيراد ملف، زرع عرض) لازم تتحقق صف بصف قبلها: السليم يترحّل،
+                // والمرفوض يرجع في تقرير بأسبابه — صف غلط ميرفضش باقي الصفوف.
+                Log($"[ERR] opening stock: {sku} اتخطّى — كميته {qty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}، لازم أكبر من صفر");
+            }
+            else if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
                 openingLines.Add(new OpeningStockLine(item.Id, targetWarehouseId, qty, cost));
@@ -3269,7 +3279,7 @@ public static class Program
             var inventory = scope.ServiceProvider.GetRequiredService<InventoryService>();
             var posted = await inventory.PostOpeningStockAsync(today, openingLines);
             if (posted.IsFailure)
-                Log($"opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
+                Log($"[ERR] opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
             else
                 Log($"opening stock posted: {posted.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} on {openingLines.Count} lines");
         }
@@ -3388,7 +3398,14 @@ public static class Program
         // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
         // العرض، فمحدش اتأكد إن جدولها بيرسم أصلاً. بيتعمل من المسار الحقيقي مش صف محقون،
         // عشان ياخد رقمه من مولّد المستندات وميزرعش تصادم أرقام.
-        var creditInvoice = await db.Invoices.Where(i => !i.IsDeleted).OrderBy(i => i.Id).FirstOrDefaultAsync();
+        // الإشعار لازم يتزرع على فاتورة لسه فيها متاح. قبل كده كان بياخد أول فاتورة في
+        // الجدول — وهي مدفوعة بالكامل، فالمتاح ٠ والإشعار يفشل والشاشة تفضل فاضية.
+        var creditInvoice = await db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.Total - i.PaidAmount > 120m)
+            .OrderByDescending(i => i.Total - i.PaidAmount).ThenBy(i => i.Id)
+            .FirstOrDefaultAsync();
+        if (creditInvoice is null)
+            Log("[ERR] CREDITNOTE-SEED-FAILED: مفيش فاتورة فيها متاح يتعمل عليها إشعار دائن");
         if (creditInvoice is not null)
         {
             var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
@@ -3403,7 +3420,7 @@ public static class Program
                     new(creditLine?.ItemId, creditLine?.Description ?? "مرتجع", 1m, 120m)
                 });
             if (!creditNote.IsSuccess)
-                Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
+                Log($"[ERR] CREDITNOTE-SEED-FAILED: {creditNote.Error?.Code} {creditNote.Error?.Message}");
         }
 
         // الرصيد نتيجة مش مصدر: بنعمل استلامات ببنود حقيقية (صنف × كمية × سعر الوحدة)،
