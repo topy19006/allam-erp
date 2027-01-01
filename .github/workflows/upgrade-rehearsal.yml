@@ -43,6 +43,12 @@ jobs:
           dotnet publish old/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-old
           if ($LASTEXITCODE -ne 0) { throw "old tool publish failed" }
 
+      - name: Publish the new snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish new/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-new
+          if ($LASTEXITCODE -ne 0) { throw "new tool publish failed" }
+
       - name: Put the old client on disk exactly like the customer has it
         shell: pwsh
         run: |
@@ -61,19 +67,48 @@ jobs:
           $env:ALLAM_ERP_CONNECTION = "Data Source=$(Join-Path $data 'allam.db')"
           Write-Host "database: $env:ALLAM_ERP_CONNECTION"
           $p = Start-Process -FilePath 'publish-old\AllamErp.UiSnapshot.exe' -Wait -PassThru -NoNewWindow `
-                -ArgumentList @('--screen','Dashboard','--out','C:\upgrade-old-dashboard.png','--width','1400','--height','900')
+                -ArgumentList @('--screen','Dashboard','--out','C:\upgrade-old-dashboard.png','--width','1400','--height','900') `
+                -RedirectStandardOutput C:\old-render.txt -RedirectStandardError C:\old-render.err.txt
           Write-Host "old build render exit: $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw "البناء القديم مافتحش" }
+          Get-Content C:\old-render.txt -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
+          Get-Content C:\old-render.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
+          # النسخة القديمة (v2.0.1) بتقع وهي بتحضّر بيانات العرض: فاتورة من عرض سعر بترمي
+          # DbUpdateException. القاعدة بتتكتب قبل الوقوع، فبنكمّل بيها ونطبع اللي فيها.
+          # الوقوع نفسه بيتسجل كملاحظة على المنتج، مش سبب لوقف التمرين.
           $db = Join-Path $data 'allam.db'
           if (-not (Test-Path $db)) { throw "البناء القديم ماعملش قاعدة" }
           Write-Host "old database: $((Get-Item $db).Length) bytes"
+
+      - name: Report what the old build actually wrote
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=$(Join-Path $env:LOCALAPPDATA 'AllamERP\allam.db')"
+          $p = Start-Process -FilePath 'publish-old\AllamErp.UiSnapshot.exe' -Wait -PassThru -NoNewWindow `
+                -ArgumentList @('--db-report') -RedirectStandardOutput C:\old-report.txt
+          Get-Content C:\old-report.txt | Write-Host
+          if ($p.ExitCode -ne 0) { throw "تقرير القاعدة القديمة فشل" }
+          $customers = (Get-Content C:\old-report.txt | Where-Object { $_ -like 'row Customers=*' }) -replace '.*=', ''
+          if (-not $customers -or [int]$customers -lt 1) { throw "البناء القديم ماعملش أي عميل — مفيش بيانات نمتحن بيها" }
+          Write-Host "customers in the old database: $customers"
+
+      - name: Control — the current build creates an invoice on a fresh database today
+        shell: pwsh
+        run: |
+          # لو ده عدّى والبناء القديم وقع، الفرق بينهم هو السبب — مش اليوم ولا الـrunner.
+          $env:ALLAM_ERP_CONNECTION = "Data Source=C:\control\allam.db"
+          New-Item -ItemType Directory -Force -Path C:\control | Out-Null
+          $p = Start-Process -FilePath 'publish-new\AllamErp.UiSnapshot.exe' -Wait -PassThru -NoNewWindow `
+                -ArgumentList @('--screen','Dashboard','--out','C:\control-dashboard.png','--width','1200','--height','800') `
+                -RedirectStandardOutput C:\control.txt -RedirectStandardError C:\control.err.txt
+          Write-Host "control render exit: $($p.ExitCode)"
+          Get-Content C:\control.txt -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Write-Host $_ }
+          Get-Content C:\control.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Write-Host $_ }
+          if ($p.ExitCode -ne 0) { throw "البناء الحالي كمان وقع على قاعدة فاضية — المشكلة مش في النسخة القديمة" }
 
       - name: Report the numbers before the update
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=$(Join-Path $env:LOCALAPPDATA 'AllamERP\allam.db')"
-          dotnet publish new/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-new
-          if ($LASTEXITCODE -ne 0) { throw "new tool publish failed" }
           $p = Start-Process -FilePath 'publish-new\AllamErp.UiSnapshot.exe' -Wait -PassThru -NoNewWindow `
                 -ArgumentList @('--db-report') -RedirectStandardOutput C:\before.txt
           Get-Content C:\before.txt | Write-Host
