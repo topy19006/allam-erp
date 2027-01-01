@@ -1,0 +1,92 @@
+name: notify-real-shots
+
+# إثبات إن كروت الإشعارات بتيجي من أحداث حقيقية في البيانات، مش من سيدر عرض:
+# مفيش ALLAM_UI_NOTIFY_DEMO هنا خالص. اللقطة الثابتة بعد ٣٫٥ ثانية بتسبق تحميل
+# إشعارات الجلسة (بيحصل async بعد فتح الشل)، فبناخد كمان ٤٠ فريم متتالي (--frames)
+# عشان الفريم اللي فيه الكروت يبان، وبنستنى ظهورها صريح (--wait-notifications) لو
+# النسخة اللي في الفرع فيها الفلاج ده.
+on:
+  # الدفع على فرع الشغل نفسه بيشغّل الجولة: زرار Run workflow مايظهرش غير لما
+  # الملف يكون على الفرع الافتراضي، والجولة هنا محتاجة نسخة الفرع بالظبط.
+  push:
+    branches:
+      - notify/session-alerts-v2
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the dashboard with real session alerts
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path notify-real | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          # تشغيل تمهيدي: على قاعدة فاضية البذر بيكتب إعدادات الأعمدة في AppSettings.Value
+          # والعمود أضيق من الـJSON، فبيرمي String or binary data would be truncated (2628)
+          # والأداة بتخرج 1 من غير لقطة. الشغل التمهيدي ده بيعدّي العيب ويسب القاعدة جاهزة.
+          & $snap --screen Dashboard --width 800 --height 600 --out notify-real/warmup.png --demo-license 2>&1 |
+            Tee-Object -FilePath notify-real/capture.log -Append | Out-Null
+          # أرقام من القاعدة نفسها: لو الإشعارات طلعت صفر، السطور دي بتقول إذا كانت البيانات
+          # اللي الإشعارات بتقراها موجودة أصلًا (أوامر إنتاج، أصناف، أرصدة مخازن).
+          & $snap --counts --demo-license 2>&1 | Tee-Object -FilePath notify-real/capture.log -Append | Out-Host
+          & $snap --screen Dashboard --width 1920 --height 1080 --exact-render --demo-license `
+                  --datacontext-check --wait-notifications `
+                  --out notify-real/dashboard-light.png --frames notify-real/frames 2>&1 |
+            Tee-Object -FilePath notify-real/capture.log -Append | Out-Host
+          & $snap --screen Dashboard --width 1920 --height 1080 --exact-render --demo-license --theme dark `
+                  --wait-notifications --out notify-real/dashboard-dark.png 2>&1 |
+            Tee-Object -FilePath notify-real/capture.log -Append | Out-Host
+          Get-Content notify-real/capture.log | Select-String -Pattern 'NOTIFICATIONS' | ForEach-Object { Write-Host $_ }
+          # لوج التطبيق نفسه: لو تحميل الإشعارات رمى استثناء، السطر ده هو اللي بيقول السبب.
+          if (Test-Path 'app-logs') {
+            Get-ChildItem app-logs -File | Sort-Object LastWriteTime | Select-Object -Last 3 |
+              ForEach-Object { Write-Host "--- app log: $($_.Name)"; Get-Content $_.FullName |
+                Select-String -Pattern 'SessionAlerts|notification' | Select-Object -Last 20 | ForEach-Object { Write-Host $_ } }
+          } else { Write-Host 'مفيش مجلد app-logs' }
+          if (-not (Test-Path notify-real/dashboard-light.png)) { throw 'مفيش لقطة للداشبورد' }
+          exit 0
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: notify-real-shots
+          path: notify-real
+          if-no-files-found: error
+
+      # النشر على فرع shots/ui جوه مجلد shots/notify-real — بيتقرأ من raw.githubusercontent.com
+      # من غير تسجيل دخول، والجولات القديمة على الفرع بتفضل زي ما هي.
+      - name: Publish on shots/ui
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'notify-real')) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/ui --depth=1
+          git checkout -B shots/ui FETCH_HEAD
+          New-Item -ItemType Directory -Force -Path 'shots/notify-real' | Out-Null
+          Copy-Item 'notify-real\*.png' 'shots/notify-real' -Force
+          if (Test-Path 'notify-real\frames') {
+            New-Item -ItemType Directory -Force -Path 'shots/notify-real/frames' | Out-Null
+            Copy-Item 'notify-real\frames\*.png' 'shots/notify-real/frames' -Force
+          }
+          Copy-Item 'notify-real\capture.log' 'shots/notify-real/capture.log' -Force
+          git add 'shots/notify-real'
+          git commit -m "notify: لقطات إشعارات من بيانات حقيقية (run $env:GITHUB_RUN_ID)" | Out-Null
+          git push origin shots/ui

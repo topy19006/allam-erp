@@ -29,6 +29,8 @@ public sealed class LoadingStateTests
     public void First_load_shows_the_skeleton()
     {
         var page = new FakeReportPage();
+        // التأخير البصري (١٨٠ مللي) مش جزء من الحالة — بنصفّره عشان التست يبقى حتمي.
+        page.VisualDelayMs = 0;
         page.ShowSkeleton.Should().BeFalse("الشاشة لسه مابدأتش تحميل");
 
         page.IsLoading = true;
@@ -40,6 +42,8 @@ public sealed class LoadingStateTests
     public void Refresh_after_a_successful_load_marks_the_numbers_instead_of_covering_them()
     {
         var page = new FakeReportPage();
+        // التأخير البصري (١٨٠ مللي) مش جزء من الحالة — بنصفّره عشان التست يبقى حتمي.
+        page.VisualDelayMs = 0;
         page.IsLoading = true;
         page.CompleteLoad();
         page.IsLoading = false;
@@ -56,6 +60,8 @@ public sealed class LoadingStateTests
     public void A_failed_first_load_is_not_a_refresh()
     {
         var page = new FakeReportPage();
+        // التأخير البصري (١٨٠ مللي) مش جزء من الحالة — بنصفّره عشان التست يبقى حتمي.
+        page.VisualDelayMs = 0;
         page.IsLoading = true;
         page.IsLoading = false; // وقع من غير CompleteLoad: مفيش بيانات على الشاشة
 
@@ -68,6 +74,8 @@ public sealed class LoadingStateTests
     public void Both_flags_notify_when_the_load_state_changes()
     {
         var page = new FakeReportPage();
+        // التأخير البصري (١٨٠ مللي) مش جزء من الحالة — بنصفّره عشان التست يبقى حتمي.
+        page.VisualDelayMs = 0;
         var changed = new List<string?>();
         page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 

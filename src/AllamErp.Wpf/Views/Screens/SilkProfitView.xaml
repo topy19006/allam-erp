@@ -54,6 +54,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر: العنوان يمين، الرجوع شمال -->
@@ -189,10 +190,10 @@
                               Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="ربحية أوامر الطباعة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="Auto" MinWidth="150" />
+                            <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="Auto" MinWidth="124" />
                             <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="2*" MinWidth="140" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.5*" MinWidth="120" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="74"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="128"
@@ -207,10 +208,10 @@
                             <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="*" MinWidth="100"
+                            <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="*" MinWidth="126"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الهامش %" Width="0.9*" MinWidth="80">
@@ -251,4 +252,26 @@
             </Grid>
         </Border>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

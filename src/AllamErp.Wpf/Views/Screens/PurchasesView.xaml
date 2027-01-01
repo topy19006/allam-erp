@@ -67,9 +67,13 @@
                 <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="المستحق للموردين" Style="{StaticResource KpiLabel}" />
-                        <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding PayableLabel}" Style="{StaticResource KpiNumber}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
-                        <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                        <!-- الرقم والوحدة على سطر واحد زي كارت المبيعات: «ج.م» لوحدها في سطر تاني
+                             كانت بتقرأ كسطر ناقص مش كوحدة. -->
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding PayableLabel}" Style="{StaticResource KpiNumber}"
+                                       Foreground="{DynamicResource DangerBrush}" />
+                            <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="6,0,0,7" VerticalAlignment="Bottom" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
@@ -255,9 +259,9 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="2*" />
                             <DataGridTextColumn Header="تاريخ الأمر" Binding="{Binding OrderDate}" Width="1.1*" />
-                            <DataGridTextColumn Header="تاريخ الاستلام" Binding="{Binding ExpectedDate}" Width="1.1*" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTemplateColumn Header="المتبقي للتوريد" Width="1.2*">
+                            <DataGridTextColumn MinWidth="124" Header="تاريخ الاستلام" Binding="{Binding ExpectedDate}" Width="1.1*" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="Auto" MinWidth="106"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTemplateColumn MinWidth="140" Header="المتبقي للتوريد" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Remaining}" FlowDirection="LeftToRight"

@@ -213,8 +213,9 @@ public sealed class HomeInsightsService
             where !item.IsDeleted
             select new { item.Id, item.MinQty, balance.Qty }).ToListAsync(cancellationToken);
         keys.AddRange(stock.GroupBy(r => r.Id)
-            .Where(g => g.Sum(x => x.Qty) <= 0m && g.First().MinQty > 0m)
-            .Select(g => $"out-of-stock:{g.Key}"));
+            .Select(g => new { Id = g.Key, Qty = g.Sum(x => x.Qty), MinQty = g.First().MinQty })
+            .Where(x => x.MinQty > 0m && x.Qty <= x.MinQty)
+            .Select(x => x.Qty <= 0m ? $"out-of-stock:{x.Id}" : $"below-min:{x.Id}"));
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
@@ -275,13 +276,19 @@ public sealed class HomeInsightsService
         var itemById = items.ToDictionary(i => i.Id);
 
         decimal stockValue = 0m;
-        var belowMinimum = 0;
+        var qtyByItem = new Dictionary<int, decimal>();
         foreach (var balance in balances)
         {
             if (!itemById.TryGetValue(balance.ItemId, out var item)) continue;
             stockValue += balance.Qty * (balance.AvgCost ?? item.AvgCost);
-            if (item.MinQty > 0 && balance.Qty < item.MinQty) belowMinimum++;
+            qtyByItem[balance.ItemId] = qtyByItem.GetValueOrDefault(balance.ItemId) + balance.Qty;
         }
+
+        // «تحت الحد» بنفس قاعدة التنبيهات بالظبط: إجمالي الصنف على كل المخازن ≤ الحد الأدنى.
+        // العدّ بالمخزن كان بيطلّع رقم مختلف عن التنبيهات على نفس الشاشة، وسؤال المستخدم واحد:
+        // أشتري تاني ولا لأ؟ والإجابة على إجمالي اللي عندي في كل المخازن، مش على توزيعه.
+        var belowMinimum = itemById.Values.Count(item =>
+            item.MinQty > 0m && qtyByItem.GetValueOrDefault(item.Id) <= item.MinQty);
 
         stockValue = RoundingPolicy.Money(stockValue);
 
@@ -656,21 +663,50 @@ public sealed class HomeInsightsService
 
         // الأصناف اللي خلصت: تجميع في القاعدة وحد أقصى ٥٠ تنبيه — بدل تحميل كل أرصدة
         // المخازن (مئات الآلاف من الصفوف) وتجميعها في الذاكرة.
-        var emptyItems = await _db.StockBalances
+        // الأصناف اللي وصلت للحد الأدنى أو عدّته: التنبيه بيطلع عند الحد مش عند الصفر —
+        // الصنف اللي الحد بتاعه ٥ وباقي منه ٣ لسه محتاج يتطلب، ولو استنينا لصفر يبقى استنينا متأخر.
+        // المقارنة مع الحد في القاعدة على نفس وحدة التخزين للطرفين (الاتنين decimal بنفس المعامل)،
+        // والحد الأقصى ٥٠ صنف عشان التنبيه مايتحوّلش لقايمة.
+        var lowItems = await _db.StockBalances
             .Join(_db.Items, b => b.ItemId, i => i.Id, (b, i) => new { i.Id, i.Name, i.MinQty, i.IsDeleted, b.Qty })
             .Where(x => !x.IsDeleted && x.MinQty - 0m > 0m)
             .GroupBy(x => new { x.Id, x.Name, x.MinQty })
             .Select(g => new { g.Key.Id, g.Key.Name, g.Key.MinQty, Qty = g.Sum(x => (double)x.Qty) })
-            .Where(x => x.Qty <= 0)
+            .Where(x => x.Qty <= (double)x.MinQty)
             .OrderBy(x => x.Name)
             .Take(50)
             .ToListAsync(cancellationToken);
 
-        foreach (var item in emptyItems)
+        // الرصيد اللي بيتعرض للمستخدم لازم يكون بالقيمة الحقيقية: الجمع اللي فوق بيحصل على
+        // القيمة المخزّنة، فبنقرا أرصدة الأصناف دي بس (٥٠ صنف بالكتير) ونجمعها في الذاكرة.
+        var lowIds = lowItems.Select(item => item.Id).ToList();
+        var lowBalances = lowIds.Count == 0
+            ? new List<(int ItemId, decimal Qty)>()
+            : (await _db.StockBalances
+                .Where(balance => lowIds.Contains(balance.ItemId))
+                .Select(balance => new { balance.ItemId, balance.Qty })
+                .ToListAsync(cancellationToken))
+                .Select(row => (row.ItemId, row.Qty))
+                .ToList();
+        var qtyByItem = lowBalances
+            .GroupBy(row => row.ItemId)
+            .ToDictionary(group => group.Key, group => group.Sum(row => row.Qty));
+
+        foreach (var item in lowItems)
         {
-            alerts.Add(new HomeAlert($"out-of-stock:{item.Id}", "صنف خلص", item.Name,
-                $"الرصيد {item.Qty:0.##} والحد الأدنى {item.MinQty:0.##}", "danger",
-                "فتح المخزون", "Items", item.Id, false, null));
+            var qty = qtyByItem.TryGetValue(item.Id, out var exact) ? exact : 0m;
+            if (qty <= 0m)
+            {
+                alerts.Add(new HomeAlert($"out-of-stock:{item.Id}", "صنف خلص", item.Name,
+                    $"الرصيد {qty:0.##} والحد الأدنى {item.MinQty:0.##}", "danger",
+                    "فتح المخزون", "Items", item.Id, false, null));
+            }
+            else
+            {
+                alerts.Add(new HomeAlert($"below-min:{item.Id}", "صنف تحت الحد الأدنى", item.Name,
+                    $"باقي {qty:0.##} والحد الأدنى {item.MinQty:0.##}", "warning",
+                    "فتح المخزون", "Items", item.Id, false, null));
+            }
         }
 
         var overdue = overdueAlreadyLoaded ?? await LoadOverdueAsync(today, cancellationToken);

@@ -1,9 +1,11 @@
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Security.Cryptography;
 using System.Windows.Threading;
 using AllamErp.Application.Abstractions;
 using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Licensing;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,7 @@ namespace AllamErp.Wpf.Tests;
 public sealed class ScreenHost : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-wpf-{Guid.NewGuid():N}.db");
+    private readonly string _licensePath = Path.Combine(Path.GetTempPath(), $"allam-wpf-{Guid.NewGuid():N}-license.dat");
     private readonly ServiceProvider _provider;
 
     public ScreenHost(Action<IServiceCollection>? configure = null)
@@ -27,6 +30,23 @@ public sealed class ScreenHost : IDisposable
         services.AddLogging();
         services.AddAllamErpInfrastructure($"Data Source={_path}");
         services.AddAllamErpUi();
+
+        // عزل الترخيص عن الجهاز: المخزن الافتراضي بيقرا علامة «الجهاز ده اتفعّل قبل كده» من
+        // ريجستري ويندوز (HKLM ثم HKCU) — وده حالة على مستوى الجهاز مش العملية. مشروع
+        // الاختبارات التاني (تكامل) بيفعّل ترخيص بمخزن العلامات الحقيقي، فبيسيب العلامة دي،
+        // وبعدها أي مضيف شاشات بيقراها وملف الترخيص بتاعه مش موجود → «متفعّل قبل كده وملفه
+        // اتمسح» → بوابة الترخيص في AppDbContext تقفل الكتابة، وأي تست بيحفظ (زي ترتيب كروت
+        // الرئيسية) يقع بـLicenseWriteBlockedException من غير أي علاقة بالترخيص.
+        // كمان المسار الافتراضي للملف بيبقى مجلد الـtemp المشترك بين كل المضيفين.
+        // الحل: مخزن خاص بالمضيف — مسار فريد + علامات في الذاكرة، زي ما مضيف التكامل بيعمل.
+        services.AddSingleton(_ =>
+        {
+            var store = new LicenseRecordStore(_licensePath,
+                new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)));
+            store.MarkerStore = new InMemoryMarkerStore();
+            return store;
+        });
+
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
 
@@ -56,7 +76,24 @@ public sealed class ScreenHost : IDisposable
     {
         _provider.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
+        foreach (var path in new[]
+                 {
+                     _path, _licensePath, _licensePath + ".marker", _licensePath + ".trial",
+                     _licensePath + ".trialmarker"
+                 })
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>علامات الجهاز في الذاكرة: كل مضيف بيبقى مستقل، ومفيش حالة بتتسرب للريجستري.</summary>
+    private sealed class InMemoryMarkerStore : ILicenseMarkerStore
+    {
+        private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+
+        public string? Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
+
+        public void Set(string name, string value) => _values[name] = value;
     }
 }
 
@@ -70,7 +107,7 @@ public static class UiTestThread
         {
             try
             {
-                // أي XAML فيه {StaticResource AppFont} محتاج موارد الثيم قبل ما يتحمّل،
+                // أي XAML فيه {StaticResource AppFont} محتاج موارد الثيم قبل ما يتحمل،
                 // ومش مضمون إن اختبار تاني حمّلها قبله.
                 WpfThemeResources.Ensure();
                 action();
