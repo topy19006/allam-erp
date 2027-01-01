@@ -143,7 +143,22 @@ public sealed class SettlementService
         if (employee is null) return null;
 
         // الأجر المعتمد في المكافأة = الأساسي + البدل الثابت (نفس اللي المسير بيحسب عليه المخصص).
-        var lastWage = RoundingPolicy.Money(employee.BaseSalaryOrRate + employee.FixedAllowance);
+        var monthlyWage = RoundingPolicy.Money(employee.BaseSalaryOrRate + employee.FixedAllowance);
+
+        // آخر شهر بيتناسب على **آخر يوم عمل من سجل الحضور**. الشهر الكامل مش قاعدة — ده سلوك افتراضي
+        // كان بيدفع شهر كامل لحد خرج يوم ٣. ولو مفيش سجل حضور في شهر الخروج مفيش رقم نتناسب عليه،
+        // فبنحسب شهر كامل والشاشة بتقول السبب بدل ما تختار رقم من عندها.
+        var monthStart = new DateOnly(date.Year, date.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var lastWorkDay = await _db.Attendance.AsNoTracking()
+            .Where(a => a.EmployeeId == employeeId && a.WorkDate >= monthStart && a.WorkDate <= monthEnd)
+            .MaxAsync(a => (DateOnly?)a.WorkDate, cancellationToken);
+        var daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
+        var wageDays = lastWorkDay?.Day ?? daysInMonth;
+        var fullMonth = lastWorkDay is null;
+        var lastWage = fullMonth || wageDays >= daysInMonth
+            ? monthlyWage
+            : RoundingPolicy.Money(monthlyWage * wageDays / daysInMonth);
 
         // تاريخ تعيين فاضي (القيمة الافتراضية ٠٠٠١) كان هيدّي خدمة ٢٠٢٥ سنة ⇒ مكافأة بالسقف
         // (٢٤ شهر). الرقم ده فلوس بتتدفع، فبنوقف المكافأة ونقول السبب في سطر على الشاشة،
@@ -158,7 +173,7 @@ public sealed class SettlementService
         var maxMonths = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
             EndOfServiceCalculator.DefaultMaxMonths, cancellationToken);
         var award = hireDateRecorded
-            ? EndOfServiceCalculator.Calculate(employee.HireDate, date, lastWage, first5, after5, maxMonths)
+            ? EndOfServiceCalculator.Calculate(employee.HireDate, date, monthlyWage, first5, after5, maxMonths)
             : 0m;
 
         var leave = await _db.LeaveBalances.AsNoTracking()
@@ -167,7 +182,7 @@ public sealed class SettlementService
         // في أول السنة كانت بتدفع صفر إجازات وهي شايفة «0» كأنه الحقيقة — والفرق فلوس الموظف.
         var leaveBalanceMissing = leave is null;
         var leaveDays = leave?.AvailableDays ?? 0m;
-        var dayRate = lastWage > 0m ? lastWage / 30m : 0m;
+        var dayRate = monthlyWage > 0m ? monthlyWage / 30m : 0m;
         var leaveValue = RoundingPolicy.Money(Math.Max(0m, leaveDays) * dayRate);
 
         // المكافآت والجزاءات المعتمدة اللي **لسه ما اتحسبتش في مخالصة**، أي تاريخ قبل يوم المخالصة.
@@ -178,8 +193,17 @@ public sealed class SettlementService
             .Where(a => a.EmployeeId == employeeId && a.Status == "approved" && a.EffectiveDate <= date)
             .ToListAsync(cancellationToken);
 
-        var bonuses = RoundingPolicy.Money(adjustments.Where(a => a.Kind == "bonus").Sum(a => a.Amount));
-        var penalties = RoundingPolicy.Money(adjustments.Where(a => a.Kind == "penalty").Sum(a => a.Amount));
+        // المكافأة اللي المسير رحّلها خلاص مش مستحقة تاني، والمخالصة بتوريها «مدفوعة في مسير رقم X»
+        // بدل ما تحسبها. والجزاء: الباقي منه بس — اللي المسير خصمه (DeductedAmount) مايتخصمش مرتين.
+        var paidRunIds = await PayrollPaidAdjustments.PostedRunIdsAsync(_db, cancellationToken);
+        var paidBonuses = adjustments
+            .Where(a => a.Kind == "bonus" && PayrollPaidAdjustments.IsPaid(a, paidRunIds)).ToList();
+        var bonuses = RoundingPolicy.Money(adjustments
+            .Where(a => a.Kind == "bonus" && !PayrollPaidAdjustments.IsPaid(a, paidRunIds))
+            .Sum(a => a.Amount));
+        var penalties = RoundingPolicy.Money(adjustments
+            .Where(a => a.Kind == "penalty")
+            .Sum(a => Math.Max(0m, a.Amount - a.DeductedAmount)));
 
         var loanRemaining = RoundingPolicy.Money(await _db.Loans.AsNoTracking()
             .Where(l => l.EmployeeId == employeeId && l.Status == "active")
@@ -215,14 +239,25 @@ public sealed class SettlementService
             new("عهدة لم ترجع", custodyValue, false)
         };
 
+        // المكافآت المدفوعة بتفضل على الشاشة بسطر بيقول مسيرها — مش بتختفي، ومش بتتحسب.
+        lines.AddRange(paidBonuses
+            .GroupBy(b => b.PayrollRunId!.Value)
+            .OrderBy(g => g.Key)
+            .Select(g => new SettlementLine(
+                $"مكافأة مدفوعة في مسير رقم {g.Key} — مش محسوبة هنا ({(g.Sum(b => b.Amount)).ToString("N2", CultureInfo.InvariantCulture)})",
+                0m, true)));
+
         var net = RoundingPolicy.Money(lines.Sum(l => l.IsEarning ? l.Amount : -l.Amount));
 
         // شهور الأجر اللي المكافأة اتحسبت عليها: (مكافأة ÷ أجر) = عدد الشهور. بتتعرض على الشاشة جنب المكافأة
         // عشان القارئ يشوف المدة × الشهور بدل رقم كبير مالوش تفسير.
-        var awardMonths = hireDateRecorded && lastWage > 0m ? RoundingPolicy.Round(award / lastWage, 2) : 0m;
+        var awardMonths = hireDateRecorded && monthlyWage > 0m ? RoundingPolicy.Round(award / monthlyWage, 2) : 0m;
 
         return new SettlementResult(employeeId, employee.FullName, date, lastWage, years, leaveDays, leaveValue,
-            award, bonuses, penalties, loanRemaining, custodyValue, net, lines, awardMonths, leaveBalanceMissing);
+            award, bonuses, penalties, loanRemaining, custodyValue, net, lines, awardMonths, leaveBalanceMissing,
+            wageDays, daysInMonth, fullMonth,
+            RoundingPolicy.Money(paidBonuses.Sum(b => b.Amount)),
+            paidBonuses.Select(b => b.PayrollRunId!.Value).Distinct().OrderBy(id => id).ToList());
     }
 
     /// <summary>
