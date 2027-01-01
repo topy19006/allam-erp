@@ -177,13 +177,13 @@
                                   AutomationProperties.Name="توزيع الإنتاج على المراحل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                <DataGridTextColumn MinWidth="96" Header="سليم" Binding="{Binding Good}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                <DataGridTextColumn MinWidth="96" Header="هالك" Binding="{Binding Defect}" Width="70"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100"
+                                <DataGridTextColumn MinWidth="128" Header="أجور" Binding="{Binding Wages}" Width="100"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80"
+                                <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="النسبة" Binding="{Binding Share}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -203,11 +203,11 @@
                                   AutomationProperties.Name="صدارة العمال">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                <DataGridTextColumn MinWidth="96" Header="سليم" Binding="{Binding Good}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                <DataGridTextColumn MinWidth="96" Header="هالك" Binding="{Binding Defect}" Width="70"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100"
+                                <DataGridTextColumn MinWidth="128" Header="مستحق" Binding="{Binding Wages}" Width="100"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -267,10 +267,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                        <DataGridTextColumn MinWidth="96" Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                        <DataGridTextColumn MinWidth="96" Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
@@ -384,16 +384,16 @@
                             <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="سليم" Binding="{Binding QtyGood}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="هالك" Binding="{Binding QtyDefect}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="الأجر" Binding="{Binding Wage}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
