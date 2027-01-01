@@ -131,7 +131,7 @@ public sealed class ChannelQualityReport
                 findings.Add($"{channel.Name}: {score:0}/100 — مساحة {areaPercent:0.0}٪ مقابل مرجع {referencePercent:0.0}٪");
             else if (channel.Kind != ChannelKind.Underbase && Math.Abs(row.AreaRatio - 1) > 0.15)
                 findings.Add($"{channel.Name}: مساحتها {areaPercent:0.0}٪ مقابل {referencePercent:0.0}٪ في التصميم "
-                    + $"({row.AreaRatio:0.00}× — فرق أكبر من ١٥٪)");
+                    + $"({row.AreaRatio:0.00}× — فرق أكبر من 15٪)");
             if (speckShare > 1.5)
                 findings.Add($"{channel.Name}: غبار {(components.SpeckCount).ToString("N0", CultureInfo.InvariantCulture)} نقطة صغيرة ({speckShare:0.0}٪ من الشبلونة)");
             if (components.Count > 40 && largestShare < 30)

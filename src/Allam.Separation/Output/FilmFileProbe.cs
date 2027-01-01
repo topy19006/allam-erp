@@ -104,7 +104,7 @@ public static class FilmFileProbe
         if (close < 0) throw new InvalidDataException("MediaBox مقطوع");
         var parts = text[(at + "/MediaBox [".Length)..close]
             .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 4) throw new InvalidDataException("MediaBox مش ٤ أرقام");
+        if (parts.Length != 4) throw new InvalidDataException("MediaBox مش 4 أرقام");
         var w = double.Parse(parts[2], CultureInfo.InvariantCulture);
         var h = double.Parse(parts[3], CultureInfo.InvariantCulture);
         // الـPDF بوينت (١/٧٢ بوصة) — بنحوّل لمليمتر.

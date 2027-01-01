@@ -87,7 +87,7 @@
                                  Text="{Binding UnitLabel, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
-                        <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource InputLabel}" />
+                        <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -167,7 +167,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="بضاعة العميل" Style="{StaticResource LineLabel}" />
+                                    <TextBlock Grid.Column="0" Text="خامة العميل" Style="{StaticResource LineLabel}" />
                                     <TextBlock Grid.Column="1" Text="{Binding CustomerGoods}" Style="{StaticResource CardDescription}"
  />
                                 </Grid>

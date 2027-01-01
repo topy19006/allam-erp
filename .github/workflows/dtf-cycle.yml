@@ -5,9 +5,11 @@ name: dtf-cycle
 # أحمر = عطل جديد في المسار. الأعطال المعروفة مكتوبة في tools/Allam.DtfCycle/baseline.txt،
 # واللي بيتصلح منها الأداة بتطبع إنه يتشال من الـbaseline.
 on:
-  # مسارات مضيّقة: الدورة بتشتغل لما الكود اللي بتختبره يتغيّر بس، مش على كل push.
+  # الدورة على main بس: بتشتغل لما الكود اللي بتختبره يتغيّر في دمج على main، مش على كل PR.
+  # على الـPR كانت بتاخد رانر ويندوز كامل لكل push وبتزحم طابور الـCI.
   workflow_dispatch:
-  pull_request:
+  push:
+    branches: [main]
     paths:
       - "src/AllamErp.Application/Services/DtfService.cs"
       - "src/AllamErp.Application/Services/SalesService*.cs"

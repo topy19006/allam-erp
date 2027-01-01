@@ -386,7 +386,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
                                     <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="القطع المتبقية" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -856,7 +856,7 @@
                             <TextBlock Text="الخزنة" Style="{StaticResource CardTitle}" />
                             <UniformGrid Columns="3" Margin="0,8,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="دخل النهاردة" Style="{StaticResource CardDescription}" />
+                                    <TextBlock Text="إيراد النهاردة" Style="{StaticResource CardDescription}" />
                                     <TextBlock Text="{Binding TreasuryIn}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
@@ -1005,7 +1005,7 @@
                                 <DataGridTextColumn Header="الخامة" Binding="{Binding Item}" Width="*" />
                                 <DataGridTextColumn Header="المتاح" Binding="{Binding OnHand}" Width="110" />
                                 <DataGridTextColumn Header="استهلاك/يوم" Binding="{Binding DailyUse}" Width="120" />
-                                <DataGridTemplateColumn Header="باقي أيام" Width="110">
+                                <DataGridTemplateColumn Header="الأيام المتبقية" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding DaysLeft}" FontWeight="Bold" Foreground="{Binding Tone}"

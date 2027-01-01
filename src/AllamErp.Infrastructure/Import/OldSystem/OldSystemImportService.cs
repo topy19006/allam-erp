@@ -721,7 +721,7 @@ public sealed class OldSystemImportService
             }
 
             if (stage.Imported > 0)
-                stage.Notes.Add("الموظفون اتنقلوا كعمال خياطة بأجر قطعة — القديم مافيهوش مرتب ثابت أو حضور");
+                stage.Notes.Add("الموظفون اتنقلوا كعمال خياطة بأجر قطعة — القديم مافيهوش راتب ثابت أو حضور");
         }
         else
         {

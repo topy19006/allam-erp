@@ -368,7 +368,7 @@ public sealed partial class DataIntegrityService
             where run.Lines.Any() && (grossDiff > 0.009m || grossDiff < -0.009m || netDiff > 0.009m || netDiff < -0.009m)
             select new { run.Month, run.TotalGross, Gross = gross, run.TotalNet, Net = net }).ToListAsync(cancellationToken);
         return new IntegrityFinding("payroll.headerVsLines", "danger", "إجمالي المسير ≠ مجموع سطور الموظفين",
-            "المسير بيقول رقم والسطور بتقول رقم تاني — المرتبات اللي بتتصرف غير اللي اتحسب",
+            "المسير بيقول رقم والسطور بتقول رقم تاني — الرواتب اللي بتتصرف غير اللي اتحسب",
             rows.Count, rows.Sum(r => Math.Abs(r.TotalGross - r.Gross) + Math.Abs(r.TotalNet - r.Net)),
             rows.Take(SampleSize).Select(r =>
                 $"{r.Month}: إجمالي {Money(r.TotalGross)}/{Money(r.Gross)} · صافي {Money(r.TotalNet)}/{Money(r.Net)}").ToList());

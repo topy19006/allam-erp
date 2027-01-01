@@ -321,7 +321,7 @@ public sealed partial class InventoryService
             var qty = RoundingPolicy.Quantity(rawQty);
             if (qty <= 0m)
                 return Result.Failure<MaterialIssue>(new Error("issue.qty",
-                    $"الكمية {rawQty} أصغر من دقة القياس (٣ خانات عشرية) — اكتب كمية أكبر من صفر"));
+                    $"الكمية {rawQty} أصغر من دقة القياس (3 خانات عشرية) — اكتب كمية أكبر من صفر"));
 
             if (!itemsById.TryGetValue(itemId, out var item))
                 return Result.Failure<MaterialIssue>(new Error("issue.item", "الصنف غير موجود"));

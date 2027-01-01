@@ -82,7 +82,7 @@ public sealed class BackupService
         var hour = DateTime.Now.Hour;
         var workingHours = hour is >= 9 and <= 18;
         var advice = workingHours
-            ? "وقت الشغل: النسخة بتقفل الحفظ لحظة صغيرة — الأفضل تجدولها ٣ الفجر من الإعدادات"
+            ? "وقت الشغل: النسخة بتقفل الحفظ لحظة صغيرة — الأفضل تجدولها 3 الفجر من الإعدادات"
             : "الوقت مناسب للنسخة";
 
         return await Task.FromResult(

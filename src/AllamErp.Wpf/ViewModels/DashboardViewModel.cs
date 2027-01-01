@@ -933,7 +933,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 new[] { "مبيعات الشهر", ArFormat.Number(overview.Kpis.MonthSales, "N2") },
                 new[] { "قيمة المخزون", ArFormat.Number(overview.Kpis.StockValue, "N2") },
                 new[] { "رصيد الخزنة", ArFormat.Number(overview.Treasury.Balance, "N2") },
-                new[] { "دخل النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
+                new[] { "إيراد النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
                 new[] { "خارج النهاردة", ArFormat.Number(overview.Treasury.TodayOut, "N2") },
                 new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
             }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
@@ -949,7 +949,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         var materials = overview.Materials.Count == 0
             ? ExportSection.Empty("الخامات الحرجة")
             : new ExportSection("الخامات الحرجة",
-                new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("باقي أيام", 1f, true), new ExportColumn("المورد", 1.6f) },
+                new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("الأيام المتبقية", 1f, true), new ExportColumn("المورد", 1.6f) },
                 overview.Materials.Select(m => (IReadOnlyList<string>)new[]
                 {
                     m.Item, QtyFormat.Value(m.OnHand), QtyFormat.Value(m.DailyUse),

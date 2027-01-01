@@ -116,11 +116,11 @@ public sealed record EtaSetup(
             var problems = new List<string>();
 
             if (string.IsNullOrWhiteSpace(Rin)) problems.Add("رقم التسجيل الضريبي (RIN) مش مسجل.");
-            else if (!IsDigits(Rin, 9, 11)) problems.Add("رقم التسجيل الضريبي لازم يكون من ٩ لـ ١١ رقم بدون حروف.");
+            else if (!IsDigits(Rin, 9, 11)) problems.Add("رقم التسجيل الضريبي لازم يكون من 9 لـ 11 رقم بدون حروف.");
 
             if (string.IsNullOrWhiteSpace(IssuerName)) problems.Add("اسم الشركة (المُصدر) مش مسجل.");
             if (string.IsNullOrWhiteSpace(ActivityCode)) problems.Add("كود النشاط الضريبي مش مسجل (مثال: 1811 للطباعة).");
-            else if (!IsDigits(ActivityCode, 4, 4)) problems.Add("كود النشاط الضريبي لازم يكون ٤ أرقام.");
+            else if (!IsDigits(ActivityCode, 4, 4)) problems.Add("كود النشاط الضريبي لازم يكون 4 أرقام.");
 
             if (string.IsNullOrWhiteSpace(Governate) || string.IsNullOrWhiteSpace(City) ||
                 string.IsNullOrWhiteSpace(Street) || string.IsNullOrWhiteSpace(BuildingNumber))

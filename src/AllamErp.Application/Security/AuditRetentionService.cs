@@ -49,7 +49,7 @@ public sealed class AuditRetentionService
     public async Task<Result> SavePolicyAsync(RetentionPolicy policy, CancellationToken cancellationToken = default)
     {
         if (policy.Months is < 6 or > 120)
-            return Result.Failure(new Error("retention.months", "مدة الاحتفاظ بالسجل من ٦ إلى ١٢٠ شهر"));
+            return Result.Failure(new Error("retention.months", "مدة الاحتفاظ بالسجل من 6 إلى 120 شهر"));
 
         await _settings.SetAsync(MonthsKey, policy.Months.ToString(), cancellationToken);
         await _settings.SetAsync(EnabledKey, policy.Enabled.ToString(), cancellationToken);

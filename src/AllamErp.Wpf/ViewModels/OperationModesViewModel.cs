@@ -21,7 +21,7 @@ public sealed class OperationModeCard
         ModeTitle = OperationModes.TitleAr(result.Mode);
         RevenueLabel = OperationModes.RevenueLabelAr(result.Mode);
         CustomerGoods = result.CustomerGoodsPerUnit == 0m
-            ? "بضاعة العميل — مستبعد"
+            ? "خامة العميل — مستبعد"
             : MoneyFormat.Amount(result.CustomerGoodsPerUnit) + " داخل التكلفة";
         CustomerGoodsExcluded = result.CustomerGoodsPerUnit == 0m;
         Materials = MoneyFormat.Amount(result.MaterialsPerUnit);
@@ -63,7 +63,7 @@ public sealed record MachineKeyRow(string ModeTitle, string Owned, string Outsou
 public sealed record InfoLine(string Title, string Text);
 
 /// <summary>
-/// شاشة «نوع التشغيل»: نفس الأمر بالتلات أنواع جانب بعض — بضاعة العميل بتدخل التكلفة في «لحسابي» بس،
+/// شاشة «نوع التشغيل»: نفس الأمر بالتلات أنواع جانب بعض — خامة العميل بتدخل التكلفة في «لحسابي» بس،
 /// ومفتاح المكن بيبدّل بين إهلاك الملك وسعر التطبيع عند الغير، والهالك نسبة مدخلة مش ثابتة في الكود.
 /// </summary>
 public sealed partial class OperationModesViewModel : ObservableObject, IReloadableScreen
@@ -252,9 +252,9 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
         WhereItShows.Add(new InfoLine("على شاشة الأمر",
             "نوع التشغيل والمفتاح والهالك بيتحددوا على الأمر نفسه، والقسم بيدّي الافتراضي."));
         WhereItShows.Add(new InfoLine("على شاشة التكلفة",
-            "التكلفة بتتعرض بالبنود: بضاعة العميل (مستبعدة في غير «لحسابي»)، موادنا، المكن، الهالك، العمالة، المصاريف."));
+            "التكلفة بتتعرض بالبنود: خامة العميل (مستبعدة في غير «لحسابي»)، موادنا، المكن، الهالك، العمالة، المصاريف."));
         WhereItShows.Add(new InfoLine("على الفاتورة",
-            "بند الفاتورة بيتكتب بنوع التشغيل: سعر بيع، أو أجرة طباعة، أو أجرة تصنيع — وبضاعة العميل مش بتتحسب علينا."));
+            "بند الفاتورة بيتكتب بنوع التشغيل: سعر بيع، أو أجرة طباعة، أو أجرة تصنيع — وخامة العميل مش بتتحسب علينا."));
         WhereItShows.Add(new InfoLine("على تقرير القسم",
             "أرباح الأقسام بتقرا نوع كل أمر عشان تفصل إيراد البيع عن إيراد الأجرة."));
         WhereItShows.Add(new InfoLine("الافتراضي حسب القسم",

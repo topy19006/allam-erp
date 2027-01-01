@@ -192,7 +192,7 @@ public sealed class PrintingService
         decimal customerGoodsPerUnit, CancellationToken cancellationToken = default)
     {
         if (wastePercent < 0m || wastePercent > 100m)
-            return Result.Failure(new Error("printing.waste", "نسبة الهالك لازم تكون بين صفر و١٠٠"));
+            return Result.Failure(new Error("printing.waste", "نسبة الهالك لازم تكون بين صفر و100"));
 
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
         if (job is null) return Result.Failure(new Error("printing.job", "أمر الطباعة غير موجود"));
