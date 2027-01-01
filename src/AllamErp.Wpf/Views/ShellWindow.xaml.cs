@@ -219,16 +219,19 @@ public partial class ShellWindow : Window
     }
 
     /// <summary>
-    /// المحجوز تحت المحتوى بقدر ارتفاع الستاك، بس بسقف ٢٥٪ من ارتفاع النافذة (بحد أدنى ١٦٠px).
-    /// من غير السقف ده ٣ كروت كانت بتحجز ٣٩٤px من ٩٠٠ — ٤٤٪ من الشاشة — والمحتوى بيتحصر
-    /// في ٥٠٦px، فجداول بتعرض صفّين ورسايل بتتقص. الستاك نفسه بيسكرول جوه السقف ده،
-    /// فمفيش تنبيه بيضيع ومفيش محتوى بيتغطى.
+    /// المحجوز تحت المحتوى بقدر ارتفاع الستاك، بس بسقف نسبة من **مساحة المحتوى** (بحد أدنى ١٦٠px).
+    ///
+    /// كان محسوب من `ActualHeight` بتاع **النافذة**، والقياس اللي بيقول «٤٤٪» كان نسبة من
+    /// **المحتوى**. ٢٥٪ من النافذة أكبر من ٢٥٪ من المحتوى، فالمرجع كان غلط مش الفكرة —
+    /// الحساب نفسه في `LayoutBudget.NotificationReserve` عشان يتختبر من غير WPF.
     /// </summary>
     private void ApplyNotificationReserve()
     {
-        var budget = _notificationStackHeight <= 0d
-            ? 0d
-            : Math.Min(_notificationStackHeight, Math.Max(160d, ActualHeight * 0.25));
+        var contentHeight = Notifications.Parent is Grid host && host.RowDefinitions.Count > 2
+            ? host.RowDefinitions[2].ActualHeight
+            : ActualHeight;
+
+        var budget = AllamErp.Shared.LayoutBudget.NotificationReserve(_notificationStackHeight, contentHeight);
 
         Notifications.MaxStackHeight = budget;
 

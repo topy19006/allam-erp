@@ -19,8 +19,20 @@ public sealed record CommissionUiRow(int RepId, string Code, string Name, string
 /// بند ١٣١: مندوبين وعمولات — تعريف المندوب ونسبته، تقرير العمولات الشهري،
 /// ترحيلها قيد واحد، وصرفها من الخزنة مرة واحدة.
 /// </summary>
-public sealed partial class SalesRepsViewModel : ObservableObject
+public sealed partial class SalesRepsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    // أوامر حفظ متعددة (PostCommissionsCommand, SaveRepCommand) — مفيش «احفظ» واحد،
+    // فالسؤال بيبقى اتجاهل/رجوع بس. البصمة بتغطي كل الخانات.
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

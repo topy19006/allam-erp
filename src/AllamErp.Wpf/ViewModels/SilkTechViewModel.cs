@@ -63,8 +63,18 @@ public sealed partial class SilkFabricRowItem : ObservableObject
 /// المواصفات الفنية لأمر الطباعة: جدول الخلطة (اللون والشبلونة ونوع الحبر وترتيب الطباعة)،
 /// جدول السقوط لكل مقاس، ومصفوفة ألوان القماش — وكلها بتتطبع مع كارت التشغيل.
 /// </summary>
-public sealed partial class SilkTechViewModel : ObservableObject
+public sealed partial class SilkTechViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SilkScreenService _silk;
     private readonly AllamErp.Wpf.Services.DocumentShareService _share;
     private readonly AllamErp.Application.Abstractions.IAppDbContext _db;

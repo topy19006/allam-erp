@@ -133,8 +133,20 @@ public sealed class TaxRateItem
 /// الإعدادات المتقدمة: ترقيم المستندات، قوالب الطباعة، طرق الدفع، الضريبة، إعدادات التشغيل،
 /// سياسة كلمة السر، الطابعات، والنسخ المجدول — وكل تغيير بيتسجل في السجل.
 /// </summary>
-public sealed partial class AdminSettingsViewModel : ObservableObject
+public sealed partial class AdminSettingsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    // ٧ أوامر حفظ (قواعد/قالب/تأمينات/تشغيل/سياسة/نسخ/طابعات) — مفيش «احفظ» واحد،
+    // فالسؤال بيبقى اتجاهل/رجوع بس. البصمة بتغطي كل الخانات.
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly AdminSettingsService _settings;
     private readonly UserAdminService _users;
     private readonly DataExportService _export;

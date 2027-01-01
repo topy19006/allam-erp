@@ -96,8 +96,18 @@ public sealed record PayrollBasisOption(string Key, string Label) { public overr
 /// والخصم والصافي من `PayrollPolicy` في الـDomain — مفيش حساب هنا.
 /// وفوق الجدول إجمالي الأساسي والإضافي والخصم والصافي، والموظف اللي عليه سلفة أو جزاء بيبان عليه علامة.
 /// </summary>
-public sealed partial class PayrollViewModel : ObservableObject
+public sealed partial class PayrollViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveAdjustmentCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly PayrollService _payroll;
     private readonly IAppDbContext _db;
     private readonly IAuditWriter _audit;

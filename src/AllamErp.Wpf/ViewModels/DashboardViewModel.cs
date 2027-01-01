@@ -315,8 +315,18 @@ public sealed record CardPlacement(int Row, bool IsVisible);
 /// الرئيسية: نظرة عامة على المصنع (أرقام ومقارنة بالفترة السابقة، أكبر المتأخرات، الخزنة، هدف الشهر،
 /// آخر العمليات، الخامات الحرجة)، خطة اليوم للورشة، وتخصيص الكروت لكل مستخدم.
 /// </summary>
-public sealed partial class DashboardViewModel : ObservableObject
+public sealed partial class DashboardViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveGoalCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly DashboardService _service;
     private readonly HomeInsightsService _insights;
     private readonly SettingsService _settings;

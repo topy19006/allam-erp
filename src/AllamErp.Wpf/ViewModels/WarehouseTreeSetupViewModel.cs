@@ -15,8 +15,18 @@ public sealed record WarehouseSetupRowVm(int Id, string Code, string Name, strin
 /// ضبط شجرة المخازن: المخزن المركزي أب لكل مخازن الأقسام.
 /// كل مخزن هنا ليه أب واحد، والقواعد (مفيش دورة · مخزن القسم ميكونش أب · المركزي ميتحطش تحت قسم) في الخدمة.
 /// </summary>
-public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
+public sealed partial class WarehouseTreeSetupViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveParentCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly WarehouseTreeService _tree;
 
     public WarehouseTreeSetupViewModel(WarehouseTreeService tree) => _tree = tree;
