@@ -9,7 +9,7 @@ namespace AllamErp.Wpf.ViewModels;
 /// شاشة إضافة/تعديل طرف — مورد أو عميل. الموردين كانوا بيتضافوا باستيراد Excel بس،
 /// والعملاء كانوا بيتضافوا من محرر الفاتورة بس، فشاشة العملاء ماكانش ليها زر إضافة.
 /// </summary>
-public sealed partial class SupplierEditorViewModel : ObservableObject
+public sealed partial class SupplierEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly SupplierService _suppliers;
     private readonly CustomerService _customers;
@@ -69,6 +69,14 @@ public sealed partial class SupplierEditorViewModel : ObservableObject
         };
     }
 
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
     public async Task LoadAsync(int? partyId, string kind = "supplier",
         CancellationToken cancellationToken = default)
     {
@@ -106,6 +114,7 @@ public sealed partial class SupplierEditorViewModel : ObservableObject
         PaymentTermsText = customer.PaymentTermsText ?? string.Empty;
         TaxRegNo = customer.TaxRegNo ?? string.Empty;
         Notes = customer.Notes ?? string.Empty;
+        _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
     }
 
     [RelayCommand]

@@ -40,7 +40,7 @@ public sealed class VoucherRowItem
 }
 
 /// <summary>سندات القبض والصرف المستقلة: إنشاء، ترحيل للقيد والخزينة، وطباعة بتوقيع.</summary>
-public sealed partial class VouchersViewModel : ObservableObject
+public sealed partial class VouchersViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly VoucherService _vouchers;
     private readonly CashBoxService _cashBoxes;
@@ -172,6 +172,14 @@ public sealed partial class VouchersViewModel : ObservableObject
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
 
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateCommand";
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -187,6 +195,7 @@ public sealed partial class VouchersViewModel : ObservableObject
             await LoadPartiesAsync();
             await LoadRowsAsync();
             MarkLoaded();
+            _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
         }
         finally
         {

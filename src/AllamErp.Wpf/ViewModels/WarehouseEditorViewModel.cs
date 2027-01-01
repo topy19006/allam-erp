@@ -10,7 +10,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record WarehouseParentOption(int? Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>شاشة إضافة/تعديل مخزن — المخازن كانت بتتعمل في التهيئة الأولية بس.</summary>
-public sealed partial class WarehouseEditorViewModel : ObservableObject
+public sealed partial class WarehouseEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly WarehouseService _warehouses;
     private int? _warehouseId;
@@ -30,6 +30,14 @@ public sealed partial class WarehouseEditorViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
 
     public event EventHandler? Saved;
+
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
 
     public async Task LoadAsync(int? warehouseId, CancellationToken cancellationToken = default)
     {
@@ -55,6 +63,7 @@ public sealed partial class WarehouseEditorViewModel : ObservableObject
         Kind = current.Kind;
         SelectedParent = Parents.FirstOrDefault(p => p.Id == current.ParentWarehouseId) ?? Parents[0];
         ResponsibleName = current.ResponsibleName ?? string.Empty;
+        _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
     }
 
     [RelayCommand]

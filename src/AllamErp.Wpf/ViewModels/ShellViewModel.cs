@@ -4,8 +4,10 @@ using AllamErp.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
+using AllamErp.Wpf.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -1059,9 +1061,35 @@ public sealed partial class ShellViewModel : ObservableObject
         else dispatcher.Invoke(action);
     }
 
-    /// <summary>Esc — رجوع للشاشة الأم.</summary>
+    /// <summary>
+    /// Esc — رجوع للشاشة الأم. قبل الخروج بيسأل الشاشة لو فيها تعديلات مش محفوظة.
+    ///
+    /// الشاشة النضيفة بتخرج فورًا وصامتة زي الأول بالظبط. الشاشة المتسخة بتاخد سؤال
+    /// بتلات اختيارات والتركيز على «رجوع» — الزر اللي بيضيّع الشغل مايبقاش تحت الإصبع.
+    /// «احفظ» بينفّذ أمر الحفظ بتاع الشاشة و**مايخرجش**، عشان المستخدم يشوف نتيجة الحفظ
+    /// (رسالة خطأ أو نجاح) قبل ما يقرر يخرج.
+    /// </summary>
     [RelayCommand]
-    private void Back() => RunOnScreen("BackCommand");
+    private async Task BackAsync()
+    {
+        if (CurrentView is System.Windows.FrameworkElement element
+            && element.DataContext is IUnsavedWork work && work.HasUnsavedChanges)
+        {
+            var choice = await Views.ConfirmDialog.AskChoiceAsync(null,
+                "فيه تعديلات مش محفوظة",
+                "الشاشة فيها تعديلات لسه ماتحفظتش. تحفظها قبل ما تخرج؟",
+                "احفظ", "اتجاهل واخرج", focusCancel: true);
+
+            if (choice == Views.ConfirmChoice.Cancel) return;
+            if (choice == Views.ConfirmChoice.Confirm)
+            {
+                RunOnScreen(work.SaveCommandName);
+                return;
+            }
+        }
+
+        RunOnScreen("BackCommand");
+    }
 
     /// <summary>
     /// Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.
@@ -1118,12 +1146,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public void ShowError(string message, Action? retry = null, string? reference = null, string? logPath = null)
     {
-        ErrorLogPath = logPath ?? ErrorLogPath;
+        ErrorLogPath = ArFormat.Isolate(logPath ?? ErrorLogPath);
         RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
         // نفس الرقم اللي في السجل — مش رقم تاني بيتولد في الشاشة، عشان الدعم يلاقي السطر.
-        ErrorReference = string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference;
+        ErrorReference = ArFormat.Isolate(string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference);
         HasError = true;
     }
 
