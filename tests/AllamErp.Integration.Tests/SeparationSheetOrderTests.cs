@@ -11,10 +11,23 @@ namespace AllamErp.Integration.Tests;
 ///
 /// العزل بعلامات مخفية (U+202A … U+202C) **مش** بيشتغل: محرك الـPDF بيتجاهلها،
 /// واللقطة أثبتت إن السطر فضل غلط بعد ما اتلف. الحل اللي بيشتغل هو تثبيت اتجاه
-/// الفقرة نفسها LTR للخانة دي: `AllamPaperV2.Section(..., hintLtr: true)`.
+/// الفقرة نفسها LTR للخانة دي بمفتاح اتجاه الخانة في `AllamPaperV2.Section`.
 /// </summary>
 public sealed class SeparationSheetOrderTests
 {
+    /// <summary>
+    /// الكود من غير تعليقات السطور: بنشيل من أول `//` لآخر السطر (بيغطي `//` و`///`).
+    /// التعليق بيوصف القاعدة، والفحص بيتحقق من الكود اللي بينفّذها.
+    /// </summary>
+    private static string CodeOnly(string source) =>
+        string.Join("\n", source
+            .Split('\n')
+            .Select(line =>
+            {
+                var at = line.IndexOf("//", StringComparison.Ordinal);
+                return at >= 0 ? line[..at] : line;
+            }));
+
     private static SeparationSheetChannel Channel(int order, string name) =>
         new(order, name, "سادة", "#000000", "—", "—", false, null);
 
@@ -45,14 +58,17 @@ public sealed class SeparationSheetOrderTests
     [Fact]
     public void السطر_بيتطبع_عنصر_عنصر_مش_كنص_واحد()
     {
-        var source = File.ReadAllText(SourcePath("PaperSeparation.cs"));
+        // بنفحص **الكود** مش نص الملف: تعليق بيشرح القاعدة (أو بيحكي إن الحل القديم كان
+        // كذا) مش نداء ليها. قبل كده كان التعليق نفسه بيفشّل التست، فالتست كان بيعاقب
+        // اللي بيكتب شرح — وده أسوأ من مفيش تست.
+        var code = CodeOnly(File.ReadAllText(SourcePath("PaperSeparation.cs")));
 
         // أي نص واحد فيه أكتر من مقطع لاتيني جوه صفحة RTL بيرتّب المقاطع غلط
         // (الرقم اللي في أول السطر بيقفز لآخره) — والعلامات المخفية مش بتتحترم.
-        source.Should().Contain("PressOrderItem(row, channels[i])",
+        code.Should().Contain("PressOrderItem(row, channels[i])",
             "كل لون لازم يتطبع كعنصر لوحده عشان ميبقاش فيه bidi بين الأرقام والأسماء");
-        source.Should().NotContain("AllamPaper.Ltr(", "العزل بعلامة مخفية مش بيشتغل على الورق");
-        source.Should().NotContain("hintLtr: true", "الاتجاه على الفقرة مش بيحرّك ترتيب المقاطع");
+        code.Should().NotContain("AllamPaper.Ltr(", "العزل بعلامة مخفية مش بيشتغل على الورق");
+        code.Should().NotContain("hintLtr: true", "الاتجاه على الفقرة مش بيحرّك ترتيب المقاطع");
     }
 
     [Fact]
