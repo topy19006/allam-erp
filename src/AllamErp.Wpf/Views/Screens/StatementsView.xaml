@@ -98,9 +98,11 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <!-- العرض Auto + أرضية 150: الإجمالي ممكن يبقى ٧ أرقام (1,608,239.00) —
+                                                 بعرض 110 كان بيتقص أول رقم منه فيبان 608,239.00 وده رقم غلط -->
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -126,9 +128,11 @@
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <!-- العرض Auto + أرضية 150: الإجمالي ممكن يبقى ٧ أرقام (1,608,239.00) —
+                                                 بعرض 110 كان بيتقص أول رقم منه فيبان 608,239.00 وده رقم غلط -->
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -154,9 +158,11 @@
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <!-- العرض Auto + أرضية 150: الإجمالي ممكن يبقى ٧ أرقام (1,608,239.00) —
+                                                 بعرض 110 كان بيتقص أول رقم منه فيبان 608,239.00 وده رقم غلط -->
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -187,9 +193,9 @@
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="130"
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -255,9 +261,9 @@
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="300" />
-                                <DataGridTextColumn Binding="{Binding Amount}" Width="120"
+                                <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                                 <DataGridTextColumn Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
