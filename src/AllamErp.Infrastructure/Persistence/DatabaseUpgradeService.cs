@@ -130,6 +130,9 @@ public sealed class DatabaseUpgradeService
             // قيد إجمالي الفاتورة لازم يتصلح على القواعد الموجودة (بعد الكوميت: إعادة بناء الجدول
             // في SQLite محتاجة اتصال من غير معاملة مفتوحة).
             steps.AddRange(await FixInvoiceTotalConstraintAsync(cancellationToken));
+
+            // مفاتيح أجنبية الأرصدة والفلوس — بعد إعادة بناء قيد الفاتورة، وكل جدول في معاملته.
+            steps.AddRange(await AddMoneyForeignKeysAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -840,6 +843,276 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
         }
 
         return steps;
+    }
+
+    /// <summary>
+    /// المفاتيح الأجنبية اللي بتحمي الأرصدة والفلوس: حركة المخزن ورصيده وطبقة تكلفته وحجزه وتسويته
+    /// على الصنف والمخزن، وسطر القيد على الحساب، ودفعة الفاتورة على الخزنة/الشيك/القيد/السند،
+    /// وسطر الفاتورة وأمر الشراء والاستلام وفاتورة المورد على الصنف، وسطر المرتب على الموظف.
+    ///
+    /// SQLite مش بتضيف قيد في مكانه: الجدول بيتعاد بناؤه بنفس تعريفه الحالي + القيد الجديد،
+    /// والصفوف بتتنسخ زي ما هي، والفهارس بتتعاد بأسمائها.
+    /// قبل القيد: القيمة اليتيمة في عمود يقبل NULL بتتحوّل NULL — الصف بيفضل، الرابط الميت بس هو
+    /// اللي بيتشال. والعمود الإلزامي اللي فيه يتامى ماياخدش قيد، وبيتسجّل في تقرير الترقية بدل ما
+    /// الترقية تفشل.
+    /// بعد كل جدول: عدد الصفوف زي ما كان، والفهارس زي ما كانت، وصفر يتامى (PRAGMA foreign_key_check).
+    /// أي واحدة تفشل = استثناء، ومعاملة الجدول بتتراجع، فالقاعدة تفضل على حالها.
+    /// </summary>
+    private async Task<List<string>> AddMoneyForeignKeysAsync(CancellationToken cancellationToken)
+    {
+        var steps = new List<string>();
+        var plan = new (string Table, string Column)[]
+        {
+            ("StockMovements", "ItemId"), ("StockMovements", "WarehouseId"), ("StockMovements", "ToWarehouseId"),
+            ("StockBalances", "ItemId"), ("StockBalances", "WarehouseId"),
+            ("CostLayers", "ItemId"),
+            ("StockReservations", "ItemId"), ("StockReservations", "WarehouseId"),
+            ("StockAdjustments", "ItemId"), ("StockAdjustments", "WarehouseId"),
+            ("JournalLines", "AccountId"),
+            ("InvoicePayments", "CashBoxId"), ("InvoicePayments", "ChequeId"),
+            ("InvoicePayments", "JournalEntryId"), ("InvoicePayments", "VoucherId"),
+            ("InvoiceLines", "ItemId"),
+            ("PurchaseOrderLines", "ItemId"),
+            ("GoodsReceiptLines", "ItemId"),
+            ("SupplierBillLines", "ItemId"),
+            ("PayrollLines", "EmployeeId"),
+            // الدفعة التانية: مستندات المبيعات والمشتريات والمخزون والموظفين.
+            ("Invoices", "CustomerId"), ("Quotes", "CustomerId"), ("QuoteLines", "ItemId"),
+            ("CreditNotes", "CustomerId"), ("CreditNotes", "InvoiceId"), ("CreditNoteLines", "ItemId"),
+            ("DeliveryNotes", "ProductionOrderId"), ("InvoiceAttachments", "InvoiceId"),
+            ("PurchaseOrders", "SupplierId"), ("GoodsReceipts", "PoId"), ("GoodsReceipts", "SupplierId"),
+            ("SupplierBills", "SupplierId"), ("SupplierReturns", "SupplierId"), ("SupplierReturns", "ItemId"),
+            ("PurchaseRequestLines", "ItemId"), ("SupplierItems", "ItemId"),
+            ("SupplierItemPrices", "SupplierId"), ("SupplierItemPrices", "ItemId"),
+            ("ItemBatches", "ItemId"), ("ItemBatches", "WarehouseId"),
+            ("StockTransferLines", "ItemId"), ("StockCountLines", "ItemId"),
+            ("MaterialIssueLines", "ItemId"), ("MaterialIssues", "WarehouseId"),
+            ("WorkshopCustodyLines", "ItemId"),
+            ("EmployeeContracts", "EmployeeId"), ("LeaveRequests", "EmployeeId"), ("Loans", "EmployeeId"),
+            ("EmployeeAdjustments", "EmployeeId"), ("EmployeeStageRates", "EmployeeId"),
+            // الدفعة التالتة: القيود والأوامر.
+            ("Cheques", "JournalEntryId"), ("CashCounts", "JournalEntryId"), ("Expenses", "JournalEntryId"),
+            ("Vouchers", "JournalEntryId"), ("DepreciationEntries", "JournalEntryId"),
+            ("RoundingEntries", "JournalEntryId"), ("SupplierBills", "JournalEntryId"),
+            ("SupplierReturns", "JournalEntryId"), ("PayrollRuns", "JournalEntryId"), ("Loans", "JournalEntryId"),
+            ("WhtCertificates", "JournalEntryId"), ("CreditNotes", "JournalEntryId"), ("CreditNotes", "WarehouseId"),
+            ("ProductionOrders", "CustomerId"), ("ProductionLogs", "ProductionOrderId"),
+            ("ProductionScheduleSlots", "ProductionOrderId"), ("StockMovements", "ProductionOrderId"),
+            ("MaterialIssues", "ProductionOrderId"), ("OrderComponents", "ProductionOrderId"),
+            ("PrintingJobs", "ProductionOrderId"), ("DtfOrders", "ProductionOrderId"),
+            ("SublimationOrders", "ProductionOrderId"), ("WasteLogs", "ProductionOrderId"),
+            ("StageTimeEntries", "ProductionOrderId"),
+            ("StockAdjustments", "JournalEntryId"), ("StockAdjustments", "StockCountId"),
+            ("StockCounts", "WarehouseId"), ("StockCountSchedules", "WarehouseId"),
+            ("PrintingMaterialIssues", "WarehouseId"), ("WorkshopCustodies", "WarehouseId"),
+            // الدفعة الرابعة: الفلوس بين المستندات.
+            ("ExpensePayments", "ExpenseId"), ("ExpensePayments", "CashBoxId"),
+            ("FieldCollections", "CustomerId"), ("FieldCollections", "InvoiceId"), ("FieldCollections", "JournalEntryId"),
+            ("CustomerCustodies", "CustomerId"), ("CustomerCustodies", "WarehouseId"),
+            ("CustomerCustodyVouchers", "CustomerId"), ("CustomerCustodyVouchers", "ProductionOrderId"),
+            ("CustomerCustodyCounts", "CustomerId"), ("PrintingOrderPayments", "JournalEntryId"),
+            ("EtaDocuments", "InvoiceId"), ("EtaDocuments", "CreditNoteId"), ("EtaSubmissions", "InvoiceId"),
+            ("EtaItemCodes", "ItemId"), ("PaymentMethods", "DefaultCashBoxId"), ("LoanInstallments", "PayrollRunId"),
+            ("DtfConsumables", "ItemId"), ("ItemBarcodes", "ItemId"), ("ItemUnitConversions", "ItemId"),
+            ("PriceChangeLogs", "ItemId"), ("OrderCostLines", "ItemId"),
+            ("SupplierItemLastPrices", "SupplierId"), ("SupplierItemLastPrices", "ItemId"),
+            ("WhtCertificates", "SupplierId"),
+            ("PrintingJobs", "CustomerId"), ("DtfOrders", "CustomerId"), ("SublimationOrders", "CustomerId"),
+            ("Designs", "CustomerId")
+        };
+
+        // من الموديل نفسه: (الجدول، العمود) → الجدول الأصلي + هل العمود إلزامي.
+        var model = new Dictionary<(string, string), (string Principal, bool Required)>();
+        foreach (var entity in _db.Model.GetEntityTypes())
+        {
+            var table = entity.GetTableName();
+            if (table is null) continue;
+            foreach (var fk in entity.GetForeignKeys())
+            {
+                if (fk.Properties.Count != 1) continue;
+                var column = fk.Properties[0].GetColumnName();
+                var principal = fk.PrincipalEntityType.GetTableName();
+                if (principal is null) continue;
+                model[(table, column)] = (principal, !fk.Properties[0].IsNullable);
+            }
+        }
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            _db.Database.GetDbConnection().ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        foreach (var group in plan.GroupBy(p => p.Table))
+        {
+            var table = group.Key;
+            if (!await TableExistsAsync(connection, table, cancellationToken)) continue;
+
+            var live = await ScalarAsync(
+                $"SELECT sql FROM sqlite_master WHERE type='table' AND name='{table}'", cancellationToken);
+            if (string.IsNullOrWhiteSpace(live)) continue;
+
+            var already = await ForeignKeyColumnsAsync(connection, table, cancellationToken);
+            var clauses = new List<string>();
+            var columns = new List<string>();
+            var cleaned = 0;
+
+            foreach (var (_, column) in group)
+            {
+                if (already.Contains(column)) continue;
+                if (!model.TryGetValue((table, column), out var fk)) continue;
+
+                var orphans = await CountOrphansAsync(connection, table, column, fk.Principal, cancellationToken);
+                if (orphans > 0)
+                {
+                    if (fk.Required)
+                    {
+                        _warnings.Add($"⚠️ {table}.{column}: {orphans} صف بيشاور على {fk.Principal} مش موجود، " +
+                                      "والعمود إلزامي فمينفعش يتفرّغ — القيد مااتحطش على العمود ده");
+                        continue;
+                    }
+
+                    cleaned += await ExecuteCountAsync(connection,
+                        $"UPDATE \"{table}\" SET \"{column}\" = NULL WHERE \"{column}\" IS NOT NULL " +
+                        $"AND NOT EXISTS (SELECT 1 FROM \"{fk.Principal}\" p WHERE p.\"Id\" = \"{table}\".\"{column}\")",
+                        cancellationToken);
+                }
+
+                clauses.Add($"CONSTRAINT \"FK_{table}_{fk.Principal}_{column}\" FOREIGN KEY (\"{column}\") " +
+                            $"REFERENCES \"{fk.Principal}\" (\"Id\") ON DELETE RESTRICT");
+                columns.Add(column);
+            }
+
+            if (clauses.Count == 0)
+            {
+                if (cleaned > 0) steps.Add($"{table}: تفريغ {cleaned} رابط يتيم");
+                continue;
+            }
+
+            var rowsBefore = await CountRowsAsync(connection, table, cancellationToken);
+            var indexSql = await IndexSqlAsync(connection, table, cancellationToken);
+            var indexNames = await IndexNamesAsync(connection, table, cancellationToken);
+            var allColumns = await ColumnNamesAsync(connection, table, cancellationToken);
+            var columnList = string.Join(", ", allColumns.Select(c => $"\"{c}\""));
+
+            var trimmed = live.TrimEnd().TrimEnd(';');
+            var close = trimmed.LastIndexOf(')');
+            if (close < 0) continue;
+            var rebuilt = trimmed[..close] + ",\n  " + string.Join(",\n  ", clauses) + "\n)" + trimmed[(close + 1)..];
+            var temp = table + "_fk_rebuild";
+            rebuilt = rebuilt.Replace($"CREATE TABLE \"{table}\"", $"CREATE TABLE \"{temp}\"", StringComparison.Ordinal);
+            if (!rebuilt.Contains(temp, StringComparison.Ordinal))
+                rebuilt = rebuilt.Replace($"CREATE TABLE {table}", $"CREATE TABLE \"{temp}\"", StringComparison.Ordinal);
+
+            await ExecuteAsync(connection, "PRAGMA foreign_keys=OFF;", cancellationToken);
+            await ExecuteAsync(connection, "BEGIN;", cancellationToken);
+            try
+            {
+                await ExecuteAsync(connection, $"DROP TABLE IF EXISTS \"{temp}\";", cancellationToken);
+                await ExecuteAsync(connection, rebuilt + ";", cancellationToken);
+                await ExecuteAsync(connection,
+                    $"INSERT INTO \"{temp}\" ({columnList}) SELECT {columnList} FROM \"{table}\";", cancellationToken);
+                await ExecuteAsync(connection, $"DROP TABLE \"{table}\";", cancellationToken);
+                await ExecuteAsync(connection, $"ALTER TABLE \"{temp}\" RENAME TO \"{table}\";", cancellationToken);
+                foreach (var index in indexSql) await ExecuteAsync(connection, index + ";", cancellationToken);
+                await ExecuteAsync(connection, "COMMIT;", cancellationToken);
+            }
+            catch
+            {
+                await ExecuteAsync(connection, "ROLLBACK;", cancellationToken);
+                throw;
+            }
+
+            // التحقق: الصفوف زي ما كانت، والفهارس زي ما كانت، وصفر يتامى على الأعمدة اللي اتقيدت.
+            var rowsAfter = await CountRowsAsync(connection, table, cancellationToken);
+            if (rowsAfter != rowsBefore)
+                throw new InvalidOperationException(
+                    $"{table}: عدد الصفوف اتغير بعد إعادة البناء ({rowsBefore} → {rowsAfter}) — الترقية اتوقفت.");
+
+            var namesAfter = await IndexNamesAsync(connection, table, cancellationToken);
+            if (!new HashSet<string>(indexNames, StringComparer.OrdinalIgnoreCase)
+                    .SetEquals(namesAfter))
+                throw new InvalidOperationException(
+                    $"{table}: الفهارس اتغيرت بعد إعادة البناء ({string.Join(", ", indexNames)} → {string.Join(", ", namesAfter)}) — الترقية اتوقفت.");
+
+            var leftovers = 0;
+            foreach (var column in columns)
+            {
+                if (!model.TryGetValue((table, column), out var fk)) continue;
+                leftovers += await CountOrphansAsync(connection, table, column, fk.Principal, cancellationToken);
+            }
+
+            if (leftovers != 0)
+                throw new InvalidOperationException(
+                    $"{table}: لسه فيه {leftovers} صف يتيم بعد القيد — الترقية اتوقفت والجدول رجع لحاله.");
+
+            steps.Add($"{table}: ربط {clauses.Count} عمود بمفتاح أجنبي" +
+                      (cleaned > 0 ? $" وتفريغ {cleaned} رابط يتيم" : ""));
+        }
+
+        return steps;
+    }
+
+    private static async Task<HashSet<string>> ForeignKeyColumnsAsync(
+        Microsoft.Data.Sqlite.SqliteConnection connection, string table, CancellationToken cancellationToken)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT \"from\" FROM pragma_foreign_key_list('{table}');";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) columns.Add(reader.GetString(0));
+        return columns;
+    }
+
+    private static async Task<int> CountOrphansAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string table, string column, string principal, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            $"SELECT COUNT(*) FROM \"{table}\" t WHERE t.\"{column}\" IS NOT NULL " +
+            $"AND NOT EXISTS (SELECT 1 FROM \"{principal}\" p WHERE p.\"Id\" = t.\"{column}\");";
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value is long l ? (int)l : Convert.ToInt32(value ?? 0);
+    }
+
+    private static async Task<int> CountRowsAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string table, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) FROM \"{table}\";";
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value is long l ? (int)l : Convert.ToInt32(value ?? 0);
+    }
+
+    private static async Task<List<string>> IndexSqlAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string table, CancellationToken cancellationToken)
+    {
+        var statements = new List<string>();
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=$table AND sql IS NOT NULL;";
+        command.Parameters.AddWithValue("$table", table);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) statements.Add(reader.GetString(0));
+        return statements;
+    }
+
+    private static async Task<List<string>> IndexNamesAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string table, CancellationToken cancellationToken)
+    {
+        var names = new List<string>();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name=$table;";
+        command.Parameters.AddWithValue("$table", table);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) names.Add(reader.GetString(0));
+        return names;
+    }
+
+    private static async Task<int> ExecuteCountAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string sql, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task ExecuteAsync(Microsoft.Data.Sqlite.SqliteConnection connection, string sql,
