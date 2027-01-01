@@ -80,9 +80,9 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.8*" MinWidth="130" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="110" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="110" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="باقي أيام" Binding="{Binding Days}" Width="95" controls:ColumnFloor.Ignore="True"
@@ -129,9 +129,9 @@
                                   AutomationProperties.Name="جدول عقود الموظف المختار">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="120" />
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="120" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="120" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
                             </DataGrid.Columns>

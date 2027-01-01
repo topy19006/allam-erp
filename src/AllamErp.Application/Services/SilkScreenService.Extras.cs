@@ -842,15 +842,32 @@ public sealed partial class SilkScreenService
         var jobs = await _db.PrintingJobs.AsNoTracking()
             .Where(j => !j.IsDeleted && j.CreatedAt >= utcRange3
                         && j.CreatedAt <= utcRange4)
-            .Select(j => new { j.Id, j.QtyPrinted, j.DefectQty })
+            .Select(j => new { j.Id, j.QtyPrinted, j.DefectQty, j.ProductionOrderId })
             .ToListAsync(cancellationToken);
 
         var jobIds = jobs.Select(j => j.Id).ToList();
         if (jobIds.Count == 0)
             return new SilkProductivity(0, 0, 0, 0, 0m, 0m, 0m, 0m, 0m);
 
-        var minutes = await _db.PrintingStageLogs.Where(l => jobIds.Contains(l.JobId))
-            .SumAsync(l => (int?)l.MinutesWorked, cancellationToken) ?? 0;
+        // الدقايق من سجلات أمر الإنتاج المربوط — نفس مصدر الأجر.
+        var linkedOrderIds = jobs.Where(j => j.ProductionOrderId is not null)
+            .Select(j => j.ProductionOrderId!.Value)
+            .Distinct()
+            .ToList();
+        // أمر الإنتاج اللي عليه أكتر من أمر سلك مالوش نسبة محددة — بنستثنيه بدل ما نعدّ دقايقه مرتين.
+        var soleOrderIds = linkedOrderIds.Count == 0
+            ? new List<int>()
+            : (await _db.PrintingJobs.AsNoTracking()
+                .Where(j => !j.IsDeleted && j.ProductionOrderId != null
+                            && linkedOrderIds.Contains(j.ProductionOrderId.Value))
+                .GroupBy(j => j.ProductionOrderId!.Value)
+                .Select(g => new { OrderId = g.Key, Count = g.Count() })
+                .ToListAsync(cancellationToken))
+              .Where(x => x.Count == 1).Select(x => x.OrderId).ToList();
+        var minutes = soleOrderIds.Count == 0
+            ? 0
+            : await _db.ProductionLogs.Where(l => soleOrderIds.Contains(l.ProductionOrderId))
+                .SumAsync(l => (int?)l.MinutesWorked, cancellationToken) ?? 0;
         var reprintPieces = await _db.PrintingQualityIssues.Where(q => jobIds.Contains(q.JobId))
             .SumAsync(q => (int?)q.ReprintQty, cancellationToken) ?? 0;
         var reprintEvents = await _db.PrintingQualityIssues.CountAsync(q => jobIds.Contains(q.JobId),

@@ -250,13 +250,13 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="رواتب الموظف">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="120" />
-                        <DataGridTextColumn Header="الأساسي" Binding="{Binding Base}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="الأساسي" Binding="{Binding Base}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إضافي" Binding="{Binding Piece}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="إضافي" Binding="{Binding Piece}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الخصومات" Binding="{Binding Deductions}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="الخصومات" Binding="{Binding Deductions}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128"

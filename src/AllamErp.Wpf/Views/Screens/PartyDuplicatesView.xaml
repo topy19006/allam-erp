@@ -64,13 +64,13 @@
                               Margin="8,0,8,0" MaxHeight="420" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول المجموعات المكررة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="100" />
+                            <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="Auto" MinWidth="100" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70" MinWidth="128"
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="2" MinHeight="160" Padding="16" Margin="8,8,8,8"
@@ -115,17 +115,18 @@
                                   Margin="8,0,8,0" MaxHeight="360" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="أطراف المجموعة المكررة">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
-                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Code}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110" MinWidth="128"
+                                <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="120" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <!-- عدد فواتير — العمود ضيق عن قصد -->

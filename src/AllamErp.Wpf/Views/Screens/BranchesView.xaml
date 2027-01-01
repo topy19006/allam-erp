@@ -265,7 +265,7 @@
                         <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="80" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>

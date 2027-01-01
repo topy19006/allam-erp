@@ -242,8 +242,17 @@ public sealed partial class SilkScreenService
             .FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
         if (job is null) return null;
 
-        var labour = await _db.PrintingStageLogs.AsNoTracking().Where(l => l.JobId == jobId)
-            .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m;
+        // الأجر من سجلات أمر الإنتاج المربوط — نفس المصدر اللي المسير والتكلفة بيقروا منه.
+        // لو أكتر من أمر سلك مربوطين بنفس أمر الإنتاج مفيش نسبة محددة بينهم، فبنسيب الأجر صفر
+        // بدل ما نعدّه مرتين على أمرين.
+        var sharesOrder = job.ProductionOrderId is int sharedOrderId
+            && await _db.PrintingJobs.AsNoTracking().AnyAsync(
+                j => j.ProductionOrderId == sharedOrderId && j.Id != jobId && !j.IsDeleted, cancellationToken);
+        var labour = job.ProductionOrderId is int linkedOrderId && !sharesOrder
+            ? await _db.ProductionLogs.AsNoTracking()
+                .Where(l => l.ProductionOrderId == linkedOrderId)
+                .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m
+            : 0m;
         var quality = await _db.PrintingQualityIssues.AsNoTracking().Where(q => q.JobId == jobId)
             .SumAsync(q => (decimal?)(q.Cost + q.ReprintCost), cancellationToken) ?? 0m;
 

@@ -1055,6 +1055,7 @@ public static class Program
             // مقابل «مفيش فترات»، وVatReturn العكس). بنستنى لحد ما الشاشة تستقر فعلاً:
             // بنصوّر، نستنى، نصوّر تاني، ونكمّل لحد ما لقطتين يتطابقوا.
             var motionOn = CaptureWhenStable(shell, window, "on");
+            var readyOn = _lastReadyNote;
             ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
@@ -1064,7 +1065,18 @@ public static class Program
             shell.ShowScreen(screen);
 
             var motionOff = CaptureWhenStable(shell, window, "off");
+            var readyOff = _lastReadyNote;
             ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
+
+            // حالة الشاشة وقت كل لقطة — بتتحفظ مع الصور عشان أي حد يقرا اللقطات يعرف
+            // إذا كانت الشاشة كانت لسه بتحمّل، من غير ما يحتاج لوج التشغيل.
+            try
+            {
+                File.WriteAllText(
+                    Path.Combine(motionAbFolder, $"{screen}-ready.txt"),
+                    $"on:  {readyOn}{Environment.NewLine}off: {readyOff}{Environment.NewLine}");
+            }
+            catch (IOException) { }
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
             AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
@@ -2466,16 +2478,50 @@ public static class Program
     /// فالأداة بتفتكر الشاشة استقرت وهي لسه بتحمّل — والمقارنة بعد كده بتقيس البيانات مش الحركة.
     /// بالانعكاس على DataContext الشاشة، من غير أي اعتماد على كود الشاشات.
     /// </summary>
+    private static string _lastReadyNote = "not-called";
+
     private static void WaitUntilScreenReady(ShellViewModel shell, int maxWaitMs)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         while (watch.ElapsedMilliseconds < maxWaitMs)
         {
-            if (!IsScreenBusy(shell)) return;
+            if (!IsScreenBusy(shell))
+            {
+                _lastReadyNote = $"waited={watch.ElapsedMilliseconds}ms {DescribeScreen(shell)}";
+                return;
+            }
+
             Pump(200);
         }
 
+        _lastReadyNote = $"timeout={watch.ElapsedMilliseconds}ms {DescribeScreen(shell)}";
         Log($"ready: لسه بيحمّل بعد {maxWaitMs}ms — بنكمّل باللقطة اللي عندنا");
+    }
+
+    /// <summary>حالة الشاشة الحالية كنص — بيتكتب جنب اللقطات عشان التشغيل يشرح نفسه من غير لوج.</summary>
+    private static string DescribeScreen(ShellViewModel shell)
+    {
+        var view = shell.CurrentView;
+        var dataContext = view switch
+        {
+            FrameworkElement element => element.DataContext,
+            null => null,
+            var other => other
+        };
+
+        if (dataContext is null) return "dc=none";
+
+        var values = new List<string>();
+        foreach (var name in new[] { "ShowSkeleton", "ShowRefreshing", "IsLoading" })
+        {
+            var property = dataContext.GetType().GetProperty(
+                name,
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            if (property is null || property.PropertyType != typeof(bool)) continue;
+            values.Add($"{name}={property.GetValue(dataContext)}");
+        }
+
+        return $"dc={dataContext.GetType().Name} view={view?.GetType().Name} {string.Join(' ', values)}";
     }
 
     private static bool IsScreenBusy(ShellViewModel shell)
@@ -2490,7 +2536,10 @@ public static class Program
         };
         if (dataContext is null) return false;
 
-        foreach (var name in new[] { "ShowSkeleton", "ShowRefreshing" })
+        // IsLoading لازم يكون معاهم: الستارة البصرية بتتأخر ١٨٠ مللي (VisualDelayMs) قبل ما
+        // ShowSkeleton/ShowRefreshing يبقوا true، فالفحص في أول لحظة بيشوفهم false ويعدّي —
+        // وبعد ٣٠٠ مللي الستارة تكون ظهرت واللقطة بتاخدها. IsLoading بيبقى true من أول لحظة.
+        foreach (var name in new[] { "IsLoading", "ShowSkeleton", "ShowRefreshing" })
         {
             var property = dataContext.GetType().GetProperty(
                 name,

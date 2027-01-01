@@ -124,10 +124,10 @@ public sealed partial class ProductionService
         var printing = 0m;
         if (jobIds.Count > 0)
         {
+            // أجور الشغلانات بقت على ProductionLogs بتاعة الأمر نفسه (فوق) — مش هنا،
+            // عشان ما تتعدّدش. جدول PrintingStageLogs مالوش كاتب من الشاشة.
             printing = await _db.PrintingCostLines.Where(c => jobIds.Contains(c.JobId))
                             .SumAsync(c => c.Amount, cancellationToken)
-                        + await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
-                            .SumAsync(s => s.Wage, cancellationToken)
                         // خامات الطباعة من جداول صرف الطباعة (+ صرف المخزن على الأمر)،
                         // مش من جدول صرف أوامر الإنتاج — نفس مصدر شاشة الربحية.
                         + (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();

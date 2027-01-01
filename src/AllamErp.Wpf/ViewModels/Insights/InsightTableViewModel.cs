@@ -94,24 +94,47 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
             }
 
             _allTable = dataTable;
-            IsEmpty = rows.Count == 0;
-
-            Cards.Clear();
-            foreach (var card in await BuildCardsAsync()) Cards.Add(card);
-
-            TrendBars.Clear();
-            foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
-            OnPropertyChanged(nameof(HasTrend));
 
             // العنوان الفرعي بيوصف الفترة بس — عدد الصفوف بيتعرض في فوتر الجدول،
             // فما ينفعش يتكرر هنا كمان (كان بيطلع «١٢ سطر» فوق و«عدد الصفوف ١٢» تحت).
             _baseSubtitle = ShowPeriod ? PeriodLabel : string.Empty;
+
+            // الجدول بيتحط قبل الكروت والرسم: لو حساب كارت أو رسم اتجاه رمى استثناء،
+            // الجدول كان بيفضل null و«IsEmpty» فاضل false — فالكارت بيبان فاضي تمامًا
+            // (لا صفوف ولا حالة فاضية). الترتيب ده بيمنع الحالة دي من أصلها.
             ApplyFilter();
+
+            string? cardWarning = null;
+            try
+            {
+                Cards.Clear();
+                foreach (var card in await BuildCardsAsync()) Cards.Add(card);
+            }
+            catch (Exception ex)
+            {
+                // كارت رقم زيادة مالوش حق يخفّي الجدول — بنسجّل ونكمّل.
+                cardWarning = $"بعض أرقام التقرير مش جاهزة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
+            }
+
+            try
+            {
+                TrendBars.Clear();
+                foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
+            }
+            catch (Exception)
+            {
+                TrendBars.Clear();
+            }
+
+            OnPropertyChanged(nameof(HasTrend));
             MarkUpdated();
-            SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
+            SetStatus(cardWarning ?? (rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty));
         }
         catch (Exception ex)
         {
+            // فشل التحميل = مفيش صفوف معروضة. من غير السطر ده الجدول بيفضل null
+            // و«IsEmpty» فاضل false، فالمستخدم بيشوف صندوق فاضي من غير أي رسالة.
+            if (Table is null) IsEmpty = true;
             SetStatus($"التحميل فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
         finally

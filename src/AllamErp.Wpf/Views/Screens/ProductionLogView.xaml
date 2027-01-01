@@ -183,7 +183,7 @@
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100" MinWidth="128"
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- نسبة مئوية — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" controls:ColumnFloor.Ignore="True"
@@ -212,7 +212,7 @@
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100" MinWidth="128"
+                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -399,10 +399,10 @@
                             <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>

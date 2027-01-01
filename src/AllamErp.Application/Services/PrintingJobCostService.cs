@@ -51,33 +51,10 @@ public sealed class PrintingJobCostService
             .Select(c => new { c.JobId, c.Category, c.Amount })
             .ToListAsync(cancellationToken);
 
-        var wages = await _db.PrintingStageLogs.AsNoTracking()
-            .Where(l => ids.Contains(l.JobId))
-            .GroupBy(l => l.JobId)
-            .Select(g => new { JobId = g.Key, Wage = g.Sum(x => x.Wage), Rated = g.Count(x => x.PieceRate > 0m) })
-            .ToListAsync(cancellationToken);
 
-        // عمالة مراحل أمر الإنتاج المربوط (السلك بقى له أمر إنتاج بأربع مراحل) — نفس التعريف.
-        var linked = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => ids.Contains(j.Id) && j.ProductionOrderId != null)
-            .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value })
-            .ToListAsync(cancellationToken);
-        var linkedOrderIds = linked.Select(x => x.OrderId).Distinct().ToList();
-
-        // أجور مراحل أمر الإنتاج بتتحسب على الشغلانة بس لما الأمر يكون أمر إنتاج السلك اللي
-        // اتعمل مخصوص عشان يحمل مراحلها. أمر خياطة/إنتاج تاني مربوط بشغلانة طباعة أجوره
-        // بتتحسب على الأمر نفسه في SewingCost — لو زوّدناها هنا كمان، الأجر بيتحسب مرتين
-        // (عيب حقيقي: شغلانة تكلفتها ٩٥٠٠ كانت بتطلع ١٣٥٠٠ لأن أجور الخياطة ٤٠٠٠ دخلت فيها).
-        var silkOrderIds = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => linkedOrderIds.Contains(o.Id) && o.Department == Departments.Silk)
-            .Select(o => o.Id)
-            .ToListAsync(cancellationToken);
-
-        var orderWages = await _db.ProductionLogs.AsNoTracking()
-            .Where(l => silkOrderIds.Contains(l.ProductionOrderId))
-            .GroupBy(l => l.ProductionOrderId)
-            .Select(g => new { OrderId = g.Key, Wage = g.Sum(x => x.Wage), Rated = g.Count(x => x.PieceRate > 0m) })
-            .ToListAsync(cancellationToken);
+        // عمالة الشغلانة من المصدر الواحد (ProductionLogs) بقاعدة واحدة في PrintingJobLabour:
+        // مرحلة الطباعة بس على أمر الإنتاج المربوط، إلا لو الأمر أمر سلك مخصوص للشغلانة.
+        var labourByJob = await PrintingJobLabour.ByJobAsync(_db, ids, cancellationToken);
 
         var waste = await _db.PrintingQualityIssues.AsNoTracking()
             .Where(q => ids.Contains(q.JobId))
@@ -98,14 +75,13 @@ public sealed class PrintingJobCostService
 
             var materialsActual = actual > 0m;
             var materials = materialsActual ? actual : estimatedMaterials;
-            var wageRow = wages.FirstOrDefault(x => x.JobId == id);
-            var linkedOrderId = linked.FirstOrDefault(x => x.Id == id)?.OrderId;
-            var orderWageRow = linkedOrderId is int oid
-                ? orderWages.FirstOrDefault(x => x.OrderId == oid)
-                : null;
-            var orderLabour = orderWageRow?.Wage ?? 0m;
-            var labour = (wageRow?.Wage ?? 0m) + orderLabour;
-            var laborRecorded = wageRow is { Rated: > 0 } || orderWageRow is { Rated: > 0 };
+            // العمالة من سجلات أمر الإنتاج المربوط بس — ده المصدر اللي المسير بيقرا منه
+            // واللي السلك بيكتب فيه. جدول PrintingStageLogs مالوش كاتب من الشاشة،
+            // وقراءته كانت بتخلي أي أجر قديم يتعدّد أو يضيع.
+            var jobLabour = labourByJob.TryGetValue(id, out var jl) ? jl : (Labour: 0m, Rated: 0, LinkedOrderLabour: 0m);
+            var orderLabour = jobLabour.LinkedOrderLabour;
+            var labour = jobLabour.Labour;
+            var laborRecorded = jobLabour.Rated > 0;
             var wasteCost = waste.FirstOrDefault(x => x.JobId == id)?.Cost ?? 0m;
 
             result[id] = new PrintingJobCost(id,

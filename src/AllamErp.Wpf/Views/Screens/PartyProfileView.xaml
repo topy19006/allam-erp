@@ -62,10 +62,12 @@
                     <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource KpiLabel}" />
                     <!-- الوحدة جنب الرقم مش في سطر لوحدها: «ج.م» لوحدها كانت بتقرأ كسطر ناقص
                          (نفس اللي اتصلح في كارت المستحق للموردين). -->
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <!-- WrapPanel مش StackPanel: الرقم الطويل بيدفع الوحدة لسطر تاني بدل ما يقصها،
+                         والقيمة الكبيرة بتفضل كاملة على ١٢٨٠. -->
+                    <WrapPanel Margin="0,8,0,0">
                         <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding KpiTotalLabel}" Style="{StaticResource KpiNumber}" />
                         <TextBlock Text="ج.م" Style="{StaticResource KpiLabel}" Margin="6,0,0,6" VerticalAlignment="Bottom" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
@@ -223,7 +225,7 @@
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -266,7 +268,7 @@
                             <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="130" MinWidth="104"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="70" />
+                            <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="Auto" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
@@ -317,7 +319,7 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="100" />
+                            <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="Auto" MinWidth="100" />
                             <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="150" MinWidth="88"
                                                 ElementStyle="{StaticResource NumericCell}"
@@ -369,8 +371,8 @@
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="110" />
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -398,11 +400,11 @@
                               AutomationProperties.Name="أصناف توريد المورد">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="Auto" MinWidth="100" />
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
+                            <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="Auto" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"

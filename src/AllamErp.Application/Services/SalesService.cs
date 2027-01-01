@@ -774,9 +774,14 @@ public sealed partial class SalesService
         var today = _clock.Today;
         var filtered = FilteredInvoices(fromDate, toDate, status, search, minTotal, maxTotal, remainingOnly);
 
+        // الفاتورة الملغية بتفضل في القايمة كسجل، لكنها **مش داخلة في أي مجموع**:
+        // قبل كده كانت بتتحسب في إجمالي المبيعات والمستحق ومتأخر السداد، وشاشات الحسابات
+        // بتستثنيها — يعني رقمين مختلفين لنفس الحاجة في نفس البرنامج.
+        var forTotals = filtered.Where(i => i.Status != InvoiceStatus.Cancelled);
+
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
-        var summaryRow = await filtered
+        var summaryRow = await forTotals
             .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
             .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
             {

@@ -43,3 +43,7 @@ jobs:
       - name: main — الشجرة كلها
         if: github.event_name != 'pull_request'
         run: python3 scripts/numeric-column-floor-audit.py
+
+concurrency:
+  group: numeric-column-floor-${{ github.ref }}
+  cancel-in-progress: true
