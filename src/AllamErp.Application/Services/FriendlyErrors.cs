@@ -168,6 +168,14 @@ public static class Swallow
     {
         System.Diagnostics.Debug.WriteLine($"{context}: {ex}");
         System.Diagnostics.Trace.TraceWarning($"{context}: {ex.Message}");
-        _sink?.Invoke(context, ex);
+        try
+        {
+            _sink?.Invoke(context, ex);
+        }
+        catch
+        {
+            // المرة الوحيدة المسموح فيها بـcatch فاضي: التسجيل نفسه مايوقعش الكود اللي كان
+            // بيدفن الاستثناء أصلًا. لو الـsink وقع، مفيش حاجة تانية نعملها هنا — بنكمّل.
+        }
     }
 }
