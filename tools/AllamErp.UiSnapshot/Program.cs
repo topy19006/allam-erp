@@ -745,6 +745,7 @@ public static class Program
         // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
         app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
         app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
+        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
@@ -2724,6 +2725,7 @@ public static class Program
         }
 
         Write(bitmap, path);
+        DumpText(element, path);
     }
 
     private static void SaveThroughBrush(FrameworkElement element, string path)
@@ -2742,6 +2744,7 @@ public static class Program
             96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         Write(bitmap, path);
+        DumpText(element, path);
     }
 
     /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
@@ -2821,6 +2824,94 @@ public static class Program
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
         encoder.Save(stream);
+    }
+
+    /// <summary>
+    /// تفريغ نصي لكل TextBlock في الشجرة البصرية، جنب اللقطة بنفس الاسم (‎.text.txt‎).
+    /// بيحلّ سؤال «الشكل ده جاي من الفورماتير ولا من الخط؟»: بيطلع الحرف بالظبط —
+    /// فاصلة عادية (,) مقابل عربية (٬/٫) مقابل مسافة غير فاصلة (U+00A0) — ومعاه اسم الخط وحجمه،
+    /// عشان أي رقم بيتعرض بشكل غريب يبقى له دليل نصي مش تخمين من صورة.
+    /// المحارف اللي مش بتترسم بتتكتب \uXXXX عشان تبان في الملف.
+    /// </summary>
+    private static void DumpText(FrameworkElement root, string path)
+    {
+        try
+        {
+            var lines = new List<string>();
+            Walk(root);
+            File.WriteAllLines(Path.ChangeExtension(path, ".text.txt"), lines, System.Text.Encoding.UTF8);
+
+            void Walk(DependencyObject node)
+            {
+                var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+                for (var i = 0; i < count; i++)
+                {
+                    var child = System.Windows.Media.VisualTreeHelper.GetChild(node, i);
+                    if (child is TextBlock block)
+                    {
+                        var text = TextOfBlock(block);
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            var x = 0d;
+                            var y = 0d;
+                            try
+                            {
+                                var point = block.TransformToAncestor(root).Transform(new System.Windows.Point(0, 0));
+                                x = point.X;
+                                y = point.Y;
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                // مش جوه الشجرة اللي بترسم — الإحداثيات تفضل صفر، والنص أهم.
+                            }
+
+                            lines.Add($"{x:0},{y:0}\t{block.FontFamily.Source}\t{block.FontSize:0.#}\t{Visible(text)}");
+                        }
+                    }
+
+                    Walk(child);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"text dump failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>نص الـTextBlock سواء كان Text مباشر أو Runs جوّاه (كارت «المقدر/الفعلي» بيستخدم Runs).</summary>
+    private static string TextOfBlock(TextBlock block)
+    {
+        if (!string.IsNullOrEmpty(block.Text)) return block.Text;
+        if (block.Inlines.Count == 0) return string.Empty;
+
+        var builder = new System.Text.StringBuilder();
+        foreach (var inline in block.Inlines)
+        {
+            if (inline is System.Windows.Documents.Run run) builder.Append(run.Text);
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>محارف الاتجاه والفاصلة العربية والمسافة غير الفاصلة بتتكتب \uXXXX — هي اللي بتخفي العيب.</summary>
+    private static string Visible(string text)
+    {
+        var builder = new System.Text.StringBuilder(text.Length + 8);
+        foreach (var ch in text)
+        {
+            var hidden = ch < ' '
+                || ch == '\u00A0'
+                || (ch >= '\u2000' && ch <= '\u206F')
+                || ch == '\uFEFF'
+                || ch == '\u060C' || ch == '\u061B' || ch == '\u061F'
+                || ch == '\u066B' || ch == '\u066C' || ch == '\u06D4';
+
+            if (hidden) builder.Append("\\u").Append(((int)ch).ToString("X4"));
+            else builder.Append(ch);
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>

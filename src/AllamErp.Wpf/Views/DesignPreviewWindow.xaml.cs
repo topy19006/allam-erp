@@ -15,6 +15,7 @@ public partial class DesignPreviewWindow : Window
     public DesignPreviewWindow(string? filePath, string title, string facts)
     {
         InitializeComponent();
+        this.CloseOnEscape();
         TitleText.Text = title;
         FactsText.Text = facts;
         PathText.Text = filePath ?? string.Empty;

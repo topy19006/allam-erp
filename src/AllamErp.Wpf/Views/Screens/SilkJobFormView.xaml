@@ -868,6 +868,21 @@
                         </Grid>
                     </Border>
 
+                    <!-- تفسير الأصفار: الـViewModel بيحسب «اكتب: …» ويصفّر الأرقام بدل ما يخترعها،
+                         بس الرسالة كانت مش مربوطة بأي XAML فالمستخدم كان بيشوف 0.00 بلا تفسير -->
+                    <TextBlock Text="{Binding CostHint}" Margin="0,0,0,10" TextWrapping="Wrap"
+                               AutomationProperties.Name="سبب صفر الحاسبة">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource RailLabel}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CostHint}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
                     <!-- شرائح التكلفة: ٤ صفوف، كل واحد بشريحة طولها بنسبته -->
                     <StackPanel Grid.Row="4" Margin="0,0,0,8">
                         <TextBlock Text="شرائح التكلفة للقطعة" Style="{StaticResource RailLabel}" Margin="0,0,0,6" />

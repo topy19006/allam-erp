@@ -262,7 +262,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Contacts}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-AutomationProperties.Name="جهات اتصال الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
+                              AutomationProperties.Name="جهات اتصال الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
@@ -317,7 +317,7 @@ AutomationProperties.Name="جهات اتصال الطرف" SizeChanged="OnTableS
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding FollowUps}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-AutomationProperties.Name="سجل متابعة الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
+                              AutomationProperties.Name="سجل متابعة الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -367,7 +367,7 @@ AutomationProperties.Name="سجل متابعة الطرف" SizeChanged="OnTableS
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Documents}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-AutomationProperties.Name="مستندات الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
+                              AutomationProperties.Name="مستندات الطرف" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -401,7 +401,7 @@ AutomationProperties.Name="مستندات الطرف" SizeChanged="OnTableSizeCh
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding SuppliedItems}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-AutomationProperties.Name="أصناف توريد المورد" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
+                              AutomationProperties.Name="أصناف توريد المورد" SizeChanged="OnTableSizeChanged" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="Auto" MinWidth="100" />

@@ -108,8 +108,6 @@ public sealed partial class InventoryViewModel : ObservableObject
 
     partial void OnIsLoadingChanged(bool value)
     {
-        OnPropertyChanged(nameof(ShowEmptyState));
-
         if (value)
         {
             var token = ++_visualToken;
@@ -179,6 +177,19 @@ public sealed partial class InventoryViewModel : ObservableObject
         _service = service;
         _share = share;
         _itemEditor = itemEditor;
+
+        // أي تغيير في فلتر (أو في حالة التحميل) بيغيّر رسالة الحالة الفاضية وزرارها،
+        // فبنبلّغ من مكان واحد بدل ما كل setter يفتكر.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SearchText) or nameof(StatusFilter) or nameof(WarehouseFilter)
+                or nameof(HasAdvanced) or nameof(IsLoading))
+            {
+                OnPropertyChanged(nameof(HasFilter));
+                OnPropertyChanged(nameof(ClearFilterText));
+                OnPropertyChanged(nameof(ShowEmpty));
+            }
+        };
     }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
@@ -192,20 +203,19 @@ public sealed partial class InventoryViewModel : ObservableObject
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
 
     /// <summary>
-    /// فيه أي فلتر شغّال؟ بيفرّق بين «مفيش أصناف خالص» و«الفلتر مخفي النتايج» — الرسالة
-    /// اللي بتظهر في الحالتين كانت واحدة (وهي أصلاً ما كانتش موجودة)، فالمستخدم كان بيشوف
-    /// منطقة فاضية تحت الفلاتر ومش عارف إذا كان المخزن فاضي ولا هو اللي مضيِّق الفلتر.
+    /// فلتر شغال فعلاً (بحث/حالة/مخزن/تصفية متقدمة) — الحالة الفاضية بتفرّق بيه بين
+    /// «مفيش أصناف لسه» و«فيه فلتر مخبي النتايج»، ومحمد لازم يعرف المشكلة في بياناته ولا في فلتر.
     /// </summary>
-    public bool HasFilter =>
-        HasSearch || HasAdvanced ||
-        (!string.IsNullOrWhiteSpace(StatusFilter) && StatusFilter != "الكل") ||
-        (!string.IsNullOrWhiteSpace(WarehouseFilter) && WarehouseFilter != "كل المخازن");
+    public bool HasFilter => !string.IsNullOrWhiteSpace(SearchText)
+        || StatusFilter != "الكل"
+        || (WarehouseFilter is not null && WarehouseFilter != "كل المخازن")
+        || HasAdvanced;
 
-    /// <summary>الحالة الفاضية بتظهر بعد ما التحميل يخلص بس — مش وهلة التحميل.</summary>
-    public bool ShowEmptyState => !IsLoading && !HasRows;
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي بدل ما يبان وهو مالوش لازمة.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
 
-    /// <summary>بيتجنّب إعادة تحميل لكل خاصية لما بنصفّر كل الفلاتر مرة واحدة.</summary>
-    private bool _resettingFilters;
+    /// <summary>مفيش صفوف بعد ما التحميل خلص — أثناء التحميل الهيكل الرمادي هو اللي بيغطي الشاشة.</summary>
+    public bool ShowEmpty => _hasLoadedOnce && !IsLoading && Rows.Count == 0;
 
     /// <summary>
     /// دخول الشاشة: بتبدأ من الصفحة الأولى. قبل كده كانت الشاشة بترجع للصفحة اللي المستخدم
@@ -252,6 +262,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            // الحالة الفاضية بتتحسب بعد ما التحميل يخلص: قبل كده الهيكل الرمادي هو اللي بيغطي الشاشة.
+            OnPropertyChanged(nameof(ShowEmpty));
         }
     }
 
@@ -328,36 +340,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         await LoadAsync();
     }
 
-    /// <summary>زر «امسح الفلاتر» في الحالة الفاضية: بيرجّع الشاشة لكل الأصناف مرة واحدة.</summary>
-    [RelayCommand]
-    private async Task ClearFiltersAsync()
-    {
-        _resettingFilters = true;
-        try
-        {
-            SearchText = string.Empty;
-            StatusFilter = "الكل";
-            WarehouseFilter = "كل المخازن";
-            MinQtyText = string.Empty;
-            MaxQtyText = string.Empty;
-            BelowMinimumOnly = false;
-            HasAdvanced = false;
-            AdvancedSummary = string.Empty;
-        }
-        finally
-        {
-            _resettingFilters = false;
-        }
-
-        _page = 1;
-        await LoadAsync();
-    }
-
-    partial void OnWarehouseFilterChanged(string value)
-    {
-        NotifyFilterChanged();
-        if (!_resettingFilters) _ = ReloadAsync();
-    }
+    partial void OnWarehouseFilterChanged(string value) => _ = ReloadAsync();
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -376,6 +359,23 @@ public sealed partial class InventoryViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>«امسح الفلتر» في الحالة الفاضية: بيرجّع الشاشة لكل الأصناف مش البحث بس.</summary>
+    [RelayCommand]
+    private async Task ClearAllFiltersAsync()
+    {
+        SearchText = string.Empty;
+        StatusFilter = "الكل";
+        WarehouseFilter = "كل المخازن";
+        MinQtyText = string.Empty;
+        MaxQtyText = string.Empty;
+        BelowMinimumOnly = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
+        IsAdvancedOpen = false;
+        _page = 1;
+        await LoadAsync();
+    }
+
     [RelayCommand]
     private async Task ClearSearchAsync()
     {
@@ -386,27 +386,11 @@ public sealed partial class InventoryViewModel : ObservableObject
     partial void OnSearchTextChanged(string value)
     {
         UiState.Set(SearchKey, value);
-        NotifyFilterChanged();
-        if (!_resettingFilters) _ = ReloadAsync();
-    }
-
-    partial void OnStatusFilterChanged(string value)
-    {
-        NotifyFilterChanged();
-        if (!_resettingFilters) _ = ReloadAsync();
-    }
-
-    partial void OnHasAdvancedChanged(bool value) => NotifyFilterChanged();
-
-    partial void OnHasRowsChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
-
-    /// <summary>الفلتر اتغيّر: الرسالة والحالة الفاضية بيتغيّروا معاه.</summary>
-    private void NotifyFilterChanged()
-    {
         OnPropertyChanged(nameof(HasSearch));
-        OnPropertyChanged(nameof(HasFilter));
-        OnPropertyChanged(nameof(ShowEmptyState));
+        _ = ReloadAsync();
     }
+
+    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
 
     private async Task ReloadAsync()
     {

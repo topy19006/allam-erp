@@ -8,6 +8,7 @@ public partial class SupportWindow : Window
     public SupportWindow(SupportViewModel viewModel)
     {
         InitializeComponent();
+        this.CloseOnEscape();
         DataContext = viewModel;
     }
 }

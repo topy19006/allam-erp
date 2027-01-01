@@ -14,6 +14,7 @@ public partial class ActivationWindow : Window
         // الارتفاع بيتحدد من مساحة العمل: على ٧٦٨ بيدخل، وعلى شاشة كبيرة بياخد راحته
         MaxHeight = SystemParameters.WorkArea.Height;
         InitializeComponent();
+        this.CloseOnEscape();
         DataContext = viewModel;
         _scopes = scopes;
     }

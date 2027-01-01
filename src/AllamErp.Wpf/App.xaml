@@ -21,6 +21,7 @@
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <conv:RatioStarConverter x:Key="RatioStar" />
             <conv:PercentConverter x:Key="Percent" />
+            <conv:SelectionBoxContentConverter x:Key="SelectionBoxContent" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>

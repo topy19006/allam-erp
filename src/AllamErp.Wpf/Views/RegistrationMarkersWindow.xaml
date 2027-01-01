@@ -85,10 +85,10 @@
             <StackPanel Orientation="Horizontal">
                 <!-- الأساسي الأول زي باقي الديالوجات (١٢ ديالوج بتحط «حفظ/موافق» يمين) —
                      كان الوحيد اللي «إلغاء» قبل «موافق» -->
-                <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk"
+                <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk" IsDefault="True"
                         Margin="0,0,8,0" AutomationProperties.Name="موافق" />
                 <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
-                        Click="OnCancel" AutomationProperties.Name="إلغاء" />
+                        Click="OnCancel" IsCancel="True" AutomationProperties.Name="إلغاء" />
             </StackPanel>
         </Border>
     </Grid>

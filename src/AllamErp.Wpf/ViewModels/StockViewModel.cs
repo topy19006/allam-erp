@@ -220,13 +220,13 @@ public sealed partial class StockViewModel : ObservableObject
     partial void OnMovementFromChanged(string value)
     {
         UiState.Set(FromKey, value);
-        UiTask.Fire(LoadMovementsAsync, nameof(StockViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadMovementsAsync);
     }
 
     partial void OnMovementToChanged(string value)
     {
         UiState.Set(ToKey, value);
-        UiTask.Fire(LoadMovementsAsync, nameof(StockViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadMovementsAsync);
     }
 
     private async Task LoadMovementsAsync()

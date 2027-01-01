@@ -219,7 +219,7 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     partial void OnSelectedWarehouseChanged(CountWarehouseOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadLinesAsync, nameof(StockCountViewModel));
+        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
     }
 
     partial void OnSearchChanged(string value)

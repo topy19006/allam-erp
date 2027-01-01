@@ -180,7 +180,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
 
     partial void OnSelectedEmployeeChanged(FileEmployeeOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadProfileAsync, nameof(EmployeeFileViewModel));
+        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadProfileAsync);
     }
 
     private async Task LoadProfileAsync()

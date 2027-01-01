@@ -37,6 +37,15 @@ public sealed record PrintingRowItem(string JobNumber, string Title, string Cust
 
     /// <summary>عدد الألوان كدوائر على الكارت.</summary>
     public string ColorsLabel { get; init; } = string.Empty;
+
+    /// <summary>
+    /// التكلفة الفعلية للقطعة (خامات مصروفة + أجور مراحل + هالك) ÷ الكمية المطلوبة.
+    /// «التكلفة» في الكارت تقديرية من ورقة التكلفة، ودي الفعلية بعد ما الشغل يتسجل.
+    /// </summary>
+    public string ActualCostLabel { get; init; } = string.Empty;
+
+    /// <summary>فيه تكلفة فعلية معروفة تتعرض جنب التقديرية؟</summary>
+    public bool HasActualCost { get; init; }
 }
 
 /// <summary>
@@ -46,8 +55,13 @@ public sealed record PrintingRowItem(string JobNumber, string Title, string Cust
 public sealed partial class PrintingViewModel : ObservableObject
 {
     private readonly SilkScreenService _silk;
+    private readonly PrintingJobCostService _jobCost;
 
-    public PrintingViewModel(SilkScreenService silk) => _silk = silk;
+    public PrintingViewModel(SilkScreenService silk, PrintingJobCostService jobCost)
+    {
+        _silk = silk;
+        _jobCost = jobCost;
+    }
 
     public ObservableCollection<PrintingRowItem> Rows { get; } = new();
 
@@ -120,6 +134,12 @@ public sealed partial class PrintingViewModel : ObservableObject
         var page = await _silk.ListAsync(new SilkFilter(null, null, null, null, "all", 1, 60));
         var kpis = page.Kpis;
 
+        // التكلفة الفعلية من المصدر الواحد (PrintingJobCostService): خامات مصروفة فعليًا
+        // + أجور المراحل من سجلات أمر الإنتاج + الهالك. التقديرية بتفضل من ورقة التكلفة.
+        IReadOnlyDictionary<int, PrintingJobCost> actualCosts = page.Rows.Count == 0
+            ? new Dictionary<int, PrintingJobCost>()
+            : await _jobCost.ComputeAsync(page.Rows.Select(r => r.Id).ToList());
+
         ActiveJobs = kpis.ActiveJobs.ToString("N0", CultureInfo.InvariantCulture);
         ScreensPreparing = kpis.ScreensPreparing.ToString("N0", CultureInfo.InvariantCulture);
         PrintedPieces = kpis.PrintedPieces.ToString("N0", CultureInfo.InvariantCulture);
@@ -129,6 +149,13 @@ public sealed partial class PrintingViewModel : ObservableObject
         _allRows.Clear();
         foreach (var row in page.Rows)
         {
+            var actual = actualCosts.TryGetValue(row.Id, out var jobCost) ? jobCost : null;
+            var actualPerPiece = actual is null || row.QtyRequired <= 0
+                ? 0m
+                : Math.Round(actual.Total / row.QtyRequired, 2);
+            var hasActual = actual is not null && actualPerPiece > 0m
+                            && (actual.MaterialsActual || actual.LaborRecorded);
+
             _allRows.Add(new PrintingRowItem(row.JobNumber, row.JobTitle, row.CustomerName, row.StatusLabel,
                 row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture),
                 row.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture),
@@ -136,7 +163,9 @@ public sealed partial class PrintingViewModel : ObservableObject
                 row.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture),
                 row.SellingPricePerPiece.ToString("N2", CultureInfo.InvariantCulture))
             {
-                ColorsLabel = $"{row.ColorsCount} لون · {row.ScreensCount} شبلونة"
+                ColorsLabel = $"{row.ColorsCount} لون · {row.ScreensCount} شبلونة",
+                ActualCostLabel = hasActual ? $"فعلية {actualPerPiece.ToString("N2", CultureInfo.InvariantCulture)}" : string.Empty,
+                HasActualCost = hasActual
             });
         }
         ApplyRowFilter();

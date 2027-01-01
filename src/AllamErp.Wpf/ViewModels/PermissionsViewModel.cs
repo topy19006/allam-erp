@@ -230,7 +230,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
 
     partial void OnSelectedRoleChanged(OptionItem? value)
     {
-        if (!_suppressReload) UiTask.Fire(LoadMatrixAsync, nameof(PermissionsViewModel));
+        if (!_suppressReload) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadMatrixAsync);
     }
 
     [RelayCommand]

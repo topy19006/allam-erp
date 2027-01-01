@@ -154,12 +154,12 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     {
         if (_loading) return;
         _ = RefreshAsync();
-        UiTask.Fire(LoadReceiptsAsync, nameof(SupplierReturnViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReceiptsAsync);
     }
 
     partial void OnSelectedReceiptChanged(ReturnOption? value)
     {
-        if (!_loading) UiTask.Fire(LoadReceiptItemsAsync, nameof(SupplierReturnViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReceiptItemsAsync);
     }
 
     /// <summary>الاستلامات اللي ليها رصيد مرتجع للمورد ده — المرتجع مربوط بالاستلام الأصلي.</summary>

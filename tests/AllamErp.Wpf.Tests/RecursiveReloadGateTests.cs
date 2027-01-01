@@ -84,6 +84,32 @@ public sealed class RecursiveReloadGateTests
             + "الحل: تعيين الحقل + إشعار، أو حارس يمنع المعالج من إرسال تحميل");
     }
 
+    /// <summary>
+    /// نفس العيلة من زاوية تانية: أي معالج بيعمل تحميل **لازم** يمر على البوابة. اللي كان بيفلت
+    /// هو <c>UiTask.Fire(LoadAsync, …)</c> من فلتر/اختيار — بيبدأ تحميل تاني موازي للأول على نفس
+    /// الـDbContext، فبيتصادموا، والشاشة تسيب نص بياناتها (أو تختفي لوحة فيها أوامر).
+    /// </summary>
+    [Fact]
+    public void No_view_model_starts_a_load_from_a_handler_outside_the_gate()
+    {
+        var offenders = new List<string>();
+        var outsideGate = new Regex(@"UiTask\.Fire\(\s*(Load|Refresh|Reload)\w*", RegexOptions.Compiled);
+
+        foreach (var file in ViewModelFiles())
+        {
+            var source = File.ReadAllText(file);
+            foreach (Match match in outsideGate.Matches(source))
+            {
+                var line = source.Take(match.Index).Count(c => c == '\n') + 1;
+                offenders.Add($"{Path.GetFileName(file)}:{line}");
+            }
+        }
+
+        offenders.Should().BeEmpty(
+            "تحميل من معالج بره البوابة بيشتغل موازي للتحميل الشغّال على نفس الـDbContext — "
+            + "الحل: _ = ScreenLoadGate.EnqueueAsync(this, LoadAsync) بدل UiTask.Fire");
+    }
+
     [Fact]
     public void The_gate_reads_the_real_view_models()
     {

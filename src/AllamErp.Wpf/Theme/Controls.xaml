@@ -12,6 +12,10 @@
     <conv:NumericTextConverter x:Key="NumericAlign" ForAlignment="True" />
     <!-- مفتاح محلي: القوالب بتحل StaticResource في نطاق الديكشنري، مش في App.xaml -->
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    <!-- الصندوق المقفول في الكومبو: لازم هنا كمان مش في App.xaml بس — أداة اللقطات
+         بتبني Application بنفسها وتدمج الثيم من غير App.xaml، فأي مفتاح ناقص هنا
+         بيكسر كل شاشة فيها كومبو بـXamlParseException. -->
+    <conv:SelectionBoxContentConverter x:Key="SelectionBoxContent" />
 
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
@@ -624,9 +628,18 @@
                              SelectionBoxItem/SelectionBoxItemTemplate هما اللي WPF بيستخدمهم أصلاً. -->
                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                           HorizontalAlignment="Right" IsHitTestVisible="False"
-                                          Content="{TemplateBinding SelectionBoxItem}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                           ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}">
+                            <!-- WPF مابيعملش SelectionBoxItemTemplate لما الكومبو معرّف بـDisplayMemberPath،
+                                 فالصندوق المقفول كان بيرسم ToString بتاع الكلاس
+                                 (SublimationCustomerOption { Id = ... }). بنترجم على DisplayMemberPath بنفسه،
+                                 ولو مفيش DisplayMemberPath بنسيب القيمة الخام للـItemTemplate. -->
+                            <ContentPresenter.Content>
+                                <MultiBinding Converter="{StaticResource SelectionBoxContent}">
+                                    <Binding Path="SelectionBoxItem" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    <Binding Path="DisplayMemberPath" RelativeSource="{RelativeSource TemplatedParent}" />
+                                </MultiBinding>
+                            </ContentPresenter.Content>
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />

@@ -158,12 +158,25 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
+                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="120">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Phone}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <!-- نسبة مئوية — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
+                                        <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center"

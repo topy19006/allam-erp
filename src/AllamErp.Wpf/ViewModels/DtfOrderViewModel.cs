@@ -553,6 +553,41 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// تسليم الأمر للعميل. الحالة «تم التسليم» كانت موجودة في الخدمة (MarkDeliveredAsync) بس
+    /// مفيش زرار بيوصلها من الشاشة، فالأمر كان بيفضل «مكتمل» للأبد ومحدش يقدر يقفل الدورة.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeliverAsync()
+    {
+        if (_orderId is not { } id)
+        {
+            Message = "احفظ الأمر الأول، وبعدها سلّمه.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var delivered = await _dtf.MarkDeliveredAsync(id);
+            if (delivered.IsFailure)
+            {
+                Message = delivered.Error.Message;
+                MessageTone = "warning";
+                return;
+            }
+
+            Message = "اتسجل تسليم الأمر للعميل.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
+            MessageTone = "danger";
+        }
+    }
+
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
 

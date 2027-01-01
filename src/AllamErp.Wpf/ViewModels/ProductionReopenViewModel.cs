@@ -137,7 +137,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(ReopenOrderOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadStagesAsync, nameof(ProductionReopenViewModel));
+        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadStagesAsync);
     }
 
     private async Task LoadStagesAsync()

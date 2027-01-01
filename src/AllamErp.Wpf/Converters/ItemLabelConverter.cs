@@ -43,7 +43,7 @@ public sealed class ItemLabelConverter : IValueConverter, IMultiValueConverter
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 
-    private static string Resolve(object? item, string? path)
+    internal static string Resolve(object? item, string? path)
     {
         if (item is null) return string.Empty;
         if (item is string text) return text;

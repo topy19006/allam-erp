@@ -242,19 +242,19 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
     {
         ApplyType(value?.Key ?? "trial");
         if (_applying) return;
-        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     partial void OnSelectedAccountChanged(LedgerAccountOption? value)
     {
         if (_applying || !IsLedgerReport) return;
-        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     partial void OnVatYearChanged(int value)
     {
         if (_applying || !IsVatReport) return;
-        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     private void ApplyType(string key)
