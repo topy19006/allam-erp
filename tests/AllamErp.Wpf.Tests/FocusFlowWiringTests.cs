@@ -8,8 +8,9 @@ namespace AllamErp.Wpf.Tests;
 /// بوابة «أول Tab مش بيطلّع المستخدم من الشاشة»:
 ///
 /// ١) الشل بيحط FocusFlow على حاوية الشاشة، فأول حقل إدخال بياخد التركيز أول ما الشاشة تفتح.
-/// ٢) في شاشات الإدخال، أزرار الهيدر (رجوع/حفظ/تحديث) بتبقى آخر ترتيب الـTab بـTabIndex ٩٩
-///    على حاوية الهيدر — مهما كان مكانها البصري فوق.
+/// ٢) في شاشات الإدخال، أزرار الهيدر (رجوع/حفظ/تحديث) مالهاش TabIndex خالص — تفصل على
+///    الافتراضي Int32.MaxValue، فتبقى آخر ترتيب الـTab مهما كان مكانها البصري فوق.
+///    (اللي كان مكتوب قبل كده — إن TabIndex="99" بيأخّرهم — غلط: ٩٩ أصغر من الافتراضي فبيرجّعهم الأول.)
 ///
 /// من غير الاتنين دول: المستخدم يدخل الشاشة، يدوس Tab، يدوس Enter وهو فاكر نفسه في أول خانة
 /// — فيطلع من الشاشة ويضيّع اللي عمله. الاختبار ده بيمنع رجوع العيب من غير ما نفتح البرنامج.
@@ -27,15 +28,24 @@ public sealed class FocusFlowWiringTests
     }
 
     [Theory]
-    [InlineData("InvoiceEditorView.xaml", "العميل")]
-    [InlineData("VouchersView.xaml", "الخزينة")]
-    [InlineData("SilkOrderFormView.xaml", "العميل")]
-    public void Input_screens_put_the_header_buttons_last_in_the_tab_order(string screen, string firstField)
+    [InlineData("InvoiceEditorView.xaml", "العميل", true)]
+    [InlineData("VouchersView.xaml", "الخزينة", true)]
+    [InlineData("SilkOrderFormView.xaml", "العميل", true)]
+    public void Input_screens_put_the_header_buttons_last_in_the_tab_order(
+        string screen, string firstField, bool fieldsAreNumbered)
     {
         var text = File.ReadAllText(Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "Views", "Screens", screen));
 
-        Assert.Contains("TabIndex=\"99\"", text);
-        Assert.Contains($"AutomationProperties.Name=\"{firstField}\"", text);
+        // الافتراضي في WPF هو Int32.MaxValue: أي رقم صريح على زرار بيرجّعه قبل أي حقل.
+        // الأزرار بتفضل على الافتراضي، والحقول هي اللي بتترقّم من الصفر.
+        Assert.DoesNotContain("TabIndex=\"99\"", text);
+
+        var first = Regex.Match(text,
+            $@"<[A-Za-z][\w:.]*[^>]*AutomationProperties\.Name=""{Regex.Escape(firstField)}""",
+            RegexOptions.Singleline);
+        Assert.True(first.Success, $"مفيش حقل إدخال اسمه «{firstField}» في {screen}");
+        if (fieldsAreNumbered)
+            Assert.Contains("TabIndex=\"0\"", first.Value);
     }
 
     [Fact]

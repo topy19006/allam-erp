@@ -80,9 +80,10 @@
         <StackPanel x:Name="EditorSheet" Margin="{StaticResource StackGap}">
 
             <!-- ============ ١) العنوان ============ -->
-            <!-- TabIndex ٩٩: أزرار التنقّل (رجوع/طباعة) تبقى آخر الشاشة في ترتيب الـTab مهما
-                 كان مكانها فوق — أول Tab يروح للحقول مش لزرار يطلّع المستخدم بره الشاشة. -->
-            <Grid KeyboardNavigation.TabIndex="99">
+            <!-- ترتيب الـTab: الحقول هي اللي واخدة TabIndex صريح (٠،١،٢…)، والأزرار سايبة على
+                 الافتراضي (Int32.MaxValue) فبتيجي بعدهم كلهم. مفيش TabIndex على الحاوية —
+                 مابيعملش حاجة — ومفيش ٩٩ — اللي كان بيرجّع الزرار الأول مش الآخر. -->
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -155,32 +156,32 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="العميل" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
+                            <ComboBox KeyboardNavigation.TabIndex="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}"
                                       AutomationProperties.Name="العميل" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Width="180" Style="{StaticResource AppTextBox}"
+                            <TextBox KeyboardNavigation.TabIndex="1" Width="180" Style="{StaticResource AppTextBox}"
                                      TextAlignment="Left" FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="تاريخ الاستحقاق"
                                      Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,12,0">
                             <TextBlock Text="نوع الخصم" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <ComboBox Width="110" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKindOptions}"
+                            <ComboBox KeyboardNavigation.TabIndex="2" Width="110" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKindOptions}"
                                       SelectedItem="{Binding SelectedDiscountKindOption}" AutomationProperties.Name="نوع الخصم" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,12,0">
                             <TextBlock Text="قيمة الخصم" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
+                            <TextBox KeyboardNavigation.TabIndex="3" Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                      FontFamily="{StaticResource NumFont}" AutomationProperties.Name="قيمة الخصم"
                                      Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="اسم المعتمد" Style="{StaticResource Label}" Margin="0,0,0,8"
                                        ToolTip="لو فوق حد الخصم المسموح" TextTrimming="CharacterEllipsis" />
-                            <TextBox Width="160" Style="{StaticResource AppTextBox}"
+                            <TextBox KeyboardNavigation.TabIndex="4" Width="160" Style="{StaticResource AppTextBox}"
                                      AutomationProperties.Name="اسم المعتمد"
                                      Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
@@ -195,20 +196,20 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="نوع الفاتورة" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <ComboBox Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding KindOptions}"
+                            <ComboBox KeyboardNavigation.TabIndex="5" Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding KindOptions}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding InvoiceKind}"
                                       AutomationProperties.Name="نوع الفاتورة" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="شروط الدفع المرحلي — النسب %" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Width="130" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox KeyboardNavigation.TabIndex="6" Width="130" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Left" FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="نسب شروط الدفع"
                                      Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,12,0">
                             <TextBlock Text="أيام الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Width="110" Style="{StaticResource AppTextBox}"
+                            <TextBox KeyboardNavigation.TabIndex="7" Width="110" Style="{StaticResource AppTextBox}"
                                      TextAlignment="Left" FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="أيام شروط الدفع"
                                      Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
@@ -247,12 +248,12 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="اسم العميل الجديد" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Style="{StaticResource AppTextBox}" AutomationProperties.Name="اسم العميل الجديد"
+                            <TextBox KeyboardNavigation.TabIndex="8" Style="{StaticResource AppTextBox}" AutomationProperties.Name="اسم العميل الجديد"
                                      Text="{Binding NewCustomerName, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="التليفون (اختياري)" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                            <TextBox KeyboardNavigation.TabIndex="9" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                      FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="تليفون العميل الجديد"
                                      Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" />
@@ -283,7 +284,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="فاتورة قديمة للعميل نفسه" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding CustomerInvoices}"
+                            <ComboBox KeyboardNavigation.TabIndex="10" Style="{StaticResource AppComboBox}" ItemsSource="{Binding CustomerInvoices}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding CopySource}"
                                       AutomationProperties.Name="فاتورة قديمة للنسخ" />
                         </StackPanel>

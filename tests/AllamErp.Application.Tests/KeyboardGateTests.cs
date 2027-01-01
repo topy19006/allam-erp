@@ -119,6 +119,40 @@ public sealed class KeyboardGateTests
             "أو FocusVisualStyle مش {x:Null}. الستايلات دي التركيز فيها مش باين: " + string.Join(" · ", offenders));
     }
 
+    /// <summary>الحقول اللي مسموح لها تحمل <c>TabIndex</c>. الأزرار والحاويات لأ.</summary>
+    private static readonly HashSet<string> TabIndexAllowed = new(StringComparer.Ordinal)
+    {
+        "TextBox", "ComboBox", "DatePicker", "PasswordBox", "CheckBox", "RadioButton"
+    };
+
+    [Fact]
+    public void Tab_index_is_only_on_inputs_never_on_a_container_or_a_button()
+    {
+        // ده **lint على شكل الـXAML**، مش اختبار ترتيب: بيمنع الحالتين اللي بنعرف إنهم غلط
+        // من غير ما يشغّل WPF. الافتراضي في WPF هو Int32.MaxValue:
+        //  • على حاوية (Grid/StackPanel) مابيعملش حاجة — الحاوية مش عنصر بيتاخد عليه تركيز.
+        //  • على زرار برقم صغير (٩٩ مثلًا) بيرجّعه **الأول** مش الآخر، لأن ٩٩ أصغر من الافتراضي.
+        // الترتيب نفسه (٠،١،٢…) محتاج الشاشة تتبني وتمشي على KeyboardNavigation — ده في issue #925.
+        var offenders = new List<string>();
+
+        foreach (var file in XamlFiles())
+        {
+            var xaml = File.ReadAllText(file);
+            foreach (Match tag in Regex.Matches(xaml, "<([A-Za-z][\\w:.]*)\\b[^>]*?\\bTabIndex\\s*="))
+            {
+                var type = tag.Groups[1].Value.Split(':').Last();
+                if (TabIndexAllowed.Contains(type)) continue;
+
+                var line = xaml.Take(tag.Index).Count(c => c == '\n') + 1;
+                offenders.Add($"{Path.GetFileName(file)}:{line} على <{type}>");
+            }
+        }
+
+        offenders.Should().BeEmpty(
+            "TabIndex على حاوية مابيعملش حاجة، وعلى زرار بيرجّعه الأول. سيب الأزرار على الافتراضي " +
+            "ورقّم الحقول بس: " + string.Join(" · ", offenders));
+    }
+
     /// <summary>كل بلوك &lt;Style&gt; في الملف، مع احتساب الستايلات المتداخلة (زي DataGridCell.Resources).</summary>
     private static IEnumerable<string> StyleBlocks(string xaml)
     {
