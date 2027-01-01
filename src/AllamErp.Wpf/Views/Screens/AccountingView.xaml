@@ -114,9 +114,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="ميزان المراجعة" Style="{StaticResource SectionTitle}" />
+                                <!-- «ميزان المراجعة» لوحده كان بيلبس على الرقم التراكمي في الهَب.
+                                     الاسم هنا بيقول الفترة بالتاريخ. -->
+                                <TextBlock Text="{Binding TrialTitle}" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0">
-                                    <Run Text="من بداية الشهر حتى اليوم · " />
+                                    <Run Text="حركة الفترة · " />
                                     <Run Text="{Binding AccountCountLabel, Mode=OneWay}" />
                                     <Run Text=" حساب" />
                                 </TextBlock>

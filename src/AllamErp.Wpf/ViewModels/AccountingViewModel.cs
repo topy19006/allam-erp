@@ -247,6 +247,8 @@ public sealed partial class AccountingViewModel : ObservableObject
     /// <summary>رسالة الأصل السالب: بتظهر لما يكون فيه حساب أصل رصيده سالب، ومعاها زرار تصليح بضغطة.</summary>
     [ObservableProperty] private string negativeAssetMessage = string.Empty;
 
+    [ObservableProperty] private string trialTitle = "ميزان مراجعة للفترة";
+
     [ObservableProperty] private bool hasNegativeAssets;
 
     [ObservableProperty] private bool canFixNegativeAssets;
@@ -267,6 +269,9 @@ public sealed partial class AccountingViewModel : ObservableObject
 
             _allTrialRows = board.TrialRows;
             ApplyTrialFilter();
+            // العنوان بيقول الفترة: نفس الاسم «ميزان المراجعة» على رقمين مختلفين (تراكمي في
+            // الهَب وحركة الفترة هنا) بيخلّي المستخدم يشك في الاتنين.
+            TrialTitle = $"ميزان مراجعة للفترة من {from:dd/MM/yyyy} إلى {today:dd/MM/yyyy}";
 
             RevenueLabel = Format(f.Revenue);
             DiscountsLabel = f.Discounts == 0 ? "—" : $"({Format(f.Discounts)})";
