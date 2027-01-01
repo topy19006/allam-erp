@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "PayrollRun",
+    "Theme": "light",
+    "File": "shots\\money-clip\\PayrollRun-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "light",
+    "File": "shots\\money-clip\\Payroll-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "light",
+    "File": "shots\\money-clip\\HrPayslips-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "GoodsReceiptEntry",
+    "Theme": "light",
+    "File": "shots\\money-clip\\GoodsReceiptEntry-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]
