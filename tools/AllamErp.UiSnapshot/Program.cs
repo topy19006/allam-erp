@@ -1213,6 +1213,10 @@ public static class Program
             // قياس بالفرامات: بنسجّل وقت أول وآخر فريم اترسم أثناء الحركة (CompositionTarget.Rendering)،
             // فالرقم ده هو زمن الحركة الحقيقي من غير تأخير جدولة الـCompleted.
             var durations = new List<int>();
+            // اسم كل انتقال وزمنه — عشان يبان لو واحد منهم دايمًا أقصر (انتقال اتقطع بانتقال تاني).
+            var transitionNames = new List<string>();
+            var pendingFrom = "Dashboard";
+            var pendingTarget = "?";
             var frameCounts = new List<int>();
             var frames = 0;
             var sampling = false;
@@ -1225,6 +1229,8 @@ public static class Program
             void Collect(int ms)
             {
                 durations.Add(ms);
+                transitionNames.Add($"{pendingFrom}→{pendingTarget}");
+                pendingFrom = pendingTarget;
                 if (sampling) frameCounts.Add(frames);
                 sampling = false;
             }
@@ -1249,6 +1255,7 @@ public static class Program
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
@@ -1270,10 +1277,13 @@ public static class Program
                 if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
 
                 // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(35);
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(35);
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(1200);
 
@@ -1287,6 +1297,7 @@ public static class Program
                 // ده مش «تقليل الحركة»: تقليل الحركة بيتقاس في (٤) تحت وبيتقفل خالص.
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
                 var fallbackGhost = screenGhost.Visibility;
@@ -1339,7 +1350,9 @@ public static class Program
                 {
                     if (ms > expectedEnter + 400)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 20)
+                    // الحد الأدنى ٤٠ms مش ٢٠: كادنس رانر ويندوز بيقيس بفريم واحد (~١٦–٢٥ms)،
+                    // فانتقال سليم بيطلع أحيانًا ٢٣٩ms بدل ٢٦٠. الفرق فريم، مش سبرينج أسرع.
+                    if (ms < expectedEnter - 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
@@ -1347,7 +1360,7 @@ public static class Program
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceDoneMs?.ToString() ?? "none"}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceDoneMs?.ToString() ?? "none"}|t={string.Join(",", transitionNames.Select((nm, i) => $"{nm}:{(i < durations.Count ? durations[i] : 0)}"))}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
