@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using AllamErp.Application.Abstractions;
 using AllamErp.Wpf.ViewModels;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ public sealed class DashboardCardOrderTests
     [Fact]
     public void Moving_a_card_saves_the_order_and_a_fresh_open_reads_it_back()
     {
-        using var host = new ScreenHost();
+        using var host = HostWithWritesAllowed();
 
         UiTestThread.Run(() =>
         {
@@ -60,7 +61,7 @@ public sealed class DashboardCardOrderTests
     [Fact]
     public void Hiding_a_card_is_saved_too_and_survives_a_fresh_open()
     {
-        using var host = new ScreenHost();
+        using var host = HostWithWritesAllowed();
 
         UiTestThread.Run(() =>
         {
@@ -96,4 +97,17 @@ public sealed class DashboardCardOrderTests
 
     private static string[] Ordered(DashboardViewModel vm) =>
         vm.CardPreferences.OrderBy(card => card.SortOrder).Select(card => card.Key).ToArray();
+
+    /// <summary>
+    /// الجهاز اللي التيست بيشتغل عليه مالوش ترخيص مفعّل، وبوابة الكتابة بتمنع حفظ أي حاجة
+    /// مش مستثناة — فحفظ ترتيب الكروت بيرمي <c>LicenseWriteBlockedException</c>.
+    /// التيست هنا بيسأل عن الحفظ والقراءة، مش عن الترخيص: بنركّب بوابة مفتوحة.
+    /// </summary>
+    private sealed class WritableLicense : ILicenseWriteGate
+    {
+        public string? BlockReason => null;
+    }
+
+    private static ScreenHost HostWithWritesAllowed() =>
+        new(services => services.AddSingleton<ILicenseWriteGate>(new WritableLicense()));
 }
