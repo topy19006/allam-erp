@@ -38,8 +38,10 @@
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="متوسط مدة البقاء (سنة)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="متوسط خدمة الشغالين (سنة)" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding TenureLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="{Binding TenureHintLabel}" Style="{StaticResource KpiLabel}" Margin="0,4,0,0"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="20,16">

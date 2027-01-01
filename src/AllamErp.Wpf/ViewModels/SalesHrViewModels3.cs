@@ -309,6 +309,8 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
     [ObservableProperty] private string yearLabel = string.Empty;
     [ObservableProperty] private string turnoverLabel = "0%";
     [ObservableProperty] private string tenureLabel = "0";
+    /// <summary>سطر تحت رقم الخدمة: متوسط اللي مشي، أو إن محدش مشي.</summary>
+    [ObservableProperty] private string tenureHintLabel = string.Empty;
     [ObservableProperty] private string headcountLabel = "0";
 
     /// <summary>رسالة الشاشة: البانر في الأعلى بيظهرها لما التحميل يفشل (كان مربوط ومش موجود).</summary>
@@ -395,7 +397,12 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
             foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
 
             TurnoverLabel = ArFormat.Percent(report.TurnoverPct, "0.##");
-            TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+            // الرقم اللي بيتعرض هو متوسط خدمة الشغالين دلوقتي. متوسط اللي مشي بيتقال في سطر
+            // تحت الرقم — قبل كده كان الرقم بيطلع ٠ لما محدش مشي، والمدير بيقراه «خدمة صفر».
+            TenureLabel = report.AverageCurrentTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+            TenureHintLabel = report.AverageTenureYears > 0m
+                ? $"اللي مشي: {report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture)} سنة"
+                : "محدش مشي السنة دي";
             HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
             ShowMessage(string.Empty);
         }
