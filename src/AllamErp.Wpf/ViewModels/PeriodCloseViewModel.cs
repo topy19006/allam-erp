@@ -10,6 +10,7 @@ using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -96,7 +97,7 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
 
     partial void OnSelectedPeriodChanged(PeriodRowItem? value)
     {
-        if (value is not null) _ = LoadChecklistAsync(value.Id);
+        if (value is not null) UiTask.Fire(() => LoadChecklistAsync(value.Id), nameof(PeriodCloseViewModel));
     }
 
     public async Task LoadAsync()

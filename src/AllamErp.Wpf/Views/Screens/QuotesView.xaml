@@ -231,8 +231,8 @@
                           VerticalScrollBarVisibility="Auto" SelectedItem="{Binding SelectedRow}"
                           AutomationProperties.Name="عروض الأسعار">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="1.2*" MinWidth="120" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"

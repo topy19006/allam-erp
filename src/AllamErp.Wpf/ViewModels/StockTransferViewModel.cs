@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using AllamErp.Domain.Common;
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -118,12 +119,12 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
     partial void OnSelectedItemChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) _ = LoadAvailableAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
     }
 
     partial void OnFromWarehouseChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) _ = LoadAvailableAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
     }
 
     partial void OnStepChanged(int value)

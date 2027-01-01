@@ -199,7 +199,7 @@
                                   Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="سجل مشاكل الجودة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="1.1*" MinWidth="100" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"

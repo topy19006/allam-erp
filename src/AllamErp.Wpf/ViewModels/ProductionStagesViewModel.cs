@@ -7,6 +7,7 @@ using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -138,19 +139,19 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     partial void OnSelectedDepartmentChanged(string value)
     {
         _page = 1;
-        if (!_loading) _ = LoadAsync();
+        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
     }
 
     partial void OnSelectedStageChanged(string value)
     {
         _page = 1;
-        if (!_loading) _ = LoadAsync();
+        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
     }
 
     partial void OnSelectedPeriodChanged(string value)
     {
         _page = 1;
-        if (!_loading) _ = LoadAsync();
+        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
     }
 
     private CancellationTokenSource? _searchCts;
@@ -167,7 +168,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
         var token = _searchCts.Token;
         _ = Task.Delay(250, token).ContinueWith(task =>
         {
-            if (!task.IsCanceled) _ = LoadAsync();
+            if (!task.IsCanceled) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
             TaskScheduler.FromCurrentSynchronizationContext());
     }
