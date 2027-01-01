@@ -275,7 +275,11 @@
         </StackPanel>
 
 
-        <controls:EmptyState Filtered="{Binding HasFilter}" ActionText="{Binding ClearFilterText}" ActionCommand="{Binding ClearFilterCommand}"
+        <!-- العنوان والشرح قبل Filtered: الـEmptyState بيحفظ النص الأصلي أول ما الفلتر يشتغل،
+             فلو الفلتر اتقرا قبلهم بيفضل النص المحفوظ فاضي والشاشة تفقد عنوانها بعد مسح الفلتر -->
+        <controls:EmptyState Title="مفيش أطراف في القايمة"
+                             Hint="ضيف أول عميل أو مورد من زر «طرف جديد» فوق — وبعدها الأرصدة والفواتير بتتسجل على الطرف."
+                             Filtered="{Binding HasFilter}" ActionText="{Binding ClearFilterText}" ActionCommand="{Binding ClearFilterCommand}"
                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->

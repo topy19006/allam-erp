@@ -48,7 +48,7 @@ public sealed partial class SeparationRecoveryViewModel : ObservableObject
     }
 
     public string EmptyMessage =>
-        "مفيش نسخة استرداد محفوظة. أول ما تشتغل في القسم، البرنامج بيحفظ نسخة أول بأول.";
+        "مفيش نسخة استرداد محفوظة. أول ما تشتغل في القسم، البرنامج بيحفظ نسخة أول بأول — ابدأ شغل في القسم وارجع هنا، أو اضغط «تحديث».";
 
     [RelayCommand]
     private void Refresh()
