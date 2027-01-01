@@ -45,17 +45,17 @@ public sealed class AppResourceCoverageTests
     }
 
     [Fact]
-    public void Snapshot_tool_registers_every_converter_from_app_xaml()
+    public void Snapshot_tool_loads_app_xaml_instead_of_rebuilding_its_resources()
     {
         var source = File.ReadAllText(Path.Combine(
             SourceRoot(), "tools", "AllamErp.UiSnapshot", "Program.cs"));
 
-        var missing = AppConverterKeys()
-            .Where(key => !source.Contains($"app.Resources[\"{key}\"]", StringComparison.Ordinal))
-            .ToList();
-
-        missing.Should().BeEmpty(
-            "أداة اللقطات بتحمّل الموارد بنفسها؛ كونفرتر ناقص فيها بيخلي الشاشة تفشل في الجرد بس");
+        source.Should().Contain("new AllamErp.Wpf.App()",
+            "أداة اللقطات لازم تحمّل App.xaml نفسه — القايمة اليدوية بتتخلّف عنه وبتوقع الشاشات في الجرد بس");
+        source.Should().Contain("InitializeComponent()",
+            "بدون InitializeComponent موارد App.xaml مش بتتحمّل");
+        source.Should().NotContain("app.Resources[",
+            "أي مفتاح بيتسجل بالإيد هنا هو مفتاح هيضيع من App.xaml لاحقًا — بنحمّل App.xaml بدل التكرار");
     }
 
     [Fact]

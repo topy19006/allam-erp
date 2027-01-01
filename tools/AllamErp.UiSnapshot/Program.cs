@@ -701,7 +701,6 @@ public static class Program
             Log($"license imported for machine {license.MachineId}, expires {stored?.ExpiresAt:yyyy-MM-dd}");
         }
 
-        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
 
         // --reduce-motion: بيقفل الحركة من المحرك نفسه (نفس مسار «تقليل الحركة» في ويندوز)
@@ -714,37 +713,27 @@ public static class Program
             // البوابة لازم تثبت إنها شغالة: السطر ده بيتقرأ في اللوج وبيتأكد إن المحرك فعلاً قافل.
             Console.WriteLine($"REDUCE-MOTION|override=false|animationsEnabled={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
         }
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        // أداة اللقطات كانت بتعيد بناء موارد App.xaml بإيدها (ديكشنري ورا ديكشنري وكونفرتر ورا كونفرتر)،
+        // وكل مرة يتضاف مفتاح جديد في App.xaml بينسى هنا — فالشاشة بتقع في الجرد بس وتبان سليمة في التطبيق.
+        // بنحمّل App.xaml نفسه بدل التكرار اليدوي.
+        var app = new AllamErp.Wpf.App();
+        app.InitializeComponent();
+        app.ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+
+        // الثيم الغامق: App.xaml بيدمج Tokens الفاتح، فبنستبدل المصدر قبل ما أي نافذة تتعمل.
+        if (darkTheme)
         {
-            Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
-        });
-        // سلّم الخطوط لازم يتدمج زي App.xaml بالظبط: من غيره أي شاشة بتستخدم PageTitle/KpiNumber/Meta…
-        // بتقع بـXamlParseException «Cannot find resource named 'PageTitle'» واللقطة بتطلع فاضية.
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Typography.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
-        });
-        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
-        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
-        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
-        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
-        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
-        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
-        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
-        // Percent كان ناقص من القايمة دي، فشاشتين (SilkJobFormView و MarginLadderView) كانوا
-        // بيفشلوا بـXamlParseException «Cannot find resource named 'Percent'» في الجرد.
-        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
-        // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
-        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
-        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
+            var tokens = app.Resources.MergedDictionaries.FirstOrDefault(
+                d => (d.Source?.OriginalString ?? string.Empty).Contains("Theme/Tokens.xaml", StringComparison.Ordinal));
+            if (tokens is null)
+            {
+                Console.WriteLine("THEME|error=Tokens dictionary not found in App.xaml");
+                return 3;
+            }
+
+            tokens.Source = new Uri("pack://application:,,,/AllamErp;component/Theme/TokensDark.xaml");
+            Console.WriteLine("THEME|dark=1|source=App.xaml");
+        }
         app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
 
         // حوار علامات التسجيل نافذة مستقلة.
