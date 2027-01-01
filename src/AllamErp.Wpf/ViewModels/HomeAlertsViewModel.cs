@@ -185,7 +185,9 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
             OpenCount = _allOpen.Count.ToString("N0", CultureInfo.InvariantCulture);
             DoneCount = _allDone.Count.ToString("N0", CultureInfo.InvariantCulture);
             HasOpen = _allOpen.Count > 0;
-            Subtitle = $"{OpenCount} تنبيه معلّق · {DoneCount} اتعمل";
+            // نفس كلمات البلاطتين تحت (تنبيهات معلّقة / اتعملت): نفس الرقم بكلمتين مختلفتين
+            // بيخلّي الشاشة تبان غلط حتى لما تكون صح.
+            Subtitle = $"تنبيهات معلّقة: {OpenCount} · اتعملت: {DoneCount}";
             ApplySearchFilter();
             MarkLoaded();
         }
