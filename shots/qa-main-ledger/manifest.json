@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "light",
+    "File": "shots\\qa-main-ledger\\GeneralLedger-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "dark",
+    "File": "shots\\qa-main-ledger\\GeneralLedger-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\qa-main-ledger\\AccountingReports-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "dark",
+    "File": "shots\\qa-main-ledger\\AccountingReports-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
