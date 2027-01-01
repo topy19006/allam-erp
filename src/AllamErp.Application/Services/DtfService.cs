@@ -117,10 +117,11 @@ public sealed partial class DtfService
     private readonly DtfCostService _cost;
     private readonly DtfSettingsService _settings;
     private readonly InventoryService _inventory;
+    private readonly SettingsService _appSettings;
 
     public DtfService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit,
         IDocumentSequenceService numbers, DtfCostService cost, DtfSettingsService settings,
-        InventoryService inventory)
+        InventoryService inventory, SettingsService appSettings)
     {
         _db = db;
         _clock = clock;
@@ -130,6 +131,7 @@ public sealed partial class DtfService
         _cost = cost;
         _settings = settings;
         _inventory = inventory;
+        _appSettings = appSettings;
     }
 
     public async Task<IReadOnlyList<DtfCustomerOption>> ListCustomersAsync(
@@ -293,7 +295,8 @@ public sealed partial class DtfService
 
     /// <summary>نقل الأمر للمرحلة اللي بعدها، مع تسجيل الكمية السليمة والتالفة عند الكبس.</summary>
     public async Task<string> AdvanceStageAsync(int orderId, int? producedQty = null, int? defectQty = null,
-        string? notes = null, CancellationToken cancellationToken = default)
+        string? notes = null, int? employeeId = null, decimal pieceRate = 0m, int minutesWorked = 0,
+        CancellationToken cancellationToken = default)
     {
         var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
             ?? throw new DomainException("الأمر غير موجود.");
@@ -332,11 +335,101 @@ public sealed partial class DtfService
             Stage = next, At = _clock.UtcNow, UserId = _currentUser.UserId, Notes = notes
         });
 
+        // العمالة: بتتسجل على أمر الإنتاج المربوط عن طريق ProductionService — نفس مسار السلك بالحرف.
+        // قبل كده أجر DTF كان تقدير بالساعة في بنود التكلفة، مالوش سجل ولا صاحب، ومستحيل يوصل المسير.
+        if (employeeId is int worker)
+        {
+            var linker = new DtfProductionOrderLinker(_db, _clock, _numbers);
+            var productionOrder = await linker.EnsureAsync(order, cancellationToken);
+
+            var stageName = DtfStage.Label(next);
+            var stageEntity = await _db.ProductionStages
+                .FirstOrDefaultAsync(s => s.Name == stageName && s.DepartmentKey == Departments.Dtf,
+                    cancellationToken)
+                ?? throw new DomainException($"مرحلة «{stageName}» مش مسجلة في مراحل الإنتاج — الأجر ماتسجلش.");
+
+            var rate = pieceRate > 0m ? pieceRate : await StageRateAsync(worker, stageEntity.Id, cancellationToken);
+            var good = producedQty ?? order.QtyProduced;
+            if (good <= 0) good = order.QtyRequired;
+
+            var production = new ProductionService(_db, _numbers, _appSettings, _audit, _currentUser, _clock);
+            var batch = await production.LogBatchAsync(productionOrder.Id, _clock.Today,
+                new[]
+                {
+                    new ProductionLogRow(worker, stageEntity.Id, good, defectQty ?? 0, 0, minutesWorked,
+                        rate > 0m ? rate : null)
+                },
+                cancellationToken: cancellationToken);
+            if (batch.IsFailure)
+                throw new DomainException($"الأجر ماتسجلش: {batch.Error.Message}");
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("dtf.order.stage", nameof(DtfOrder), order.Id.ToString(), null,
             $"{{\"stage\":\"{next}\"}}", notes, cancellationToken);
 
         return next;
+    }
+
+    /// <summary>
+    /// عمال المرحلة الجاية في أمر DTF بأسعارهم — للاختيار قبل تسجيل المرحلة.
+    /// السعر بنفس قاعدة <see cref="StageRateAsync"/> عشان اللي بيتعرض هو اللي بيتسجل.
+    /// </summary>
+    public async Task<IReadOnlyList<(int EmployeeId, string Name, decimal PieceRate)>> StageWorkersAsync(
+        int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return Array.Empty<(int, string, decimal)>();
+
+        var next = DtfStage.Next(order.Stage);
+        if (next is null) return Array.Empty<(int, string, decimal)>();
+
+        var stageName = DtfStage.Label(next);
+        var stage = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stageName && s.DepartmentKey == Departments.Dtf, cancellationToken);
+        if (stage is null) return Array.Empty<(int, string, decimal)>();
+
+        var today = _clock.Today;
+        var employees = await (
+            from rate in _db.EmployeeStageRates.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking() on rate.EmployeeId equals employee.Id
+            where rate.StageId == stage.Id && !employee.IsDeleted && employee.Status == "active"
+            select new { employee.Id, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stage.Id && r.EffectiveFrom <= today)
+            .Select(r => new { r.EmployeeId, r.PieceRate, r.EffectiveFrom })
+            .ToListAsync(cancellationToken);
+
+        return employees.Select(e =>
+        {
+            var latest = dated.Where(d => d.EmployeeId == e.Id)
+                .OrderByDescending(d => d.EffectiveFrom)
+                .Select(d => (decimal?)d.PieceRate)
+                .FirstOrDefault();
+            return (e.Id, e.FullName, latest ?? e.PieceRate);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// سعر المرحلة للعامل: أحدث سعر بتاريخ سريان (StagePieceRates) وإلا سعر الإعداد (EmployeeStageRates).
+    /// نفس قاعدة المسير والسلك — رقم واحد للأجر في النظام كله.
+    /// </summary>
+    private async Task<decimal> StageRateAsync(int employeeId, int stageId, CancellationToken cancellationToken)
+    {
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageId && r.EffectiveFrom <= _clock.Today)
+            .OrderByDescending(r => r.EffectiveFrom)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (dated is decimal rate && rate > 0m) return rate;
+
+        var setting = await _db.EmployeeStageRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageId)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        return setting ?? 0m;
     }
 
     /// <summary>
