@@ -876,7 +876,7 @@
                                   Background="Transparent" BorderThickness="0" MinHeight="150" Margin="12,0,0,0" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                                <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="130" />
+                                <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="Auto" MinWidth="150" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
                                 <DataGridTextColumn Header="الجهة" Binding="{Binding Party}" Width="*" />
                                 <DataGridTemplateColumn Header="المبلغ" Width="120">
