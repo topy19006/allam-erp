@@ -76,7 +76,13 @@ public static class VectorPreflight
             confidence -= 45;
         }
 
-        if (art.HasGradients || art.HasRaster)
+        if (art.HasFilter)
+        {
+            reasons.Add($"فيه {art.FilterCount} فلتر (ظل/تمويه) — النتيجة مش مسطّحة");
+            confidence -= 45;
+        }
+
+        if (art.HasGradients || art.HasRaster || art.HasFilter)
             return new PreflightResult(VectorVerdict.UseSpotOrCmyk, Math.Clamp(confidence, 5, 99), reasons, art);
 
         if (art.HasText)

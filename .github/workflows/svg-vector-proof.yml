@@ -1,0 +1,59 @@
+name: svg-vector-proof
+
+# دليل فصل المتجه: نفس التصميم بيتفصل مرة من SVG (رسم على شبكة الفيلم) ومرة من PNG ٣٠٠ دي بي آي.
+# المخرجات: فيلمين لكل حبر + رقم عرض شريط الحافة، مرفوعين كـartifacts للمقارنة عند ١:١.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/Allam.Separation/Vector/**"
+      - "tools/Allam.Separation.Films/**"
+      - "tools/AllamErp.UiSnapshot/designs/vector-proof.svg"
+      - ".github/workflows/svg-vector-proof.yml"
+
+concurrency:
+  group: svg-vector-proof-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore tools/Allam.Separation.Films/Allam.Separation.Films.csproj
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release --no-restore
+
+      - name: Vector separation tests
+        shell: pwsh
+        run: |
+          dotnet test tests/Allam.Separation.Tests/Allam.Separation.Tests.csproj -c Release `
+            --filter "FullyQualifiedName~SvgRasterizer" --logger "console;verbosity=normal"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Films from SVG vs PNG
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release --no-build `
+            -- svg-check tools/AllamErp.UiSnapshot/designs/vector-proof.svg artifacts/vector-proof 2>&1 |
+            Tee-Object -FilePath artifacts/svg-check.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content artifacts/svg-check.log | Select-String -Pattern "^SVG-CHECK" | Write-Host
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: svg-vector-proof
+          path: artifacts/
+          if-no-files-found: error
