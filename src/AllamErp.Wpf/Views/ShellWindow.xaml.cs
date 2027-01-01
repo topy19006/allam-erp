@@ -116,6 +116,14 @@ public partial class ShellWindow : Window
         // أي انتقال شغّال بيتقفل الأول، عشان اللقطة تاخد الشاشة كاملة مش نص شفافة.
         AllamErp.Wpf.Navigation.ShellTransition.Finish();
 
+        // تقليل الحركة: مفيش شبح ومفيش رستر — بنوفّر اللقطة والـUpdateLayout كمان.
+        if (AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotion)
+        {
+            ScreenGhost.Source = null;
+            ScreenGhost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         if (ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
         {
             ScreenGhost.Source = null;

@@ -189,7 +189,7 @@
                               Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="ربحية أوامر الطباعة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="1.2*" MinWidth="120" />
+                            <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="2*" MinWidth="140" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.5*" MinWidth="120" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"

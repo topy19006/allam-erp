@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -98,12 +99,12 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     {
         if (_loading) return;
         _ = RefreshAsync();
-        _ = LoadReceiptsAsync();
+        UiTask.Fire(LoadReceiptsAsync, nameof(SupplierReturnViewModel));
     }
 
     partial void OnSelectedReceiptChanged(ReturnOption? value)
     {
-        if (!_loading) _ = LoadReceiptItemsAsync();
+        if (!_loading) UiTask.Fire(LoadReceiptItemsAsync, nameof(SupplierReturnViewModel));
     }
 
     /// <summary>الاستلامات اللي ليها رصيد مرتجع للمورد ده — المرتجع مربوط بالاستلام الأصلي.</summary>

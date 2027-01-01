@@ -9138,6 +9138,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int>("PaymentTermsDays")
                         .HasColumnType("int");
 
@@ -9239,6 +9243,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Total")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Variance")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 

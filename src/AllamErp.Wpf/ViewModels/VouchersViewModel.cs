@@ -241,7 +241,7 @@ public sealed partial class VouchersViewModel : ObservableObject
     partial void OnIsReceiptChanged(bool value)
     {
         OnPropertyChanged(nameof(VoucherKindTitle));
-        _ = LoadPartiesAsync();
+        UiTask.Fire(LoadPartiesAsync, nameof(VouchersViewModel));
     }
 
     [RelayCommand]

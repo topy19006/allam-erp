@@ -396,7 +396,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     partial void OnSelectedCustomerChanged(PartyPick? value)
     {
-        if (!_loading) _ = LoadCustomerAsync();
+        if (!_loading) UiTask.Fire(LoadCustomerAsync, nameof(InvoiceEditorViewModel));
     }
 
     private async Task LoadCustomerAsync()
