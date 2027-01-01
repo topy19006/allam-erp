@@ -4,6 +4,8 @@ name: silk-cycle-shots
 # عشان اللقطات تعرض أمر الشغل اللي الدورة عملته مش بيانات عرض.
 # وكمان بيسجّل صفوف أوامر السلك في قاعدة بيانات العرض (التكلفة/قطعة كانت أعلى من السعر/قطعة).
 on:
+  push:
+    branches: [ci/silk-cycle-shots]
   workflow_dispatch:
 
 permissions:
