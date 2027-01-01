@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Services;
@@ -29,14 +29,48 @@ public abstract partial class ReportPageViewModel : ObservableObject
     /// </summary>
     private bool _hasLoadedOnce;
 
+    /// <summary>
+    /// العلامة مابتظهرش قبل ١٨٠ مللي: التقرير اللي بيتحمّل في ٥٠ مللي كانه بيعمل وميض،
+    /// والوميض أسوأ من إننا نسيب الشاشة زي ما هي. الشاشة البطيئة بس هي اللي بتشوف العلامة.
+    /// </summary>
+    /// <summary>
+    /// مدة التأخير البصري قبل ما الهيكل أو العلامة يظهروا. قابلة للتغيير عشان الاختبارات
+    /// تبقى حتمية (صفر = فوري) من غير ما تعتمد على توقيت.
+    /// </summary>
+    public int VisualDelayMs { get; set; } = 180;
+
+    private bool _showLoadingVisual;
+    private int _visualToken;
+
     /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
-    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
 
     /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
-    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
 
     partial void OnIsLoadingChanged(bool value)
     {
+        if (value)
+        {
+            var token = ++_visualToken;
+            _ = ShowLoadingVisualAfterDelayAsync(token);
+            return;
+        }
+
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && IsLoading) SetLoadingVisual(true);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
         OnPropertyChanged(nameof(ShowSkeleton));
         OnPropertyChanged(nameof(ShowRefreshing));
     }
