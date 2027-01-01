@@ -160,6 +160,9 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         TotalNetLabel = Money(value.Net);
         TotalTaxLabel = Money(value.Tax);
         TotalInsuranceLabel = Money(value.Insurance);
+        // نفس نطاق الكارت بعد «عرض القسايم»: حصة الموظف + حصة الشركة من إجماليات المسير.
+        // قبل كده كان الرقم نفسه بس من غير ما يقول نطاقه، فيبان وكأنه اتغيّر بعد الضغط.
+        TotalInsuranceNote = "حصة الموظف + حصة الشركة — إجماليات المسير المختار";
     }
 
     [RelayCommand]
