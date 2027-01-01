@@ -154,21 +154,28 @@
                                             <Style TargetType="Border">
                                                 <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                    <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock FontSize="{StaticResource FontXs}" FontWeight="SemiBold">
+                                        <!-- النص من التعريف الواحد (ItemStockStatus) مش مكتوب هنا:
+                                             رصيد صفر = «نافد»، والحد الأدنى صفر = «مفيش حد أدنى محدد». -->
+                                        <TextBlock Text="{Binding StatusLabel}"
+                                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                                    <Setter Property="Text" Value="متاح" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                        <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                                            <Setter Property="Text" Value="تحت الحد — اطلب" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

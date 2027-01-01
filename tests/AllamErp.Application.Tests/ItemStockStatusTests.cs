@@ -16,7 +16,8 @@ public sealed class ItemStockStatusTests
     [InlineData(-3, 10, "نافد")]
     [InlineData(5, 0, "مفيش حد أدنى محدد")]
     [InlineData(3, 5, "منخفض")]
-    [InlineData(5, 5, "متاح")]
+    [InlineData(5, 5, "منخفض")]
+    [InlineData(6, 5, "متاح")]
     [InlineData(20, 5, "متاح")]
     public void One_rule_answers_for_every_screen(decimal qty, decimal minQty, string expected)
     {

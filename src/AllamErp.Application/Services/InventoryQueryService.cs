@@ -86,9 +86,9 @@ public sealed partial class InventoryQueryService
             {
                 // الأسماء القديمة («منعدم») بتفضل مقبولة عشان أي فلتر محفوظ عند المستخدم مايبوظش.
                 "منعدم" or ItemStockStatus.OutOfStockLabel => query.Where(x => x.Qty <= 0m),
-                ItemStockStatus.LowLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty < x.MinQty),
+                ItemStockStatus.LowLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty <= x.MinQty),
                 ItemStockStatus.NoMinimumLabel => query.Where(x => x.Qty > 0m && x.MinQty <= 0m),
-                ItemStockStatus.AvailableLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty >= x.MinQty),
+                ItemStockStatus.AvailableLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty > x.MinQty),
                 _ => query
             };
         }
