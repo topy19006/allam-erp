@@ -359,7 +359,7 @@
                                   VerticalScrollBarVisibility="Disabled"
                                   AutomationProperties.Name="جدول أوامر مستحقة النهاردة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="90" />
+                                <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="150" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>

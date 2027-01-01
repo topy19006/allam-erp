@@ -150,7 +150,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع"
                               Visibility="{Binding Branches.Count, Converter={StaticResource FilledCollection}}">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="90">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"

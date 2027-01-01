@@ -136,7 +136,7 @@
                           Margin="8,0,8,0" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الموظفين">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="الكود" Width="0.8*">
+                        <DataGridTemplateColumn Header="الكود" Width="0.8*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
