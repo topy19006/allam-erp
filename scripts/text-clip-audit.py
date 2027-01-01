@@ -39,8 +39,15 @@ def parse(path):
         if len(parts) < COLUMNS:
             continue
         xy, actual, natural, clip, direction, align, font, size, text = parts[:COLUMNS]
+        # الوحدة جزء من الرقم: 45w = قص بالعرض، 45h = قص بالارتفاع (TextBlock بيلف).
+        # من غير الوحدة، فقرة ملفوفة بتطلع «مقصوصة» برقم كبير وبتولّد عيوب وهمية.
         try:
-            overflow = 0.0 if clip == "-" else float(clip)
+            if clip == "-":
+                overflow, unit = 0.0, ""
+            elif clip[-1] in "wh":
+                overflow, unit = float(clip[:-1]), clip[-1]
+            else:
+                overflow, unit = float(clip), "w"
         except ValueError:
             continue
         rows.append({
@@ -50,6 +57,7 @@ def parse(path):
             "actual": float(actual) if actual else 0.0,
             "natural": float(natural) if natural else 0.0,
             "overflow": overflow,
+            "unit": unit,
             "dir": direction,
             "align": align,
             "font": font,
@@ -62,6 +70,9 @@ def parse(path):
 def visible_part(row):
     """Roughly what stays on screen — the cut side depends on direction and alignment."""
     text, actual, natural = row["text"], row["actual"], row["natural"]
+    if row.get("unit") == "h":
+        # القص رأسي: العرض سليم والنص بيبان كامل في السطور اللي دخلت، والباقي مختفي تحت.
+        return text
     if natural <= 0 or actual <= 0 or actual >= natural:
         return text
 
@@ -108,7 +119,8 @@ def report(folder, numbers_only=False, limit=0):
         shown = clipped if limit <= 0 else clipped[:limit]
         for r in shown:
             name = r["file"].replace(".text.txt", "")
-            print(f"{name:31s} | {r['xy']:12s} | {r['text'][:40]:40s} | {visible_part(r)[:22]:22s} | {r['overflow']:5.0f}px")
+            unit = "px ارتفاع" if r.get("unit") == "h" else "px عرض"
+            print(f"{name:31s} | {r['xy']:12s} | {r['text'][:40]:40s} | {visible_part(r)[:22]:22s} | {r['overflow']:5.0f} {unit}")
         if limit > 0 and len(clipped) > limit:
             print(f"... و{len(clipped) - limit} كمان (زوّد --limit أو شيله)")
 

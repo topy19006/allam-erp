@@ -11,7 +11,11 @@ namespace AllamErp.UiSnapshot;
 /// <summary>
 /// بيكتب جنب كل لقطة ملف `<اسم اللقطة>.text.txt` فيه سطر لكل TextBlock ظاهر:
 ///
-///     x,y · العرض المتاح · العرض المطلوب للنص · الفرق (أو -) · الاتجاه · المحاذاة · الخط · الحجم · النص
+///     x,y · المتاح · المطلوب للنص · الفرق (أو -) · الاتجاه · المحاذاة · الخط · الحجم · النص
+///
+/// **وحدة الفرق**: `45w` = قص بالعرض (TextBlock من غير لف، نص أطول من عرضه)،
+/// `45h` = قص بالارتفاع (TextBlock بيلف، ارتفاعه المتاح أقل من اللي النص محتاجه).
+/// من غير الوحدة الرقم مش بيقول حاجة: «clip 445» على فقرة ملفوفة كان عيب وهمي.
 ///
 /// ليه؟ الصورة بتقول «فيه حاجة غلط»، والنص بيقول «إيه هي». الحاجة اللي بيدوّر عليها:
 ///
@@ -113,9 +117,16 @@ internal static class TextDump
                         // مش جوه الشجرة اللي بترسم — الإحداثيات تفضل صفر، والنص أهم.
                     }
 
-                    var natural = NaturalWidth(root, block, text);
-                    var actual = block.ActualWidth;
-                    var clip = natural > actual + 1.0 ? $"{natural - actual:0}" : "-";
+                    // القياس بوحدة واحدة بس مش هينفع: الـTextBlock اللي بيلف مش بيتقص بالعرض،
+                    // بيتقص بالارتفاع. قبل كده كنا بنقيس العرض دايمًا، فكل فقرة ملفوفة كانت
+                    // بتطلع «مقصوصة» برقم كبير — قايمة كاملة من العيوب الوهمية.
+                    var wraps = block.TextWrapping != TextWrapping.NoWrap;
+                    var natural = wraps
+                        ? NaturalHeight(root, block, text, block.ActualWidth)
+                        : NaturalWidth(root, block, text);
+                    var actual = wraps ? block.ActualHeight : block.ActualWidth;
+                    var unit = wraps ? "h" : "w";
+                    var clip = natural > actual + 1.0 ? $"{natural - actual:0}{unit}" : "-";
 
                     lines.Add(string.Join('\t',
                         $"{x:0},{y:0}",
@@ -168,6 +179,37 @@ internal static class TextDump
                 VisualTreeHelper.GetDpi(root).PixelsPerDip);
 
             return formatted.WidthIncludingTrailingWhitespace;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// ارتفاع النص الطبيعي لو اتلف على العرض المتاح. الـTextBlock اللي بيلف بياخد ارتفاع محدود
+    /// فبيتقص رأسيًا؛ عرضه سليم فمفيش فايدة من قياس العرض. الحشو بيتحسب لأن ActualHeight بيشمله.
+    /// </summary>
+    private static double NaturalHeight(Visual root, TextBlock block, string text, double width)
+    {
+        try
+        {
+            var typeface = new Typeface(block.FontFamily, block.FontStyle, block.FontWeight, block.FontStretch);
+            var formatted = new FormattedText(
+                text,
+                CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight,
+                typeface,
+                block.FontSize,
+                Brushes.Black,
+                VisualTreeHelper.GetDpi(root).PixelsPerDip)
+            {
+                MaxTextWidth = Math.Max(1, width),
+                MaxTextHeight = double.PositiveInfinity,
+                Trimming = TextTrimming.None
+            };
+
+            return formatted.Height + block.Padding.Top + block.Padding.Bottom;
         }
         catch (Exception)
         {
