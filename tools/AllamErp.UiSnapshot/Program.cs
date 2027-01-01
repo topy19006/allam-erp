@@ -46,6 +46,25 @@ public static class Program
         try
         {
             Log("start");
+
+            // قياس بناء موديل EF معزول: أول لمسة للموديل في العملية كلها، قبل بناء الحاوية.
+            try
+            {
+                var probeWatch = System.Diagnostics.Stopwatch.StartNew();
+                var probeOptions = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<AppDbContext>()
+                    .UseSqlite("Data Source=:memory:").Options;
+                using (var probeDb = new AppDbContext(probeOptions))
+                {
+                    var probeEntities = probeDb.Model.GetEntityTypes().Count();
+                    probeWatch.Stop();
+                    Log($"MODEL-FIRST|build={probeWatch.ElapsedMilliseconds}ms entities={probeEntities}");
+                }
+            }
+            catch (Exception probeEx)
+            {
+                Log($"MODEL-FIRST|FAILED|{probeEx.GetBaseException().Message}");
+            }
+
             // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
             // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
