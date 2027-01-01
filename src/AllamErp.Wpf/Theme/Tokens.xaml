@@ -142,6 +142,20 @@
     </LinearGradientBrush>
 
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource SurfaceColor}" />
+    <!-- كارت زجاجي بدون blur: سطح شبه شفاف بتدرّج رأسي خفيف + حافة فاتحة فوق وغامقة تحت.
+         شفافية لون السطح لوحدها كانت بتحرّك القناة درجتين-تلاتة على خلفية مسطحة (يعني مش باينة)،
+         فالتدرّج والحافة هما اللي بيقرأوا كسطح زجاج. الضباب الحقيقي (GlassSurface + Backdrop)
+         محجوز للأسطح العائمة لأنه أغلى حاجة في WPF. -->
+    <LinearGradientBrush x:Key="GlassCardBrush" StartPoint="0,0" EndPoint="0,1" Opacity="0.72">
+        <GradientStop Color="#F7F5F0" Offset="0" />
+        <GradientStop Color="{StaticResource SurfaceColor}" Offset="0.28" />
+        <GradientStop Color="{StaticResource SurfaceColor}" Offset="0.72" />
+        <GradientStop Color="#DCD6C9" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassEdgeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#A9A192" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}" />
     <SolidColorBrush x:Key="Surface3Brush" Color="{StaticResource Surface3Color}" />

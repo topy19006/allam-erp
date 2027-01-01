@@ -103,7 +103,8 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource MotionCard}" Margin="{StaticResource StackGap}" Padding="0" x:Name="SummaryCard">
+            <Border Style="{StaticResource MotionCard}" Margin="{StaticResource StackGap}" Padding="0" x:Name="SummaryCard"
+                    Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid Height="86">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -178,7 +179,8 @@
                 </Grid>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="TableCard">
+            <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="TableCard"
+                    Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

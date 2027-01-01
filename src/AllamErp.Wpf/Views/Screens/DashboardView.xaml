@@ -170,7 +170,7 @@
                            Margin="{StaticResource StackGap}" />
 
                 <!-- بند ٤٨: أول تشغيل — ٣ خطوات بدل الجداول الفاضية -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}"
+                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Text="أول تشغيل — ابدأ بالـ3 خطوات دول" Style="{StaticResource CardTitle}" />
@@ -337,7 +337,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}"
+                <Border Style="{StaticResource GlassCard}" Padding="0" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource InverseBoolToVisibility}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -375,7 +375,7 @@
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+                    <Border Grid.Column="0" Style="{StaticResource GlassCard}" Padding="12">
                         <StackPanel>
                             <TextBlock Text="مراحل مفتوحة" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TodayStages}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -391,7 +391,7 @@
                             </DataGrid>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+                    <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="12">
                         <StackPanel>
                             <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource CardTitle}"
                                        Margin="0,0,0,8" />
@@ -530,7 +530,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,14"
+                                <Border Style="{StaticResource GlassCard}" Margin="0,0,8,8" Padding="16,14"
                                         controls:Spotlight.On="True">
                                     <Grid>
                                         <Grid.RowDefinitions>
@@ -563,7 +563,7 @@
                     </ItemsControl>
 
                     <!-- محتاج انتباهك: قرار لكل سطر بدل شريط أفقي -->
-                    <Border x:Name="AttentionCard" Grid.Column="2" Style="{StaticResource Card}" Padding="16,14"
+                    <Border x:Name="AttentionCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="16,14"
                             Visibility="{Binding CardRows[decisions].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -616,7 +616,7 @@
                         <ColumnDefinition Width="6*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border x:Name="ChartCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0"
+                    <Border x:Name="ChartCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="0"
                             Visibility="{Binding CardRows[production].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -649,7 +649,7 @@
                         </Grid>
                     </Border>
 
-                    <Border x:Name="OrdersCard" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
+                    <Border x:Name="OrdersCard" Grid.Column="1" Style="{StaticResource GlassCard}" Padding="0"
                             Margin="16,0,0,0"
                             Visibility="{Binding CardRows[orders].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
@@ -750,7 +750,7 @@
                         <ColumnDefinition Width="7*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border x:Name="StagesCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                    <Border x:Name="StagesCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -1036,7 +1036,7 @@
 
             <!-- ================= تخصيص الكروت ================= -->
             <StackPanel Visibility="{Binding IsCustomizeTab, Converter={StaticResource BoolToVis}}">
-                <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}">
+                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="{StaticResource StackGap}">
                     <StackPanel>
                         <TextBlock Text="تخصيص الكروت" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك. وينفع كمان تسحب القسم نفسه من على الرئيسية وتحطه في مكان تاني."

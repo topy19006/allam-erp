@@ -26,10 +26,24 @@ on:
         description: 'شاشات لشرايط الحركة فريم ورا فريم (أسماء مفصولة بفاصلة)'
         type: string
         default: ""
+      probe_screens:
+        description: 'شاشات لقياس زمن التحميل عبر دخول متكرر (مفصولة بفاصلة)'
+        type: string
+        default: ""
+      shots_branch:
+        description: 'فرع حفظ اللقطات — حطّ اسم فيه اسم شغلك عشان ماتلغيش لقطات وكيل تاني'
+        type: string
+        default: ""
+      shots_theme:
+        description: 'ثيم اللقطات: light أو dark أو الاتنين مفصولين بفاصلة (فاضي = الافتراضي)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
-  cancel-in-progress: true
+  # push/PR لسه بيلغوا بعض، لكن التشغيل اليدوي (workflow_dispatch) مبيتلغاش أبدًا:
+  # تشغيلين بمُدخلات مختلفة على نفس الفرع لازم يكمّلوا الاتنين.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: write
@@ -137,16 +151,25 @@ jobs:
           $dir = "docs/glass/${{ steps.batch.outputs.name }}"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          # shots_theme بياخد ثيم واحد أو أكتر مفصولين بفاصلة (light,dark) — التشغيل الواحد
+          # بيطلّع الثيمين، لأن كل تشغيل بيبني قاعدة بياناته بنفسه، ومقارنة تشغيلين مش مقارنة عادلة.
+          $themes = @('')
+          if ('${{ inputs.shots_theme }}' -ne '') { $themes = ('${{ inputs.shots_theme }}' -split ',') }
           foreach ($name in ('${{ inputs.screens }}' -split ',')) {
             $screen = $name.Trim()
             if (-not $screen) { continue }
-            $out = Join-Path $dir "rm-$screen.png"
-            $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license")
-            if ('${{ inputs.reduce_motion }}' -eq 'true') { $a += "--reduce-motion" }
-            # A/B جوه نفس التشغيل: نفس القاعدة ونفس البيانات، فالفرق = أثر الحركة بس.
-            if ('${{ inputs.motion_ab }}' -eq 'true') { $a += @("--motion-ab", (Join-Path $dir "ab")) }
-            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
-            if (-not (Test-Path $out)) { Write-Host "MISSING $screen" }
+            foreach ($th in $themes) {
+              $theme = $th.Trim()
+              $suffix = ''
+              if ($theme) { $suffix = "-$theme" }
+              $out = Join-Path $dir "rm-$screen$suffix.png"
+              $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license")
+              if ($theme) { $a += @("--theme", $theme) }
+              if ('${{ inputs.reduce_motion }}' -eq 'true') { $a += "--reduce-motion" }
+              if ('${{ inputs.motion_ab }}' -eq 'true') { $a += @("--motion-ab", (Join-Path $dir "ab")) }
+              & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
+              if (-not (Test-Path $out)) { Write-Host "MISSING $screen$suffix" }
+            }
           }
 
       - name: Motion strips (frame by frame)
@@ -172,6 +195,31 @@ jobs:
             if ($frames -eq 0) { Write-Host "STRIP-MISSING $screen" }
           }
 
+      - name: Load probe (repeat entries, real timings)
+        # بيفرّق بين «تحميل بطيء» و«تحميل معلّق»: بيدخل الشاشة ٤ مرات وبيسجّل الزمن الحقيقي
+        # لكل دخول لحد ما IsLoading يرجع false (سقف ٦٠ ثانية).
+        if: ${{ inputs.probe_screens != '' }}
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $outDir = Join-Path $dir "loads"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          foreach ($name in ('${{ inputs.probe_screens }}' -split ',')) {
+            $screen = $name.Trim()
+            if (-not $screen) { continue }
+            $out = Join-Path $dir "probe-$screen.png"
+            $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license", "--load-probe", $outDir, "--probe-entries", "4", "--probe-ceiling-ms", "60000")
+            & $snap @a 2>&1 | Out-Host
+            Write-Host "LOADPROBE $screen exit=$LASTEXITCODE"
+            if ($LASTEXITCODE -ne 0) {
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### load probe $screen exit $LASTEXITCODE"
+            }
+          }
+
       - name: Upload artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -193,7 +241,12 @@ jobs:
           # اللقطات بتروح على فرع لوحدها: الكوميت على فرع الـPR نفسه بيغيّر رأسه
           # ويلغي الـchecks اللي كانت شغالة عليه.
           # --force: الفرع ده بتاع اللقطات بس، وكل تشغيل بيعيد كتابته من جديد.
-          git push --force origin "HEAD:refs/heads/glass-shots-${{ steps.batch.outputs.name }}"
+          $target = '${{ inputs.shots_branch }}'
+          if (-not $target) { $target = "glass-shots-${{ steps.batch.outputs.name }}" }
+          Write-Host "shots branch: $target"
+          # --force: الفرع بتاع اللقطات بس. الاسم لازم يبقى خاص بالشغل،
+          # لأن القوة دي بتمسح أي لقطات تانية على نفس الفرع.
+          git push --force origin "HEAD:refs/heads/$target"
 
   reduce-motion-selfcheck:
     # بوابة القبول بتاعة «صفر فرق بكسل» لازم تثبت إنها شغالة: لو الفلاج مش بيأثر،
