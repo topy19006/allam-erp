@@ -820,20 +820,29 @@ public sealed partial class SalesService
         // الاتنين كانوا على `Invoice.PaidAmount` بتاريخ الفاتورة: دفعة اتدفعت بره الفترة
         // كانت بتتحسب، وفاتورة قديمة لسه متدفعتش كانت بتغيب عن المستحق.
         var collected = await CollectionsInPeriod.ComputeAsync(_db, fromDate, toDate, cancellationToken);
-        var outstanding = RoundingPolicy.Money(await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
-                        && i.InvoiceDate <= toDate && i.Total - i.PaidAmount > 0m)
-            .SumAsync(i => (decimal?)(i.Total - i.PaidAmount), cancellationToken) ?? 0m);
 
-        var summary = summaryRow is null
-            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
-            : new SalesSummary(
-                RoundingPolicy.Money(summaryRow.Total),
-                collected,
-                outstanding,
-                RoundingPolicy.Money(summaryRow.OverdueAmount),
-                summaryRow.Count, summaryRow.Open, summaryRow.Overdue,
-                RoundingPolicy.Money(summaryRow.Net), RoundingPolicy.Money(summaryRow.Tax));
+        // المستحق: كل فاتورة **لسه مفتوحة** لحد آخر الفترة، والمتبقي عليها من دفتر الدفعات
+        // (دفعات + سندات + إشعارات دائنة) مش من `Invoice.PaidAmount` المخزّن — العمود ده
+        // بيتحدّث بإيد جنب الصف، وأي انزياح فيه بيبان هنا كرقم غلط.
+        var openQuery = _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.InvoiceDate <= toDate);
+        var (paidAsOf, _) = await InvoicePaymentLedger.ForInvoicesAsync(_db, openQuery, toDate, cancellationToken);
+        var openRows = await openQuery.AsNoTracking()
+            .Select(i => new { i.Id, i.Total })
+            .ToListAsync(cancellationToken);
+        var outstanding = RoundingPolicy.Money(openRows
+            .Sum(r => Math.Max(0m, r.Total - paidAsOf.GetValueOrDefault(r.Id))));
+
+        // الملخص بيتبني من صفوف الفترة، لكن التحصيل والمستحق مش مربوطين بيها: فترة مفيهاش
+        // فواتير جديدة ممكن يكون فيها تحصيل، وفواتير قديمة لسه مفتوحة. قبل كده كان
+        // `summaryRow is null` بيصفّر الاتنين مع بعض.
+        var summary = new SalesSummary(
+            RoundingPolicy.Money(summaryRow?.Total ?? 0m),
+            collected,
+            outstanding,
+            RoundingPolicy.Money(summaryRow?.OverdueAmount ?? 0m),
+            summaryRow?.Count ?? 0, summaryRow?.Open ?? 0, summaryRow?.Overdue ?? 0,
+            RoundingPolicy.Money(summaryRow?.Net ?? 0m), RoundingPolicy.Money(summaryRow?.Tax ?? 0m));
 
         var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
         var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken,
