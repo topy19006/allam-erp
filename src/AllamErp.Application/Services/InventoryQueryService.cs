@@ -1,4 +1,5 @@
 using AllamErp.Shared;
+using AllamErp.Application.Security;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -34,11 +35,18 @@ public sealed partial class InventoryQueryService
 
     // الساعة محقونة: تقارير الأعمار والصلاحية بتقارن بتاريخ «النهاردة»، ولما كانت بتقرا
     // ساعة الجهاز كانت الأرقام بتتغيّر لوحدها مع الوقت وأي تيست بتاريخ ثابت بيفشل بعدين.
-    public InventoryQueryService(IAppDbContext db, IClock clock)
+    public InventoryQueryService(IAppDbContext db, IClock clock, WarehouseScopeService? scope = null)
     {
         _db = db;
         _clock = clock;
+        _scope = scope;
     }
+
+    /// <summary>
+    /// نطاق المستخدم من المخازن (Security.UserWarehouses). لما يكون null بنعرض كل حاجة —
+    /// نفس اللي بيتنفّذ في العمليات، عشان القايمة ماتعرضش مخزن العملية هترفضه.
+    /// </summary>
+    private readonly WarehouseScopeService? _scope;
 
     /// <param name="withSummary">
     /// الإجماليات (عدد/قيمة/تحت الحد + آخر حركة) بتتجاهل لما الشاشة مش محتاجاها: كل استعلام تجميع
@@ -187,8 +195,10 @@ public sealed partial class InventoryQueryService
     /// <summary>قائمة المخازن لفلتر الشاشة — كل المخازن غير المحذوفة.</summary>
     public async Task<IReadOnlyList<(int Id, string Name)>> WarehousesAsync(CancellationToken cancellationToken = default)
     {
-        var rows = await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
-            .OrderBy(w => w.NameAr)
+        var allowed = _scope is null ? null : await _scope.AllowedAsync(cancellationToken);
+        var rows = await _db.Warehouses.AsNoTracking()
+            .Where(w => !w.IsDeleted && (allowed == null || allowed.Contains(w.Id)))
+            .OrderBy(w => w.Code)
             .Select(w => new { w.Id, w.NameAr })
             .ToListAsync(cancellationToken);
 

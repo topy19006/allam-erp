@@ -151,9 +151,13 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     private readonly ICurrentUser _currentUser;
 
-    public StockCountViewModel(InventoryService inventory, IAppDbContext db, ICurrentUser currentUser)
+    private readonly InventoryQueryService _query;
+
+    public StockCountViewModel(InventoryService inventory, InventoryQueryService query, IAppDbContext db,
+        ICurrentUser currentUser)
     {
         _inventory = inventory;
+        _query = query;
         _db = db;
         _currentUser = currentUser;
         quickCount = UiState.GetBool("stockcount.quick");
@@ -198,10 +202,10 @@ public sealed partial class StockCountViewModel : ObservableObject
         try
         {
             Warehouses.Clear();
-            foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
-                         .OrderBy(w => w.Id).ToListAsync())
+            // نفس مصدر القايمة في باقي الشاشات: مرتّبة بالكود ومقيّدة بنطاق المستخدم.
+            foreach (var warehouse in await _query.WarehousesAsync())
             {
-                Warehouses.Add(new CountWarehouseOption(warehouse.Id, warehouse.NameAr));
+                Warehouses.Add(new CountWarehouseOption(warehouse.Id, warehouse.Name));
             }
 
             SelectedWarehouse ??= Warehouses.FirstOrDefault();

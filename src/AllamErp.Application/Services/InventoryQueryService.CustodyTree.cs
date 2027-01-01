@@ -1,4 +1,5 @@
 using AllamErp.Domain.Common;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,8 +53,10 @@ public sealed partial class InventoryQueryService
     /// </summary>
     public async Task<WarehouseTree> WarehouseTreeAsync(CancellationToken cancellationToken = default)
     {
+        // نفس نطاق المستخدم اللي القوايم والعمليات بيستخدموه — شجرة الأرصدة مش استثناء.
+        var allowedWarehouses = _scope is null ? null : await _scope.AllowedAsync(cancellationToken);
         var warehouses = await _db.Warehouses.AsNoTracking()
-            .Where(w => !w.IsDeleted)
+            .Where(w => !w.IsDeleted && (allowedWarehouses == null || allowedWarehouses.Contains(w.Id)))
             .Select(w => new { w.Id, w.Code, w.NameAr, w.Kind, w.ParentWarehouseId })
             .ToListAsync(cancellationToken);
 

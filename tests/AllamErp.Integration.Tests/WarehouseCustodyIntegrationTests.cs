@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
@@ -385,6 +386,51 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
         (await Service<WarehouseTreeService>().RowsAsync()).Should().NotContain(r => r.Id == id);
         (await Service<InventoryQueryService>().WarehouseTreeAsync()).Rows.Should().NotContain(r => r.WarehouseId == id);
         (await Service<WarehouseService>().ListAsync()).Should().NotContain(w => w.Id == id);
+    }
+
+    /// <summary>
+    /// مستخدم مقيّد بمخزن واحد: القوايم والشجرة بتضيق عليه، والعملية على مخزن تاني بترفض.
+    /// الاتنين لازم يبقوا صح — قايمة بتعرض حاجة العملية هترفضها بتخلّي المستخدم يفتكر البرنامج بايظ.
+    /// </summary>
+    [Fact]
+    public async Task A_restricted_user_sees_only_their_warehouse_and_cannot_operate_outside_it()
+    {
+        var garment = await Db.Warehouses.SingleAsync(w => w.Code == "GARMENT");
+        var printing = await Db.Warehouses.SingleAsync(w => w.Code == "PRINTING");
+
+        Db.AppSettings.Add(new AppSetting
+        {
+            Key = WarehouseScopeService.KeyFor(1), Value = garment.Id.ToString(), DataType = "string"
+        });
+        await Db.SaveChangesAsync();
+
+        var query = Service<InventoryQueryService>();
+        (await query.WarehousesAsync()).Select(w => w.Id).Should().Equal(garment.Id);
+        (await Service<WarehouseService>().ListAsync()).Select(w => w.Id).Should().Equal(garment.Id);
+        // شاشة ضبط الشجرة كاملة: دي اللي النطاق بيتحدد منها.
+        (await Service<WarehouseTreeService>().RowsAsync()).Count.Should().BeGreaterThan(1);
+
+        var tree = await query.WarehouseTreeAsync();
+        tree.Rows.Where(r => r.WarehouseId is not null).Select(r => r.WarehouseId!.Value)
+            .Distinct().Should().Equal(garment.Id);
+
+        // العملية على المخزن المسموح بتعدّي، وعلى مخزن برّه النطاق بترفض.
+        var scope = Service<WarehouseScopeService>();
+        (await scope.EnsureAccessAsync(garment.Id)).IsSuccess.Should().BeTrue();
+        var denied = await scope.EnsureAccessAsync(printing.Id);
+        denied.IsFailure.Should().BeTrue();
+        denied.Error.Code.Should().Be("scope.warehouse");
+
+        var supplier = new Supplier { Code = "S-SCOPE", Name = "مورد النطاق" };
+        Db.Suppliers.Add(supplier);
+        await Db.SaveChangesAsync();
+
+        var receipt = await Service<InventoryService>().ReceiveAsync(new ReceiptRequest(supplier.Id, printing.Id,
+            new DateOnly(2026, 12, 25), 0m,
+            new[] { new ReceiptLineRequest(_itemId, 5m, 5m, 0m, 10m) }));
+
+        receipt.IsFailure.Should().BeTrue();
+        receipt.Error.Code.Should().Be("scope.warehouse");
     }
 
     [Fact]
