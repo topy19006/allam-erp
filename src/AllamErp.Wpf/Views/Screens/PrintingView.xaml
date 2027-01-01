@@ -152,14 +152,16 @@
                         <DataTemplate>
                             <Border Style="{StaticResource JobCard}">
                                 <StackPanel>
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Left" Style="{StaticResource StatusPill}">
-                                            <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontBase}"
-                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <!-- رقم الأمر على سطر لوحده بعرض الكارت كامل. قبل كده كان في DockPanel مع شيب الحالة،
+                                         فالشيب الطويل (مرحلة التجفيف والفرن) كان بياخد مكانه فيتقطع أول الرقم (PRINT-20)
+                                         ويركب فوق الشيب — الرقم اللي على الشاشة كان يبقى رقم تاني. -->
+                                    <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontBase}"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
+                                               FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left"
+                                            Margin="0,6,0,0">
+                                        <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
+                                    </Border>
 
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
                                                Margin="0,8,0,4" TextTrimming="CharacterEllipsis" />
