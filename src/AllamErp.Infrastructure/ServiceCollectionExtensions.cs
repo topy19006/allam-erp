@@ -96,6 +96,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SewingService>();
         services.AddScoped<PrintingService>();
         services.AddScoped<SilkScreenService>();
+        services.AddScoped<PrintingJobCostService>();
 
         services.AddScoped<ProfitabilityService>();
         services.AddScoped<DepartmentProfitService>();
