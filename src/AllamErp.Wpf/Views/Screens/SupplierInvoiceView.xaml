@@ -269,10 +269,10 @@
                         <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="180" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
