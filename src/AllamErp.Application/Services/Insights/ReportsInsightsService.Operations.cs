@@ -453,26 +453,38 @@ public sealed partial class ReportsInsightsService
                                  Revenue = g.Sum(x => x.Net)
                              }).ToListAsync(cancellationToken);
 
-        // بنود مش مربوطة بصنف: الكويري فوق بيشترط ItemId != null، فالسطور دي كانت بتختفي
-        // من التقرير خالص وإجمالي الإيراد يطلع أقل من فواتير الفترة. بنجمعها في بند واحد واضح.
-        var unlinked = await (from line in _db.InvoiceLines.AsNoTracking()
-                              join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
-                              where !invoice.IsDeleted && invoice.Status != "cancelled"
-                                    && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-                                    && line.ItemId == null
-                              select new { line.Qty, line.Net }).ToListAsync(cancellationToken);
-
         var itemsById = await _db.Items.AsNoTracking()
             .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost })
             .ToDictionaryAsync(i => i.Id, cancellationToken);
 
-        // مفيش سطور مربوطة بصنف ومفيش سطور حرّة خالص = تقرير فاضي فعلًا.
+        // إجمالي سطور الفترة كلها (مربوطة بصنف أو لأ). الفرق بينه وبين اللي اتجمّع فوق هو
+        // البنود اللي مش مربوطة بصنف — والطرح ده مايعتمدش على معنى NULL في القاعدة ولا على
+        // طريقة تخزين ItemId، فمستحيل يضيّع إيراد.
+        var allLines = await (from line in _db.InvoiceLines.AsNoTracking()
+                              join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
+                              where !invoice.IsDeleted && invoice.Status != "cancelled"
+                                    && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+                              select new { line.Qty, line.Net }).ToListAsync(cancellationToken);
+
+        var unlinkedQty = allLines.Sum(l => l.Qty) - grouped.Sum(g => g.Qty);
+        var unlinkedRevenue = RoundingPolicy.Money(allLines.Sum(l => l.Net) - grouped.Sum(g => g.Revenue));
+
+        // سطر مربوط بصنف مش موجود في جدول الأصناف (٠ أو صنف محذوف) — مش صنف حقيقي،
+        // فبيتجمع مع «بدون صنف» بدل ما يظهر بصف «— —».
+        foreach (var dangling in grouped.Where(g => g.ItemId is not int gid || !itemsById.ContainsKey(gid)))
+        {
+            unlinkedQty += dangling.Qty;
+            unlinkedRevenue = RoundingPolicy.Money(unlinkedRevenue + dangling.Revenue);
+        }
+
+        // مفيش سطور خالص = تقرير فاضي فعلًا.
         // (لو فيه بنود من غير صنف بس، لازم نكمل عشان الإيراد يظهر بدل ما يختفي.)
-        if (grouped.Count == 0 && unlinked.Count == 0)
+        if (grouped.Count == 0 && unlinkedRevenue == 0m)
             return new ProfitableItemsReport(from, to, Array.Empty<ProfitableItemRow>(), 0m, 0m);
 
-        var maxQty = grouped.Count == 0 ? 0m : grouped.Max(g => g.Qty);
-        var rows = grouped
+        var linkedGroups = grouped.Where(g => g.ItemId is int gid2 && itemsById.ContainsKey(gid2)).ToList();
+        var maxQty = linkedGroups.Count == 0 ? 0m : linkedGroups.Max(g => g.Qty);
+        var rows = linkedGroups
             .Select(g =>
             {
                 var qty = g.Qty;
@@ -493,8 +505,6 @@ public sealed partial class ReportsInsightsService
             .ToList();
 
         // تكلفة البند اللي من غير صنف مش معروفة، فمش بننسب له ربح (صفر) — الإيراد بس هو اللي بيتحسب.
-        var unlinkedQty = unlinked.Sum(u => u.Qty);
-        var unlinkedRevenue = RoundingPolicy.Money(unlinked.Sum(u => u.Net));
         if (unlinkedRevenue != 0m)
             rows.Add(new ProfitableItemRow("—", "بنود من غير صنف (التكلفة مش مسجّلة)", unlinkedQty, unlinkedRevenue,
                 0m, 0m, 0m, false));
