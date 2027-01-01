@@ -46,12 +46,15 @@ public class CostGapFlagTests
         return invoice;
     }
 
-    private static async Task<Item> NewItemAsync(AppDbContext db, decimal avgCost)
+    // الاسم بيتحدد من التست، مش ثابت: القاعدة مشتركة على مستوى الـcollection، وتقرير المبيعات
+    // بيجمّع بالاسم. اسم ثابت في تستين معناه إن إيراد الاتنين يتجمع في صف واحد والتست يفشل
+    // بسبب التلوث مش بسبب الحساب.
+    private static async Task<Item> NewItemAsync(AppDbContext db, decimal avgCost, string name)
     {
         var item = new Item
         {
             Sku = $"SKU-{Guid.NewGuid():N}"[..16],
-            Name = avgCost > 0m ? "صنف بتكلفة" : "صنف من غير تكلفة",
+            Name = name,
             AvgCost = avgCost,
             CreatedAt = DateTime.UtcNow
         };
@@ -92,8 +95,8 @@ public class CostGapFlagTests
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
 
-        var unknown = await NewItemAsync(db, 0m);
-        var known = await NewItemAsync(db, 40m);
+        var unknown = await NewItemAsync(db, 0m, "صنف من غير تكلفة أ");
+        var known = await NewItemAsync(db, 40m, "صنف بتكلفة أ");
 
         var invoice = await NewInvoiceAsync(db, customer.Id, 3000m);
         await AddLineAsync(db, invoice, unknown.Id, 10m, 1000m);  // ١٠٠٠ إيراد، تكلفة ٠
@@ -111,12 +114,12 @@ public class CostGapFlagTests
 
         var rows = await sales.SalesByItemAsync(From, To);
 
-        var missing = rows.Single(r => r.Name == "صنف من غير تكلفة");
+        var missing = rows.Single(r => r.Name == "صنف من غير تكلفة أ");
         missing.Revenue.Should().Be(1000m);
         missing.RevenueWithoutCost.Should().Be(1000m, "إيراد الصنف كله تكلفته مش مسجلة");
         missing.ProfitPct.Should().Be(100m, "الحساب نفسه لسه زي ما هو — العرض هو اللي بيتغير");
 
-        var priced = rows.Single(r => r.Name == "صنف بتكلفة");
+        var priced = rows.Single(r => r.Name == "صنف بتكلفة أ");
         priced.RevenueWithoutCost.Should().Be(0m, "تكلفته مسجلة — مفيش فراغ");
         priced.Cost.Should().Be(400m);
     }
@@ -129,13 +132,13 @@ public class CostGapFlagTests
         await using var db = _fixture.CreateContext();
         var customer = new Customer
         {
-            Code = $"C-{Guid.NewGuid():N}"[..20], Name = "عميل فراغ", PaymentTermsDays = 30,
+            Code = $"C-{Guid.NewGuid():N}"[..20], Name = "عميل فراغ ب", PaymentTermsDays = 30,
             CreatedAt = DateTime.UtcNow
         };
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
 
-        var unknown = await NewItemAsync(db, 0m);
+        var unknown = await NewItemAsync(db, 0m, "صنف من غير تكلفة ب");
         var invoice = await NewInvoiceAsync(db, customer.Id, 5000m);
         await AddLineAsync(db, invoice, unknown.Id, 5m, 5000m);
         // سطر بدون صنف خالص: تكلفته مش مسجلة كمان، وكان بيختفي من حساب التكلفة.
@@ -149,7 +152,7 @@ public class CostGapFlagTests
 
         var rows = await sales.SalesByCustomerAsync(From, To);
 
-        var row = rows.Single();
+        var row = rows.Single(r => r.Name == "عميل فراغ ب");
         row.Cost.Should().Be(0m);
         row.RevenueWithoutCost.Should().Be(5500m,
             "٥٠٠٠ صنف من غير تكلفة + ٥٠٠ سطر بدون صنف — الاتنين تكلفتهم مش مسجلة");
