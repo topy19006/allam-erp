@@ -445,7 +445,7 @@
                                     <DataTemplate>
                                         <TextBlock Text="{Binding InQty}" Style="{StaticResource MoneyText}"
                                                    Foreground="{DynamicResource PrimaryBrush}"
-                                                   TextAlignment="Center" HorizontalAlignment="Stretch" />
+                                                   TextAlignment="Right" HorizontalAlignment="Stretch" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -454,7 +454,7 @@
                                     <DataTemplate>
                                         <TextBlock Text="{Binding OutQty}" Style="{StaticResource MoneyText}"
                                                    Foreground="{DynamicResource WarningBrush}"
-                                                   TextAlignment="Center" HorizontalAlignment="Stretch" />
+                                                   TextAlignment="Right" HorizontalAlignment="Stretch" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

@@ -109,8 +109,8 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Delta}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
-                                                       Foreground="{Binding Tone}" TextAlignment="Center" Margin="0"
-                                                       HorizontalAlignment="Center" />
+                                                       Foreground="{Binding Tone}" TextAlignment="Right"
+                                                       HorizontalAlignment="Stretch" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

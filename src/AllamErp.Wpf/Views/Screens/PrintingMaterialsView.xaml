@@ -122,7 +122,7 @@
                         <DataGridTemplateColumn Header="الرصيد" Width="1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding QtyLabel}" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                    <TextBlock Text="{Binding QtyLabel}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                                FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
