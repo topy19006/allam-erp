@@ -190,7 +190,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -253,11 +253,11 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
         await ReloadLogsAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

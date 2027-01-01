@@ -97,7 +97,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -127,11 +127,11 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

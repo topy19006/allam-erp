@@ -232,7 +232,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
 
     public async Task LoadAsync(int? invoiceId = null)
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -259,11 +259,11 @@ public sealed partial class InvoiceViewModel : ObservableObject
             IsLoading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

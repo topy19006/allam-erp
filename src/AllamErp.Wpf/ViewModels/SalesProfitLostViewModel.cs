@@ -104,7 +104,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -146,11 +146,11 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         OverdueTotalLabel = Money(overdue.Sum(r => r.Remaining));
         ApplySearch();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -319,7 +319,7 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -360,11 +360,11 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         CancelledValueLabel = Money(lost.CancelledInvoicesValue);
         ApplySearch();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
