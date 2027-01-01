@@ -81,6 +81,9 @@ public sealed partial class LeavesViewModel : ObservableObject
     private readonly List<LeaveBalanceVm> _allBalances = new();
 
     /// <summary>فلتر بحث باسم الموظف أو نوع الإجازة أو حالتها.</summary>
+    /// <summary>مفيش إعداد رصيد سنوي ⇒ بانر على الشاشة، مش أصفار صامتة.</summary>
+    [ObservableProperty] private bool hasEntitlementWarning;
+
     [ObservableProperty] private string searchText = string.Empty;
 
     public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
@@ -215,6 +218,12 @@ public sealed partial class LeavesViewModel : ObservableObject
             .FirstOrDefaultAsync(s => s.Key == SettingKeys.AnnualLeaveDays);
         if (annual is not null) AnnualEntitlementText = annual.Value;
 
+        // مفيش إعداد سنوي ⇒ كل الأرصدة بتتسجل صفر وكل طلب «سنوية» بيترفض. البانر بيقول
+        // السبب على الشاشة اللي بيحصل فيها الرفض، مش في رسالة لوحدها وقت الاعتماد.
+        HasEntitlementWarning = annual is null
+            || !decimal.TryParse(annual.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedAnnual)
+            || parsedAnnual <= 0m;
+
         var sick = await _db.AppSettings.AsNoTracking()
             .FirstOrDefaultAsync(s => s.Key == SettingKeys.SickLeaveDays);
         if (sick is not null) SickEntitlementText = sick.Value;
@@ -255,9 +264,14 @@ public sealed partial class LeavesViewModel : ObservableObject
         var sheet = await _leaves.BalanceSheetAsync(year);
         foreach (var row in sheet)
         {
+            // «صفر» مش بديل عن «مش متسجل»: رصيد سنوي مش متسجل بيظهر «مفيش رصيد متسجل»
+            // بدل «0.00»، وسقف مرضية مش متسجل بيظهر «مفيش سقف متسجل» بدل «بدون سقف».
+            var annualAvailable = AnnualAvailableLabel(row.AnnualEntitlement, row.AnnualAvailable);
+            var sickAvailable = SickAvailableLabel(row.SickEntitlement, row.SickAvailable);
+
             _allBalances.Add(new LeaveBalanceVm(row.Name, N(row.AnnualEntitlement), N(row.AnnualCarried),
-                N(row.AnnualUsed), N(row.AnnualAvailable), N(row.SickEntitlement), N(row.SickUsed),
-                row.SickAvailable is null ? "بدون سقف" : N(row.SickAvailable.Value), N(row.UnpaidUsed),
+                N(row.AnnualUsed), annualAvailable, N(row.SickEntitlement), N(row.SickUsed),
+                sickAvailable, N(row.UnpaidUsed),
                 N(row.CasualUsed), N(row.PendingDays)));
         }
 
@@ -411,9 +425,30 @@ public sealed partial class LeavesViewModel : ObservableObject
     {
         HasMessage = false;
         var result = await _leaves.CarryForwardAsync(_clock.Today.Year);
-        Show(result.IsFailure ? result.Error.Message : $"اترحّل رصيد {result.Value} موظف للسنة الجديدة.");
+        Show(result.IsFailure ? result.Error.Message : CarryForwardSummary(result.Value.Carried, result.Value.SkippedNames));
         await RefreshAsync();
     }
+
+    /// <summary>
+    /// رصيد السنة: صفر مش بديل عن «مش متسجل». الرقم المخزّن ممكن يكون 0 لأن الإعداد ناقص،
+    /// والشاشة لازم تقول السبب — وإلا المستخدم يفتكر إن الموظف رصيده صفر فعلًا.
+    /// </summary>
+    internal static string AnnualAvailableLabel(decimal entitlement, decimal available) =>
+        entitlement <= 0m ? "مفيش رصيد متسجل" : available.ToString("N2", CultureInfo.InvariantCulture);
+
+    /// <summary>سقف المرضية: صفر = مفيش سقف متسجل (مش «بدون سقف» — دي حالة تانية).</summary>
+    internal static string SickAvailableLabel(decimal entitlement, decimal? available) =>
+        available is null
+            ? (entitlement <= 0m ? "مفيش سقف متسجل" : "بدون سقف")
+            : available.Value.ToString("N2", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// «رحّل 9» لوحدها بتخفي إن فيه ناس اتخطّوا — والاتنين لازم يبانوا مع أسماء المتخطّين.
+    /// </summary>
+    private static string CarryForwardSummary(int carried, IReadOnlyList<string> skipped) =>
+        skipped.Count == 0
+            ? $"اترحّل رصيد {carried} موظف للسنة الجديدة."
+            : $"اترحّل رصيد {carried} موظف · اتخطى {skipped.Count} ({string.Join("، ", skipped)}) — رصيد السنة مش مسجل.";
 
     [RelayCommand]
     private async Task PreviousMonthAsync()

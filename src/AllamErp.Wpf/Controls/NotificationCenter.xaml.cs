@@ -22,6 +22,7 @@ public partial class NotificationCenter : UserControl
     private static readonly TimeSpan SnoozeFor = TimeSpan.FromMinutes(5);
 
     private readonly ObservableCollection<NotificationItem> _visible = new();
+    private readonly Queue<NotificationItem> _pending = new();
     private readonly List<NotificationItem> _deferred = new();
     private readonly HashSet<NotificationItem> _closing = new();
     private readonly DispatcherTimer _sweep = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -51,6 +52,9 @@ public partial class NotificationCenter : UserControl
     internal IReadOnlyList<NotificationItem> Visible => _visible;
 
     internal IReadOnlyList<NotificationItem> Deferred => _deferred;
+
+    /// <summary>التنبيهات اللي مستنية مكان — بتظهر بالدور، مش بتترمي.</summary>
+    internal IReadOnlyCollection<NotificationItem> Pending => _pending;
 
     public int Count => _visible.Count;
 
@@ -116,12 +120,13 @@ public partial class NotificationCenter : UserControl
             }
         }
 
-        // الستاك مابيعديش ٣: الأقدم بيقفل لوحده والأحدث بياخد مكانه.
-        while (_visible.Count >= MaxVisible)
+        // الستاك مابيعديش ٣ في اللحظة — بس التنبيه الرابع مايتقتلش: بيستنى في الطابور
+        // ويطلع أول ما مكان يفضى. قبل كده كان الأقدم بيتشال فورًا، والتنبيه ده كان
+        // بيتولّد ويتمرمى من غير ما حد يشوفه.
+        if (_visible.Count >= MaxVisible)
         {
-            var oldest = _visible[0];
-            _closing.Remove(oldest);
-            _visible.RemoveAt(0);
+            _pending.Enqueue(item);
+            return;
         }
 
         Show(item);
@@ -192,7 +197,19 @@ public partial class NotificationCenter : UserControl
     {
         _closing.Remove(item);
         _visible.Remove(item);
+        DrainPending();
         if (_visible.Count == 0 && _deferred.Count == 0) _sweep.Stop();
+    }
+
+    /// <summary>بيملا المكان الفاضي من الطابور، وبيدّي التنبيه عمرًا كاملًا من لحظة ظهوره.</summary>
+    private void DrainPending()
+    {
+        while (_visible.Count < MaxVisible && _pending.Count > 0)
+        {
+            var next = _pending.Dequeue();
+            next.Restart();
+            Show(next);
+        }
     }
 
     /// <summary>بيقرا الطول بعد ما الليّوت يخلص ويبلّغ الشل لو اتغيّر.</summary>
