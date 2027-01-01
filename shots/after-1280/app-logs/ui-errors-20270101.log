@@ -1,0 +1,5 @@
+2027-01-01 12:11:36.519 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 12:11:51.516 +00:00 [DBG] load-gate start DashboardViewModel 17859798
+2027-01-01 12:11:52.099 +00:00 [DBG] load-gate end DashboardViewModel 17859798
+2027-01-01 12:11:53.024 +00:00 [INF] startup mark shell 1ms
+2027-01-01 12:11:53.026 +00:00 [INF] startup summary process=17589ms total=3ms marks=shell=0ms
