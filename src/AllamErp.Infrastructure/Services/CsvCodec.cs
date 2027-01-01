@@ -39,7 +39,8 @@ public static class CsvCodec
     /// <summary>خلية واحدة: الاقتباس لو فيها فاصلة أو علامة تنصيص أو سطر جديد.</summary>
     public static string Escape(string? value)
     {
-        var text = value ?? string.Empty;
+        // العزل للشاشة بس — حروف الاتجاه بتتكتب في الملف وبتوسّخه.
+        var text = AllamErp.Shared.ArabicInput.StripDirection(value);
         if (text.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0) return text;
         return "\"" + text.Replace("\"", "\"\"") + "\"";
     }

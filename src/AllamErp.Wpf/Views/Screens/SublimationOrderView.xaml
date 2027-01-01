@@ -478,10 +478,10 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.6*" />
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="1*" MinWidth="110" />
-                                    <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, Converter={StaticResource MoneyTextConverter}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, Converter={StaticResource MoneyTextConverter}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, Converter={StaticResource MoneyTextConverter}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, Converter={StaticResource MoneyTextConverter}}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,16,20,24"
