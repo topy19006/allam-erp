@@ -154,7 +154,7 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -162,11 +162,11 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
         if (id is not null) await LoadFromOrderAsync(id.Value);
         Recalculate();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
