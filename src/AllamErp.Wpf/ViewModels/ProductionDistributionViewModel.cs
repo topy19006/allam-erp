@@ -205,7 +205,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loaded = false;
         BeginLoadVisual();
     try
     {
@@ -276,11 +276,11 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         RemainingLabel = Math.Max(0, order.Qty - delivered).ToString("N0", CultureInfo.InvariantCulture);
         WorkersLabel = workerCount.ToString("N0", CultureInfo.InvariantCulture);
 
-        completed = true;
+        loaded = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loaded);
     }
     }
 
