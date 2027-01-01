@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "light",
+    "File": "shots\\qa-fix1280\\SilkMaterials-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "dark",
+    "File": "shots\\qa-fix1280\\SilkMaterials-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "light",
+    "File": "shots\\qa-fix1280\\SublimationOrder-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "dark",
+    "File": "shots\\qa-fix1280\\SublimationOrder-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
