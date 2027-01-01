@@ -210,7 +210,7 @@
                               MaxHeight="440" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="أعمار الديون لكل طرف">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="0.8*">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
