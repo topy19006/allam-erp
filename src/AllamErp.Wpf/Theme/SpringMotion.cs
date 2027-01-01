@@ -90,6 +90,12 @@ public static class SpringMotion
     /// <summary>كام سبرينج ابتدا (تشخيص / تقرير الحركة).</summary>
     public static int SpringsStarted => _springsStarted;
 
+    /// <summary>عدد التحريرات المعلّقة في مسار v6 (تستات: التحرير بيتنادى بإيد التست).</summary>
+    internal static int PendingReleaseCount => _pendingReleases.Count;
+
+    /// <summary>عدد السبرينجات الشغالة دلوقتي (تستات: ساعة المحرك بتتحرك بإيد التست).</summary>
+    internal static int RunningCount => Running.Count;
+
     /// <summary>كام مرة رجعنا لمدد v6 بدل السبرينج.</summary>
     public static int LegacyStarts => _legacyStarts;
 
@@ -230,6 +236,7 @@ public static class SpringMotion
         _hasFrame = false;
         _springsStarted = 0;
         _legacyStarts = 0;
+        _pendingReleases.Clear();
         Unsubscribe();
     }
 
@@ -337,6 +344,7 @@ public static class SpringMotion
             void Release()
             {
                 if (Interlocked.Exchange(ref released, 1) == 1) return;
+                _pendingReleases.Remove(Release);
 
                 // HoldEnd بيسيب الحركة ماسكة القيمة النهائية، فأي كتابة بعدها على نفس
                 // الخاصية (بداية حركة جديدة، أو تثبيت الإزاحة في الـlayout زي SettleCells)
@@ -367,11 +375,24 @@ public static class SpringMotion
             };
             safety.Start();
 
+            _pendingReleases.Add(Release);
             target.BeginAnimation(dependency, animation);
         }
 
         return default;
     }
+
+    /// <summary>
+    /// تحرير فوري لكل حركات v6 المعلّقة — تستات بس. بينادي بالظبط نفس الدالة اللي
+    /// Completed والمؤقت الاحتياطي بينادوها، وبشكل متزامن، فمفيش انتظار رندر ولا ساعة حائط.
+    /// </summary>
+    internal static void ReleasePendingForTest()
+    {
+        foreach (var release in _pendingReleases.ToArray()) release();
+        _pendingReleases.Clear();
+    }
+
+    static readonly List<Action> _pendingReleases = new();
 
     // ===================== القيم والترانسفورم =====================
 
