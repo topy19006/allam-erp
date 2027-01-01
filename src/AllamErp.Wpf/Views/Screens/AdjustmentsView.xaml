@@ -184,7 +184,8 @@
             <controls:Skeleton Rows="7" />
         </Border>
 
-        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
         <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
                 Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
             <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"

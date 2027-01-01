@@ -22,6 +22,10 @@ on:
         description: 'لكل شاشة: لقطتين في نفس التشغيل — بحركة والحركة مقفولة — للمقارنة'
         type: boolean
         default: false
+      strip_screens:
+        description: 'شاشات لشرايط الحركة فريم ورا فريم (أسماء مفصولة بفاصلة)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -143,6 +147,29 @@ jobs:
             if ('${{ inputs.motion_ab }}' -eq 'true') { $a += @("--motion-ab", (Join-Path $dir "ab")) }
             & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
             if (-not (Test-Path $out)) { Write-Host "MISSING $screen" }
+          }
+
+      - name: Motion strips (frame by frame)
+        # شرايط الفريمات بتصوّر أول ثانية من دخول الشاشة: الحركة اللي مش باينة في الشرايط
+        # مش موجودة. ده الإثبات إن الحركة بتشتغل فعلًا، مش إن مفيش أثر باقي (اللي الـA/B بيقيسه).
+        if: ${{ inputs.strip_screens != '' }}
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          foreach ($name in ('${{ inputs.strip_screens }}' -split ',')) {
+            $screen = $name.Trim()
+            if (-not $screen) { continue }
+            $out = Join-Path $dir "strip-$screen.png"
+            $stripDir = Join-Path $dir "strips/$screen"
+            $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license", "--strip", $stripDir)
+            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "strip-$screen.log") -Append | Out-Host
+            $frames = (Get-ChildItem -Path $stripDir -Filter *.png -ErrorAction SilentlyContinue).Count
+            Write-Host "STRIP $screen frames=$frames"
+            if ($frames -eq 0) { Write-Host "STRIP-MISSING $screen" }
           }
 
       - name: Upload artifact

@@ -333,13 +333,6 @@ public sealed partial class PayrollViewModel : ObservableObject
         EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
         RecalculateTotals();
         await LoadNotInRunWarningAsync(run);
-
-        loadOk = true;
-    }
-    finally
-    {
-        EndLoadVisual(loadOk);
-    }
     }
 
     /// <summary>

@@ -48,6 +48,15 @@ public partial class HomeAlertsView : UserControl
             return;
         }
 
+        // تقليل الحركة: الحذف بيحصل على طول من غير تلاشي — نفس قرار الشلت (ShellMotionSpec)،
+        // مش إعداد تاني بيتقرأ لوحده. الشاشة دي كانت بتتلاشى حتى والحركة مقفولة.
+        if (AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotion)
+        {
+            AllamErp.Wpf.Services.UiTask.Run(
+                () => _viewModel.MarkDoneCommand.ExecuteAsync(row.Key), nameof(HomeAlertsView));
+            return;
+        }
+
         var duration = System.Windows.Application.Current?.TryFindResource("DurDelete") is Duration token
             ? token
             : TimeSpan.FromMilliseconds(150);
