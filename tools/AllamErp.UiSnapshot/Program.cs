@@ -734,7 +734,6 @@ public static class Program
             tokens.Source = new Uri("pack://application:,,,/AllamErp;component/Theme/TokensDark.xaml");
             Console.WriteLine("THEME|dark=1|source=App.xaml");
         }
-        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
