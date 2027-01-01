@@ -36,7 +36,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 18;
+    public const int CurrentVersion = 19;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -918,7 +918,24 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             ("SupplierItemLastPrices", "SupplierId"), ("SupplierItemLastPrices", "ItemId"),
             ("WhtCertificates", "SupplierId"),
             ("PrintingJobs", "CustomerId"), ("DtfOrders", "CustomerId"), ("SublimationOrders", "CustomerId"),
-            ("Designs", "CustomerId")
+            ("Designs", "CustomerId"),
+            // الدفعة الخامسة: الملخصات الشهرية والموظف.
+            ("MonthlyItemFlowSummaries", "ItemId"), ("MonthlyItemFlowSummaries", "WarehouseId"),
+            ("MonthlyCustomerBalanceSummaries", "CustomerId"),
+            ("EmployeeDocuments", "EmployeeId"), ("LeaveBalances", "EmployeeId"),
+            ("DtfMaintenanceLogs", "PrinterId"),
+            // الدفعة السادسة: الحضور وتاريخ الموظف.
+            ("Attendance", "EmployeeId"), ("EmployeeEvaluations", "EmployeeId"),
+            ("EmployeeJobHistory", "EmployeeId"), ("EmployeeSalaryChanges", "EmployeeId"),
+            ("EtaSubmissionAttempts", "EtaDocumentRecordId"), ("DashboardCardPreferences", "UserId"),
+            // الدفعة السابعة: السند والتحويل بين المخازن.
+            ("Vouchers", "CashBoxId"), ("CashCounts", "CashBoxId"),
+            ("SupplierBillLines", "BillId"), ("SupplierBillMatches", "BillId"),
+            ("StockTransfers", "FromWarehouseId"), ("StockTransfers", "ToWarehouseId"),
+            // الدفعة الثامنة: المراحل وأسعارها.
+            ("StagePieceRates", "EmployeeId"), ("StagePieceRates", "StageId"),
+            ("EmployeeStageRates", "StageId"), ("StageCapacities", "StageId"),
+            ("ProductionScheduleSlots", "StageId"), ("StageTimeEntries", "StageId")
         };
 
         // من الموديل نفسه: (الجدول، العمود) → الجدول الأصلي + هل العمود إلزامي.

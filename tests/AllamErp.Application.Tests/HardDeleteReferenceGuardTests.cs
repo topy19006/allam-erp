@@ -108,7 +108,18 @@ public sealed class HardDeleteReferenceGuardTests : IDisposable
     public async Task Item_ReferencedBySupplierBillLine_RefusesHardDelete()
     {
         var item = NewItem("SKU-2");
-        _db.SupplierBillLines.Add(new SupplierBillLine { BillId = 1, ItemId = item.Id, Qty = 2m, UnitPrice = 3m });
+        // فاتورة مورد حقيقية: سطر الفاتورة بقى بيشاور على فاتورة ومورد موجودين.
+        var supplier = new Supplier { Code = "SUP-GUARD", Name = "مورد حارس" };
+        _db.Suppliers.Add(supplier);
+        _db.SaveChanges();
+        var bill = new SupplierBill
+        {
+            BillNumber = "SB-GUARD", SupplierId = supplier.Id, BillDate = new DateOnly(2026, 12, 1),
+            Subtotal = 6m, Total = 6m, Status = "open"
+        };
+        _db.SupplierBills.Add(bill);
+        _db.SaveChanges();
+        _db.SupplierBillLines.Add(new SupplierBillLine { BillId = bill.Id, ItemId = item.Id, Qty = 2m, UnitPrice = 3m });
         _db.SaveChanges();
 
         var result = await _service.DeleteAsync("Item", item.Id, item.Sku, "اتسجل بالغلط");
@@ -131,9 +142,14 @@ public sealed class HardDeleteReferenceGuardTests : IDisposable
     public async Task Warehouse_ReferencedByStockTransfer_RefusesHardDelete()
     {
         var warehouse = new Warehouse { Code = "WH-1", NameAr = "مخزن" };
-        _db.Warehouses.Add(warehouse);
+        var warehouseTo = new Warehouse { Code = "WH-2", NameAr = "مخزن تاني" };
+        _db.Warehouses.AddRange(warehouse, warehouseTo);
         _db.SaveChanges();
-        _db.StockTransfers.Add(new StockTransfer { TransferNumber = "TR-1", FromWarehouseId = warehouse.Id, ToWarehouseId = 2, Status = "draft" });
+        _db.StockTransfers.Add(new StockTransfer
+        {
+            TransferNumber = "TR-1", FromWarehouseId = warehouse.Id, ToWarehouseId = warehouseTo.Id,
+            Status = "draft"
+        });
         _db.SaveChanges();
 
         var result = await _service.DeleteAsync("Warehouse", warehouse.Id, warehouse.Code, "اتسجل بالغلط");
