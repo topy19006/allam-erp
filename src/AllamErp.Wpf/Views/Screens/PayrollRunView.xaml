@@ -246,44 +246,43 @@
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding DepartmentTotals}" Margin="8,0,8,0" MaxHeight="200"
                           VerticalScrollBarVisibility="Auto"
-                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           AutomationProperties.Name="كشف رواتب الشهر لكل قسم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="110" />
-                        <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" />
+                        <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إضافي وبدلات" Binding="{Binding Extra}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="إضافي وبدلات" Binding="{Binding Extra}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="100"
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
