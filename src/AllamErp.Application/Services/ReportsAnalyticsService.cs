@@ -16,6 +16,12 @@ public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer,
     /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
     public bool CostUnrecorded => CostBasis == "unrecorded";
 
+    /// <summary>الأمر ملغي: مفيش إيراد. الصف بيفضل ظاهر عشان تكلفة اللي اتصرف تفضل باينة كخسارة.</summary>
+    public bool IsCancelled => string.Equals(Status, "cancelled", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>علامة الصف على الشاشة — فاضية لغير الملغي عشان العمود ميبقاش ضوضاء.</summary>
+    public string StatusLabel => IsCancelled ? "ملغي" : string.Empty;
+
     /// <summary>التكلفة فيها جزء تقديري — مش علم تاني، نفس <see cref="CostBasis"/> مقروء بالاسم.</summary>
     public bool CostIncomplete => CostBasis is "estimated" or "unrecorded";
 }
@@ -253,7 +259,9 @@ public sealed class ReportsAnalyticsService
         {
             var deliveredQty = delivered.TryGetValue(order.Id, out var shipped) ? shipped : 0;
             var billedQty = deliveredQty > 0 ? deliveredQty : order.Qty;
-            var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
+            // الأمر الملغي ملوش إيراد — دخْل مكانش. تكلفته بتفضل في الصف عشان الخسارة تبان.
+            var cancelled = string.Equals(order.Status, "cancelled", StringComparison.OrdinalIgnoreCase);
+            var revenue = cancelled ? 0m : RoundingPolicy.Money(billedQty * order.SalePrice);
             var materialsCost = RoundingPolicy.Money(materials.TryGetValue(order.Id, out var material) ? material : 0m);
             var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
             var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
@@ -364,7 +372,10 @@ public sealed class ReportsAnalyticsService
             if (!jobCosts.TryGetValue(job.Id, out var jobCost)) continue;
 
             var effective = job.QtyPrinted > 0 ? job.QtyPrinted : job.QtyRequired;
-            var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
+            // نفس القاعدة للشغلانة الملغية: مفيش إيراد، والتكلفة تفضل ظاهرة.
+            var revenue = string.Equals(job.Status, "cancelled", StringComparison.OrdinalIgnoreCase)
+                ? 0m
+                : PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
             var profit = RoundingPolicy.Money(revenue - jobCost.Total);
             var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
             var pieces = Math.Max(1, effective);
