@@ -264,6 +264,12 @@ public sealed partial class InventoryService
                 receiptBalances[item.Id] = balance;
             }
 
+            // متوسط المخزن (balance.AvgCost) كان بينزل null على طول: الكود بيكتب متوسط الصنف
+            // والكمية بس. فأي قارئ بياخد balance.AvgCost ?? item.AvgCost كان بيقع على متوسط
+            // الصنف العام — مع مخزن واحد الرقم بيطلع صح بالغلط، وبمخزنين بأسعار مختلفة بيطلع غلط.
+            // الكيان نفسه بيقول إن العمود بيتحدّث مع كل استلام (Inventory.cs).
+            balance.AvgCost = WacCalculator.NewAverage(balance.Qty, balance.AvgCost ?? item.AvgCost,
+                line.AcceptedQty, landedUnitCost);
             item.AvgCost = WacCalculator.NewAverage(balance.Qty, item.AvgCost, line.AcceptedQty, landedUnitCost);
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.AcceptedQty);
             balance.UpdatedAt = _clock.UtcNow;
