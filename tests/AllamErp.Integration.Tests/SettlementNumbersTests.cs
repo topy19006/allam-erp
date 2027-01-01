@@ -78,6 +78,73 @@ public sealed class SettlementNumbersTests : IDisposable
     }
 
     [Fact]
+    public async Task Approved_bonuses_survive_a_missing_leave_balance()
+    {
+        var (provider, scope, db) = BuildApp("bonusleave");
+        using var _p = provider;
+
+        var employee = Employee("E-03", "محمود عبد الله", 9000m, new DateOnly(2023, 1, 1));
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        // مكافأة معتمدة في السنة، ومفيش صف رصيد إجازات للسنة (محدش رحّل).
+        db.EmployeeAdjustments.Add(new EmployeeAdjustment
+        {
+            EmployeeId = employee.Id, Kind = "bonus", Amount = 3000m, Status = "approved",
+            EffectiveDate = new DateOnly(2027, 1, 1), Reason = "مكافأة إنتاج",
+            CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        var result = await scope.ServiceProvider.GetRequiredService<SettlementService>()
+            .CalculateAsync(employee.Id, new DateOnly(2027, 1, 1));
+
+        result.Should().NotBeNull();
+        result!.LeaveBalanceMissing.Should().BeTrue("مفيش رصيد مرحّل للسنة");
+        result.Bonuses.Should().Be(3000m);
+        result.Lines.Should().Contain(l => l.Description.Contains("مكافآت معتمدة") && l.Amount == 3000m,
+            "المكافأة المعتمدة مستحقة — غلطة ترحيل الإجازات ما تخصمهاش");
+        result.Lines.Should().Contain(l => l.Description.Contains("رصيد السنة مش مرحّل"),
+            "وسبب الإجازات يتقال على سطره، مش بدل سطر المكافآت");
+        result.NetSettlement.Should().BeGreaterThan(result.Bonuses,
+            "الصافي لازم يشيل المكافأة، مش يسيبها برّه القيد");
+    }
+
+    [Fact]
+    public async Task A_bonus_from_last_december_is_paid_once_in_a_january_settlement()
+    {
+        var (provider, scope, db) = BuildApp("decemberbonus");
+        using var _p = provider;
+
+        var employee = Employee("E-04", "سيد إبراهيم", 9000m, new DateOnly(2023, 1, 1));
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        var bonus = new EmployeeAdjustment
+        {
+            EmployeeId = employee.Id, Kind = "bonus", Amount = 3000m, Status = "approved",
+            EffectiveDate = new DateOnly(2026, 12, 15), Reason = "مكافأة ديسمبر",
+            CreatedAt = DateTime.UtcNow
+        };
+        db.EmployeeAdjustments.Add(bonus);
+        await db.SaveChangesAsync();
+
+        var service = scope.ServiceProvider.GetRequiredService<SettlementService>();
+
+        var january = await service.CalculateAsync(employee.Id, new DateOnly(2027, 1, 1));
+        january.Should().NotBeNull();
+        january!.Bonuses.Should().Be(3000m,
+            "مكافأة معتمدة في ديسمبر لسه ماتدفعتش — مخالصة يناير لازم تدفعها، مش تسيبها للسنة اللي فاتت");
+
+        // بعد ما المخالصة تعتمد، الحالة بتبقى «settled» — وماينفعش تتحسب تاني في مخالصة تانية.
+        bonus.Status = "settled";
+        await db.SaveChangesAsync();
+
+        var again = await service.CalculateAsync(employee.Id, new DateOnly(2027, 1, 1));
+        again!.Bonuses.Should().Be(0m, "اللي اتحسب في مخالصة قبل كده مايتدفعش مرتين");
+    }
+
+    [Fact]
     public async Task A_missing_hire_date_does_not_pay_the_maximum_award()
     {
         var (provider, scope, db) = BuildApp("nohire");

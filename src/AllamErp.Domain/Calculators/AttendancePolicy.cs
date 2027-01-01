@@ -13,11 +13,21 @@ public static class AttendanceStatus
     public const string Holiday = "holiday";
     public const string Off = "off";
 
+    /// <summary>
+    /// مفيش سجل لليوم خالص. **مش حالة بتتسجل** — دي غياب السجل نفسه، وعشان كده مش في <see cref="All"/>
+    /// ومش بتتحفظ في قاعدة البيانات. أي شاشة بتعرض يوم الموظف لازم تفرّق بينها وبين «غايب»:
+    /// «غايب» يعني حد سجّل غياب، و«بلا سجل» يعني محدش سجّل حاجة — والتانية مش بتتخصم من المرتب،
+    /// لأن الخصم على سجل ناقص معناه إن العامل بيخسر فلوس بسبب نسيان حد في الإدارة.
+    /// </summary>
+    public const string NoRecord = "no_record";
+
+    /// <summary>الحالات اللي بتتسجّل فعلًا في <c>Attendance.Status</c>.</summary>
     public static readonly string[] All = { Present, Absent, Leave, Mission, Holiday, Off };
 
     public static string Label(string? status) => status switch
     {
         Absent => "غايب",
+        NoRecord => "بلا سجل",
         Leave => "إجازة",
         Mission => "مهمة خارجية",
         Holiday => "عطلة",

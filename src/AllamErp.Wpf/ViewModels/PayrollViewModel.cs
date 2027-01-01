@@ -165,12 +165,24 @@ public sealed partial class PayrollViewModel : ObservableObject
     /// نطاق الإجماليات مكتوب جنب عدد الموظفين: الكروت بتتجمع من كل سطور المسير، والجدول ممكن
     /// يكون مفلتر — إجمالي مالوش نطاق مكتوب بيضلّل حتى لو الرقم صح.
     /// </summary>
+    /// <summary>النشط واللي على إجازة من سجل الموظفين — بيتحدثوا مع كل تحميل لمسير.</summary>
+    private int _rosterActive;
+    private int _rosterOnLeave;
+
     private void UpdateEmployeesScope()
     {
         var all = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture);
+        var roster = _rosterActive + _rosterOnLeave == 0
+            ? string.Empty
+            : $" · السجل: {_rosterActive.ToString("N0", CultureInfo.InvariantCulture)} نشط"
+              + (_rosterOnLeave == 0
+                  ? string.Empty
+                  : $" + {_rosterOnLeave.ToString("N0", CultureInfo.InvariantCulture)} على إجازة")
+              + $" = {(_rosterActive + _rosterOnLeave).ToString("N0", CultureInfo.InvariantCulture)}";
+
         EmployeesLabel = Lines.Count == _allLines.Count
-            ? $"{all} موظف"
-            : $"{all} موظف · المعروض: {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} — الإجماليات لكل المسير";
+            ? $"{all} موظف{roster}"
+            : $"{all} موظف · المعروض: {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} — الإجماليات لكل المسير{roster}";
     }
 
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
@@ -342,6 +354,15 @@ public sealed partial class PayrollViewModel : ObservableObject
 
         var employees = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => (e.FullName, e.PayType));
+
+        // عدد الموظفين لازم يتطابق مع سجل الموظفين: شاشة الحضور وملف الموظف بيعدّوا النشط،
+        // والمسير بيعدّ سطوره — فالموظف اللي على إجازة كان بيفرق رقمه بين الشاشتين.
+        // بنعدّ من السجل ونكتب التفصيل، بدل رقم واحد مبهم في كل شاشة.
+        var roster = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && (e.Status == "active" || e.Status == "leave"))
+            .Select(e => e.Status).ToListAsync();
+        _rosterActive = roster.Count(status => status == "active");
+        _rosterOnLeave = roster.Count(status => status == "leave");
         // أيام الغياب من نفس مصدر الخصم في المسير — مش عدّ تاني من سطور الحضور.
         var absenceByEmployee = await AbsenceDaysAsync(run);
 

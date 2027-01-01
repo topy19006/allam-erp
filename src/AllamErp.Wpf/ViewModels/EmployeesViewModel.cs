@@ -172,9 +172,12 @@ public sealed partial class EmployeesViewModel : ObservableObject
                 }
             }
 
-            // نفس رقم شاشة الحضور بالظبط — بنفس الدالة، مش بحساب تاني.
-            AbsentTodayLabel = (await _attendance.AbsentCountAsync())
-                .ToString("N0", CultureInfo.InvariantCulture);
+            // نفس رقم شاشة الحضور بالظبط — بنفس الدالة، مش بحساب تاني. «غايب» = حد سجّل غياب بس؛
+            // اليوم اللي ملهوش سجل بيتقال جنبه «بلا سجل» بدل ما يتحسب غياب أو يبان صفر كأنه مقاس.
+            var today = await _attendance.DayAsync();
+            AbsentTodayLabel = today.NoRecord == 0
+                ? today.Absent.ToString("N0", CultureInfo.InvariantCulture)
+                : $"{today.Absent.ToString("N0", CultureInfo.InvariantCulture)} · بلا سجل {today.NoRecord.ToString("N0", CultureInfo.InvariantCulture)}";
 
             _total = page.TotalCount;
             var s = page.Summary;

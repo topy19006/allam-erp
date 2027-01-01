@@ -17,7 +17,8 @@ public sealed record AttendanceDayRow(int EmployeeId, string Code, string Name, 
     int EarlyLeaveMinutes = 0, decimal LateDeduction = 0m, string ShiftName = "");
 
 public sealed record DailyAttendanceSummary(DateOnly Date, int Present, int Absent, int Late, int MissingCheckout,
-    decimal OvertimeHours, IReadOnlyList<AttendanceDayRow> Rows, int EarlyLeave = 0, decimal LateDeduction = 0m);
+    decimal OvertimeHours, IReadOnlyList<AttendanceDayRow> Rows, int EarlyLeave = 0, decimal LateDeduction = 0m,
+    int NoRecord = 0);
 
 /// <summary>سطر تعديل يدوي ليوم عامل: الحالة والتوقيتات والملاحظة.</summary>
 public sealed record AttendanceEntry(int EmployeeId, string Status, TimeOnly? CheckIn, TimeOnly? CheckOut,
@@ -247,6 +248,11 @@ public sealed class AttendanceService
         if (entries.Count == 0)
             return Result.Failure<int>(new Error("attendance.empty", "مفيش صفوف تحفظها"));
 
+        // «بلا سجل» مش حالة بتتحفظ: الصف اللي لسه محدش سجّله بيتساب زي ما هو بدل ما الحفظ كله يفشل.
+        entries = entries.Where(e => e.Status != AttendanceStatus.NoRecord).ToList();
+        if (entries.Count == 0)
+            return Result.Failure<int>(new Error("attendance.empty", "مفيش صفوف تحفظها"));
+
         foreach (var entry in entries)
         {
             if (!AttendanceStatus.All.Contains(entry.Status))
@@ -300,7 +306,10 @@ public sealed class AttendanceService
         return Result.Success(saved);
     }
 
-    /// <summary>حضور اليوم: مين حاضر، مين غايب، مين متأخر، مين نسي يبصم انصراف.</summary>
+    /// <summary>
+    /// حضور اليوم: مين حاضر، مين غايب مسجّل، مين متأخر، مين نسي يبصم انصراف، ومين **بلا سجل**.
+    /// الأربعة منفصلين: «غايب» = حد سجّل غياب، و«بلا سجل» = مفيش سطر حضور لليوم خالص.
+    /// </summary>
     public async Task<DailyAttendanceSummary> DayAsync(DateOnly? date = null,
         CancellationToken cancellationToken = default)
     {
@@ -320,7 +329,10 @@ public sealed class AttendanceService
             var shift = employee.ShiftId is int shiftId && shifts.TryGetValue(shiftId, out var assigned)
                 ? assigned
                 : shifts.Values.FirstOrDefault(s => s.IsDefault);
-            var status = record?.Status ?? AttendanceStatus.Absent;
+            // مفيش سجل ≠ غايب: «غايب» يعني حد سجّل غياب، و«بلا سجل» يعني محدش سجّل حاجة.
+            // قبل كده السطر ده كان بيحوّل غياب السجل لغياب مسجّل، فالشاشة كانت بتقول «١١ غايب»
+            // والمسير بيخصم صفر لنفس اليوم — تعريفين لكلمة واحدة على نفس القاعدة.
+            var status = record?.Status ?? AttendanceStatus.NoRecord;
 
             built.Add(new AttendanceDayRow(employee.Id, employee.Code, employee.FullName, employee.Department,
                 status, record?.CheckIn, record?.CheckOut, record?.LateMinutes ?? 0,
@@ -337,11 +349,13 @@ public sealed class AttendanceService
             RoundingPolicy.Round(built.Sum(r => r.OvertimeHours), 3),
             built.OrderBy(r => r.Department).ThenBy(r => r.Name).ToList(),
             built.Count(r => r.EarlyLeaveMinutes > 0),
-            RoundingPolicy.Money(built.Sum(r => r.LateDeduction)));
+            RoundingPolicy.Money(built.Sum(r => r.LateDeduction)),
+            built.Count(r => r.Status == AttendanceStatus.NoRecord));
     }
 
     /// <summary>
-    /// عدد الغياب النهارده بنفس حساب شاشة الحضور بالظبط (موظف نشط من غير سجل حضور لليوم).
+    /// عدد الغياب **المسجّل** النهارده بنفس حساب شاشة الحضور بالظبط. اليوم اللي ملهوش سجل مش داخل
+    /// في العد ده — بيتعد لوحده في <see cref="DailyAttendanceSummary.NoRecord"/>.
     /// أي شارة أو كارت بيعرض «غياب النهارده» لازم ينادي الدالة دي — مفيش حساب تاني.
     /// </summary>
     public async Task<int> AbsentCountAsync(DateOnly? date = null, CancellationToken cancellationToken = default) =>

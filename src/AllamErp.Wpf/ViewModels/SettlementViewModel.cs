@@ -85,6 +85,19 @@ public sealed partial class SettlementViewModel : ObservableObject
     [ObservableProperty] private string employeeLabel = "—";
     [ObservableProperty] private string hireLabel = "—";
     [ObservableProperty] private string baseSalaryLabel = "0.00";
+    /// <summary>آخر أجر = الأساسي + البدل الثابت (نفس اللي مكافأة نهاية الخدمة بتتحسب عليه).</summary>
+    [ObservableProperty] private string allowanceLabel = "0.00";
+    [ObservableProperty] private string lastWageLabel = "—";
+    /// <summary>من إيه اتكوّن آخر أجر — رقم من غير تركيبه مش رقم.</summary>
+    [ObservableProperty] private string lastWageBasisLabel = string.Empty;
+    /// <summary>أيام الإجازات، أو سبب إن القيمة مش معروفة.</summary>
+    [ObservableProperty] private string leaveBasisLabel = string.Empty;
+    /// <summary>سبب المكافأة: مدة الخدمة × شهور الأجر — السبب أهم من الرقم.</summary>
+    [ObservableProperty] private string awardBasisLabel = string.Empty;
+    /// <summary>المكافآت صفر هنا صفر حقيقي (مفيش مكافأة معتمدة)، مش قيمة مش معروفة.</summary>
+    [ObservableProperty] private string bonusesBasisLabel = "معتمدة في السنة — صفر يعني مفيش مكافآت معتمدة";
+    [ObservableProperty] private string custodyLabel = "0.00";
+    [ObservableProperty] private string otherDeductionLabel = "0.00";
     [ObservableProperty] private string leaveDaysLabel = "0";
     [ObservableProperty] private string leaveValueLabel = "0.00";
     [ObservableProperty] private string loanRemainingLabel = "0.00";
@@ -135,6 +148,22 @@ public sealed partial class SettlementViewModel : ObservableObject
     }
     }
 
+    /// <summary>
+    /// مدة الخدمة بالنص: «4 سنين و6 شهور». بتتحوّل من نفس كسر السنين اللي الحساب بيستخدمه
+    /// (شهور ÷ ١٢)، عشان اللي يقرأ يشوف المدة اللي المكافأة اتحسبت عليها.
+    /// </summary>
+    private static string YearsText(decimal years)
+    {
+        var months = (int)Math.Round(years * 12m, MidpointRounding.AwayFromZero);
+        var wholeYears = months / 12;
+        var restMonths = months % 12;
+        if (wholeYears == 0 && restMonths == 0) return "أقل من شهر";
+        var parts = new List<string>();
+        if (wholeYears > 0) parts.Add($"{wholeYears.ToString(CultureInfo.InvariantCulture)} سنة");
+        if (restMonths > 0) parts.Add($"{restMonths.ToString(CultureInfo.InvariantCulture)} شهر");
+        return string.Join(" و", parts);
+    }
+
     partial void OnSelectedEmployeeChanged(SettlementEmployeeOption? value)
     {
         if (!_loading && value is not null) _ = RefreshAsync();
@@ -158,21 +187,44 @@ public sealed partial class SettlementViewModel : ObservableObject
 
         EmployeeLabel = result.EmployeeName;
         HireLabel = employee.HireDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-        BaseSalaryLabel = Money(result.LastWage);
+        // «الأجر الأساسي» يعني الأساسي. البدل الثابت سطر مستقل على الشاشة وعلى الورقة —
+        // قبل كده الاتنين كانوا تحت اسم «الأساسي»، والورقة اللي الموظف بيوقّعها كانت بتسمّي الرقم باسم غير اسمه.
+        BaseSalaryLabel = Money(employee.BaseSalaryOrRate);
+        AllowanceLabel = Money(employee.FixedAllowance);
+
+        LastWageLabel = Money(result.LastWage);
+        LastWageBasisLabel = employee.FixedAllowance > 0m
+            ? $"أساسي {Money(employee.BaseSalaryOrRate)} + بدل {Money(employee.FixedAllowance)} · شهر كامل"
+            : "أساسي فقط · شهر كامل";
 
         LeaveDaysLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
-        LeaveValueLabel = Money(result.LeaveValue);
+        // رصيد السنة مش مرحّل ⇒ القيمة مش معروفة: «—» وسببها، مش صفر كأنه حقيقة.
+        LeaveValueLabel = result.LeaveBalanceMissing ? "—" : Money(result.LeaveValue);
+        LeaveBasisLabel = result.LeaveBalanceMissing
+            ? "رصيد السنة مش مرحّل — شغّل ترحيل الإجازات وأعد الحساب"
+            : $"أيام متبقية: {result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture)}";
         LoanRemainingLabel = Money(result.LoanRemaining);
         BonusesLabel = Money(result.Bonuses);
         PenaltiesLabel = Money(result.Penalties);
-        AwardLabel = Money(result.EndOfServiceAward);
+        // تاريخ تعيين مش مسجّل ⇒ المكافأة مش معروفة، مش صفر.
+        var hireDateRecorded = employee.HireDate.Year >= 1900;
+        AwardLabel = hireDateRecorded ? Money(result.EndOfServiceAward) : "—";
+        AwardBasisLabel = !hireDateRecorded
+            ? "تاريخ التعيين مش مسجّل — سجّله وأعد الحساب"
+            : result.YearsOfService <= 0m
+                ? "أقل من شهر خدمة — مفيش مكافأة"
+                : $"خدمة {YearsText(result.YearsOfService)} · {result.AwardMonths.ToString("0.##", CultureInfo.InvariantCulture)} شهر أجر";
 
         var other = AllamErp.Shared.ArabicInput.TryNumber(OtherDeductionText, out var otherValue) ? otherValue : 0m;
         var net = result.NetSettlement - other;
-        NetLabel = Money(net < 0m ? 0m : net);
+        // السالب مش صفر: موظف سلفه أكبر من مستحقاته الشاشة كانت بتقول «صافي 0.00» —
+        // وده إخفاء دين في شاشة مخالصة. السالب بيظهر سالب ومكتوب عليه «عليه».
+        NetLabel = net < 0m ? "عليه " + Money(-net) : Money(net);
         GrossLabel = Money(result.LastWage + result.LeaveValue + result.EndOfServiceAward + result.Bonuses);
         DeductionsLabel = Money(result.Penalties + result.CustodyValue + other);
         LoansLabel = Money(result.LoanRemaining);
+        CustodyLabel = Money(result.CustodyValue);
+        OtherDeductionLabel = Money(other);
         completed = true;
     }
     finally
@@ -195,8 +247,8 @@ public sealed partial class SettlementViewModel : ObservableObject
         await RefreshAsync();
 
         var model = new SettlementPrintModel(CompanyHeader.Default, EmployeeLabel, HireLabel, _clock.Today,
-            BaseSalaryLabel, LeaveDaysLabel, LeaveValueLabel, AwardLabel, LoanRemainingLabel, BonusesLabel,
-            PenaltiesLabel, OtherDeductionText, NetLabel);
+            BaseSalaryLabel, AllowanceLabel, LeaveDaysLabel, LeaveValueLabel, AwardLabel, LoanRemainingLabel,
+            BonusesLabel, PenaltiesLabel, OtherDeductionText, NetLabel);
 
         var path = AskPath($"مخالصة-{EmployeeLabel}.pdf");
         if (path is null) return;

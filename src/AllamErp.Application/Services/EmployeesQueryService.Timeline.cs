@@ -74,10 +74,28 @@ public sealed partial class EmployeesQueryService
 
         var evaluations = await _db.EmployeeEvaluations.AsNoTracking().Where(e => e.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
-        events.AddRange(evaluations.Select(e => new EmployeeTimelineEvent(
-            DateOnly.ParseExact(e.Period + "-01", "yyyy-MM-dd"), "evaluation", "تقييم أداء",
-            $"{(e.TotalScore).ToString("N1", CultureInfo.InvariantCulture)} (كفاءة {(e.EfficiencyScore).ToString("N1", CultureInfo.InvariantCulture)} · التزام {(e.PunctualityScore).ToString("N1", CultureInfo.InvariantCulture)} · جودة {(e.QualityScore).ToString("N1", CultureInfo.InvariantCulture)})",
-            null)));
+        foreach (var evaluation in evaluations)
+        {
+            // نفس دالة الحساب اللي شاشة التقييمات بتستخدمها: الأوزان معروضة، والمكوّن الافتراضي
+            // معلّم بـ⚠. قبل كده الشاشة دي كانت بتعرض الأرقام عريانة، فالمستخدم كان يحسب
+            // (60+100+70)÷3 = 76.67 ويشك في 79.0 — والفرق كان الأوزان اللي مش مكتوبة.
+            var monthStart = DateOnly.ParseExact(evaluation.Period + "-01", "yyyy-MM-dd");
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+            var periodLogs = await _db.ProductionLogs.AsNoTracking()
+                .Where(l => l.EmployeeId == employeeId && l.WorkDate >= monthStart && l.WorkDate <= monthEnd)
+                .ToListAsync(cancellationToken);
+            var periodAttendance = await _db.Attendance.AsNoTracking()
+                .Where(a => a.EmployeeId == employeeId && a.WorkDate >= monthStart && a.WorkDate <= monthEnd)
+                .ToListAsync(cancellationToken);
+            var periodOrderIds = periodLogs.Select(l => l.ProductionOrderId).Distinct().ToList();
+            var planned = await _db.ProductionOrders.AsNoTracking()
+                .Where(o => periodOrderIds.Contains(o.Id))
+                .Select(o => new { o.Id, o.Qty })
+                .ToDictionaryAsync(o => o.Id, o => o.Qty, cancellationToken);
+
+            var scores = EvaluationScores.Compute(periodLogs, planned, periodAttendance);
+            events.Add(new EmployeeTimelineEvent(monthStart, "evaluation", "تقييم أداء", scores.Explain(), null));
+        }
 
         var loans = await _db.Loans.AsNoTracking().Where(l => l.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
