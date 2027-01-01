@@ -189,10 +189,19 @@ jobs:
             $out = Join-Path $dir "strip-$screen.png"
             $stripDir = Join-Path $dir "strips/$screen"
             $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license", "--strip", $stripDir)
-            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "strip-$screen.log") -Append | Out-Host
+            $log = Join-Path $env:RUNNER_TEMP "strip-$screen.log"
+            & $snap @a 2>&1 | Tee-Object -FilePath $log -Append | Out-Host
+            $code = $LASTEXITCODE
             $frames = (Get-ChildItem -Path $stripDir -Filter *.png -ErrorAction SilentlyContinue).Count
-            Write-Host "STRIP $screen frames=$frames"
-            if ($frames -eq 0) { Write-Host "STRIP-MISSING $screen" }
+            Write-Host "STRIP $screen frames=$frames exit=$code"
+            # سبب الوقوع بيتكتب في ملخص التشغيل، مش في المستودع: ممنوع لوجات تتكوميت،
+            # ومحتاجين الاستثناء نفسه عشان نعرف الشاشة بتقع ليه.
+            if ($code -ne 0 -or $frames -eq 0) {
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### $screen — exit $code, frames $frames"
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+              if (Test-Path $log) { Get-Content $log -Tail 80 | Add-Content -Path $env:GITHUB_STEP_SUMMARY }
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            }
           }
 
       - name: Load probe (repeat entries, real timings)
