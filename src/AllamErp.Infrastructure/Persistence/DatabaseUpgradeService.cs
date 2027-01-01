@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
@@ -15,7 +16,12 @@ public sealed record UpgradeReport(
     int ToVersion,
     string? BackupPath,
     IReadOnlyList<string> Steps,
-    string? Note = null)
+    string? Note = null,
+    /// <summary>
+    /// حاجات المستخدم لازم يشوفها بعد الترقية (مش تفاصيل للمهندس): مثلًا خلايا مالية كانت
+    /// نص مش رقم واتحوّلت لصفر. الترقية بتكمّل عادي — بس القيمة دي لازم تظهر للعميل.
+    /// </summary>
+    IReadOnlyList<string>? Warnings = null)
 {
     public bool Skipped => !Upgraded && Note is not null;
 }
@@ -34,6 +40,9 @@ public sealed class DatabaseUpgradeService
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
+
+    /// <summary>تحذيرات الترقية اللي بتظهر للمستخدم في الآخر (خلايا مش أرقام اتحوّلت لصفر).</summary>
+    private readonly List<string> _warnings = new();
 
     public DatabaseUpgradeService(AppDbContext db, IClock clock)
     {
@@ -160,7 +169,8 @@ public sealed class DatabaseUpgradeService
         await WriteVersionAsync(CurrentVersion, cancellationToken);
         steps.Add($"تحديث إصدار القاعدة إلى {CurrentVersion}");
 
-        return Result.Success(new UpgradeReport(true, current, CurrentVersion, backupPath.Value, steps));
+        return Result.Success(new UpgradeReport(true, current, CurrentVersion, backupPath.Value, steps,
+            Warnings: _warnings.Count == 0 ? null : _warnings.ToList()));
     }
 
     /// <summary>
@@ -585,6 +595,7 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             _db.Database.GetDbConnection().ConnectionString);
         await connection.OpenAsync(cancellationToken);
+        RegisterNumberFunction(connection);
 
         var factor = ModelConventions.StorageFactor;
 
@@ -603,6 +614,16 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             var tableCreate = ExtractStatement(script, $"CREATE TABLE \"{table}\"");
             if (tableCreate is null) continue;
 
+            // خلايا مالية مش أرقام (زي 'N/A') بتتحوّل صفر في صمت وقت التحويل. بنعدّها قبل التحويل
+            // عشان المستخدم يعرف إن قيمة محاسبية اتغيّرت، بدل ما الفرق يبان في مجموع عمود بس.
+            foreach (var column in toConvert)
+            {
+                var (badCount, samples) = await CountNonNumericAsync(connection, table, column, cancellationToken);
+                if (badCount <= 0) continue;
+                var sampleText = samples.Count == 0 ? "" : " — أمثلة: " + string.Join(" · ", samples.Select(v => $"'{v}'"));
+                _warnings.Add($"⚠️ {badCount} خلية في {table}.{column} كانت نص مش رقم واتحوّلت لصفر{sampleText}");
+            }
+
             // قياس قبل: مجموع كل عمود مالي بالقيمة الحقيقية (العمود نص دلوقتي).
             var before = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
             foreach (var column in toConvert)
@@ -618,7 +639,7 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             var columns = await ColumnNamesAsync(connection, table, cancellationToken);
             var selectList = string.Join(", ", columns.Select(c =>
                 toConvert.Contains(c, StringComparer.OrdinalIgnoreCase)
-                    ? $"CAST(ROUND(CAST(\"{c}\" AS REAL) * {factor.ToString(System.Globalization.CultureInfo.InvariantCulture)}) AS INTEGER) AS \"{c}\""
+                    ? $"CAST(ROUND(CAST(COALESCE(allam_number(\"{c}\"), '0') AS REAL) * {factor.ToString(System.Globalization.CultureInfo.InvariantCulture)}) AS INTEGER) AS \"{c}\""
                     : $"\"{c}\""));
             var columnList = string.Join(", ", columns.Select(c => $"\"{c}\""));
 
@@ -648,6 +669,10 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
                 await ExecuteAsync(connection, "PRAGMA foreign_keys=ON;", cancellationToken);
             }
 
+            // سطر واحد للمستخدم في تقرير الترقية: العدد الكلي والأعمدة المتأثرة.
+            if (_warnings.Count > 0)
+                steps.Add($"⚠️ {_warnings.Count} عمود فيه خلايا نص مش رقم اتحوّلت لصفر — راجع التحذيرات في تقرير الترقية");
+
             // قياس بعد: نفس المجاميع على الأعداد الصحيحة ÷ ١٠^٤.
             foreach (var column in toConvert)
             {
@@ -673,6 +698,76 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
         command.Parameters.AddWithValue("$name", table);
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken)) > 0;
     }
+
+    /// <summary>
+    /// بيطبّع النص الرقمي قبل أي تحويل: أرقام عربي-هندي (٠-٩) وفارسي (۰-۹) بتبقى 0-9،
+    /// والفاصلة العشرية العربية «٫» بتبقى «.»، وفاصل الآلاف «٬» بيتشال.
+    /// كمان فاصل الآلاف الإنجليزي بيتشال لو النص متجمّع بيه صح (1,500.00) — «12,5» مش بتتلمس
+    /// لأنها مش تجميع آلاف، فبتفضل مش رقم وتتحسب في التحذير بدل ما تتحوّل 125 بالغلط.
+    /// بترجع null لو النص مش رقم صالح بعد التطبيع.
+    /// </summary>
+    public static string? NormalizeNumberText(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var builder = new StringBuilder(raw.Length);
+        foreach (var ch in raw.Trim())
+        {
+            builder.Append(ch switch
+            {
+                >= '\u0660' and <= '\u0669' => (char)('0' + (ch - '\u0660')),
+                >= '\u06F0' and <= '\u06F9' => (char)('0' + (ch - '\u06F0')),
+                '\u066B' => '.',
+                '\u066C' => '\u0000',
+                _ => ch
+            });
+        }
+
+        var text = builder.ToString().Replace("\u0000", "", StringComparison.Ordinal).Trim();
+        if (text.Length == 0) return null;
+
+        // فاصل آلاف إنجليزي بس لما يكون تجميع ثلاثات صحيح — مش أي فاصلة.
+        if (text.Contains(',') && System.Text.RegularExpressions.Regex.IsMatch(text, @"^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$"))
+            text = text.Replace(",", "", StringComparison.Ordinal);
+
+        return decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out _) ? text : null;
+    }
+
+    /// <summary>
+    /// عدد الخلايا اللي CAST هيرجّعها صفر **وهي أصلًا مش صفر ومش فاضية** — يعني نص مش رقم.
+    /// «فاضي» مش نص مش رقم: خلية فاضية معناها مفيش قيمة، مش قيمة اتلغت.
+    /// الأرقام العربية (١٢٣) SQLite مش بتفهمها، فهي بتقع في العدّاد — وده المقصود: القيمة دي بتضيع.
+    /// </summary>
+    public static async Task<(int Count, IReadOnlyList<string> Samples)> CountNonNumericAsync(
+        Microsoft.Data.Sqlite.SqliteConnection connection, string table, string column,
+        CancellationToken cancellationToken = default)
+    {
+        RegisterNumberFunction(connection);
+        // النص اللي بيتطبّع لرقم صالح مش خسارة — التحويل نفسه بقى بيطبّعه. اللي يتحسب هو اللي
+        // فعلاً مش رقم بعد التطبيع (N/A، رموز، نص).
+        var filter = $@"allam_number(""{column}"") IS NULL AND TRIM(""{column}"") <> ''";
+
+        await using var count = connection.CreateCommand();
+        count.CommandText = $"SELECT COUNT(*) FROM \"{table}\" WHERE {filter}";
+        var total = Convert.ToInt32(await count.ExecuteScalarAsync(cancellationToken) ?? 0, System.Globalization.CultureInfo.InvariantCulture);
+        if (total == 0) return (0, Array.Empty<string>());
+
+        await using var sample = connection.CreateCommand();
+        sample.CommandText = $"SELECT DISTINCT \"{column}\" FROM \"{table}\" WHERE {filter} LIMIT 3";
+        await using var reader = await sample.ExecuteReaderAsync(cancellationToken);
+        var samples = new List<string>();
+        while (await reader.ReadAsync(cancellationToken))
+            samples.Add(reader.IsDBNull(0) ? "" : Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture) ?? "");
+        return (total, samples);
+    }
+
+    /// <summary>
+    /// بيسجّل دالة التطبيع على الاتصال عشان SQL يستخدمها في التحويل والعدّ — نفس القواعد بالظبط
+    /// في الاتنين، مش نسختين ممكن يختلفوا.
+    /// </summary>
+    private static void RegisterNumberFunction(Microsoft.Data.Sqlite.SqliteConnection connection) =>
+        connection.CreateFunction<string?, string?>("allam_number", NormalizeNumberText);
 
     private static async Task<Dictionary<string, string>> ColumnTypesAsync(
         Microsoft.Data.Sqlite.SqliteConnection connection, string table, CancellationToken cancellationToken)
