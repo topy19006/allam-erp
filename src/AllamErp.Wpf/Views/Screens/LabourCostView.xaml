@@ -143,16 +143,17 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="*" MinWidth="120" />
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" MinWidth="120" />
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Current}" Width="120"
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Current}" Width="120" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="اللي فات" Binding="{Binding Previous}" Width="120"
+                        <DataGridTextColumn Header="اللي فات" Binding="{Binding Previous}" Width="120" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الفرق" Binding="{Binding Change}" Width="120"
+                        <DataGridTextColumn Header="الفرق" Binding="{Binding Change}" Width="120" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="100"
+                        <!-- نسبة مئوية — العمود ضيق عن قصد -->
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="100" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
@@ -182,6 +183,27 @@
                 Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                        Foreground="{DynamicResource PrimaryBrush}" />
+        </Border>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Grid.RowSpan="5" Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="5" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

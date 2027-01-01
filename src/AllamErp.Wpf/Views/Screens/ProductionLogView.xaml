@@ -177,13 +177,16 @@
                                   AutomationProperties.Name="توزيع الإنتاج على المراحل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100"
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80"
+                                <!-- نسبة مئوية — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -203,11 +206,13 @@
                                   AutomationProperties.Name="صدارة العمال">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100"
+                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -267,10 +272,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                        <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                        <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
@@ -384,16 +391,18 @@
                             <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80"
+                            <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80"
+                            <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110"
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -433,6 +442,27 @@
                                    Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
                 </Grid>
             </Grid>
+        </Border>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Grid.RowSpan="5" Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="5" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>
