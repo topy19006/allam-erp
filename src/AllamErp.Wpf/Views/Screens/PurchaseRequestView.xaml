@@ -217,7 +217,7 @@
                             <DataGridTextColumn Header="ملاحظة" Binding="{Binding Notes}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="1" MinHeight="140" Title="مفيش سطور في الطلب"
+                    <ui:EmptyState Grid.Row="1" Title="مفيش سطور في الطلب"
                                    Hint="أضف الأصناف من فورم «طلب جديد» فوق."
                                    Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
@@ -292,7 +292,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش طلبات شراء داخلي"
+                <ui:EmptyState Grid.Row="1" Title="مفيش طلبات شراء داخلي"
                                Hint="اعمل طلب جديد من الفورم فوق — الطلبات هتظهر هنا."
                                Visibility="{Binding IsRequestsEmpty, Converter={StaticResource BoolToVis}}" />
             </Grid>

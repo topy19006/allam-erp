@@ -222,7 +222,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش سندات في الفترة"
+                    <ui:EmptyState Grid.Row="1" Title="مفيش سندات في الفترة"
                                    Hint="اعمل سند قبض أو صرف من الفورم فوق — الحفظ بيطبع السند ويثبت رقمه."
                                    ActionCommand="{Binding ClearSearchCommand}"
                                    Filtered="{Binding HasSearchFilter}"

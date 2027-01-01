@@ -174,7 +174,7 @@
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="Auto" MinWidth="120"  ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش مصروفات في الفترة"
+                    <ui:EmptyState Grid.Row="1" Title="مفيش مصروفات في الفترة"
                                    Hint="سجّل مصروف من الفورم فوق، أو اسحب صورة فاتورة على الفورم."
                                    ActionCommand="{Binding ClearSearchCommand}"
                                    Filtered="{Binding HasSearchFilter}"

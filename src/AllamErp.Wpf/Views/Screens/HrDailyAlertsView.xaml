@@ -95,7 +95,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش حد غايب النهاردة"
+                        <ui:EmptyState Grid.Row="1" Icon="&#xE73E;" Title="مفيش حد غايب النهاردة"
                                        Hint="كل الفريق بصم حضوره."
                                        Filtered="{Binding HasSearchFilter}"
                                        ActionText="امسح البحث"
@@ -137,7 +137,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE823;" Title="مفيش تأخير"
+                        <ui:EmptyState Grid.Row="1" Icon="&#xE823;" Title="مفيش تأخير"
                                        Hint="كل الوردية بدأت في ميعادها."
                                        Filtered="{Binding HasSearchFilter}"
                                        ActionText="امسح البحث"
@@ -181,7 +181,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش بصمات ناقصة"
+                        <ui:EmptyState Grid.Row="1" Icon="&#xE73E;" Title="مفيش بصمات ناقصة"
                                        Hint="كل الحضور اتقفل ببصمة انصراف."
                                        Filtered="{Binding HasSearchFilter}"
                                        ActionText="امسح البحث"
@@ -224,7 +224,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عهدة متأخرة"
+                        <ui:EmptyState Grid.Row="1" Icon="&#xE73E;" Title="مفيش عهدة متأخرة"
                                        Hint="كل العهد اتسلمت في وقتها."
                                        Filtered="{Binding HasSearchFilter}"
                                        ActionText="امسح البحث"
@@ -267,7 +267,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عقود هتنتهي"
+                        <ui:EmptyState Grid.Row="1" Icon="&#xE73E;" Title="مفيش عقود هتنتهي"
                                        Hint="مفيش عقد بينتهي خلال الشهر الجاي."
                                        Filtered="{Binding HasSearchFilter}"
                                        ActionText="امسح البحث"

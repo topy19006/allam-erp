@@ -171,7 +171,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش بنود مسجلة"
+                <ui:EmptyState Grid.Row="1" Title="مفيش بنود مسجلة"
                                Hint="سجّل أول مكافأة أو جزاء من الفورم فوق: العامل والنوع والمبلغ والسبب."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>

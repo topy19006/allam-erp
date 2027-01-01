@@ -231,7 +231,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش مطابقة تعرضها دلوقتي"
+                <ui:EmptyState Grid.Row="1" Title="مفيش مطابقة تعرضها دلوقتي"
                                Hint="اختار أمر شراء من فوق — المطابقة الثلاثية (أمر × مستلم × فاتورة) هتظهر هنا سطر بسطر."
                                Visibility="{Binding MatchRows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
@@ -279,7 +279,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش فواتير موردين مسجّلة"
+                <ui:EmptyState Grid.Row="1" Title="مفيش فواتير موردين مسجّلة"
                                Hint="سجّل أول فاتورة من الفورم اللي فوق — هتظهر هنا بالحالة والمتبقي."
                                ActionText="امسح البحث"
                                ActionCommand="{Binding ClearSearchCommand}"

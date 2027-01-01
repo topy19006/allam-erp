@@ -74,7 +74,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="160" Padding="16" Margin="8,8,8,8"
+                    <ui:EmptyState Grid.Row="2" Padding="16" Margin="8,8,8,8"
                                    ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش مكررين"
                                    Hint="البحث مالوش نتائج — جرّب تعيد البحث أو تغيّر طريقة التطابق."
@@ -137,7 +137,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-<ui:EmptyState Grid.Row="2" MinHeight="180" Margin="8,8,8,8" VerticalAlignment="Stretch"
+<ui:EmptyState Grid.Row="2" Margin="8,8,8,8" VerticalAlignment="Stretch"
                Title="اختار مجموعة من اليمين"
                Hint="اختار مجموعة مكررة تشوف أطرافها هنا وتختار الأساسي قبل الدمج."
                Visibility="{Binding Parties.Count, Converter={StaticResource EmptyCollection}}" />

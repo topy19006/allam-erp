@@ -138,7 +138,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <ui:EmptyState Grid.Row="1" MinHeight="180" Margin="8,8,8,8"
+                        <ui:EmptyState Grid.Row="1" Margin="8,8,8,8"
                                        Title="مفيش تقارير مجدولة"
                                        Hint="اختار تقرير وتكرار وقناة واضغط إضافة — هيظهر هنا."
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

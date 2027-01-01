@@ -227,7 +227,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش شيكات مسجلة"
+                    <ui:EmptyState Grid.Row="1" Title="مفيش شيكات مسجلة"
                                    Hint="سجّل شيك من الفورم فوق: الرقم والبنك والاستحقاق والقيمة."
                                    ActionCommand="{Binding ClearSearchCommand}"
                                    Filtered="{Binding HasSearchFilter}"

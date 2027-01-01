@@ -178,7 +178,7 @@
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش مرتجعات مسجلة"
+                <ui:EmptyState Grid.Row="1" Title="مفيش مرتجعات مسجلة"
                                Hint="سجّل مرتجع من الفورم فوق: المورد والصنف والكمية والسبب."
                                ActionText="امسح البحث"
                                ActionCommand="{Binding ClearSearchCommand}"
