@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -2918,6 +2919,9 @@ public static class Program
             ("FG-118", "هودي قطن — رمادي", 285m, 100m, 145m, "قطعة"),
             ("FG-125", "بنطلون جينز أزرق", 410m, 120m, 96m, "قطعة")
         };
+        // الأرصدة الافتتاحية بتتجمّع الأول وبتترحّل بعد اللوب من المسار الحقيقي
+        // (كمية + حركة + قيد)، عشان قيمة المخزون في الشاشات تساوي رصيد حساب المخزون.
+        var openingLines = new List<OpeningStockLine>();
         foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
             var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
@@ -2931,14 +2935,20 @@ public static class Program
             if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
-                db.StockBalances.Add(new StockBalance
-                {
-                    ItemId = item.Id,
-                    WarehouseId = targetWarehouseId,
-                    Qty = qty,
-                    UpdatedAt = DateTime.Today.AddHours(9)
-                });
+                openingLines.Add(new OpeningStockLine(item.Id, targetWarehouseId, qty, cost));
             }
+        }
+
+        // قبل كده كانت الأرصدة بتتكتب في StockBalances على طول من غير قيد، فكانت الرئيسية
+        // تقول 605,675 والحسابات تقول 200,000. دلوقتي بتمر على نفس مسار «أرصدة افتتاحية».
+        if (openingLines.Count > 0)
+        {
+            var inventory = scope.ServiceProvider.GetRequiredService<InventoryService>();
+            var posted = await inventory.PostOpeningStockAsync(today, openingLines);
+            if (posted.IsFailure)
+                Log($"opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
+            else
+                Log($"opening stock posted: {posted.Value:N2} on {openingLines.Count} lines");
         }
 
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
@@ -3023,16 +3033,22 @@ public static class Program
             var invoiceCustomer = customers[spec.CustomerIndex % customers.Count];
             invoiceCustomer.Balance = invoiceCustomer.Balance + lineTotal - paid;
 
+            // السطر مربوط بصنف حقيقي: من غيره تقرير الأصناف بيرجّع صفر (الكويري بيفلتر
+            // ItemId IS NOT NULL) وتكلفة البضاعة المباعة تبقى صفر فالربح = الإيراد.
+            var finishedItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == "FG-101");
+            var cogsUnitCost = finishedItem?.AvgCost ?? 0m;
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
                 LineNo = 1,
+                ItemId = finishedItem?.Id,
                 Description = "تيشيرت قطن — أبيض",
                 Qty = lineQty,
                 UnitPrice = 120m,
                 Net = lineTotal,
                 Total = lineTotal
             });
+            invoice.CogsAmount = RoundingPolicy.Money(lineQty * cogsUnitCost);
         }
 
         // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
@@ -3110,6 +3126,37 @@ public static class Program
 
             suppliers.Add(supplier);
         }
+
+        // فواتير موردين بتواريخ استحقاق مختلفة: من غيرها كل رصيد المورد بيقع في خانة
+        // «غير مستحق» وتقرير الأعمار مالوش معنى.
+        var billSpecs = new (string Number, int SupplierIndex, int BillOffset, int DueOffset, decimal Total, decimal Paid)[]
+        {
+            ("SB-DEMO-4011", 0, 26, -11, 41800m, 0m),
+            ("SB-DEMO-4010", 1, 18, -3, 12650m, 0m),
+            ("SB-DEMO-4009", 2, 9, 21, 7320m, 0m),
+            ("SB-DEMO-4008", 3, 40, 50, 2400m, 2400m)
+        };
+        foreach (var spec in billSpecs)
+        {
+            if (await db.SupplierBills.AnyAsync(x => x.BillNumber == spec.Number)) continue;
+            var billSupplier = suppliers[spec.SupplierIndex % suppliers.Count];
+            db.SupplierBills.Add(new SupplierBill
+            {
+                BillNumber = spec.Number,
+                SupplierId = billSupplier.Id,
+                BillDate = today.AddDays(-spec.BillOffset),
+                DueDate = today.AddDays(-spec.DueOffset),
+                Subtotal = spec.Total,
+                VatAmount = 0m,
+                VatTreatment = "none",
+                Total = spec.Total,
+                BaseTotal = spec.Total,
+                PaidAmount = spec.Paid,
+                Status = spec.Paid >= spec.Total ? "paid" : "open",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+        await db.SaveChangesAsync();
 
         var poSpecs = new (string Number, int SupplierIndex, int DayOffset, int ExpectedOffset, decimal Total, string Status)[]
         {
