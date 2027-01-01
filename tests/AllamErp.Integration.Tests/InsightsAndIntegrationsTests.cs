@@ -2,6 +2,7 @@ using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Integrations;
@@ -235,6 +236,73 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
         row.DeliveredQty.Should().Be(100);
         row.ActualPerPiece.Should().Be(5.5m);
         row.EstimatedPerPiece.Should().Be(20m);
+    }
+
+    [Fact]
+    public async Task Order_actual_cost_includes_dtf_orders_from_their_own_cost_lines()
+    {
+        var db = await SeedAsync();
+        var customer = new Customer { Code = "C-9", Name = "عميل DTF" };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+
+        var order = new DtfOrder
+        {
+            OrderNumber = "DTF-COST", CustomerId = customer.Id, JobName = "تيشيرتات",
+            Department = Departments.Dtf, OrderDate = _today.AddDays(-3),
+            QtyRequired = 100, QtyProduced = 100, Status = DtfStatus.Completed,
+            EstimatedCostTotal = 2000m, SellingPriceTotal = 4000m
+        };
+        db.DtfOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        db.DtfOrderCostLines.AddRange(
+            new DtfOrderCostLine { OrderId = order.Id, Category = DtfCostCategory.MaterialIssue, Amount = 200m },
+            new DtfOrderCostLine { OrderId = order.Id, Category = DtfCostCategory.Labour, Amount = 300m },
+            new DtfOrderCostLine { OrderId = order.Id, Category = DtfCostCategory.Electricity, Amount = 40m },
+            new DtfOrderCostLine { OrderId = order.Id, Category = DtfCostCategory.Waste, Amount = 50m });
+
+        // أمر تقديري (مفيش سند صرف) وأمر مسودة: الأول يتعلّم «فيه تقديري»، والتاني مش داخل التقرير أصلًا.
+        var estimated = new DtfOrder
+        {
+            OrderNumber = "DTF-EST", CustomerId = customer.Id, JobName = "تقديري",
+            Department = Departments.Dtf, OrderDate = _today.AddDays(-2),
+            QtyRequired = 50, QtyProduced = 0, Status = DtfStatus.Completed,
+            EstimatedCostTotal = 500m, SellingPriceTotal = 1000m
+        };
+        var draft = new DtfOrder
+        {
+            OrderNumber = "DTF-DRAFT", CustomerId = customer.Id, JobName = "مسودة",
+            Department = Departments.Dtf, OrderDate = _today.AddDays(-1),
+            QtyRequired = 10, Status = DtfStatus.Draft, EstimatedCostTotal = 100m
+        };
+        db.DtfOrders.AddRange(estimated, draft);
+        await db.SaveChangesAsync();
+        db.DtfOrderCostLines.Add(new DtfOrderCostLine
+        {
+            OrderId = estimated.Id, Category = DtfCostCategory.Film, Amount = 500m
+        });
+        await db.SaveChangesAsync();
+
+        var report = await Insights().OrderActualCostAsync(_today.AddDays(-10), _today);
+
+        var row = report.Rows.Should().ContainSingle(r => r.OrderNumber == "DTF-COST").Subject;
+        row.MaterialCost.Should().Be(200m);
+        row.LabourCost.Should().Be(300m);
+        row.PrintingCost.Should().Be(40m);
+        row.WasteCost.Should().Be(50m);
+        row.ActualTotal.Should().Be(590m);
+        row.ActualPerPiece.Should().Be(5.9m);
+        row.EstimatedPerPiece.Should().Be(20m);
+        row.SalePerPiece.Should().Be(40m);
+        row.CostIncomplete.Should().BeFalse();
+
+        var estimateRow = report.Rows.Should().ContainSingle(r => r.OrderNumber == "DTF-EST").Subject;
+        estimateRow.MaterialCost.Should().Be(500m);
+        estimateRow.ActualPerPiece.Should().Be(10m);
+        estimateRow.CostIncomplete.Should().BeTrue("الخامات تقديرية لأن مفيش سند صرف");
+
+        report.Rows.Should().NotContain(r => r.OrderNumber == "DTF-DRAFT");
     }
 
     [Fact]
