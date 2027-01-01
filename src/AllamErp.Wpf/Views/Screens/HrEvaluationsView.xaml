@@ -71,7 +71,15 @@
                                 <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <!-- الخلية بتعرض «بدون بيانات» لما مفيش سجلات إنتاج/حضور —
+                                             التلميح بيقول السبب بدل ما الرقم يبان ناقص -->
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+                                            <Setter Property="ToolTip" Value="التقييم محتاج سجلات إنتاج أو حضور" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
