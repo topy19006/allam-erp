@@ -34,6 +34,10 @@ on:
         description: 'فرع حفظ اللقطات — حطّ اسم فيه اسم شغلك عشان ماتلغيش لقطات وكيل تاني'
         type: string
         default: ""
+      shots_theme:
+        description: 'ثيم اللقطات: dark أو light (فاضي = الافتراضي)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -151,6 +155,7 @@ jobs:
             $out = Join-Path $dir "rm-$screen.png"
             $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license")
             if ('${{ inputs.reduce_motion }}' -eq 'true') { $a += "--reduce-motion" }
+            if ('${{ inputs.shots_theme }}' -ne '') { $a += @("--theme", '${{ inputs.shots_theme }}') }
             # A/B جوه نفس التشغيل: نفس القاعدة ونفس البيانات، فالفرق = أثر الحركة بس.
             if ('${{ inputs.motion_ab }}' -eq 'true') { $a += @("--motion-ab", (Join-Path $dir "ab")) }
             & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
