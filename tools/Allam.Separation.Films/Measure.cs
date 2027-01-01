@@ -9,7 +9,7 @@ public static class Measure
     public sealed record Result(long Total, long Inked, double SharePercent, double MedianRunMm, double P90RunMm)
     {
         public override string ToString() =>
-            $"بكسلات {Inked:N0}/{Total:N0} = {SharePercent:0.00}٪، عرض الخط الوسيط {MedianRunMm:0.000} مم (٩٠٪ ≤ {P90RunMm:0.000} مم)";
+            $"بكسلات {Inked.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}/{Total.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} = {SharePercent:0.00}٪، عرض الخط الوسيط {MedianRunMm:0.000} مم (٩٠٪ ≤ {P90RunMm:0.000} مم)";
     }
 
     /// <summary>يقيس القناع: النسبة، وعرض الخط الأفقي الوسيط بالمليمتر.</summary>

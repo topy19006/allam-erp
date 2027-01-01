@@ -33,9 +33,9 @@ public static class Program
         foreach (var count in counts)
         {
             var rows = BuildRows(count);
-            var subtitle = $"{count:N0} فاتورة · من 01/01/2025 إلى 30/12/2026";
+            var subtitle = $"{count.ToString("N0", CultureInfo.InvariantCulture)} فاتورة · من 01/01/2025 إلى 30/12/2026";
             var sections = Sections(rows);
-            var tag = $"{count:N0} صف";
+            var tag = $"{count.ToString("N0", CultureInfo.InvariantCulture)} صف";
 
             // ١) PDF بسقف الطباعة الافتراضي (المسار اللي الشاشة بتستخدمه).
             Measure(results, $"PDF — {tag}", Path.Combine(dir, $"report-{count}.pdf"), () =>
@@ -100,7 +100,7 @@ public static class Program
 
         results.Add(probe);
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {kind}: " +
-            (probe.Error ?? $"{probe.Milliseconds:N0} مللي · {probe.Bytes / 1024.0:N0} ك.ب"));
+            (probe.Error ?? $"{probe.Milliseconds.ToString("N0", CultureInfo.InvariantCulture)} مللي · {(probe.Bytes / 1024.0).ToString("N0", CultureInfo.InvariantCulture)} ك.ب"));
     }
 
     private static int ParseRows(string kind)
@@ -149,8 +149,8 @@ public static class Program
         text.AppendLine("|---|---|---|---|");
         foreach (var row in results)
             text.AppendLine(row.Error is null
-                ? $"| {row.Kind} | {row.Rows:N0} | {row.Milliseconds:N0} | {row.Bytes / 1024.0:N0} |"
-                : $"| {row.Kind} | {row.Rows:N0} | فشل | ({row.Error}) |");
+                ? $"| {row.Kind} | {row.Rows.ToString("N0", CultureInfo.InvariantCulture)} | {row.Milliseconds.ToString("N0", CultureInfo.InvariantCulture)} | {(row.Bytes / 1024.0).ToString("N0", CultureInfo.InvariantCulture)} |"
+                : $"| {row.Kind} | {row.Rows.ToString("N0", CultureInfo.InvariantCulture)} | فشل | ({row.Error}) |");
         return text.ToString();
     }
 }

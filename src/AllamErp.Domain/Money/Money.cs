@@ -27,5 +27,5 @@ public readonly record struct Money(decimal Amount) : IComparable<Money>
     public bool IsNegative => Amount < 0m;
 
     public int CompareTo(Money other) => Amount.CompareTo(other.Amount);
-    public override string ToString() => Amount.ToString("0.0000");
+    public override string ToString() => Amount.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
 }

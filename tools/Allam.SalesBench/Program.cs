@@ -75,12 +75,12 @@ public static class Program
     private static string Table(BenchResult result)
     {
         var text = new StringBuilder();
-        text.AppendLine($"## مقياس {result.Profile} — {result.Invoices:N0} فاتورة، قاعدة {result.DatabaseBytes / 1024.0 / 1024.0:N0} ميجا، زرع {result.SeedSeconds:N0}ث");
+        text.AppendLine($"## مقياس {result.Profile} — {result.Invoices.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} فاتورة، قاعدة {(result.DatabaseBytes / 1024.0 / 1024.0).ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} ميجا، زرع {result.SeedSeconds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}ث");
         text.AppendLine();
         text.AppendLine("| الشاشة/العملية | العملية | الوقت (مللي) | النتيجة |");
         text.AppendLine("|---|---|---|---|");
         foreach (var row in result.Measurements)
-            text.AppendLine($"| {row.Area} | {row.Operation} | {(row.Error is null ? row.Milliseconds.ToString("0.0") : "فشل")} | {row.Error ?? row.Result} |");
+            text.AppendLine($"| {row.Area} | {row.Operation} | {(row.Error is null ? row.Milliseconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "فشل")} | {row.Error ?? row.Result} |");
 
         text.AppendLine();
         text.AppendLine("| فحص الأرقام | المتوقع | الفعلي | النتيجة |");

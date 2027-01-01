@@ -928,7 +928,7 @@ foreach (var f in films)
     Console.WriteLine($"  قياس {f.Channel.Name}:");
     Console.WriteLine($"    التصميم  {src}");
     Console.WriteLine($"    الشبلونة {plate}");
-    Console.WriteLine($"    بكسلات تحت العتبة (٠–١٢٧): {partial:N0} = {partial * 100.0 / f.Plate.Data.Length:0.00}٪");
+    Console.WriteLine($"    بكسلات تحت العتبة (٠–١٢٧): {partial.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} = {partial * 100.0 / f.Plate.Data.Length:0.00}٪");
     var values = f.Plate.Data.Where(b => b > 0).OrderBy(b => b).ToList();
     if (values.Count > 0)
         Console.WriteLine($"    قيم التغطية غير الصفرية: ١٠٪={values[values.Count / 10]} ٥٠٪={values[values.Count / 2]} ٩٠٪={values[values.Count * 9 / 10]} الأقصى={values[^1]}");

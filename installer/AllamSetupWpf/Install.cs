@@ -190,7 +190,7 @@ static class Installer
             var dest = Path.Combine(target, entry.FullName);
             var ok = File.Exists(dest) && new FileInfo(dest).Length == entry.Length;
             if (!ok) missing.Add(entry.FullName);
-            manifest.AppendLine((ok ? "موجود  " : "ناقص  ") + entry.FullName + "  ·  " + entry.Length.ToString("N0") + " بايت");
+            manifest.AppendLine((ok ? "موجود  " : "ناقص  ") + entry.FullName + "  ·  " + entry.Length.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " بايت");
         }
         InstalledFileCount = zip.Entries.Count(e => !string.IsNullOrEmpty(e.Name)) - missing.Count;
         try { File.WriteAllText(Path.Combine(target, "install-manifest.txt"), manifest.ToString(), System.Text.Encoding.UTF8); }
