@@ -214,7 +214,9 @@ public sealed partial class DtfService
             SellingPriceTotal = preview.Cost.Revenue,
             EstimatedCostTotal = preview.Cost.TotalCost,
             CostPerPiece = preview.Cost.CostPerTransfer,
-            MarginPct = preview.Cost.MarginPct,
+            // العمود المخزّن تاريخي وبيفضل زي ما هو (هامش ١٠٠٪ لما التكلفة مش مسجّلة) —
+            // القراء بيستخدموا MarginMath على التكلفة الفعلية، مش الرقم ده.
+            MarginPct = preview.Cost.MarginPct ?? (preview.Cost.Revenue > 0m ? 100m : 0m),
             FilmLengthM = preview.Nesting.TotalFilmLengthM,
             FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2,
             PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2,
@@ -545,7 +547,8 @@ public sealed partial class DtfService
         order.SellingPriceTotal = preview.Cost.Revenue;
         order.EstimatedCostTotal = preview.Cost.TotalCost;
         order.CostPerPiece = preview.Cost.CostPerTransfer;
-        order.MarginPct = preview.Cost.MarginPct;
+        // العمود المخزّن تاريخي — القراء بيستخدموا MarginMath.
+        order.MarginPct = preview.Cost.MarginPct ?? (preview.Cost.Revenue > 0m ? 100m : 0m);
         order.FilmLengthM = preview.Nesting.TotalFilmLengthM;
         order.FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2;
         order.PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2;

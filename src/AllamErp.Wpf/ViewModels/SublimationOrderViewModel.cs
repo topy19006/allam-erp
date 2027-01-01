@@ -69,6 +69,9 @@ public sealed partial class SublimationOrderViewModel : ObservableObject, AllamE
 
     private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
+    /// <summary>رقم ممكن يكون مش معروف: null بتتعرض «—» مش صفر.</summary>
+    private static string N(decimal? value) => value is { } number ? N(number) : MoneyFormat.Placeholder;
+
     private readonly SublimationService _service;
     private readonly IAppDbContext? _db;
 
