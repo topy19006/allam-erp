@@ -37,7 +37,8 @@ public sealed partial class PriceItemRow : ObservableObject
 
     public string BelowCostLabel => !IsBelowCost
         ? string.Empty
-        : $"تحت التكلفة {(AvgCost - SalePrice).ToString("N2", CultureInfo.InvariantCulture)}";
+        // الرقم مع العلامة: «تحت التكلفة» لوحدها بتقول إن فيه مشكلة ومش بتقول قد إيه.
+        : $"تحت التكلفة (−{(AvgCost - SalePrice).ToString("N2", CultureInfo.InvariantCulture)})";
 
     public string SaleLabel => SalePrice.ToString("N2", CultureInfo.InvariantCulture);
     public string CostLabel => AvgCost.ToString("N2", CultureInfo.InvariantCulture);
