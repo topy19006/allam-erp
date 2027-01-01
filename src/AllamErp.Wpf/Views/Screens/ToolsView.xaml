@@ -244,13 +244,13 @@
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
                                     <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="90"
                                                         ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="100"
                                                         ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90"
                                                         ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                 </DataGrid.Columns>
                             </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
@@ -348,7 +348,7 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول سجل الأخطاء">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="150" />
                                 <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="130" />
                                 <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" MinWidth="180" />
                                 <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="130" />

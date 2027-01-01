@@ -141,13 +141,13 @@
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             <DataGridTextColumn Header="إهلاك شهري" Binding="{Binding Monthly}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
                             <DataGridTemplateColumn Header="القيمة الدفترية" Width="170">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

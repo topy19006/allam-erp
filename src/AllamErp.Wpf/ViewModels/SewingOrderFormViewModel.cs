@@ -105,6 +105,50 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     public event EventHandler<int>? Saved;
     public event EventHandler? Closed;
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الفتحات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>أول فتحة: الهيكل الرمادي بيغطي الفورم بدل ما يبان فاضي (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>فتح أمر تاني فوق بيانات موجودة: علامة بس — مش بيغطي الفورم ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     [ObservableProperty] private bool isOpen;
     [ObservableProperty] private string formTitle = "أمر خياطة جديد";
     [ObservableProperty] private bool isSaving;
@@ -171,8 +215,22 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         _editingOrderId = null;
         FormTitle = "أمر خياطة جديد";
         HasMessage = false;
-        await ResetFormAsync();
+
+        // البانل المستضيف بيظهر بـIsOpen، فبنفتحه قبل التحميل عشان الهيكل الرمادي يبان
+        // من أول لحظة بدل ما الشاشة تفضل فاضية لحد ما العملاء والمراحل ترجع.
         IsOpen = true;
+
+        var loadOk = false;
+        BeginLoadVisual();
+        try
+        {
+            await ResetFormAsync();
+            loadOk = true;
+        }
+        finally
+        {
+            EndLoadVisual(loadOk);
+        }
     }
 
     public Task<bool> OpenExistingAsync(int orderId) =>
@@ -180,8 +238,20 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
 
     private async Task<bool> OpenExistingCoreAsync(int orderId)
     {
+        // نفس سبب الفتح الجديد: البانل بيظهر بـIsOpen، فبنفتحه قبل التحميل عشان الهيكل يبان.
+        // ولو الأمر مش موجود بنقفل البانل زي ما كان بيحصل قبل كده (الفورم مايفضلش مفتوح فاضي).
+        IsOpen = true;
+
+        var loadOk = false;
+        BeginLoadVisual();
+        try
+        {
         var detail = await _sewing.GetAsync(orderId);
-        if (detail is null) return false;
+        if (detail is null)
+        {
+            IsOpen = false;
+            return false;
+        }
 
         _editingOrderId = detail.Id;
         FormTitle = $"تعديل أمر {detail.OrderNumber}";
@@ -211,8 +281,13 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         CostBasisNote = detail.CostIsEstimated
             ? "التكلفة والهامش محسوبين بالتقديري — مفيش صرف فعلي مسجّل على الأمر ده، فالرقم مش نهائي."
             : string.Empty;
-        IsOpen = true;
+        loadOk = true;
         return true;
+        }
+        finally
+        {
+            EndLoadVisual(loadOk);
+        }
     }
 
     public void Close()

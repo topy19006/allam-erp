@@ -69,15 +69,15 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المستند" Binding="{Binding DocType}" Width="Auto" MinWidth="116" />
                                 <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="160"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="160" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="180" />
                                 <DataGridTextColumn Header="ضريبة المستند" Binding="{Binding DocumentVat}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="140" />
                                 <DataGridTextColumn Header="ضريبة القيد" Binding="{Binding LedgerVat}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="140" />
                                 <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -166,19 +166,19 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق العملة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="180" />
                                 <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="160"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="160" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="250" />
                                 <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                                 <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                                 <DataGridTextColumn Header="الصافي" Binding="{Binding Amount}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
@@ -224,7 +224,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="136" />
                                 <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="136" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding ChangedAt}" Width="180"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="180" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
@@ -261,9 +261,9 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="130" />
                                 <DataGridTextColumn Header="السنة" Binding="{Binding Year}" Width="100"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="140"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                                    ElementStyle="{StaticResource NumericCell}" MinWidth="140" />
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             </DataGrid.Columns>
                         </DataGrid>
