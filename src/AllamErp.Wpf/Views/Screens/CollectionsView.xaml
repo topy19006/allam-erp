@@ -197,8 +197,10 @@
                     <Grid Grid.Row="0" Margin="20,20,20,16">
                         <StackPanel>
                             <TextBlock Text="عليهم متبقي" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="تحصيل سريع من الصف — بيعبّي المبلغ المتبقي في الفورم فوق"
+                            <TextBlock Text="أرصدة حالية لكل العملاء — مش مرتبطة بفترة الكروت فوق"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                            <TextBlock Text="تحصيل سريع من الصف — بيعبّي المبلغ المتبقي في الفورم فوق"
+                                       Style="{StaticResource Caption}" Margin="0,2,0,0" />
                             <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
                                      Style="{StaticResource AppTextBox}"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
