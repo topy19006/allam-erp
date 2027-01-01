@@ -141,81 +141,15 @@ public sealed class AppResourceCoverageTests
 /// </summary>
 public sealed class EmptyCatchGuardTests
 {
-    /// <summary>عدد الـcatch الفاضي المعروف في كل ملف وقت كتابة الحارس. الرقم بينزل، مايزيدش.</summary>
-    private static readonly Dictionary<string, int> Baseline = new(StringComparer.Ordinal)
-    {
-        ["src/Allam.Separation/Separation/SeparationRecovery.cs"] = 3,
-        ["src/AllamErp.Domain/Common/CairoTime.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Backup/BackupKeyStore.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Backup/BackupService.cs"] = 3,
-        ["src/AllamErp.Infrastructure/Backup/RestoreService.cs"] = 7,
-        ["src/AllamErp.Infrastructure/Drafts/FileDraftStore.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Eta/EtaSigner.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Integrations/LocalApiHostedService.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Licensing/LicenseCode.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Licensing/LicenseKeys.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Licensing/LicenseRecordStore.cs"] = 4,
-        ["src/AllamErp.Infrastructure/Licensing/LicenseService.cs"] = 4,
-        ["src/AllamErp.Infrastructure/Licensing/MachineFingerprint.cs"] = 3,
-        ["src/AllamErp.Infrastructure/Persistence/DatabaseIndexService.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Persistence/DatabaseUpgradeService.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Persistence/SqlitePragmas.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Reporting/ArabicFonts.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Reporting/ReportExporter.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Security/DatabaseEncryption.cs"] = 3,
-        ["src/AllamErp.Infrastructure/Security/SingleInstanceLock.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Security/SqlCipherBootstrapper.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Services/AttachmentMaintenanceService.cs"] = 3,
-        ["src/AllamErp.Infrastructure/Services/DataExportService.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Services/DataSafetyMonitor.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Services/DatabaseHealthService.cs"] = 2,
-        ["src/AllamErp.Infrastructure/Services/DocumentSequenceService.cs"] = 1,
-        ["src/AllamErp.Infrastructure/Services/StartupHealthService.cs"] = 1,
-        ["src/AllamErp.Wpf/App.xaml.cs"] = 4,
-        ["src/AllamErp.Wpf/Controls/GridLayout.cs"] = 1,
-        ["src/AllamErp.Wpf/Controls/NumericColumns.cs"] = 1,
-        ["src/AllamErp.Wpf/Controls/ProdHr/AvatarTile.cs"] = 1,
-        ["src/AllamErp.Wpf/Navigation/NavigationService.cs"] = 3,
-        ["src/AllamErp.Wpf/Services/Debouncer.cs"] = 2,
-        ["src/AllamErp.Wpf/Services/DocumentShareService.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/FirstRunSeed.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/IdleSessionService.cs"] = 7,
-        ["src/AllamErp.Wpf/Services/PrintPreferences.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/PrinterGateway.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/ScreenExporter.cs"] = 2,
-        ["src/AllamErp.Wpf/Services/ScreenLoadGate.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/StartupTrace.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/TrainingMode.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/UiState.cs"] = 1,
-        ["src/AllamErp.Wpf/Services/UiTask.cs"] = 2,
-        ["src/AllamErp.Wpf/Services/WindowBounds.cs"] = 2,
-        ["src/AllamErp.Wpf/Theme/MotionEngine.cs"] = 1,
-        ["src/AllamErp.Wpf/Theme/PerformanceGuard.cs"] = 3,
-        ["src/AllamErp.Wpf/Theme/ThemeManager.cs"] = 1,
-        ["src/AllamErp.Wpf/UiRegistration.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/AboutSeparationViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/DashboardViewModel.cs"] = 2,
-        ["src/AllamErp.Wpf/ViewModels/DataExchangeViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/InventoryViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/ItemCardViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/PricingViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/ReportPageViewModel.cs"] = 3,
-        ["src/AllamErp.Wpf/ViewModels/ReportsViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/SeparationWorkspaceViewModel.cs"] = 5,
-        ["src/AllamErp.Wpf/ViewModels/ShellViewModel.cs"] = 4,
-        ["src/AllamErp.Wpf/ViewModels/StockCountViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/ViewModels/SupportViewModel.cs"] = 1,
-        ["src/AllamErp.Wpf/Views/ChangeSummaryCard.xaml.cs"] = 1,
-        ["src/AllamErp.Wpf/Views/SearchPalette.cs"] = 1,
-    };
-
     private static readonly Regex CatchBlock = new(@"catch\s*(\([^)]*\))?\s*(when\s*\([^)]*\))?\s*\{", RegexOptions.Compiled);
 
     [Fact]
     public void مفيش_catch_فاضي_جديد_في_الشيفرة()
     {
         var root = RepoRoot();
+        var baseline = ReadBaseline(root);
         var added = new List<string>();
+
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
         {
             var normalized = file.Replace('\\', '/');
@@ -225,11 +159,39 @@ public sealed class EmptyCatchGuardTests
             if (count == 0) continue;
 
             var path = Path.GetRelativePath(root, file).Replace('\\', '/');
-            var allowed = Baseline.TryGetValue(path, out var known) ? known : 0;
+            var allowed = baseline.TryGetValue(path, out var known) ? known : 0;
             if (count > allowed) added.Add($"{path}: {count} (المسموح {allowed})");
         }
 
-        added.Should().BeEmpty("catch فاضي بيدفن العيب — استخدم Swallow.Note(ex, \"السياق\") أو سجّل الاستثناء");
+        added.Should().BeEmpty(
+            "catch فاضي بيدفن العيب — استخدم Swallow.Note(ex, \"السياق\")، أو زوّد العدد في " +
+            "docs/empty-catch-baseline.txt مع سبب مكتوب");
+    }
+
+    /// <summary>
+    /// الـbaseline في ملف مش رقم في الكود: أي حد بيشيل catch بيقلّل الرقم، وأي حد بيضيف واحد
+    /// بقصد بيزوّده في الملف **مع سبب** — من غير تصادم على رقم مشترك في كل PR.
+    /// </summary>
+    private static Dictionary<string, int> ReadBaseline(string root)
+    {
+        var path = Path.Combine(root, "docs", "empty-catch-baseline.txt");
+        File.Exists(path).Should().BeTrue($"ملف الـbaseline لازم يكون موجود: {path}");
+
+        var baseline = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in File.ReadAllLines(path))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+
+            var comment = trimmed.IndexOf('#');
+            if (comment >= 0) trimmed = trimmed[..comment].Trim();
+
+            var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2 || !int.TryParse(parts[^1], out var count)) continue;
+            baseline[string.Join(' ', parts[..^1])] = count;
+        }
+
+        return baseline;
     }
 
     /// <summary>بيشيل التعليقات الأول: `// catch { }` في تعليق مش كود.</summary>
