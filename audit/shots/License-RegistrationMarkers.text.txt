@@ -1,16 +1,16 @@
 ﻿# window: علامات التسجيل 740x540
-708,16	692	282.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	علامات التسجيل
-708,60	692	273.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	علامات طباعة بتتحط على الورقة لضبط التسجيل بين الألوان
-691,100	322	45.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المكتبة
-691,124	322	185.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	اختار العلامة اللي عايز تحطها على الورقة
-676,208	65.5	65.5	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	تقاطع + دايرة
-563,208	48	31.2	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	تقاطع
-470,208	70.9	70.9	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	هدف (حلقتين)
-667,291	48	22.3	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	زاوية
-570,291	61.8	61.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	مربع + نقطة
-459,291	48	28.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	معيّن
-319,100	286	111.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	معاينة على الورقة
-319,394	174	69	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المقاس (مم)
-319,444	174	53.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	البعد (مم)
-653,521	41.1	41.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	موافق
-528,521	28.7	28.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إلغاء
+708,16	692	282.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	علامات التسجيل	offscreen
+708,60	692	273.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	علامات طباعة بتتحط على الورقة لضبط التسجيل بين الألوان	offscreen
+691,100	322	45.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المكتبة	offscreen
+691,124	322	185.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	اختار العلامة اللي عايز تحطها على الورقة	offscreen
+676,208	65.5	65.5	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	تقاطع + دايرة	onscreen
+563,208	48	31.2	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	تقاطع	onscreen
+470,208	70.9	70.9	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	هدف (حلقتين)	onscreen
+667,291	48	22.3	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	زاوية	onscreen
+570,291	61.8	61.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	مربع + نقطة	onscreen
+459,291	48	28.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	معيّن	onscreen
+319,100	286	111.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	معاينة على الورقة	onscreen
+319,394	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المقاس (مم)	onscreen
+319,444	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	البعد (مم)	onscreen
+653,521	41.1	41.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	موافق	onscreen
+528,521	28.7	28.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إلغاء	onscreen
