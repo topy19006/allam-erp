@@ -127,13 +127,13 @@
                                                     ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="110"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                                 <DataGridTextColumn Header="الخانات" Binding="{Binding Padding}" Width="90"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="90" IsReadOnly="True"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70">
                                     <DataGridCheckBoxColumn.ElementStyle>
                                         <Style TargetType="CheckBox">

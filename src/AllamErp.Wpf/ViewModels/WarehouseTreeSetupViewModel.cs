@@ -65,7 +65,55 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var loadOk = false;
+        BeginLoadVisual();
+    try
     {
         var rows = await _tree.RowsAsync();
         _allRows.Clear();
@@ -94,6 +142,13 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
         var departments = rows.Count(r => r.RoleLabel.StartsWith("قسم", StringComparison.Ordinal));
         var unclassified = rows.Count(r => r.RoleLabel == "غير مصنف");
         Summary = $"{(central).ToString("N0", CultureInfo.InvariantCulture)} مخزن مركزي · {(departments).ToString("N0", CultureInfo.InvariantCulture)} مخزن قسم · {(unclassified).ToString("N0", CultureInfo.InvariantCulture)} غير مصنف";
+
+        loadOk = true;
+    }
+    finally
+    {
+        EndLoadVisual(loadOk);
+    }
     }
 
     /// <summary>لما نختار مخزن، القائمة بتقف على أبوه الحالي عشان التعديل يبان.</summary>
