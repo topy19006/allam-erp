@@ -147,6 +147,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-removal') }}
+          # السكربت بيطبع عربي، وكونسول ويندوز الافتراضي cp1252 → UnicodeEncodeError.
+          PYTHONIOENCODING: utf-8
         run: |
           python scripts/test-count-gate.py --selftest
           if ($LASTEXITCODE -ne 0) { exit 1 }
