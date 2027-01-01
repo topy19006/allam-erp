@@ -74,6 +74,10 @@ public sealed class DepartmentProfitTests : IDisposable
 
         var customer = new Customer { Code = "C1", Name = "عميل تجريبي" };
         db.Customers.Add(customer);
+        // سطور صرف الخامات بتكتب ItemId = 1 والمخزن — لازم الصفوف تبقى موجودة.
+        db.Items.Add(new Item { Sku = "IT-1", Name = "صنف اختبار" });
+        db.Items.Add(new Item { Sku = "IT-2", Name = "صنف اختبار ٢" });
+        db.Warehouses.Add(new Warehouse { Code = "W-1", NameAr = "مخزن اختبار" });
         await db.SaveChangesAsync();
 
         var sewing = new ProductionOrder
