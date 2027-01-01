@@ -101,4 +101,11 @@ Save("09-فاتورة-ضريبية-بخصم.pdf",
     AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(
         AllamErp.Infrastructure.Reporting.Paper.PaperSamples.Invoice(withDiscount: true)));
 
+// ١٠) كل مستندات الورق الجديدة من PaperSamples.All — كل مستند في ملف لوحده.
+foreach (var sample in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+{
+    Save($"paper-{sample.Name}.pdf", sample.Document);
+    Console.WriteLine($"   {sample.Name} · {sample.Title} · صفحات: {sample.Pages}");
+}
+
 Console.WriteLine("done");
