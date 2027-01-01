@@ -395,10 +395,10 @@ public static class Program
         {
             // المرجع: إيراد كل أمر = الكمية المسلّمة (أو كمية الأمر لو مفيش تسليم) × سعر البيع
             var revenueSql = sql.Scalar($"""
-                SELECT SUM(COALESCE(NULLIF((SELECT SUM(dn.Qty) FROM DeliveryNotes dn WHERE dn.ProductionOrderId = o.Id), 0), o.Qty) * o.SalePrice) / 100000000
+                SELECT SUM(COALESCE(NULLIF((SELECT SUM(dn.Qty) FROM DeliveryNotes dn WHERE dn.ProductionOrderId = o.Id), 0), o.Qty) * o.SalePrice)
                 FROM ProductionOrders o
                 WHERE o.IsDeleted = 0 AND o.OrderDate >= '{From:yyyy-MM-dd}' AND o.OrderDate <= '{To:yyyy-MM-dd}'
-                """);
+                """, 100_000_000m);
             var profit = await analytics.ProfitabilityAsync(From, To);
             var profitDiff = Math.Abs((revenueSql ?? 0m) - profit.Revenue);
             checks.Add(new CheckResult("profit.revenue", (revenueSql ?? 0m).ToString("0.##", CultureInfo.InvariantCulture),
@@ -430,7 +430,7 @@ public static class Program
         try
         {
             var idle = await analytics.IdleStockAsync();
-            var stockSql = sql.Sum("StockBalances b JOIN Items i ON i.Id = b.ItemId",
+            var stockSql = sql.SumProduct("StockBalances b JOIN Items i ON i.Id = b.ItemId",
                 "WHERE i.IsDeleted = 0", "b.Qty * i.AvgCost");
             // القيمة الراكدة جزء من قيمة المخزون مش كلها — الفحص إنها مش أكبر من الإجمالي ومش سالبة
             var value = idle.IdleValue;

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Linq;
 
 namespace AllamErp.ReportsBench;
 
@@ -40,23 +41,46 @@ public sealed class SqlSeeder
         return columns;
     }
 
-    /// <summary>جمع عمود بـSQL — المرجع المستقل اللي بنقارن بيه أرقام التقرير.</summary>
+    /// <summary>
+    /// مقياس التخزين على SQLite: كل عمود عشري متخزّن عدد صحيح بوحدة ١٠^-٤ (ModelConventions).
+    /// </summary>
+    private const decimal ColumnScale = 10000m;
+
+    /// <summary>
+    /// جمع عمود عشري واحد بـSQL — المرجع المستقل اللي بنقارن بيه أرقام التقرير.
+    /// **عمود واحد بس:** متخزّن ×10^4 فالقسمة على 10^4 مرة واحدة. لو التعبير ضرب عمودين
+    /// عشريين المقياس بيبقى ×10^8 — استخدم <see cref="SumProduct"/>. من غير القسمة المرجع
+    /// بيطلع مكبّر، والمقارنة بتقبل رقم غلط بدل ما تفشل.
+    /// </summary>
     public decimal? Sum(string from, string where, string column)
     {
-        using var command = _connection.CreateCommand();
-        command.CommandText = $"SELECT SUM({column}) FROM {from} {where}";
-        var value = command.ExecuteScalar();
-        return value is null || value is DBNull ? null : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+        if (!IsPlainColumn(column))
+            throw new ArgumentException(
+                $"«{column}» مش عمود واحد: ضرب عمودين عشريين في SQL بيتخزّن ×10^8 مش ×10^4 — استخدم SumProduct",
+                nameof(column));
+        return Scalar($"SELECT SUM({column}) FROM {from} {where}", ColumnScale);
     }
 
-    /// <summary>أي استعلام بيرجع رقم واحد — للمراجع المستقلة.</summary>
-    public decimal? Scalar(string sql)
+    /// <summary>جمع تعبير ضرب عمودين عشريين (كمية × سعر): ×10^8 في التخزين، ÷10^8 مرة واحدة.</summary>
+    public decimal? SumProduct(string from, string where, string expression) =>
+        Scalar($"SELECT SUM({expression}) FROM {from} {where}", ColumnScale * ColumnScale);
+
+    /// <summary>
+    /// أي استعلام بيرجع رقم واحد. **القارئ بيمرّر المقياس**: عمود واحد ÷10^4، ضرب عمودين ÷10^8.
+    /// الأداة مش بتعرف نوع التعبير من النص، فالسكوت على المقياس معناه رقم مكبّر بصمت.
+    /// </summary>
+    public decimal? Scalar(string sql, decimal divisor)
     {
         using var command = _connection.CreateCommand();
         command.CommandText = sql;
         var value = command.ExecuteScalar();
-        return value is null || value is DBNull ? null : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+        if (value is null || value is DBNull) return null;
+        var raw = Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+        return divisor <= 1m ? raw : raw / divisor;
     }
+
+    private static bool IsPlainColumn(string column) =>
+        column.Length > 0 && column.All(c => char.IsLetterOrDigit(c) || c is '_' or '.' or '"' or '[' or ']');
 
     public int Count(string table)
     {
