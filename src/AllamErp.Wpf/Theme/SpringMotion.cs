@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -330,8 +331,13 @@ public static class SpringMotion
                 FillBehavior = FillBehavior.HoldEnd
             };
             if (delayMs > 0) animation.BeginTime = TimeSpan.FromMilliseconds(delayMs);
-            animation.Completed += (_, _) =>
+
+            // التحرير مرة واحدة بالظبط: Completed والمؤقت الاحتياطي بيتنادوا الاتنين.
+            var released = 0;
+            void Release()
             {
+                if (Interlocked.Exchange(ref released, 1) == 1) return;
+
                 // HoldEnd بيسيب الحركة ماسكة القيمة النهائية، فأي كتابة بعدها على نفس
                 // الخاصية (بداية حركة جديدة، أو تثبيت الإزاحة في الـlayout زي SettleCells)
                 // كانت بتتجاهل والقيمة القديمة تفضل معروضة. بنفك الحركة ونسيب القيمة
@@ -339,9 +345,28 @@ public static class SpringMotion
                 target.BeginAnimation(dependency, null);
                 if (target is DependencyObject owner) owner.SetCurrentValue(dependency, targetValue);
 
-                remaining--;
-                if (remaining == 0) onCompleted?.Invoke();
+                if (Interlocked.Decrement(ref remaining) == 0) onCompleted?.Invoke();
+            }
+
+            animation.Completed += (_, _) => Release();
+
+            // شبكة أمان: ساعة الحركة في WPF بتتقدم بالرندر. في بيئة من غير رندر (رانر بلا
+            // سطح مكتب، نافذة مش ظاهرة، أو رندر متوقف) Completed مابيتناداش أبدًا — والـ
+            // HoldEnd بيفضل ماسك الخاصية، فأي كتابة بعدها بتتجاهل بصمت والقيمة القديمة
+            // تفضل معروضة. مؤقت بالوقت الفعلي بيضمن إن الخاصية تتحرر مهما كانت الساعة.
+            var safety = new System.Windows.Threading.DispatcherTimer(
+                System.Windows.Threading.DispatcherPriority.Background)
+            {
+                Interval = (duration.HasTimeSpan ? duration.TimeSpan : TimeSpan.Zero) +
+                           TimeSpan.FromMilliseconds(delayMs + 250)
             };
+            safety.Tick += (_, _) =>
+            {
+                safety.Stop();
+                Release();
+            };
+            safety.Start();
+
             target.BeginAnimation(dependency, animation);
         }
 
