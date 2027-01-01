@@ -63,6 +63,9 @@ public partial class MarginLadderPanel : UserControl
         if (_viewModel is null) return;
 
         var rows = _viewModel.Rows;
+        RangeCaption.Text = rows.Count > 0
+            ? $"كل نسبة ربح مقابلها سعر البيع — من {rows[0].MarginLabel} لـ{rows[^1].MarginLabel}."
+            : "كل نسبة ربح مقابلها سعر البيع.";
         var prices = new decimal[rows.Count];
         var max = 0m;
         for (var i = 0; i < rows.Count; i++)
