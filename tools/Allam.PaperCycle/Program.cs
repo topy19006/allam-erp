@@ -77,7 +77,7 @@ var invoice = await sales.CreateInvoiceAsync(new InvoiceRequest(c.Value.Id, toda
 Check("٢) فاتورة بيع (١٠٠ × ١٥٠ − خصم ٥٠٠ + ١٤٪)", "تم", invoice.IsSuccess ? "تم" : invoice.Error.Message);
 var invoiceId = invoice.IsSuccess ? invoice.Value.Id : 0;
 var ledgerTotal = invoice.IsSuccess ? invoice.Value.Total : 0m;
-Console.WriteLine($"إجمالي الفاتورة في الدفاتر = {ledgerTotal:N2}");
+Console.WriteLine($"إجمالي الفاتورة في الدفاتر = {ledgerTotal.ToString("N2", CultureInfo.InvariantCulture)}");
 
 var paper = new PaperDataService(db, new PaperSettings(settings));
 var model = await paper.InvoiceAsync(invoiceId);
