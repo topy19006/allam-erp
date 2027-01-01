@@ -192,7 +192,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(FirstDue, out var first))
+        if (!ArabicInput.TryDate(FirstDue, out var first))
         {
             Show("تاريخ أول قسط لازم يكون بصيغة يوم/شهر/سنة");
             return;
@@ -327,7 +327,7 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         if (FromDate.Length == 0) FromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         if (ToDate.Length == 0) ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
-        if (!DateOnly.TryParse(FromDate, out var from) || !DateOnly.TryParse(ToDate, out var to)) return;
+        if (!ArabicInput.TryDate(FromDate, out var from) || !ArabicInput.TryDate(ToDate, out var to)) return;
 
         var profits = await _sales.CustomerProfitabilityAsync(from, to);
         _allCustomers.Clear();

@@ -379,7 +379,7 @@ public sealed partial class HrContractsViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(NewStart, out var start) || !DateOnly.TryParse(NewEnd, out var end))
+        if (!ArabicInput.TryDate(NewStart, out var start) || !ArabicInput.TryDate(NewEnd, out var end))
         {
             Show("التواريخ لازم تكون بصيغة يوم/شهر/سنة");
             return;

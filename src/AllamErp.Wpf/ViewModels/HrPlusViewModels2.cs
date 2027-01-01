@@ -189,7 +189,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(FirstDue, out var first))
+        if (!ArabicInput.TryDate(FirstDue, out var first))
         {
             Show("تاريخ أول قسط لازم يكون بصيغة يوم/شهر/سنة");
             return;
