@@ -162,7 +162,7 @@
                             <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="140"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90" />
                         </DataGrid.Columns>
                     </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"

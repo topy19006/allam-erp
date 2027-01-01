@@ -187,7 +187,7 @@
                           IsReadOnly="False" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="قنوات التحصيل والعمولات">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" IsReadOnly="True" Width="110" />
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" IsReadOnly="True" Width="Auto" MinWidth="110" />
                         <DataGridTextColumn Header="القناة" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
                         <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"

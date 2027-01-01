@@ -189,8 +189,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="الحبر" Binding="{Binding InkType}" Width="110" />
-                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="90" />
+                                <DataGridTextColumn Header="الحبر" Binding="{Binding InkType}" Width="Auto" MinWidth="110" />
+                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="Auto" MinWidth="90" />
                                 <DataGridTemplateColumn Header="" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -344,7 +344,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الألوان المطبوعة عليه (افصل بفاصلة)" Binding="{Binding ColorsPrinted}" Width="*" />
-                                <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="200" />
+                                <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="Auto" MinWidth="200" MaxWidth="360" />
                                 <DataGridTemplateColumn Header="" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

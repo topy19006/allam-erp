@@ -275,7 +275,7 @@
                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110" />
                     </DataGrid.Columns>
                 </DataGrid>
 

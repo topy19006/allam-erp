@@ -138,7 +138,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الأصل" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="Auto" MinWidth="110"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
@@ -166,8 +166,8 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الشراء" Binding="{Binding Purchase}" Width="100" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
+                            <DataGridTextColumn Header="الشراء" Binding="{Binding Purchase}" Width="Auto" MinWidth="100" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110" />
                         </DataGrid.Columns>
                     </DataGrid>
 

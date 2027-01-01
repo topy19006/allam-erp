@@ -177,7 +177,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="Auto" MinWidth="140"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
+                            <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
@@ -187,7 +187,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                             <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="Auto" MinWidth="100"
                                                 ElementStyle="{StaticResource MoneyText}" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="110"
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="100"
                                                 ElementStyle="{StaticResource MoneyText}" />

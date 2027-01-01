@@ -123,7 +123,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المستند" Binding="{Binding Title}" Width="*" MinWidth="150" IsReadOnly="True"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
-                                <DataGridTextColumn Header="البادئة" Binding="{Binding Prefix}" Width="120"
+                                <DataGridTextColumn Header="البادئة" Binding="{Binding Prefix}" Width="Auto" MinWidth="120"
                                                     ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"

@@ -172,7 +172,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="رقم الشحنة" Width="Auto" MinWidth="130" IsReadOnly="False"
                                                 Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="الصلاحية" Width="130" IsReadOnly="False"
+                            <DataGridTextColumn Header="الصلاحية" Width="Auto" MinWidth="130" IsReadOnly="False"
                                                 Binding="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" />
                         </DataGrid.Columns>
                     </DataGrid>

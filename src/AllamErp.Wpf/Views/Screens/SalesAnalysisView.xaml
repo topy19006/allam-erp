@@ -182,7 +182,7 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" MinWidth="180" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="Auto" MinWidth="80" MaxWidth="360" />
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

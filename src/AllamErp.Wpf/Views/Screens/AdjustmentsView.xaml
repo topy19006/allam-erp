@@ -141,7 +141,7 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المكافآت والجزاءات">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                        <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
+                        <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="90" />
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -150,7 +150,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="Auto" MinWidth="100" />
                         <DataGridTemplateColumn Header="إجراء" Width="170">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
