@@ -248,7 +248,7 @@
                     <ui:EmptyState VerticalAlignment="Center"
                                    ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أصناف في الجرد ده"
-                                   Hint="اختار المخزن والتاريخ من فوق واضغط «جرد جديد»، أو امسح الفلتر لو الأصناف مختفية بسبب البحث."
+                                   Hint="اختار المخزن والتاريخ من فوق واضغط «جرد أعمى» (أو «جرد سريع بالباركود»)، أو امسح الفلتر لو الأصناف مختفية بسبب البحث."
                                    Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
                 <!-- شريط الفوتر اتشال: كان بيكرر نص وقيمة الفرق اللي في الـKPI فوق -->
