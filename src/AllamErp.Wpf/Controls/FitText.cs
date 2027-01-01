@@ -66,7 +66,12 @@ public static class FitText
             DependencyPropertyDescriptor
                 .FromProperty(TextBlock.TextProperty, typeof(TextBlock))
                 .AddValueChanged(text, OnTextChanged);
-            Fit(text);
+
+            // مفيش Fit فوري هنا: الستايل بيطبّق الـSetter بالترتيب، و«On» بيتحط قبل «FontSize»
+            // في ستايلات الأرقام (KpiNumber مثلاً). القراءة الفورية كانت بتاخد حجم الخط الافتراضي
+            // (١٢) كـ«الحجم الأصلي»، والأرضية تتحبس على ٧٠٪ منه (٨.٤px) — فالرقم الكبير يفضل
+            // صغير للأبد مهما كان عرض الكارت. أول قياس بيحصل على Loaded بعد ما الستايل كله اتطبّق.
+            if (text.IsLoaded) Fit(text);
         }
         else
         {
