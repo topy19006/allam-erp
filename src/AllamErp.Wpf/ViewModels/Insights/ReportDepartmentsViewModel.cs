@@ -28,7 +28,9 @@ public sealed class ReportDepartmentsViewModel : InsightTableViewModel
         _data = await _service.DepartmentsAsync(From, To);
         var rows = _data.Rows.Select(r => new[]
         {
-            r.DepartmentTitle, Number(r.Orders), Quantity(r.Qty), Money(r.CostPerPiece), Percent(r.WastePct),
+            r.DepartmentTitle, Number(r.Orders), Quantity(r.Qty),
+            // قسم من غير قطع: تكلفة القطعة مقامها صفر — «0.00» كانت بتقرأ كأنها تكلفة مقاسة.
+            r.Qty <= 0 ? "—" : Money(r.CostPerPiece), Percent(r.WastePct),
             Percent(r.EfficiencyPct), Number(r.LateOrders), Money(r.Revenue), Percent(r.MarginPct)
         }).ToList();
         return (new[]

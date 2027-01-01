@@ -24,8 +24,13 @@ public sealed record LostSalesResult(decimal RejectedValue, decimal CancelledInv
     IReadOnlyList<LostQuoteRow> RejectedQuotes, IReadOnlyList<LostItemRow> LostItems, IReadOnlyList<string> Reasons);
 
 /// <summary>ربحية عميل بعد خصم المرتجعات والتكلفة.</summary>
+/// <summary>
+/// ربحية عميل. <see cref="CostMissing"/> = مفيش أي سطر ليه تكلفة مسجّلة (كل الأصناف متوسط تكلفتها صفر)،
+/// و<see cref="CostIncomplete"/> = بعض السطور بس بتكلفة مسجّلة. الأول بيتعرض «—» والتاني رقم + تحذير.
+/// </summary>
 public sealed record CustomerProfitRow(int CustomerId, string Code, string Name, decimal Revenue, decimal Returns,
-    decimal Cost, decimal Profit, decimal MarginPct, int InvoiceCount);
+    decimal Cost, decimal Profit, decimal MarginPct, int InvoiceCount,
+    bool CostMissing = false, bool CostIncomplete = false);
 
 /// <summary>
 /// القسم ٧ — بنود ١٣١ و١٣٥ و١٤٠: مندوبين وعمولات بترحيل وصرف، ربحية العميل والصنف بعد المرتجعات،
@@ -243,22 +248,40 @@ public sealed partial class SalesService
         var costs = await (
             from invoice in _db.Invoices.AsNoTracking()
             join line in _db.InvoiceLines.AsNoTracking() on invoice.Id equals line.InvoiceId
-            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id into joined
+            from item in joined.DefaultIfEmpty()
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            select new { invoice.CustomerId, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+            // left join: السطر اللي مالوش صنف كان بيتشال من الجمع، فتكلفته بتختفي وربحه = إيراده.
+            select new { invoice.CustomerId, line.Qty, AvgCost = item == null ? (decimal?)null : item.AvgCost })
+            .ToListAsync(cancellationToken);
 
         var returns = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
             .Select(c => new { c.CustomerId, c.Total, c.VatAmount }).ToListAsync(cancellationToken);
 
         var costByCustomer = new Dictionary<int, decimal>();
+        // عدد السطور اللي تكلفتها مش مسجّلة وعدد اللي مسجّلة — بيهم بنفرّق بين «مفيش تكلفة خالص»
+        // و«بعض التكلفة» و«كله مسجّل». من غيرهم الصفر كان بيعدّي كأنه تكلفة مقاسة.
+        var uncostedLines = new Dictionary<int, int>();
+        var costedLines = new Dictionary<int, int>();
         foreach (var line in costs)
         {
-            var value = line.Qty * line.AvgCost;
+            if (line.AvgCost is not { } avgCost || avgCost <= 0m)
+            {
+                uncostedLines[line.CustomerId] = uncostedLines.TryGetValue(line.CustomerId, out var seen)
+                    ? seen + 1
+                    : 1;
+                continue;
+            }
+
+            var value = line.Qty * avgCost;
             costByCustomer[line.CustomerId] = costByCustomer.TryGetValue(line.CustomerId, out var current)
                 ? current + value
                 : value;
+            costedLines[line.CustomerId] = costedLines.TryGetValue(line.CustomerId, out var counted)
+                ? counted + 1
+                : 1;
         }
 
         var returnsByCustomer = new Dictionary<int, decimal>();
@@ -282,8 +305,12 @@ public sealed partial class SalesService
             var profit = RoundingPolicy.Money(net - cost);
             var margin = net > 0m ? RoundingPolicy.Percent(profit / net * 100m) : 0m;
 
+            var uncosted = uncostedLines.TryGetValue(group.Key.Id, out var missing) ? missing : 0;
+            var costed = costedLines.TryGetValue(group.Key.Id, out var priced) ? priced : 0;
             rows.Add(new CustomerProfitRow(group.Key.Id, group.Key.Code, group.Key.Name, customerRevenue, returned,
-                cost, profit, margin, group.Select(i => i.InvoiceId).Distinct().Count()));
+                cost, profit, margin, group.Select(i => i.InvoiceId).Distinct().Count(),
+                CostMissing: uncosted > 0 && costed == 0,
+                CostIncomplete: uncosted > 0 && costed > 0));
         }
 
         return rows.OrderByDescending(r => r.Profit).Take(Math.Max(1, top)).ToList();

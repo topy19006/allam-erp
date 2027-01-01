@@ -155,8 +155,12 @@ public sealed record DepartmentsReport(DateOnly From, DateOnly To, IReadOnlyList
 
 // ===== بند ١٦٣: الأصناف الأكثر ربحًا =====
 
+/// <summary>
+/// صنف في تقرير الأكثر ربحًا. <see cref="CostMissing"/> = التكلفة مش مسجّلة خالص (متوسط تكلفة الصنف صفر)،
+/// فالربح المعروض = الإيراد بالحرف مش ربح ناقص. الشاشة بتعرض «—» مش صفر.
+/// </summary>
 public sealed record ProfitableItemRow(string Sku, string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
-    decimal MarginPct, bool SellsWellLowMargin);
+    decimal MarginPct, bool SellsWellLowMargin, bool CostMissing = false);
 
 public sealed record ProfitableItemsReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitableItemRow> Rows,
     decimal TotalRevenue, decimal TotalProfit);

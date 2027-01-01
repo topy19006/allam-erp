@@ -571,11 +571,14 @@ public sealed partial class ReportsInsightsService
                 var cost = RoundingPolicy.Money(qty * avgCost);
                 var profit = RoundingPolicy.Money(revenue - cost);
                 var margin = revenue == 0m ? 0m : RoundingPolicy.Percent(profit / revenue * 100m);
+                // متوسط تكلفة صفر = تكلفة الصنف مش مسجّلة خالص، مش تكلفة صفر. الربح هنا = الإيراد
+                // بالحرف، فالشاشة بتعرض «—» بدل رقم بيدّي هامش ١٠٠٪ على صنف تكلفته مجهولة.
+                var costMissing = avgCost <= 0m;
                 var sellsWell = maxQty > 0m && qty >= maxQty * 0.4m;
                 var sku = g.ItemId is { } sid && itemsById.TryGetValue(sid, out var item) ? item.Sku : "—";
                 var name = g.ItemId is { } nid && itemsById.TryGetValue(nid, out var item2) ? item2.Name : "—";
                 return new ProfitableItemRow(sku, name, qty, revenue, cost, profit, margin,
-                    sellsWell && margin < 15m);
+                    sellsWell && margin < 15m, costMissing);
             })
             .OrderByDescending(r => r.Profit)
             .Take(take)
@@ -584,7 +587,7 @@ public sealed partial class ReportsInsightsService
         // تكلفة البند اللي من غير صنف مش معروفة، فمش بننسب له ربح (صفر) — الإيراد بس هو اللي بيتحسب.
         if (unlinkedRevenue != 0m)
             rows.Add(new ProfitableItemRow("—", "بنود من غير صنف (التكلفة مش مسجّلة)", unlinkedQty, unlinkedRevenue,
-                0m, 0m, 0m, false));
+                0m, 0m, 0m, false, CostMissing: true));
 
         return new ProfitableItemsReport(from, to, rows, RoundingPolicy.Money(rows.Sum(r => r.Revenue)),
             RoundingPolicy.Money(rows.Sum(r => r.Profit)));
