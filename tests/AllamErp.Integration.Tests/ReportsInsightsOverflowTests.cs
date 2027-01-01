@@ -50,6 +50,8 @@ public sealed class ReportsInsightsOverflowTests : IDisposable
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
 
         db.ProductionStages.Add(new ProductionStage { Name = "قص", SortOrder = 1, IsActive = true });
+        // الأمر بيكتب CustomerId = 1 — لازم العميل يبقى موجود.
+        db.Customers.Add(new Customer { Id = 1, Code = "C-1", Name = "عميل اختبار", CreatedAt = clock.UtcNow });
         await db.SaveChangesAsync();
 
         // ٣ أوامر × ١٫٢ مليار = ٣٫٦ مليار قطعة — أكتر من int.MaxValue بكتير.

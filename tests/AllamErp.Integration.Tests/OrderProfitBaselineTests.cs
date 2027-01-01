@@ -110,10 +110,26 @@ public sealed class OrderProfitBaselineTests : IDisposable
         await Db.SaveChangesAsync();
 
         // صرف خامات الخياطة ٦,٠٠٠
-        var item = await Db.Items.AsNoTracking().Select(i => (int?)i.Id).FirstOrDefaultAsync() ?? 1;
+        var item = await Db.Items.AsNoTracking().Select(i => (int?)i.Id).FirstOrDefaultAsync() ?? 0;
+        if (item == 0)
+        {
+            // مفيش أصناف بعد الزرع، و`?? 1` كان بيكتب صنف مش موجود.
+            var seededItem = new Item
+            {
+                Sku = "ITM-PROF", Name = "خامات خياطة", BaseUnit = "متر",
+                SalePrice = 100m, AvgCost = 60m, IsActive = true, CreatedAt = DateTime.UtcNow
+            };
+            Db.Items.Add(seededItem);
+            await Db.SaveChangesAsync();
+            item = seededItem.Id;
+        }
+        var profWarehouse = new Warehouse { Code = "W-PROF", NameAr = "مخزن ربحية" };
+        Db.Warehouses.Add(profWarehouse);
+        await Db.SaveChangesAsync();
         var issue = new MaterialIssue
         {
-            IssueNumber = "MI-P1", ProductionOrderId = order.Id, IssueDate = today.AddDays(-18), Status = "posted"
+            IssueNumber = "MI-P1", ProductionOrderId = order.Id, IssueDate = today.AddDays(-18), Status = "posted",
+            WarehouseId = profWarehouse.Id
         };
         Db.MaterialIssues.Add(issue);
         await Db.SaveChangesAsync();

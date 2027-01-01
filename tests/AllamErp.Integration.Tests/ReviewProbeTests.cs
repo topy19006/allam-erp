@@ -58,7 +58,7 @@ public sealed class ReviewProbeTests : IDisposable
         try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
     }
 
-    private async Task<(AppDbContext Db, InventoryService Inv, Item Item, int Wh, Supplier Sup)> SeedAsync(decimal onHand, bool createBalance = true)
+    private async Task<(AppDbContext Db, InventoryService Inv, Item Item, int Wh, Supplier Sup, int OrderId)> SeedAsync(decimal onHand, bool createBalance = true)
     {
         var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureCreatedAsync();
@@ -67,15 +67,25 @@ public sealed class ReviewProbeTests : IDisposable
         var wh = await db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).FirstAsync();
         var item = new Item { Sku = "PROBE-1", Name = "قماش بروب", AvgCost = 40m, SalePrice = 90m, BaseUnit = "متر" };
         var sup = new Supplier { Code = "SUP-PROBE", Name = "مورد بروب" };
+        // أمر إنتاج حقيقي للصرف عليه — الصرف بيتسجل بأمر موجود، مش برقم ١ وخلاص.
+        var customer = new Customer { Code = "C-PROBE", Name = "عميل بروب", CreatedAt = DateTime.UtcNow };
+        db.Customers.Add(customer);
         db.Items.Add(item);
         db.Suppliers.Add(sup);
+        await db.SaveChangesAsync();
+        var order = new ProductionOrder
+        {
+            OrderNumber = "PO-PROBE", CustomerId = customer.Id, OrderDate = _clock.Today,
+            Qty = 100, ProductName = "بروب", Status = "new", CreatedAt = DateTime.UtcNow
+        };
+        db.ProductionOrders.Add(order);
         await db.SaveChangesAsync();
         if (createBalance)
         {
             db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = wh, Qty = onHand, UpdatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
-        return (db, _scope.ServiceProvider.GetRequiredService<InventoryService>(), item, wh, sup);
+        return (db, _scope.ServiceProvider.GetRequiredService<InventoryService>(), item, wh, sup, order.Id);
     }
 
     private async Task AllowNegativeAsync(AppDbContext db)
@@ -92,7 +102,7 @@ public sealed class ReviewProbeTests : IDisposable
     public async Task P1_issue_more_than_available_is_rejected()
     {
         var s = await SeedAsync(10m);
-        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 15m) }, productionOrderId: 1);
+        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 15m) }, productionOrderId: s.OrderId);
         _out.WriteLine($"issue 15 of 10 -> {r.IsFailure} / {r.Error?.Message}");
         r.IsFailure.Should().BeTrue();
     }
@@ -104,7 +114,7 @@ public sealed class ReviewProbeTests : IDisposable
         await AllowNegativeAsync(s.Db);
 
         var r = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 5m) },
-            productionOrderId: 1, negativeReason: "تجربة مراجعة");
+            productionOrderId: s.OrderId, negativeReason: "تجربة مراجعة");
         _out.WriteLine($"issue 5 with no balance row -> {r.IsFailure} / {r.Error?.Message}");
         r.IsSuccess.Should().BeTrue();
 
@@ -122,8 +132,8 @@ public sealed class ReviewProbeTests : IDisposable
     public async Task P3_zero_and_negative_qty_are_rejected()
     {
         var s = await SeedAsync(10m);
-        var zero = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 0m) }, productionOrderId: 1);
-        var neg = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, -3m) }, productionOrderId: 1);
+        var zero = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 0m) }, productionOrderId: s.OrderId);
+        var neg = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, -3m) }, productionOrderId: s.OrderId);
         _out.WriteLine($"zero -> {zero.IsFailure}; negative -> {neg.IsFailure}");
         zero.IsFailure.Should().BeTrue();
         neg.IsFailure.Should().BeTrue();
@@ -141,7 +151,7 @@ public sealed class ReviewProbeTests : IDisposable
 
         // سطر أول سليم (١٠ من ١٠) وسطر تاني أكتر من المتاح (٥ من ١)
         var r = await s.Inv.IssueAsync(s.Wh, _clock.Today,
-            new[] { (s.Item.Id, 10m), (short1.Id, 5m) }, productionOrderId: 1);
+            new[] { (s.Item.Id, 10m), (short1.Id, 5m) }, productionOrderId: s.OrderId);
         _out.WriteLine($"multi-line issue -> {r.IsFailure} / {r.Error?.Message}");
         r.IsFailure.Should().BeTrue();
 
@@ -209,7 +219,7 @@ public sealed class ReviewProbeTests : IDisposable
     {
         var s = await SeedAsync(10m);
         var r = await s.Inv.IssueAsync(s.Wh, _clock.Today,
-            new[] { (s.Item.Id, 6m), (s.Item.Id, 6m) }, productionOrderId: 1);
+            new[] { (s.Item.Id, 6m), (s.Item.Id, 6m) }, productionOrderId: s.OrderId);
         _out.WriteLine($"6+6 of 10 -> {r.IsFailure} / {r.Error?.Message}");
         r.IsFailure.Should().BeTrue("سطرين لنفس الصنف مايعدّوش الرصيد");
     }
