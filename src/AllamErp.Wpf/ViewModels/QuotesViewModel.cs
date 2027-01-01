@@ -260,7 +260,8 @@ public sealed partial class QuotesViewModel : ObservableObject
         var lines = Lines
             .Where(l => !string.IsNullOrWhiteSpace(l.Description))
             .Select(l => new SalesLineRequest(lineNo++, null, l.Description,
-                ParseDecimal(l.Qty), ParseDecimal(l.UnitPrice), 0m, ParseDecimal(l.VatPct)))
+                ParseDecimal(l.Qty), ParseDecimal(l.UnitPrice), 0m,
+                string.IsNullOrWhiteSpace(l.VatPct) ? (decimal?)null : ParseDecimal(l.VatPct)))
             .ToList();
 
         if (lines.Count == 0)

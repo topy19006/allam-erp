@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Description, decimal Qty,
-    decimal UnitPrice, decimal Discount, decimal VatRatePct, int? PrintingJobId = null,
+    decimal UnitPrice, decimal Discount, decimal? VatRatePct, int? PrintingJobId = null,
     int? ProductionOrderId = null);
 
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
