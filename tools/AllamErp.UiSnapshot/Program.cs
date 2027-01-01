@@ -3310,20 +3310,26 @@ public static class Program
 
         var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
-        var customer = new Customer
-        {
-            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
-            Address = "المحلة الكبرى - شارع الجمهورية",
-            PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
-        };
-        var customer2 = new Customer
-        {
-            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
-            Address = "القاهرة - مدينة نصر",
-            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
-        };
-        db.Customers.AddRange(customer, customer2);
+        // العميلين بيتعملوا مرة واحدة بس: إعادة تشغيل البيانات على نفس القاعدة كانت بترمي
+        // "UNIQUE constraint failed: Customers.Code" وتوقف كل التحقق البصري.
+        if (!await db.Customers.AnyAsync(c => c.Code == "C-0001"))
+            db.Customers.Add(new Customer
+            {
+                Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+                Address = "المحلة الكبرى - شارع الجمهورية",
+                PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
+            });
+        if (!await db.Customers.AnyAsync(c => c.Code == "C-0002"))
+            db.Customers.Add(new Customer
+            {
+                Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+                Address = "القاهرة - مدينة نصر",
+                PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+            });
         await db.SaveChangesAsync();
+
+        var customer = await db.Customers.FirstAsync(c => c.Code == "C-0001");
+        var customer2 = await db.Customers.FirstAsync(c => c.Code == "C-0002");
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
