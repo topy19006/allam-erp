@@ -112,8 +112,11 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
             OnPropertyChanged(nameof(HasSingleRow));
             OnPropertyChanged(nameof(ChartAreaHeight));
 
-            FirstLabel = $"الفترة الأولى {firstFrom:dd/MM/yyyy} — {firstTo:dd/MM/yyyy}";
-            SecondLabel = $"الفترة التانية {secondFrom:dd/MM/yyyy} — {secondTo:dd/MM/yyyy}";
+            // «من … إلى …» مش «تاريخ — تاريخ»: الشرطة بين تاريخين في نص عربي بتخلي bidi
+            // يعكس الترتيب، فالكارت كان بيقول «31/12/2026 – 01/12/2026» (النهاية قبل البداية).
+            // الكلمة العربية بين التاريخين بتثبّت كل تاريخ في مكانه.
+            FirstLabel = $"الفترة الأولى من {firstFrom:dd/MM/yyyy} إلى {firstTo:dd/MM/yyyy}";
+            SecondLabel = $"الفترة التانية من {secondFrom:dd/MM/yyyy} إلى {secondTo:dd/MM/yyyy}";
             FirstTotal = MoneyFormat.Amount(_comparison.FirstTotal);
             SecondTotal = MoneyFormat.Amount(_comparison.SecondTotal);
 
