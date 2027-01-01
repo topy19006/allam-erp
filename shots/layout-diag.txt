@@ -1,0 +1,14 @@
+sales-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+sales-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+quotes-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+quotes-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+collections-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+collections-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+salesanalysis-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+salesanalysis-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+topcustomers-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+topcustomers-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+salesreps-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+salesreps-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+sales-filters-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+sales-filters-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
