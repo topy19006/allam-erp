@@ -469,6 +469,12 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
 
     public ObservableCollection<EvaluationUiRow> Rows { get; } = new();
     public ObservableCollection<EvaluationUiRow> Top { get; } = new();
+
+    /// <summary>نص الحالة الفاضية لقايمة «أفضل 10» — بيقول ليه فاضية مش يسيبها سايبة.</summary>
+    [ObservableProperty] private string topEmptyHint = string.Empty;
+
+    /// <summary>نص الحالة الفاضية لقايمة «أضعف 10».</summary>
+    [ObservableProperty] private string bottomEmptyHint = string.Empty;
     public ObservableCollection<EvaluationUiRow> Bottom { get; } = new();
 
     /// <summary>موظفين مش متقاسين في الشهر: مش داخلين «أفضل/أضعف ١٠» لأن رقمهم افتراضي.</summary>
@@ -544,6 +550,17 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
         Bottom.Clear();
         foreach (var row in bottom)
             Bottom.Add(Ui(row));
+
+        // القايمتين مايتشاركوش صفوف: لو المتقاسين قلال، «أضعف ١٠» بيفضل فاضي — وده صح.
+        // بس سكوت الشاشة بيخلي اللي بيقراها يفكر إن الترتيب اتكسر، فبنقول السبب بالنص.
+        TopEmptyHint = top.Count == 0
+            ? "مفيش بيانات كافية للترتيب — محتاج موظفين عندهم إنتاج وحضور في الشهر."
+            : string.Empty;
+        BottomEmptyHint = bottom.Count > 0
+            ? string.Empty
+            : top.Count == 0
+                ? "مفيش بيانات كافية للترتيب."
+                : "مفيش حد تاني متقاس — كل الموظفين المقاسين في «أفضل 10».";
 
         var monthLabel = DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out var monthDate)
