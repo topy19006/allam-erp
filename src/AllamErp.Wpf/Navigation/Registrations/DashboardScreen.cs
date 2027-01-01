@@ -15,4 +15,9 @@ public sealed class DashboardScreen : IScreenRegistration
         new ScreenSnapshotVariant("switch", new[] { "--theme-switch", "--select-row", "--focus-search" }),
         new ScreenSnapshotVariant("small", new[] { "--width", "1000", "--height", "700" })
     };
+    /// <summary>
+    /// اسم الشاشة العربي لسجل التدقيق. الشاشة نفسها مش بتستخدمه — عنوانها بيتحسب في الـViewModel،
+    /// وده تحية مش اسم شاشة. المصدر: HelpCatalog.cs (المصدر الرسمي).
+    /// </summary>
+    public const string ScreenTitle = "الرئيسية";
 }
