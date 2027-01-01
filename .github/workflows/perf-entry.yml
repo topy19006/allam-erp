@@ -71,13 +71,23 @@ jobs:
 
           foreach ($screen in ($screens -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
             $log = "perf/$screen.log"
+            # قاعدة SQLite جديدة لكل شاشة، زي ما البرنامج المشحون بيشتغل. من غير السطرين دول
+            # الأداة بترجع لقاعدة LocalDB الافتراضية بتاعتها — وساعتها القياس بيقيس فشل اتصال
+            # (الاستعلامات بتستنى في بول الاتصالات لحد ٤٥ ثانية) مش تحميل الشاشة.
+            $db = Join-Path $env:GITHUB_WORKSPACE "perf-$screen.db"
+            if (Test-Path $db) { Remove-Item $db -Force -ErrorAction SilentlyContinue }
+            $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
             $args = @('--screen', $screen, '--perf-entries', $entries, '--perf-cap-ms', $cap,
                       '--width', '1280', '--height', '800', '--out', "perf/$screen.png")
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
             & $snap @args 2>&1 | Tee-Object -FilePath $log | Out-Null
             $code = $LASTEXITCODE
             $sw.Stop()
-            Write-Host "$screen exit=$code total=$([int]$sw.Elapsed.TotalSeconds)s"
+            # القياس بيتوثّق: لو السجل فيه فشل اتصال بالقاعدة، الأرقام دي مش أرقام الشاشة.
+            $dbErrors = @(Get-Content $log -ErrorAction SilentlyContinue |
+              Where-Object { $_ -match 'Cannot open database|SqlException|A second operation was started' })
+            Write-Host "$screen exit=$code total=$([int]$sw.Elapsed.TotalSeconds)s dbErrors=$($dbErrors.Count)"
+            if ($dbErrors.Count -gt 0) { $rows.Add("$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال") }
 
             $perfLines = @(Get-Content $log | Where-Object { $_ -match '^PERF\|' })
             foreach ($line in $perfLines) {
