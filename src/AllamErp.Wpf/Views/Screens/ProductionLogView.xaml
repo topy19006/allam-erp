@@ -8,6 +8,8 @@
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Style x:Key="Chip" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />

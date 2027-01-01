@@ -6,6 +6,8 @@
     <UserControl.Resources>
         <!-- تبويب فترة بخط سفلي أخضر (بند ١٧٧) -->
         <Style x:Key="PeriodTab" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />

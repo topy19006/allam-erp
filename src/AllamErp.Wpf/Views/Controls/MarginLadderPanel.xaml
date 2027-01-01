@@ -39,6 +39,8 @@
             <Setter Property="Height" Value="{StaticResource ControlHeight}" />
         </Style>
         <Style x:Key="WellInput" TargetType="TextBox">
+            <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />
