@@ -17,7 +17,7 @@ public sealed record InventoryLedgerReconciliation(DateOnly AsOf, decimal StockV
     public bool IsMatched => Difference == 0m;
 }
 
-/// <summary>جرد الخزائن مقابل حساب النقدية: رصيد الخزائن المخزّن مقابل رصيد ١١١٠ من الأستاذ.</summary>
+/// <summary>جرد الخزائن مقابل حساب النقدية: رصيد الخزائن المخزّن مقابل رصيد 1110 من الأستاذ.</summary>
 public sealed record CashBoxesReconciliation(DateOnly AsOf, decimal BoxesTotal, decimal LedgerValue,
     IReadOnlyList<(int Id, string Name, decimal Balance)> Boxes)
 {
@@ -110,7 +110,7 @@ public sealed class AccountingReconciliationService
 
     /// <summary>
     /// مطابقة الخزائن مع حساب النقدية. شاشة الجرد كانت بتعرض رصيد الخزنة المخزّن بس،
-    /// وأي حركة على ١١١٠ من غير خزنة (قيد يدوي، شيك، قرض، إقفال فترة) كانت بتخلّي
+    /// وأي حركة على 1110 من غير خزنة (قيد يدوي، شيك، قرض، إقفال فترة) كانت بتخلّي
     /// الرقم يختلف عن الدفاتر من غير ما حد يشوف الفرق.
     /// </summary>
     public async Task<CashBoxesReconciliation> CashAsync(DateOnly asOf, CancellationToken cancellationToken = default)

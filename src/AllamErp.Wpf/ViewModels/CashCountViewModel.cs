@@ -105,7 +105,7 @@ public sealed partial class CashCountViewModel : ObservableObject
     }
 
     /// <summary>
-    /// رصيد ١١١٠ من الأستاذ جنب رصيد الخزنة. الشاشة كانت بتعرض عمود الخزنة المخزّن بس،
+    /// رصيد 1110 من الأستاذ جنب رصيد الخزنة. الشاشة كانت بتعرض عمود الخزنة المخزّن بس،
     /// فالرقم يبان صح وهو مش مطابق للدفاتر. الفرق بيتسمّى هنا بدل ما يتخبى.
     /// </summary>
     private async Task RefreshLedgerAsync(CashBoxOption? box)
@@ -141,7 +141,7 @@ public sealed partial class CashCountViewModel : ObservableObject
         var gap = AllamErp.Domain.Common.RoundingPolicy.Money(box.BalanceRaw - ledger);
         HasLedgerGap = Math.Abs(gap) >= 0.01m;
         LedgerGapMessage = HasLedgerGap
-            ? $"فرق {MoneyFormat.Amount(Math.Abs(gap))} ج.م — فيه حركة على حساب ١١١٠ مش مربوطة بخزنة، أو خزنة رصيدها مش محدّث"
+            ? $"فرق {MoneyFormat.Amount(Math.Abs(gap))} ج.م — فيه حركة على حساب 1110 مش مربوطة بخزنة، أو خزنة رصيدها مش محدّث"
             : "مطابق لرصيد الأستاذ";
     }
 

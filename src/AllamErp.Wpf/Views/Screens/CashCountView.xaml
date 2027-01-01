@@ -116,7 +116,7 @@
                     <TextBlock Text="رصيد الخزنة" Style="{StaticResource FieldLabel}" />
  <ui:AnimatedNumber Text="{Binding BookBalance}" Margin="0,4,0,4" Style="{StaticResource AnimatedNumberInCard}" />
 
-                    <TextBlock Text="رصيد ١١١٠ من الأستاذ" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="رصيد 1110 من الأستاذ" Style="{StaticResource FieldLabel}" />
  <ui:AnimatedNumber Text="{Binding LedgerBalance}" Margin="0,4,0,4" Style="{StaticResource AnimatedNumberInCard}" />
                     <TextBlock Text="{Binding LedgerGapMessage}" Style="{StaticResource Caption}"
                                TextWrapping="Wrap" Margin="0,0,0,10" />
