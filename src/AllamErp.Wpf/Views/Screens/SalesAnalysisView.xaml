@@ -179,7 +179,7 @@
                             <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="95"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70"

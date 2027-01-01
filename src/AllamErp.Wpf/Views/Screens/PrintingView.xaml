@@ -232,8 +232,8 @@
                     <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="83" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                     <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="106" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="106" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

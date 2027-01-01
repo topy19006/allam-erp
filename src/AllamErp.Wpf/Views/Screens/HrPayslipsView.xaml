@@ -108,10 +108,10 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="100" />
-                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="100" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="118" />
+                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="118" />
+                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="118" />
+                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="118" />
                             <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="100" />
                             <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="100" />
                             <DataGridTemplateColumn Header="كشف الراتب" Width="140">
