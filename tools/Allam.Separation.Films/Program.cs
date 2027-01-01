@@ -854,6 +854,179 @@ if (args.Length > 0 && args[0] == "label")
     return;
 }
 
+if (args.Length > 0 && args[0] == "svg-check")
+{
+    // مقارنة المتجه بالنقطي على نفس التصميم: نفس الفصل، نفس المقاس، والفرق في حِدّة الحافة.
+    // الأول: SVG بيترسم على شبكة الفيلم مباشرة (٢٨٠ مم × ٧٢٠ دي بي آي).
+    // التاني: نفس التصميم مكبوس PNG على ٣٠٠ دي بي آي (زي ما بيطلع من برنامج الرسم) وبعدين
+    // المحرك بيكبّره لشبكة الفيلم — وده اللي بياكل الحواف.
+    var svgPath = args.Length > 1 ? args[1] : "tools/AllamErp.UiSnapshot/designs/vector-proof.svg";
+    var svgOut = args.Length > 2 ? args[2] : Path.Combine(Path.GetTempPath(), "allam-svg-check");
+    Directory.CreateDirectory(svgOut);
+
+    const double proofWidthMm = 280;
+    const double proofDpi = 720;
+    var proofOptions = new SeparationOptions
+    {
+        Process = SeparationProcess.VectorFlatArt,
+        MaxColors = 8,
+        Dpi = proofDpi,
+        PrintWidthMm = proofWidthMm,
+    };
+
+    var vector = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
+        new Allam.Separation.Vector.SvgRenderOptions(proofWidthMm, proofDpi));
+    if (!vector.Ok)
+    {
+        Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|REFUSED|{vector.Message}");
+        return;
+    }
+
+    var vectorPipeline = new SeparationPipeline();
+    var vectorFilms = vectorPipeline.RunToFiles(vector.Image!, proofOptions,
+        ch => Path.Combine(svgOut, $"svg-{ch.Name}.png"), out var vectorNotes,
+        SeparationPipeline.FilmOutputFormat.Png);
+
+    // نسخة PNG كما تُصدَّر من برنامج الرسم: ٣٠٠ دي بي آي.
+    var exported = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
+        new Allam.Separation.Vector.SvgRenderOptions(proofWidthMm, 300));
+    var pngPath = Path.Combine(svgOut, "export-300dpi.png");
+    WriteRgbaPng(exported.Image!, pngPath, 300);
+    var pngImage = RasterImporter.Load(pngPath);
+
+    var pngPipeline = new SeparationPipeline();
+    var pngFilms = pngPipeline.RunToFiles(pngImage, proofOptions,
+        ch => Path.Combine(svgOut, $"png-{ch.Name}.png"), out _,
+        SeparationPipeline.FilmOutputFormat.Png);
+
+    var palette = new[]
+    {
+        Rgb.FromHex("#C0392B"), Rgb.FromHex("#F2C200"), Rgb.FromHex("#0A7A3C"), Rgb.FromHex("#111111"),
+    };
+    var vectorBand = EdgeBand(vector.Image!, palette, Rgb.White);
+    var pngBand = EdgeBand(pngImage, palette, Rgb.White);
+
+    Console.WriteLine(
+        $"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorInks={vectorFilms.Count}|pngInks={pngFilms.Count}" +
+        $"|vectorBandPx={vectorBand.Band:0.000}|pngBandPx={pngBand.Band:0.000}" +
+        $"|vectorBlend={vectorBand.Blend}|pngBlend={pngBand.Blend}" +
+        $"|vectorEdges={vectorBand.Edges}|pngEdges={pngBand.Edges}" +
+        $"|out={svgOut}");
+    foreach (var note in vectorNotes) Console.WriteLine($"SVG-CHECK-NOTE|{note}");
+    return;
+}
+
+/// <summary>
+/// عرض شريط الألوان المخلوطة على الحواف بالبكسل: عدد بكسلات الحافة المخلوطة ÷ عدد بكسلات
+/// الحدود. الرقم الأصغر = حافة أحدّ. الألوان المخلوطة = أي لون مش من لوحة التصميم ولا الأرضية.
+/// </summary>
+static (long Blend, long Edges, double Band) EdgeBand(PixelBuffer image, Rgb[] palette, Rgb background)
+{
+    static bool Near(Rgb a, Rgb b) => Math.Abs(a.R - b.R) <= 10 && Math.Abs(a.G - b.G) <= 10 && Math.Abs(a.B - b.B) <= 10;
+    var blend = 0L;
+    var edges = 0L;
+    for (var y = 1; y < image.Height - 1; y++)
+    for (var x = 1; x < image.Width - 1; x++)
+    {
+        var c = image.GetRgb(x, y);
+        var inPalette = palette.Any(p => Near(c, p)) || Near(c, background);
+        if (!inPalette) blend++;
+        // حدود = بكسل حبر جوه جنبه أرضية أو العكس.
+        var isInk = palette.Any(p => Near(c, p));
+        var right = image.GetRgb(x + 1, y);
+        var rightInk = palette.Any(p => Near(right, p));
+        if (isInk != rightInk) edges++;
+    }
+
+    return (blend, edges, edges == 0 ? 0 : blend / (double)edges);
+}
+
+/// <summary>كاتب PNG ملوّن بسيط (RGBA ٨ بت) عشان ملف التصدير يبقى ملف حقيقي على القرص.</summary>
+static void WriteRgbaPng(PixelBuffer image, string path, double dpi)
+{
+    using var file = File.Create(path);
+    file.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+    var header = new byte[13];
+    WriteBig(header, 0, image.Width);
+    WriteBig(header, 4, image.Height);
+    header[8] = 8;
+    header[9] = 6; // RGBA
+    Chunk(file, "IHDR", header);
+
+    var ppm = (int)Math.Round(dpi * 10000 / 25.4);
+    var phys = new byte[9];
+    WriteBig(phys, 0, ppm);
+    WriteBig(phys, 4, ppm);
+    phys[8] = 1;
+    Chunk(file, "pHYs", phys);
+
+    var raw = new MemoryStream();
+    var row = new byte[image.Width * 4 + 1];
+    for (var y = 0; y < image.Height; y++)
+    {
+        row[0] = 0;
+        for (var x = 0; x < image.Width; x++)
+        {
+            var c = image.GetRgb(x, y);
+            var offset = 1 + x * 4;
+            row[offset] = c.R;
+            row[offset + 1] = c.G;
+            row[offset + 2] = c.B;
+            row[offset + 3] = 255;
+        }
+
+        raw.Write(row);
+    }
+
+    var compressed = new MemoryStream();
+    compressed.WriteByte(0x78);
+    compressed.WriteByte(0x9C);
+    using (var deflate = new System.IO.Compression.DeflateStream(compressed,
+               System.IO.Compression.CompressionLevel.Fastest, true))
+    {
+        raw.Position = 0;
+        raw.CopyTo(deflate);
+    }
+
+    Chunk(file, "IDAT", compressed.ToArray());
+    Chunk(file, "IEND", Array.Empty<byte>());
+
+    static void WriteBig(byte[] target, int offset, int value)
+    {
+        target[offset] = (byte)((value >> 24) & 0xFF);
+        target[offset + 1] = (byte)((value >> 16) & 0xFF);
+        target[offset + 2] = (byte)((value >> 8) & 0xFF);
+        target[offset + 3] = (byte)(value & 0xFF);
+    }
+
+    static void Chunk(Stream stream, string type, byte[] data)
+    {
+        var length = new byte[4];
+        WriteBig(length, 0, data.Length);
+        stream.Write(length);
+        var typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+        stream.Write(typeBytes);
+        stream.Write(data);
+        var crc = Crc32(typeBytes, data);
+        var crcBytes = new byte[4];
+        WriteBig(crcBytes, 0, unchecked((int)crc));
+        stream.Write(crcBytes);
+    }
+
+    static uint Crc32(byte[] a, byte[] b)
+    {
+        uint crc = 0xFFFFFFFF;
+        foreach (var value in a.Concat(b))
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+                crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
+        }
+
+        return crc ^ 0xFFFFFFFF;
+    }
+}
+
 var source = args.Length > 0 ? args[0] : "/downloads/1000419602-2b7e62e6-8f24708c.jpg";
 var outDir = args.Length > 1 ? args[1] : "/downloads/new-sep";
 Directory.CreateDirectory(outDir);

@@ -59,6 +59,9 @@ public static class SvgRasterizer
     /// <summary>وحدة SVG الافتراضية: بكسل = ١/٩٦ بوصة.</summary>
     public const double PixelsPerInch = 96.0;
 
+    /// <summary>سقف أحبار المحرك الافتراضي (SeparationOptions.MaxColors) — فوقه بيتم الدمج.</summary>
+    public const int InkCap = 8;
+
     /// <summary>تغطية البكسل اللي فوقها بيتحسب حبر. نفس عتبة محرك الفصل.</summary>
     private const int CoverThreshold = 128;
 
@@ -114,6 +117,9 @@ public static class SvgRasterizer
         if (art.DistinctFills > VectorPreflight.TooManyColors)
             problems.Add($"{art.DistinctFills} لون مسطّح — أكتر من {VectorPreflight.TooManyColors}. "
                          + "قلّل الألوان أو ادمج المتقارب الأول");
+        else if (art.DistinctFills > InkCap)
+            notes.Add($"{art.DistinctFills} لون مسطّح — المحرك بيقلّلهم لـ{InkCap} أحبار بالدمج "
+                      + $"(نفس اللي بيحصل مع أي صورة نقطية)");
 
         foreach (var element in root.Descendants())
         {
@@ -139,6 +145,16 @@ public static class SvgRasterizer
             return SvgRenderResult.Refused(new[] { "مقاس الملف مش مفهوم — مفيش width/height ولا viewBox" });
 
         var (viewBox, widthPx, heightPx) = frame.Value;
+
+        // نفس سقف الشبلونة في المحرك (Mask.MaxPlatePixels): رفض بالأرقام قبل أي حجز ذاكرة.
+        if (widthPx >= Mask.MaxPlatePixels || heightPx >= Mask.MaxPlatePixels)
+        {
+            return SvgRenderResult.Refused(new[]
+            {
+                $"المقاس أكبر من سقف الشبلونة: {widthPx}×{heightPx} بكسل، والحد {Mask.MaxPlatePixels}. "
+                + "قلّل عرض الطباعة أو الدقة",
+            }, notes);
+        }
         var image = new PixelBuffer(widthPx, heightPx, options.Dpi);
         image.Fill(options.Background);
 
@@ -213,9 +229,9 @@ public static class SvgRasterizer
             notes.Add($"عرض الطباعة مش محدد — اترسم على {widthMm:0} مم");
         }
 
-        var target = (int)Math.Clamp(Math.Round(widthMm / 25.4 * dpi), 1, Mask.MaxPlatePixels);
+        var target = (int)Math.Clamp(Math.Round(widthMm / 25.4 * dpi), 1, int.MaxValue);
         var aspect = box.Height / box.Width;
-        var targetHeight = (int)Math.Clamp(Math.Round(target * aspect), 1, Mask.MaxPlatePixels);
+        var targetHeight = (int)Math.Clamp(Math.Round(target * aspect), 1, int.MaxValue);
 
         // سقف الذاكرة: نقلّل الدقة بالتساوي وكتب السبب — مش نرسم نص الصورة.
         if ((long)target * targetHeight > options.MaxPixels)
@@ -637,19 +653,20 @@ public static class SvgRasterizer
     /// <summary>مصفوفة ٢×٣ بسيطة — عشان ترتيب التحويلات يبقى واضح ومش معتمد على API مكتبة.</summary>
     private readonly record struct Affine(double A, double B, double C, double D, double E, double F)
     {
-        public static readonly Affine Identity = new(1, 0, 0, 0, 1, 0);
+        // الترتيب هنا هو ترتيب SVG نفسه: (a,b,c,d,e,f) — x' = a·x + c·y + e و y' = b·x + d·y + f.
+        public static readonly Affine Identity = new(1, 0, 0, 1, 0, 0);
 
-        public static Affine Translate(double x, double y) => new(1, 0, x, 0, 1, y);
+        public static Affine Translate(double x, double y) => new(1, 0, 0, 1, x, y);
 
-        public static Affine Scale(double x, double y) => new(x, 0, 0, 0, y, 0);
+        public static Affine Scale(double x, double y) => new(x, 0, 0, y, 0, 0);
 
         public static Affine Rotate(double degrees)
         {
             var r = degrees * Math.PI / 180;
-            return new Affine(Math.Cos(r), -Math.Sin(r), 0, Math.Sin(r), Math.Cos(r), 0);
+            return new Affine(Math.Cos(r), Math.Sin(r), -Math.Sin(r), Math.Cos(r), 0, 0);
         }
 
-        public static Affine Skew(double x, double y) => new(1, x, 0, y, 1, 0);
+        public static Affine Skew(double x, double y) => new(1, y, x, 1, 0, 0);
 
         public double Determinant => A * D - B * C;
 
