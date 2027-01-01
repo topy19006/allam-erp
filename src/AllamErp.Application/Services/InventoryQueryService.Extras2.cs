@@ -127,7 +127,7 @@ public sealed partial class InventoryQueryService
             // ٩٩٩ = مفيش حركة صرف مسجلة للصنف، فالشريحة بتقول «ماصرفش» بدل «أكثر من 90»
             var bucket = days >= 999 ? "ماصرفش" : days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
             return new StockAgingRow(row.Sku, row.Name, row.Warehouse, row.Qty,
-                RoundingPolicy.Money(row.Qty * (row.WarehouseAvgCost is > 0m ? row.WarehouseAvgCost : row.ItemAvgCost)), days, bucket);
+                RoundingPolicy.Money(row.Qty * (row.WarehouseAvgCost > 0m ? row.WarehouseAvgCost.Value : row.ItemAvgCost)), days, bucket);
         }).OrderByDescending(row => row.DaysSinceLastIssue).ToList();
     }
 

@@ -238,7 +238,7 @@ public sealed partial class ReportsInsightsService
                           join item in _db.Items on balance.ItemId equals item.Id
                           select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost })
             .ToListAsync(cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost is > 0m ? r.WarehouseAvgCost : r.ItemAvgCost)));
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost > 0m ? r.WarehouseAvgCost.Value : r.ItemAvgCost)));
     }
 
     /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>

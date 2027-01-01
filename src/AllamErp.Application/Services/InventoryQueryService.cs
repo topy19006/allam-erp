@@ -106,7 +106,7 @@ public sealed partial class InventoryQueryService
         var totalValue = withSummary
             ? RoundingPolicy.Money((decimal)await query
                 .Select(x => ((double)x.Qty / moneyScale) *
-                             ((double)(x.WarehouseAvgCost is > 0m ? x.WarehouseAvgCost : x.ItemAvgCost) / moneyScale))
+                             ((double)(x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost) / moneyScale))
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary
@@ -115,7 +115,7 @@ public sealed partial class InventoryQueryService
         // صف عنده رصيد ومتوسط تكلفته (مخزن وصنف) صفر: قيمته مش معروفة، مش صفر.
         var unpriced = withSummary
             ? await query.CountAsync(x => x.Qty > 0m
-                && (x.WarehouseAvgCost is > 0m ? x.WarehouseAvgCost : x.ItemAvgCost) <= 0m, cancellationToken)
+                && (x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost) <= 0m, cancellationToken)
             : 0;
 
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
@@ -129,7 +129,7 @@ public sealed partial class InventoryQueryService
         var mapped = pageRows.Select(x =>
         {
             // صف قديم من غير متوسط مخزن بيرجع لمتوسط الصنف — نفس قيمة ما قبل التغيير.
-            var rowCost = x.WarehouseAvgCost is > 0m ? x.WarehouseAvgCost : x.ItemAvgCost;
+            var rowCost = x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost;
             return new InventoryRow(x.ItemId, x.Sku, x.Name, x.Warehouse, x.Unit,
                 x.Qty, rowCost, RoundingPolicy.Money(x.Qty * rowCost), x.MinQty, StatusOf(x.Qty, x.MinQty));
         }).ToList();
