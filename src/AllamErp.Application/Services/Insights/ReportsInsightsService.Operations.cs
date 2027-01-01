@@ -775,10 +775,13 @@ public sealed partial class ReportsInsightsService
         var pieces = logs.Sum(l => l.QtyGood);
         var avgMinutes = pieces > 0 ? Math.Round((decimal)minutes / pieces, 1, MidpointRounding.AwayFromZero) : 0m;
 
-        var present = await _db.Attendance.CountAsync(a => a.WorkDate == day
-                                                           && (a.Status == "present" || a.Status == "late"),
-            cancellationToken);
+        // نفس قاعدة AttendanceService: الموظف النشط اللي مالوش صف حضور **غايب**، مش «مش حاضر».
+        // قبل كده كان بيعدّ الصفوف المكتوبة بس، فسيدر فيه ١١ غياب ومفيش حضور طلّع «0 / 11»
+        // وشاشة الموظفين طلّعت «١ حاضر من ١٢» — رقمين لنفس اليوم.
         var totalEmployees = await _db.Employees.CountAsync(e => !e.IsDeleted && e.Status == "active", cancellationToken);
+        var dayStatuses = await _db.Attendance.AsNoTracking().Where(a => a.WorkDate == day)
+            .Select(a => a.Status).ToListAsync(cancellationToken);
+        var present = AttendanceDay.Present(dayStatuses);
 
         var late = await _db.ProductionOrders.CountAsync(o => !o.IsDeleted && o.DueDate < day
                                                               && !ClosedOrderStatuses.Contains(o.Status),
