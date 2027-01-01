@@ -2536,7 +2536,10 @@ public static class Program
         };
         if (dataContext is null) return false;
 
-        foreach (var name in new[] { "ShowSkeleton", "ShowRefreshing" })
+        // IsLoading لازم يكون معاهم: الستارة البصرية بتتأخر ١٨٠ مللي (VisualDelayMs) قبل ما
+        // ShowSkeleton/ShowRefreshing يبقوا true، فالفحص في أول لحظة بيشوفهم false ويعدّي —
+        // وبعد ٣٠٠ مللي الستارة تكون ظهرت واللقطة بتاخدها. IsLoading بيبقى true من أول لحظة.
+        foreach (var name in new[] { "IsLoading", "ShowSkeleton", "ShowRefreshing" })
         {
             var property = dataContext.GetType().GetProperty(
                 name,
