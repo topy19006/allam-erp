@@ -889,7 +889,22 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             ("MaterialIssueLines", "ItemId"), ("MaterialIssues", "WarehouseId"),
             ("WorkshopCustodyLines", "ItemId"),
             ("EmployeeContracts", "EmployeeId"), ("LeaveRequests", "EmployeeId"), ("Loans", "EmployeeId"),
-            ("EmployeeAdjustments", "EmployeeId"), ("EmployeeStageRates", "EmployeeId")
+            ("EmployeeAdjustments", "EmployeeId"), ("EmployeeStageRates", "EmployeeId"),
+            // الدفعة التالتة: القيود والأوامر.
+            ("Cheques", "JournalEntryId"), ("CashCounts", "JournalEntryId"), ("Expenses", "JournalEntryId"),
+            ("Vouchers", "JournalEntryId"), ("DepreciationEntries", "JournalEntryId"),
+            ("RoundingEntries", "JournalEntryId"), ("SupplierBills", "JournalEntryId"),
+            ("SupplierReturns", "JournalEntryId"), ("PayrollRuns", "JournalEntryId"), ("Loans", "JournalEntryId"),
+            ("WhtCertificates", "JournalEntryId"), ("CreditNotes", "JournalEntryId"), ("CreditNotes", "WarehouseId"),
+            ("ProductionOrders", "CustomerId"), ("ProductionLogs", "ProductionOrderId"),
+            ("ProductionScheduleSlots", "ProductionOrderId"), ("StockMovements", "ProductionOrderId"),
+            ("MaterialIssues", "ProductionOrderId"), ("OrderComponents", "ProductionOrderId"),
+            ("PrintingJobs", "ProductionOrderId"), ("DtfOrders", "ProductionOrderId"),
+            ("SublimationOrders", "ProductionOrderId"), ("WasteLogs", "ProductionOrderId"),
+            ("StageTimeEntries", "ProductionOrderId"),
+            ("StockAdjustments", "JournalEntryId"), ("StockAdjustments", "StockCountId"),
+            ("StockCounts", "WarehouseId"), ("StockCountSchedules", "WarehouseId"),
+            ("PrintingMaterialIssues", "WarehouseId"), ("WorkshopCustodies", "WarehouseId")
         };
 
         // من الموديل نفسه: (الجدول، العمود) → الجدول الأصلي + هل العمود إلزامي.
