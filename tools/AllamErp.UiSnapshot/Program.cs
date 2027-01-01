@@ -333,7 +333,7 @@ public static class Program
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
         var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
+            ?? DefaultSnapshotConnection();
 
         // ===== أدوات فحص الترقية (بند ٦٣ + بند ٩) — مش جزء من التطبيق المشحون =====
         // كلمة سر القاعدة بتتضاف لنص الاتصال زي ما التطبيق بيعمل بالظبط.
@@ -3746,6 +3746,20 @@ public static class Program
         }
 
         Log("demo data seeded");
+    }
+
+    /// <summary>
+    /// القاعدة الافتراضية للأداة لما ALLAM_ERP_CONNECTION مش متحدد: **SQLite**، زي البرنامج المشحون.
+    /// قبل كده كانت SQL Server LocalDB، والـrunner اللي مش لاقيها كل استعلام فيه كان بيستنى في بول
+    /// الاتصالات لحد ٤٥ ثانية — فالقياس كان بيقيس فشل اتصال مش تحميل شاشة، والأرقام تطلع «بطء».
+    /// </summary>
+    private static string DefaultSnapshotConnection()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "allam-snapshot");
+        System.IO.Directory.CreateDirectory(folder);
+        var path = System.IO.Path.Combine(folder, "AllamErpSnapshot.db");
+        Console.WriteLine($"DB-ENGINE|sqlite|{path}");
+        return $"Data Source={path}";
     }
 
     private static string? ValueOf(string[] args, string name)

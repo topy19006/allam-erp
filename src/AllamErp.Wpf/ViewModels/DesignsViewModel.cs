@@ -122,6 +122,9 @@ public sealed partial class DesignsViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
+    /// <summary>الاختيار الافتراضي جوه LoadAsync — الاستخدامات بتتحمّل هناك بنفسها.</summary>
+    private bool _suppressDesignReload;
+
     public async Task LoadAsync()
     {
         var completed = false;
@@ -144,7 +147,20 @@ public sealed partial class DesignsViewModel : ObservableObject
                     counts.TryGetValue(design.Id, out var used) ? used : 0, design.Notes));
             }
 
-            SelectedDesign ??= Designs.FirstOrDefault();
+            // الاختيار الافتراضي بيتحط من غير ما يشغّل تحميل تاني من المعالج — والاستخدامات
+            // بتتحمّل هنا صراحةً بدل UiTask.Fire، عشان تبقى على نفس الـDbContext بالتتابع.
+            _suppressDesignReload = true;
+            try
+            {
+                SelectedDesign ??= Designs.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressDesignReload = false;
+            }
+
+            await LoadUsagesAsync(SelectedDesign?.Id);
+
             StatusMessage = Designs.Count == 0
                 ? "مفيش رسمات لسه — ارفع أول رسمة من زرار «رسمة جديدة»."
                 : $"{Designs.Count} رسمة في المكتبة";
@@ -166,7 +182,7 @@ public sealed partial class DesignsViewModel : ObservableObject
     {
         HasSelection = value is not null;
         SelectedTitle = value?.Name ?? "اختار رسمة من المكتبة";
-        UiTask.Fire(() => LoadUsagesAsync(value?.Id), nameof(DesignsViewModel));
+        if (!_suppressDesignReload) UiTask.Fire(() => LoadUsagesAsync(value?.Id), nameof(DesignsViewModel));
     }
 
     partial void OnSearchTextChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
