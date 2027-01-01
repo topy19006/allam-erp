@@ -145,7 +145,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -159,11 +159,11 @@ public sealed partial class SilkTechViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

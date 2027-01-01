@@ -208,7 +208,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -246,11 +246,11 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
 
         await LoadLinesAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

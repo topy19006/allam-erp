@@ -175,7 +175,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -189,11 +189,11 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         SelectedJob ??= Jobs.FirstOrDefault();
         await RefreshAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -267,7 +267,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
 
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -289,11 +289,11 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         foreach (var job in jobs.Rows.Where(j => j.QtyPrinted + j.DefectQty > 0))
             JobQuality.Add(new SilkJobQualityItem(job));
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

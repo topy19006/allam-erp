@@ -98,7 +98,7 @@ public sealed partial class SilkScreensViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -124,11 +124,11 @@ public sealed partial class SilkScreensViewModel : ObservableObject
         if (jobPicks.Total > jobPicks.Rows.Count)
             Jobs.Add(new SilkJobOption(0, $"فيه {jobPicks.Total - jobPicks.Rows.Count} أمر تاني مش في القايمة — استخدم البحث"));
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

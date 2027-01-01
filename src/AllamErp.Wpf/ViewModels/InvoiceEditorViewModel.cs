@@ -407,7 +407,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -421,11 +421,11 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

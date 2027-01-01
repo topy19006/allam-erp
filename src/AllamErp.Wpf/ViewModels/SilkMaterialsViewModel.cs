@@ -143,7 +143,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -157,11 +157,11 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -198,7 +198,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -212,11 +212,11 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             _gate.Release();
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

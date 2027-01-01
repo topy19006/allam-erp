@@ -105,7 +105,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -130,11 +130,11 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
 
         await RefreshAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -235,7 +235,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -266,11 +266,11 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
         DeliveredLabel = delivered.ToString("N0", CultureInfo.InvariantCulture);
         RemainingLabel = Math.Max(0, order.Qty - delivered).ToString("N0", CultureInfo.InvariantCulture);
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
