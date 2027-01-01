@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows.Data;
@@ -100,9 +100,12 @@ public sealed class MoneyFormatGateTests
                     continue;
                 }
 
-                if (app.Resources[key] is not IValueConverter)
-                    problems.Add($"{key} ({type}) متسجل كـ{app.Resources[key].GetType().Name} مش IValueConverter — "
-                                 + "فيه مورد تاني بنفس الاسم بيغطّي عليه");
+                // SelectionBoxContentConverter بيحقّق IMultiValueConverter مش IValueConverter:
+                // استخدامه الوحيد MultiBinding Converter={StaticResource SelectionBoxContent}.
+                // الاتنين كونفرتر — اللي مرفوض هو Style أو Brush أو Template مكان كونفرتر.
+                if (app.Resources[key] is not (IValueConverter or IMultiValueConverter))
+                    problems.Add($"{key} ({type}) متسجل كـ{app.Resources[key].GetType().Name} "
+                                 + "مش كونفرتر — فيه مورد تاني بنفس الاسم بيغطّي عليه");
             }
         });
 
