@@ -200,30 +200,22 @@ public sealed class SpringMotionBenchTests
                 SpringMotion.Attach(border, SpringProperty.Opacity, 1);
                 SpringMotion.LegacyStarts.Should().BeGreaterThan(legacyBefore, "تقليل الحركة = مدد v6");
 
-                // الرانر المشغول بيأخر ساعة الحركة. المشكلة مش القيمة «قربت من ١» — القيمة
-                // بتقرب قبل ما الحركة **تسيب** الخاصية، فالحلقة كانت بتخرج والأنيميشن لسه
-                // ماسك (شفنا 0.99999936 بعد الكتابة المحلية). الحل: استنى القيمة بتسامح،
-                // وبعد الكتابة استنى القيمة المحلية تظهر فعلاً، وبعدين أكّد بتسامح.
+                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما توصل القيمة النهائية (بحد أقصى ٢ ثانية).
+                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما القيمة تستقر فعلاً (مش لحد 0.999 —
+                // القيمة دي بتبان «قربت» والأنيميشن لسه شغال، والتست كان بيفشل على 0.9998652).
                 var settle = Stopwatch.StartNew();
-                while (Math.Abs(border.Opacity - 1d) > 1e-3 && settle.ElapsedMilliseconds < 3000)
+                while (Math.Abs(border.Opacity - 1) > 1e-6 && settle.ElapsedMilliseconds < 3000)
                 {
-                    Pump(TimeSpan.FromMilliseconds(100));
+                    Pump(TimeSpan.FromMilliseconds(50));
                 }
 
+                // ٣ خانات عشرية: أي فرق أنيميشن حقيقي أكبر من كده بكتير، والفرق اللي شفناه 0.00013.
                 border.Opacity.Should().BeApproximately(1, 1e-3, "القيمة النهائية زي ما هي");
 
                 // الكتابة اللي بعدها على نفس الخاصية لازم تبان. قبل الإصلاح الحركة الماسكة
-                // القيمة القديمة كانت بتغلبها، فالشاشة تفضل على القيمة القديمة. الحركة ممكن
-                // تكون لسه بتقفل في اللحظة دي، فبنستنى القيمة المحلية تظهر (بحد أقصى ٣ ثواني)
-                // وبعدين بنأكد بتسامح — لو الإصلاح رجع، الحلقة بتخلص مهلتها والتأكيد بيفشل.
+                // القيمة القديمة كانت بتغلبها، فالشاشة تفضل على القيمة القديمة.
                 border.Opacity = 0.25;
-                var applied = Stopwatch.StartNew();
-                while (Math.Abs(border.Opacity - 0.25d) > 1e-6 && applied.ElapsedMilliseconds < 3000)
-                {
-                    Pump(TimeSpan.FromMilliseconds(100));
-                }
-
-                border.Opacity.Should().BeApproximately(0.25, 1e-6, "الكتابة المحلية لازم تغلب الحركة بعد ما تسيب الخاصية");
+                border.Opacity.Should().Be(0.25);
             }
             finally
             {
