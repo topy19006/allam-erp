@@ -111,9 +111,11 @@ public sealed partial class FinancialReportViewModel : ObservableObject
         var net = revenue - cost;
 
         TotalRevenue = Money(revenue);
-        TotalCost = Money(cost);
         // تكلفة = صفر وإيراد موجود = التكلفة مش مسجّلة، مش ربح حقيقي.
         CostMissing = cost <= 0m && revenue > 0m;
+        // والكارت مايقولش «إجمالي التكلفة 0.00» وهو نفسه بيقول «الربح —»: الرقم الظاهر
+        // بيقول إن التكلفة معروفة وهي صفر، والشرطة بتقول إنها مش معروفة. الاتنين مش مع بعض.
+        TotalCost = CostMissing ? "—" : Money(cost);
         CostMissingNote = CostMissing
             ? "التكلفة المسجّلة صفر: مفيش صرف خامات ولا أجور مسجّلة على أوامر الفترة، فالهامش ده مش ربح حقيقي."
             : string.Empty;
