@@ -1,0 +1,12 @@
+Dashboard-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Dashboard-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Invoice-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Invoice-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Quotes-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Quotes-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Purchases-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Purchases-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Collections-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Collections-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+StockCount-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+StockCount-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
