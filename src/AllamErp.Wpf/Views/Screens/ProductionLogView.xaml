@@ -187,8 +187,8 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
+                                <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="90"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>

@@ -238,7 +238,7 @@
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="ربح مباشر" Binding="{Binding DirectProfit}" Width="*" MinWidth="90"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="هامش مباشر" Binding="{Binding DirectMargin}" Width="0.8*" MinWidth="80"
+                        <DataGridTextColumn Header="هامش مباشر" Binding="{Binding DirectMargin}" Width="0.8*" MinWidth="90"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="تحويل داخلي" Binding="{Binding NetTransfer}" Width="0.9*" MinWidth="85"
                                             ElementStyle="{StaticResource PlainCell}" />
@@ -251,7 +251,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="75">
+                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="90">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Margin}" Style="{StaticResource ProfitText}" />

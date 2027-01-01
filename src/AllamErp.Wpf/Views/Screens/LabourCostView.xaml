@@ -152,7 +152,7 @@
                         <DataGridTextColumn Header="الفرق" Binding="{Binding Change}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <!-- نسبة مئوية — العمود ضيق عن قصد -->
+                        <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
                         <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="100" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
