@@ -197,7 +197,11 @@ public sealed partial class HrLeavesViewModel : ObservableObject
     private async Task CarryForwardAsync()
     {
         var result = await _leaves.CarryForwardAsync(_clock.Today.Year);
-        Show(result.IsFailure ? result.Error.Message : $"اترحّل رصيد {result.Value} موظف للسنة الجديدة");
+        Show(result.IsFailure
+            ? result.Error.Message
+            : result.Value.SkippedNames.Count == 0
+                ? $"اترحّل رصيد {result.Value.Carried} موظف للسنة الجديدة"
+                : $"اترحّل رصيد {result.Value.Carried} موظف · اتخطى {result.Value.Skipped} ({string.Join("، ", result.Value.SkippedNames)}) — رصيد السنة مش مسجل");
         if (result.IsSuccess) await LoadAsync();
     }
 

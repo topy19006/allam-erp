@@ -240,7 +240,14 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
                 .FirstOrDefaultAsync(p => p.ProductionOrderId == SelectedOrder.Id && p.StageId == stageId);
             if (order is not null)
             {
-                RemainingQty = Math.Max(0, order.Qty - (progress?.QtyCompleted ?? 0));
+                // مصدر واحد للمتبقي: سجلات الإنتاج نفسها، مش الحقل المخزّن.
+                // صفحة الأمر بتحسب المسلّم من ProductionLogs، والحقل المخزّن
+                // (OrderStageProgress.QtyCompleted) ممكن يختلف عنه — زي بيانات البذرة
+                // اللي بتحط «مكتمل» من غير أي سجل. رقمين لنفس السؤال = الشاشة بتكدب.
+                var completed = await _db.ProductionLogs.AsNoTracking()
+                    .Where(l => l.ProductionOrderId == SelectedOrder.Id && l.StageId == stageId)
+                    .SumAsync(l => (int?)l.QtyGood) ?? 0;
+                RemainingQty = Math.Max(0, order.Qty - completed);
                 StageOpen = progress is null
                     ? false
                     : progress.Status is "in_progress" or "inprogress" or "done";

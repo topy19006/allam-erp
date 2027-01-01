@@ -32,6 +32,15 @@ public static class LeaveTypes
     public static bool UsesSettingEntitlement(string? type) => type == Sick;
 }
 
+/// <summary>
+/// نتيجة ترحيل الإجازات: اللي اترحّل، واللي اتخطى وليه. رقم واحد («رحّل ٩») بيخفي
+/// إن فيه اتنين مالهمش رصيد مسجل — والاتنين لازم يبانوا.
+/// </summary>
+public sealed record LeaveCarryForwardResult(int Carried, IReadOnlyList<string> SkippedNames)
+{
+    public int Skipped => SkippedNames.Count;
+}
+
 public sealed record LeaveBalanceRow(int EmployeeId, string Code, string Name, int Year, decimal Entitlement,
     decimal Carried, decimal Used, decimal Available);
 
@@ -87,7 +96,10 @@ public sealed class LeaveService
             .FirstOrDefaultAsync(b => b.EmployeeId == employeeId && b.Year == year, cancellationToken);
         if (balance is not null) return (balance, false);
 
-        var entitlement = await _settings.GetDecimalAsync(SettingKeys.AnnualLeaveDays, 21m, cancellationToken);
+        // مفيش افتراضي: ٢١ يوم رقم قانوني، ومحمد مش هو اللي كتبه. الإعداد مش موجود ⇒
+        // الرصيد بيتسجل بصفر، والشاشة والاعتماد بيقولوا «مفيش رصيد متسجل» بدل ما يخترعوا رقمًا.
+        // (السيدر بيكتب 21 كبيانات عرض — دي حاجة تانية، مش افتراضي منتج.)
+        var entitlement = await _settings.GetDecimalAsync(SettingKeys.AnnualLeaveDays, 0m, cancellationToken);
         balance = new LeaveBalance
         {
             EmployeeId = employeeId,
@@ -161,6 +173,13 @@ public sealed class LeaveService
         if (LeaveTypes.UsesStoredBalance(request.LeaveType))
         {
             var balance = await EnsureBalanceAsync(request.EmployeeId, request.FromDate.Year, cancellationToken);
+
+            // «مفيش رصيد متسجل» حاجة، و«الرصيد صفر» حاجة تانية. الأول سببه إعداد ناقص
+            // والرسالة لازم تقول يتعمل إيه، مش «الرصيد غير كافٍ» اللي بيلبس المستخدم.
+            if (balance.EntitlementDays <= 0m)
+                return Result.Failure(new Error("leave.balance.missing",
+                    "مفيش رصيد إجازات سنوية متسجل للموظف — سجّله من شاشة الموظف الأول"));
+
             if (balance.AvailableDays < request.Days)
                 return Result.Failure(new Error("leave.balance",
                     $"رصيد الإجازات المتاح {(balance.AvailableDays).ToString("N1", CultureInfo.InvariantCulture)} يوم والمطلوب {request.Days} يوم"));
@@ -376,23 +395,36 @@ public sealed class LeaveService
     /// ترحيل الإجازات للسنة الجديدة: المتبقي بيترحّل بحد أقصى من الإعدادات،
     /// والباقي بيتصفّر — الترحيل بيتشغّل مرة واحدة لكل موظف في السنة.
     /// </summary>
-    public async Task<Result<int>> CarryForwardAsync(int fromYear, CancellationToken cancellationToken = default)
+    public async Task<Result<LeaveCarryForwardResult>> CarryForwardAsync(int fromYear, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
-            return Result.Failure<int>(new Error("leave.permission", "لا تملك صلاحية ترحيل الإجازات"));
+            return Result.Failure<LeaveCarryForwardResult>(new Error("leave.permission", "لا تملك صلاحية ترحيل الإجازات"));
 
         var maxCarry = await _settings.GetDecimalAsync(SettingKeys.MaxCarryForwardDays, 10m, cancellationToken);
-        var entitlement = await _settings.GetDecimalAsync(SettingKeys.AnnualLeaveDays, 21m, cancellationToken);
+        var entitlement = await _settings.GetDecimalAsync(SettingKeys.AnnualLeaveDays, 0m, cancellationToken);
 
         var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
             .ToListAsync(cancellationToken);
-        if (employees.Count == 0) return Result.Failure<int>(new Error("leave.employees", "لا يوجد موظفون نشطون"));
+        if (employees.Count == 0)
+            {
+                return Result.Failure<LeaveCarryForwardResult>(new Error("leave.employees", "لا يوجد موظفون نشطون"));
+            }
 
         var carried = 0;
+        var skipped = new List<string>();
         foreach (var employee in employees)
         {
             // الرصيد الجديد بيتضاف من غير حفظ، والحفظ واحد في آخر الترحيل بدل مرة لكل موظف.
             var (current, _) = await EnsureBalanceCoreAsync(employee.Id, fromYear, cancellationToken);
+
+            // رصيد السنة اللي فاتت مش مسجل ⇒ مفيش حاجة تترحّل. بنتخطى الموظف بدل ما نكتبله
+            // «رحّل 0 يوم» — الصفر ادعاء بحقيقة، وغياب الرصيد حاجة تانية خالص.
+            if (current.EntitlementDays <= 0m)
+            {
+                skipped.Add(employee.FullName);
+                continue;
+            }
+
             var remaining = RoundingPolicy.Round(current.EntitlementDays + current.CarriedDays - current.UsedDays, 2);
             var carry = remaining <= 0m ? 0m : Math.Min(remaining, Math.Max(0m, maxCarry));
 
@@ -420,12 +452,19 @@ public sealed class LeaveService
             }
         }
 
+        // كلهم متخطّيين: مفيش ترحيل حصل فعلًا — رسالة واحدة تقول السبب بدل «رحّل 0».
+        if (carried == 0 && skipped.Count > 0)
+        {
+            return Result.Failure<LeaveCarryForwardResult>(new Error("leave.carryForward.empty",
+                "مفيش موظف عنده رصيد سنة مسجل — سجّل الأرصدة من شاشة الموظفين الأول"));
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("leave.carryForward", nameof(LeaveBalance), fromYear.ToString(),
-            newValueJson: $"to={fromYear + 1};employees={carried};maxCarry={maxCarry}",
+            newValueJson: $"to={fromYear + 1};employees={carried};skipped={skipped.Count};maxCarry={maxCarry}",
             cancellationToken: cancellationToken);
 
-        return Result.Success(carried);
+        return Result.Success(new LeaveCarryForwardResult(carried, skipped));
     }
 
     /// <summary>تعديل رصيد يدوي بسبب مسجّل (تعيين موظف جديد أو تصحيح).</summary>

@@ -46,6 +46,12 @@ public sealed class NotificationItem
     /// <summary>وقت الاختفاء التلقائي — بيتظبط لو التنبيه اتأجّل ورجع.</summary>
     public DateTimeOffset ExpiresAt { get; internal set; }
 
+    /// <summary>
+    /// عمر جديد من دلوقتي. التنبيه اللي استنى في طابور العرض مايتحسبش عليه وقته من لحظة
+    /// توليده — وإلا كان هيظهر ويختفي في نفس اللحظة.
+    /// </summary>
+    public void Restart() => ExpiresAt = DateTimeOffset.Now + Lifetime;
+
     public bool HasTitle => !string.IsNullOrWhiteSpace(Title);
 
     public bool HasAction => !string.IsNullOrWhiteSpace(ActionLabel) && Action is not null;

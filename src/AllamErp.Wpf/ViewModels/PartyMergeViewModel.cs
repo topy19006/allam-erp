@@ -30,6 +30,16 @@ public sealed partial class PartyMergeViewModel : ObservableObject
     [ObservableProperty] private string previewBalance = string.Empty;
     /// <summary>بند ١٥٤: الدمج مش راجع، فالتأكيد بكتابة اسم الطرف المكرر.</summary>
     [ObservableProperty] private string confirmName = string.Empty;
+    /// <summary>تحذير إن الطرفين مش متشابهين — تحذير مش منع، بس لازم يبان قبل الدمج.</summary>
+    [ObservableProperty] private string similarityWarning = string.Empty;
+
+    public bool HasSimilarityWarning => !string.IsNullOrEmpty(SimilarityWarning);
+
+    partial void OnSimilarityWarningChanged(string value) => OnPropertyChanged(nameof(HasSimilarityWarning));
+
+    partial void OnPrimaryPartyChanged(PartyPick? value) => _ = CheckSimilarityAsync();
+
+    partial void OnDuplicatePartyChanged(PartyPick? value) => _ = CheckSimilarityAsync();
 
     public ObservableCollection<PreviewLine> PreviewLines { get; } = new();
 
@@ -105,8 +115,11 @@ public sealed partial class PartyMergeViewModel : ObservableObject
                 Parties.Add(new PartyPick(customer.Id, $"{customer.Code} — {customer.Name}"));
         }
 
-        PrimaryParty = Parties.FirstOrDefault();
-        DuplicateParty = Parties.Skip(1).FirstOrDefault();
+        // مفيش افتراضي: أول اتنين في القايمة هما مجرد أول اتنين في القايمة، والدمج مش راجع.
+        // اختيار افتراضي لعملية تدميرية = دعوة للخطأ.
+        PrimaryParty = null;
+        DuplicateParty = null;
+        SimilarityWarning = string.Empty;
 
         loadOk = true;
     }
@@ -175,6 +188,60 @@ public sealed partial class PartyMergeViewModel : ObservableObject
 
     private void SetBalancePreview(decimal primary, decimal duplicate) =>
         PreviewBalance = $"الرصيد: {ArFormat.Number((primary), "N2")} + {ArFormat.Number((duplicate), "N2")} = {ArFormat.Number((primary + duplicate), "N2")} ج.م";
+
+    /// <summary>
+    /// التحقق من التشابه: اسم متطابق أو متضمن، أو تليفون مشترك، أو رقم ضريبي مشترك.
+    /// لو مفيش أي واحد، الطرفين مش مكررين على الأغلب — والدمج بيقفل واحد ويحوّل حركاته.
+    /// </summary>
+    private async Task CheckSimilarityAsync()
+    {
+        SimilarityWarning = string.Empty;
+
+        if (PrimaryParty is null || DuplicateParty is null || PrimaryParty.Id == DuplicateParty.Id) return;
+
+        var first = await PartyFactsAsync(PrimaryParty.Id);
+        var second = await PartyFactsAsync(DuplicateParty.Id);
+        if (first is null || second is null) return;
+
+        var firstName = NormalizeName(first.Value.Name);
+        var secondName = NormalizeName(second.Value.Name);
+        var nameMatches = firstName.Length > 0 && secondName.Length > 0
+            && (firstName == secondName || firstName.Contains(secondName) || secondName.Contains(firstName));
+
+        var phoneMatches = !string.IsNullOrWhiteSpace(first.Value.Phone)
+            && Digits(first.Value.Phone) is { Length: > 0 } phone
+            && phone == Digits(second.Value.Phone);
+
+        var taxMatches = !string.IsNullOrWhiteSpace(first.Value.TaxRegNo)
+            && string.Equals(first.Value.TaxRegNo!.Trim(), second.Value.TaxRegNo?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        if (!nameMatches && !phoneMatches && !taxMatches)
+        {
+            SimilarityWarning = "الاتنين مش متشابهين: مفيش اسم متطابق أو متضمن، ولا تليفون مشترك، ولا رقم ضريبي مشترك. متأكد إنهم مكررين؟";
+        }
+    }
+
+    private async Task<(string Name, string? Phone, string? TaxRegNo)?> PartyFactsAsync(int id)
+    {
+        if (Kind == "supplier")
+        {
+            var supplier = await _db.Suppliers.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new { x.Name, x.Phone, x.TaxRegNo }).FirstOrDefaultAsync();
+            return supplier is null ? null : (supplier.Name, supplier.Phone, supplier.TaxRegNo);
+        }
+
+        var customer = await _db.Customers.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.Name, x.Phone, x.TaxRegNo }).FirstOrDefaultAsync();
+        return customer is null ? null : (customer.Name, customer.Phone, customer.TaxRegNo);
+    }
+
+    private static string NormalizeName(string? name) =>
+        string.IsNullOrWhiteSpace(name)
+            ? string.Empty
+            : new string(name.Where(ch => !char.IsWhiteSpace(ch) && ch is not ('-' or '_' or '.')).ToArray()).ToLowerInvariant();
+
+    private static string Digits(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? string.Empty : new string(value.Where(char.IsDigit).ToArray());
 
     [RelayCommand]
     private async Task MergeAsync()

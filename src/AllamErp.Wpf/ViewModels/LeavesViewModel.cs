@@ -255,9 +255,16 @@ public sealed partial class LeavesViewModel : ObservableObject
         var sheet = await _leaves.BalanceSheetAsync(year);
         foreach (var row in sheet)
         {
+            // «صفر» مش بديل عن «مش متسجل»: رصيد سنوي مش متسجل بيظهر «مفيش رصيد متسجل»
+            // بدل «0.00»، وسقف مرضية مش متسجل بيظهر «مفيش سقف متسجل» بدل «بدون سقف».
+            var annualAvailable = row.AnnualEntitlement <= 0m ? "مفيش رصيد متسجل" : N(row.AnnualAvailable);
+            var sickAvailable = row.SickAvailable is null
+                ? (row.SickEntitlement <= 0m ? "مفيش سقف متسجل" : "بدون سقف")
+                : N(row.SickAvailable.Value);
+
             _allBalances.Add(new LeaveBalanceVm(row.Name, N(row.AnnualEntitlement), N(row.AnnualCarried),
-                N(row.AnnualUsed), N(row.AnnualAvailable), N(row.SickEntitlement), N(row.SickUsed),
-                row.SickAvailable is null ? "بدون سقف" : N(row.SickAvailable.Value), N(row.UnpaidUsed),
+                N(row.AnnualUsed), annualAvailable, N(row.SickEntitlement), N(row.SickUsed),
+                sickAvailable, N(row.UnpaidUsed),
                 N(row.CasualUsed), N(row.PendingDays)));
         }
 
@@ -411,9 +418,17 @@ public sealed partial class LeavesViewModel : ObservableObject
     {
         HasMessage = false;
         var result = await _leaves.CarryForwardAsync(_clock.Today.Year);
-        Show(result.IsFailure ? result.Error.Message : $"اترحّل رصيد {result.Value} موظف للسنة الجديدة.");
+        Show(result.IsFailure ? result.Error.Message : CarryForwardSummary(result.Value.Carried, result.Value.SkippedNames));
         await RefreshAsync();
     }
+
+    /// <summary>
+    /// «رحّل 9» لوحدها بتخفي إن فيه ناس اتخطّوا — والاتنين لازم يبانوا مع أسماء المتخطّين.
+    /// </summary>
+    private static string CarryForwardSummary(int carried, IReadOnlyList<string> skipped) =>
+        skipped.Count == 0
+            ? $"اترحّل رصيد {carried} موظف للسنة الجديدة."
+            : $"اترحّل رصيد {carried} موظف · اتخطى {skipped.Count} ({string.Join("، ", skipped)}) — رصيد السنة مش مسجل.";
 
     [RelayCommand]
     private async Task PreviousMonthAsync()

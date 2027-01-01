@@ -65,6 +65,21 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- الطرفين مش متشابهين: تحذير ظاهر قبل الدمج — الدمج مش راجع -->
+                <Border Margin="0,10,0,0" Padding="12,8" CornerRadius="{StaticResource ControlRadius}"
+                        Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding HasSimilarityWarning, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SimilarityWarning}" Margin="10,0,0,0" TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}"
+                                   AutomationProperties.Name="تحذير تشابه الطرفين" />
+                    </StackPanel>
+                </Border>
+
                 <!-- مفيش أطراف تدمجها: الرسالة بتقول من فين يتسجّلوا، مش تسيب الكارت فاضي -->
                 <ui:EmptyState Margin="0,10,0,0"
                                Title="مفيش أطراف تدمجها"
