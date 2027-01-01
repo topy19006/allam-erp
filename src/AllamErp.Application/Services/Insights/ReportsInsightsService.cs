@@ -420,9 +420,19 @@ public sealed partial class ReportsInsightsService
             // فمورد متأخر ٢١ يوم كان الكارت بيقول عليه صفر متأخر.
             var overdue = buckets.Days1To30 + buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
             var late = buckets.Days31To60 + buckets.Days61To90;
-            var oldest = open.Count == 0
-                ? 0
-                : open.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
+            // أقدم فاتورة **لسه عليها مبلغ**. قبل كده كان بياخد أقدم فاتورة حتى لو اتسددت،
+            // فعمود «أقدم فاتورة مفتوحة» يقول ٢١ يوم وجمبه «متأخر ٠٫٠٠» — رقم مش تأخير أصلاً.
+            var openWithRemaining = open.Where(b => b.Item2 > 0m).ToList();
+            int? oldest = openWithRemaining.Count == 0
+                ? null
+                : openWithRemaining.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
+            // الفرق بين رصيد المورد المخزّن ومجموع مستنداته بيتعرض في عمود «بدون مستند»،
+            // والتقرير بيقفل على رصيد الموردين اللي الأستاذ بيعرفه — مش على المستندات بس.
+            var documented = RoundingPolicy.Money(line.OpenBills);
+            var undocumented = line.FromStoredBalance
+                ? 0m
+                : RoundingPolicy.Money(Math.Max(0m, RoundingPolicy.Money(line.StoredBalance) - documented));
+            total = RoundingPolicy.Money(total + undocumented);
             var weekly = RoundingPolicy.Money(total / 4m);
             // المورد اللي مالوش فواتير خالص: رقمه رصيد افتتاحي — بنسمّيه على الشاشة بدل ما
             // يتعرض كأنه فواتير مستحقة، ومش بيدخل في خانات الأعمار.
@@ -436,7 +446,7 @@ public sealed partial class ReportsInsightsService
 
             rows.Add(new SupplierAgingRow(supplier.Id, supplier.Name, supplier.Phone, buckets.Current,
                 buckets.Days1To30, RoundingPolicy.Money(late), buckets.Over90, RoundingPolicy.Money(total), weekly,
-                oldest, plan));
+                oldest, plan, undocumented));
         }
 
         var sorted = rows.OrderByDescending(r => r.Total).ToList();
@@ -444,6 +454,6 @@ public sealed partial class ReportsInsightsService
         return new SupplierAgingReport(asOf, sorted, RoundingPolicy.Money(sorted.Sum(r => r.Total)),
             RoundingPolicy.Money(sorted.Sum(r => r.DueSoon + r.Late + r.Older)),
             RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)),
-            RoundingPolicy.Money(openingOnlyTotal));
+            RoundingPolicy.Money(openingOnlyTotal), RoundingPolicy.Money(sorted.Sum(r => r.Undocumented)));
     }
 }

@@ -63,10 +63,13 @@ public sealed record CashForecast(DateOnly Today, decimal OpeningBalance, IReadO
 // ===== بند ١٥٧: أعمار ديون الموردين =====
 
 public sealed record SupplierAgingRow(int SupplierId, string Supplier, string? Phone, decimal Current, decimal DueSoon,
-    decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int OldestDays, string Plan);
+    decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int? OldestDays, string Plan,
+    // رصيد المورد المخزّن (اللي الأستاذ بيعرفه) ناقص مجموع مستنداته: استلام من غير فاتورة أو
+    // فرق سعر أو سداد مش مسجّل على فاتورة. بيتعرض صريح بدل ما يختفي في فرق بين شاشتين.
+    decimal Undocumented = 0m);
 
 public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierAgingRow> Rows, decimal Total,
-    decimal TotalLate, decimal TotalDueSoon, decimal OpeningOnlyTotal = 0m);
+    decimal TotalLate, decimal TotalDueSoon, decimal OpeningOnlyTotal = 0m, decimal UndocumentedTotal = 0m);
 
 // ===== بند ١٥٨: تكلفة القطعة الفعلية لكل أمر =====
 
