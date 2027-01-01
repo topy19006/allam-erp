@@ -11,7 +11,9 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="96" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="90" />
+                    <!-- Auto مش 90: «9,299,749,869.00» بعرض 106.6px والعمود كان 90 والمتاح
+                         للنص 70 بعد المارجن — فكان بيقص أول ٦ حروف ويوري «749,869.00». -->
+                    <ColumnDefinition Width="Auto" MinWidth="90" />
                     <ColumnDefinition Width="72" />
                     <ColumnDefinition Width="64" />
                 </Grid.ColumnDefinitions>

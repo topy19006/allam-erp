@@ -81,6 +81,9 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <!-- شبكة أمان: الرقم اللي أطول من عموده بيبان «…» مش بيتقص من أوله.
+             القص الصامت بيدي رقم صحيح الشكل غلط القيمة (9,299,749,869.00 → 749,869.00). -->
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <Style x:Key="ColumnHeader" TargetType="TextBlock">
