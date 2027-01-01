@@ -207,7 +207,7 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         ApplySearch();
 
         Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
-                 $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
+                 $"مقارنة بـ {previousFrom:dd/MM/yyyy} — {previousTo:dd/MM/yyyy}";
 
         var (noCostInvoices, noCostRevenue) = await _sales.InvoicesWithoutCostAsync(from, to);
         CostWarning = CostWarningText(noCostInvoices, MoneyFormat.Amount(noCostRevenue));

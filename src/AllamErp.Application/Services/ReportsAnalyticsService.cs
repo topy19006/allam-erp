@@ -322,7 +322,7 @@ public sealed class ReportsAnalyticsService
         var previousPerDay = Math.Round((decimal)previousGood / days, 1, MidpointRounding.AwayFromZero);
 
         return new ProductivityReport(from, to, days, stageRows, workerRows, totalPerDay, previousPerDay,
-            $"{previousFrom:dd/MM} — {previousTo:dd/MM}");
+            $"{previousFrom:dd/MM/yyyy} — {previousTo:dd/MM/yyyy}");
     }
 
     /// <summary>تقرير الهالك: الكمية والقيمة والسبب لكل مرحلة.</summary>
