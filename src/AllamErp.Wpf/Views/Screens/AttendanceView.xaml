@@ -48,7 +48,8 @@
                     <TextBlock Text="غايب" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding NoRecordHintLabel}" Style="{StaticResource KpiLabel}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
