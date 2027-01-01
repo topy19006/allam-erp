@@ -3344,33 +3344,18 @@ public static class Program
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
-            new[]
-            {
-                new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
-                new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
-            }, DiscountKind.None, 0m, 0m, null));
-
-        if (quote.IsSuccess)
+        // البيانات التجريبية (عملاء/فواتير/عروض) ملك SeedDemoAsync. هنا بنعمل بس عرض سعر
+        // واحد لو مفيش عروض خالص — من غير فواتير بالسيرفس: إنشاء فاتورة هنا كان بيوقع
+        // السيدر كله (store-generated value) لأن القاعدة لسه مش مكتملة الإعداد في اللحظة دي.
+        if (!await db.Quotes.AnyAsync())
         {
-            await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today.AddDays(-5), null,
-                Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
-                SourceQuoteId: quote.Value.Id));
+            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+                new[]
+                {
+                    new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
+                    new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
+                }, DiscountKind.None, 0m, 0m, null));
         }
-
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer2.Id, today.AddDays(-3), null,
-            new[]
-            {
-                new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
-                new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
-            }, DiscountKind.Percent, 5m, 100m, "شحن"));
-
-        // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
-        // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
-        // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
-            new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
-            DiscountKind.None, 0m, 0m, null));
     }
 
     /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>
