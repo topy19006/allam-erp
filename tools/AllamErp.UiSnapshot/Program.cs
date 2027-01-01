@@ -3522,10 +3522,15 @@ public static class Program
             // الرصيد من المستندات نفسها.
             var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
                 .Select(x => x.Id).ToListAsync();
-            supplier.Balance = receiptIds.Count == 0
-                ? 0m
-                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
-                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            // الجمع في الذاكرة مش في SQL: ضرب عمودين عشريين جوه الاستعلام بيتخطى محوّل
+            // القيمة (الأعمدة مخزّنة INTEGER ×10^4) فيرجّع رقم ×10٬000 — رصيد المورد
+            // بيطلع ٩٫٣ مليار بدل ٩٣٠ ألف، والرقم بيتسرّب لكل شاشة بتقرا المستحق.
+            var receiptLines = receiptIds.Count == 0
+                ? new List<(decimal Qty, decimal Price)>()
+                : (await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                        .Select(l => new { l.AcceptedQty, l.UnitPrice }).ToListAsync())
+                    .Select(l => (l.AcceptedQty, l.UnitPrice)).ToList();
+            supplier.Balance = receiptLines.Sum(l => l.Qty * l.Price);
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
             supplierBalances.Add(supplier.Balance);
