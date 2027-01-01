@@ -1,0 +1,8 @@
+Parties-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Parties-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyProfile-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyProfile-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyDuplicates-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyDuplicates-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyStatement-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyStatement-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}

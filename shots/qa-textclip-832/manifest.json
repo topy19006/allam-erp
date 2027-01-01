@@ -1,0 +1,58 @@
+[
+  {
+    "Screen": "Parties",
+    "Theme": "light",
+    "File": "shots\\qa-textclip-832\\Parties-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "dark",
+    "File": "shots\\qa-textclip-832\\Parties-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "light",
+    "File": "shots\\qa-textclip-832\\PartyProfile-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "dark",
+    "File": "shots\\qa-textclip-832\\PartyProfile-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyDuplicates",
+    "Theme": "light",
+    "File": "shots\\qa-textclip-832\\PartyDuplicates-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyDuplicates",
+    "Theme": "dark",
+    "File": "shots\\qa-textclip-832\\PartyDuplicates-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyStatement",
+    "Theme": "light",
+    "File": "shots\\qa-textclip-832\\PartyStatement-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyStatement",
+    "Theme": "dark",
+    "File": "shots\\qa-textclip-832\\PartyStatement-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
