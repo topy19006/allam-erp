@@ -243,7 +243,7 @@
 
         <app:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="24"
                         Title="مفيش أوامر طباعة في الفترة دي"
-                        Hint="غيّر الفترة، أو اعمل أمر طباعة جديد من زرار «+ أمر طباعة»">
+                        Hint="مفيش أوامر في العرض الحالي — اعمل أمر طباعة جديد من زرار «+ أمر طباعة»">
             <app:EmptyState.Style>
                 <Style TargetType="app:EmptyState">
                     <Setter Property="Visibility" Value="Collapsed" />
