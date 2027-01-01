@@ -162,7 +162,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
 
     partial void OnSelectedCustodyChanged(CustodyRow? value)
     {
-        if (!_loading) _ = LoadLinesAsync();
+        if (!_loading) UiTask.Fire(LoadLinesAsync, nameof(WorkshopCustodyViewModel));
     }
 
     private async Task LoadLinesAsync()

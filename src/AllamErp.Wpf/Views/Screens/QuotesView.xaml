@@ -77,6 +77,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر: العنوان يمين، الأدوات شمال، سطر واحد -->
@@ -231,13 +232,13 @@
                           VerticalScrollBarVisibility="Auto" SelectedItem="{Binding SelectedRow}"
                           AutomationProperties.Name="عروض الأسعار">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="1.2*" MinWidth="120" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="140">
+                        <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ValidityLabel}" Style="{StaticResource ValidityText}" />
@@ -291,4 +292,26 @@
             </Grid>
         </Border>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

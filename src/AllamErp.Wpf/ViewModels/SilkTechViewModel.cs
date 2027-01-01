@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -123,7 +124,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
 
     partial void OnSelectedJobChanged(SilkJobOptionItem? value)
     {
-        if (!_loading) _ = LoadSheetAsync();
+        if (!_loading) UiTask.Fire(LoadSheetAsync, nameof(SilkTechViewModel));
     }
 
     private async Task LoadSheetAsync()

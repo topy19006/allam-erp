@@ -121,6 +121,12 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     /// أجر/مصنعية القطعة للمرحلة. صفر = مش مسجّل، والربحية بتعلّم الأمر إن العمالة ناقصة.
     [ObservableProperty] private decimal dialogPieceRate;
+
+    /// <summary>عامل في مرحلة: اسمه وسعر القطعة بتاعه فيها.</summary>
+    public sealed record SilkStageWorker(int Id, string Name, decimal Rate);
+
+    [ObservableProperty] private IReadOnlyList<SilkStageWorker> dialogWorkers = Array.Empty<SilkStageWorker>();
+    [ObservableProperty] private SilkStageWorker? dialogWorker;
     [ObservableProperty] private string dialogStage = "طباعة";
 
     /// مراحل أمر السلك — التسجيل بقى على المرحلة مش على الأمر كله.
@@ -172,7 +178,55 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         "كل الأحبار", "بلاستيزول", "مائي", "فوليوم", "بيجمنت", "تفريغ", "فويل", "جلتر"
     };
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         IsLoading = true;
         try
@@ -209,6 +263,13 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         {
             IsLoading = false;
         }
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     private void BuildTabs(SilkListResult all)
@@ -265,6 +326,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogDefects = 0;
         DialogPieceRate = 0m;
         DialogStage = "طباعة";
+        DialogWorker = null;
+        _ = LoadDialogWorkersAsync();
         ProductionLaborHint = string.Empty;
         HasDialogError = false;
         IsDialogOpen = true;
@@ -322,6 +385,33 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         await LoadAsync();
     }
 
+    // تغيير المرحلة بيغيّر العمال المؤهلين وأسعارهم — القايمة تتحدث والاختيار يتصفّر.
+    partial void OnDialogStageChanged(string value) => _ = LoadDialogWorkersAsync();
+
+    // اختيار العامل بيملا خانة الأجر بسعره في المرحلة دي — الرقم بيبان قبل الحفظ مش بعده.
+    partial void OnDialogWorkerChanged(SilkStageWorker? value) =>
+        DialogPieceRate = value?.Rate ?? 0m;
+
+    /// <summary>
+    /// عمال المرحلة الحالية بأسعارهم. الفشل مش بيمنع التسجيل — الخانة تفضل يدوية،
+    /// بس بنقول للمستخدم إن القايمة ماتجابتش بدل ما تفضل فاضية من غير سبب.
+    /// </summary>
+    private async Task LoadDialogWorkersAsync()
+    {
+        try
+        {
+            var workers = await _service.StageWorkersAsync(DialogStage);
+            DialogWorkers = workers.Select(w => new SilkStageWorker(w.EmployeeId, w.Name, w.PieceRate)).ToList();
+        }
+        catch (Exception)
+        {
+            DialogWorkers = Array.Empty<SilkStageWorker>();
+            Message = "مش قادر أجيب عمال المرحلة — سجّل الأجر يدوي.";
+            MessageTone = "warning";
+        }
+        DialogWorker = null;
+    }
+
     // الأجر لو مش مسجّل: الشاشة تقول كده قبل الحفظ، مش بعد ما الهامش يطلع غلط.
     partial void OnDialogPieceRateChanged(decimal value) =>
         ProductionLaborHint = value > 0m
@@ -340,7 +430,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         {
             // التسجيل على المرحلة: الخارج من المرحلة هو اللي بيعدّ، والهالك بيتجمع على الأمر.
             var produced = await _service.LogStageProductionAsync(_activeJobId, DialogStage,
-                DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate);
+                DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate,
+                DialogWorker?.Id);
             if (produced.IsFailure)
             {
                 DialogError = produced.Error.Message;

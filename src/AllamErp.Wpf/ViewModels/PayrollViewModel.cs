@@ -17,15 +17,21 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed class PayrollLineItem
 {
     public PayrollLineItem(int employeeId, string employee, string wageType, decimal baseAmount, decimal piece,
-        decimal bonus, int absenceDays, decimal absenceDeduction, decimal loans, decimal other, decimal net,
-        decimal carried)
+        decimal bonus, int absenceDays, decimal absenceDeduction, decimal loans, decimal other,
+        int unpaidDays, decimal unpaidDeduction, decimal tax, decimal insurance, decimal net, decimal carried)
     {
         EmployeeId = employeeId;
         Employee = employee;
         WageType = wageType;
         BaseValue = baseAmount;
         ExtraValue = piece + bonus;
-        DeductionValue = absenceDeduction + loans + other;
+        // الخصم الكلي = كل اللي بيتخصم فعلاً، بما فيه الضريبة والتأمينات وأيام «بدون أجر».
+        // قبل كده كان غياب + سلف + جزاءات بس، فكانت الكروت مش بتتجمع على الصافي.
+        DeductionValue = absenceDeduction + loans + other + unpaidDeduction + tax + insurance;
+        TaxValue = tax;
+        InsuranceValue = insurance;
+        UnpaidLeaveValue = unpaidDeduction;
+        UnpaidLeaveDays = unpaidDays;
         NetValue = net;
         AbsenceDays = absenceDays;
         HasLoan = loans > 0m;
@@ -37,6 +43,11 @@ public sealed class PayrollLineItem
         AbsenceDeduction = Money(absenceDeduction);
         Loans = Money(loans);
         Other = Money(other);
+        Tax = Money(tax);
+        Insurance = Money(insurance);
+        // سطر ظاهر لكل خصم: «٣ أيام · 923.08» — الرقم ما ينقصش في صمت.
+        UnpaidLeaveLabel = unpaidDays == 0 ? "—" : unpaidDays.ToString("N0", CultureInfo.InvariantCulture) +
+            " يوم · " + Money(unpaidDeduction);
         Net = Money(net);
         Carried = Money(carried);
     }
@@ -50,6 +61,10 @@ public sealed class PayrollLineItem
     public decimal DeductionValue { get; }
     public decimal NetValue { get; }
     public int AbsenceDays { get; }
+    public decimal TaxValue { get; }
+    public decimal InsuranceValue { get; }
+    public decimal UnpaidLeaveValue { get; }
+    public int UnpaidLeaveDays { get; }
     public bool HasLoan { get; }
     public bool HasPenalty { get; }
     public string Base { get; }
@@ -59,6 +74,9 @@ public sealed class PayrollLineItem
     public string AbsenceDeduction { get; }
     public string Loans { get; }
     public string Other { get; }
+    public string Tax { get; }
+    public string Insurance { get; }
+    public string UnpaidLeaveLabel { get; }
     public string Net { get; }
     public string Carried { get; }
 
@@ -152,9 +170,20 @@ public sealed partial class PayrollViewModel : ObservableObject
     [ObservableProperty] private string totalAbsence = "0.00";
     [ObservableProperty] private string totalCarried = "0.00";
     [ObservableProperty] private string employeesLabel = "0 موظف";
+
+    /// <summary>
+    /// موظفين شغالين (نشط أو إجازة) ومش موجودين في المسودة — بيتلفت نظر المحاسب ليهم،
+    /// ومش بيتحسبوا أوتوماتيك: هو اللي يقرر يعمل مسير جديد ولا لأ.
+    /// </summary>
+    [ObservableProperty] private string notInRunWarning = string.Empty;
+    [ObservableProperty] private bool hasNotInRunWarning;
     [ObservableProperty] private string totalBaseLabel = "0.00";
     [ObservableProperty] private string totalExtraLabel = "0.00";
     [ObservableProperty] private string totalDeductionLabel = "0.00";
+    /// <summary>إجمالي الاستحقاقات = أساسي + إضافي (قبل أي خصم) — الطرف الأول في معادلة الكروت.</summary>
+    [ObservableProperty] private string totalDuesLabel = "0.00";
+    /// <summary>ضريبة كسب العمل + حصة العامل في التأمينات — الطرف اللي كان ناقص فالكروت ماكانتش بتتجمع.</summary>
+    [ObservableProperty] private string totalTaxLabel = "0.00";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private bool canCompute = true;
@@ -206,7 +235,11 @@ public sealed partial class PayrollViewModel : ObservableObject
             TotalBaseLabel = "0.00";
             TotalExtraLabel = "0.00";
             TotalDeductionLabel = "0.00";
+            TotalDuesLabel = "0.00";
+            TotalTaxLabel = "0.00";
             EmployeesLabel = "0 موظف";
+            NotInRunWarning = string.Empty;
+            HasNotInRunWarning = false;
             return;
         }
 
@@ -229,13 +262,17 @@ public sealed partial class PayrollViewModel : ObservableObject
             // المديونية المرحّلة = المستحقات − الخصومات − الصافي (لما الصافي يوصل صفر)
             var dues = line.BaseAmount + line.PieceworkAmount + line.BonusAmount + line.OvertimeAmount
                        + line.AllowanceAmount;
-            var deductions = line.AbsenceDeduction + line.LoanDeduction + line.OtherDeductions;
+            // الضريبة والتأمينات و«بدون أجر» خصومات برضه — من غيرها كان العمود بيعرض
+            // مديونية مرحّلة وهمية بمقدارهم بالظبط.
+            var deductions = line.AbsenceDeduction + line.LoanDeduction + line.OtherDeductions
+                             + line.UnpaidLeaveDeduction + line.IncomeTaxAmount + line.EmployeeInsuranceAmount;
             var carriedValue = Math.Max(0m, RoundingPolicy.Money(dues - deductions - line.NetPay));
 
             _allLines.Add(new PayrollLineItem(line.EmployeeId, employee.FullName ?? "—", wageType,
                 line.BaseAmount + line.AllowanceAmount,
                 line.PieceworkAmount + line.OvertimeAmount, line.BonusAmount,
                 absentDays, line.AbsenceDeduction, line.LoanDeduction, line.OtherDeductions,
+                line.UnpaidLeaveDays, line.UnpaidLeaveDeduction, line.IncomeTaxAmount, line.EmployeeInsuranceAmount,
                 line.NetPay, carriedValue));
         }
 
@@ -247,6 +284,22 @@ public sealed partial class PayrollViewModel : ObservableObject
         TotalCarried = "0.00";
         EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
         RecalculateTotals();
+        await LoadNotInRunWarningAsync(run);
+    }
+
+    /// <summary>
+    /// اللي على المسير ومش في المسودة: بيتكتب بالاسم وتاريخ التعيين — مش بيتحسب، ومش بيتنسى.
+    /// </summary>
+    private async Task LoadNotInRunWarningAsync(PayrollRun run)
+    {
+        var missing = await _payroll.EmployeesNotInRunAsync(run.Id);
+
+        HasNotInRunWarning = missing.Count > 0;
+        NotInRunWarning = HasNotInRunWarning
+            ? string.Join(" · ", missing.Select(m =>
+                $"موظف مش في المسير: {m.Name} — اتعيّن " +
+                m.HireDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)))
+            : string.Empty;
     }
 
     /// <summary>إجمالي الأساسي والإضافي والخصم والصافي — بيتحدّث مع أي تعديل على المسير.</summary>
@@ -254,7 +307,10 @@ public sealed partial class PayrollViewModel : ObservableObject
     {
         TotalBaseLabel = Money(_allLines.Sum(l => l.BaseValue));
         TotalExtraLabel = Money(_allLines.Sum(l => l.ExtraValue));
+        // المعادلة اللي الشاشة بتوعد بيها: الاستحقاقات − الخصومات = الصافي.
+        TotalDuesLabel = Money(_allLines.Sum(l => l.BaseValue + l.ExtraValue));
         TotalDeductionLabel = Money(_allLines.Sum(l => l.DeductionValue));
+        TotalTaxLabel = Money(_allLines.Sum(l => l.TaxValue + l.InsuranceValue));
         TotalNet = Money(_allLines.Sum(l => l.NetValue));
     }
 

@@ -404,6 +404,7 @@ public sealed partial class InventoryService
         if (posted.IsFailure) return Result.Failure(posted.Error);
 
         bill.JournalEntryId = posted.Value.Id;
+        bill.Variance = RoundingPolicy.Money(variance);
         supplier.Balance = RoundingPolicy.Money(supplier.Balance + variance);
         return Result.Success();
     }
