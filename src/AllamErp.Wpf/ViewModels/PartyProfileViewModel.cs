@@ -11,7 +11,7 @@ using AllamErp.Shared;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record PartyCategoryOption(string Key, string Label);
+public sealed record PartyCategoryOption(string Key, string Label) { public override string ToString() => Label; }
 
 public sealed class PartyContactItem
 {

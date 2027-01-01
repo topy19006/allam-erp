@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SublimationCalcCustomerOption(int Id, string Label);
+public sealed record SublimationCalcCustomerOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر في جدول الهوامش: النسبة وسعر المتر المطلوب وإجمالي الطلب والربح.</summary>
 public sealed record SubMarginRow(string MarginLabel, string PricePerMetre, string TotalRevenue, string Profit,

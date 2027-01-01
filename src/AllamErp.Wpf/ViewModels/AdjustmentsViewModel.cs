@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record AdjustmentEmployeeOption(int Id, string Label);
+public sealed record AdjustmentEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record AdjustmentRow(int Id, string Employee, string Kind, string Amount, string Remaining,
     string Reason, string Date, string StatusLabel, bool IsPending);

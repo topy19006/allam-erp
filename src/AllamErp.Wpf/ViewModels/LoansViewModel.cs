@@ -12,7 +12,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record LoanEmployeeOption(int Id, string Label);
+public sealed record LoanEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر سلفة: المدفوع والمتبقي وشريط تقدم والأقساط الباقية وتاريخ القسط الجاي.</summary>
 public sealed class LoanRow

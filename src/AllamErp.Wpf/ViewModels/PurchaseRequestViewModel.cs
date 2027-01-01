@@ -35,7 +35,7 @@ public sealed record RequestListRow(int Id, string Number, string Requester, str
 /// <summary>خطوة في مسار الطلب الداخلي: اتعمل ← مراجعة ← موافقة ← أمر شراء.</summary>
 public sealed record RequestStep(string Label, bool Done, bool Active);
 
-public sealed record RequestOption(int Id, string Label);
+public sealed record RequestOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// طلب شراء داخلي: الورشة أو المخزن بيطلب، المدير يوافق، وبعدها الطلب يتحوّل لأمر شراء

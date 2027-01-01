@@ -11,7 +11,7 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record FileEmployeeOption(int Id, string Label);
+public sealed record FileEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>مستند في ملف الموظف: بمسار ملف حقيقي عشان المعاينة المصغّرة وزر التحميل.</summary>
 public sealed record DocumentRow(int Id, string Kind, string Title, string Date, string Reference,

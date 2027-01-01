@@ -12,7 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SilkOption(int Id, string Name);
+public sealed record SilkOption(int Id, string Name) { public override string ToString() => Name; }
 
 /// <summary>اختيار ربط الأمر بأوردر مصنع (null = تشغيل مستقل).</summary>
 public sealed record SilkOrderLink(int? OrderId, string Label);

@@ -12,7 +12,7 @@ using QuestPDF.Fluent;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SettlementEmployeeOption(int Id, string Label);
+public sealed record SettlementEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// مخالصة نهاية الخدمة: مستحقات، سلف متبقية، بدل إجازات، خصومات — بسند وتوقيع.

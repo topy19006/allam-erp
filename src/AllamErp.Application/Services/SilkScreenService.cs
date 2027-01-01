@@ -58,7 +58,7 @@ public sealed record SilkJobRequest(
     DateOnly? OrderDate = null);
 
 /// <summary>صف أمر طباعة في الجدول/البطاقات.</summary>
-public sealed record SilkOrderOption(int Id, string Label);
+public sealed record SilkOrderOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>خيار في قايمة أوامر السلك — الاسم المعروض من رقم الأمر ووصف التصميم.</summary>
 public sealed record SilkJobPick(int Id, string JobNumber, string? DesignName)

@@ -32,7 +32,7 @@ public sealed record IssueCustodyRequest(int CustodyId, decimal Metres, DateOnly
     string? Notes);
 
 /// <summary>أمر شغال ممكن القماش يتصرف عليه.</summary>
-public sealed record CustodyOrderOption(int OrderId, string OrderNumber, string OrderKind, int CustomerId);
+public sealed record CustodyOrderOption(int OrderId, string OrderNumber, string OrderKind, int CustomerId) { public override string ToString() => OrderNumber; }
 
 /// <summary>
 /// أمانة قماش العملاء: القماش اللي بييجي من العميل بيتسجل باستلام، وبيتصرف للتشغيل بسند صرف،

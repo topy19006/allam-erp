@@ -319,7 +319,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     public ObservableCollection<PartyPick> Customers { get; } = new();
     /// <summary>اختيار نوع الفاتورة على الشاشة: ضريبية · عادية · معفاة.</summary>
-    public sealed record InvoiceKindOption(string Key, string Label);
+    public sealed record InvoiceKindOption(string Key, string Label) { public override string ToString() => Label; }
 
     public ObservableCollection<InvoiceKindOption> KindOptions { get; } = new()
     {
@@ -948,7 +948,7 @@ public sealed record InvoicePreviewLine(int LineNo, string Description, decimal 
 }
 
 /// <summary>فاتورة قديمة للنسخ منها.</summary>
-public sealed record InvoicePickOption(int Id, string Label);
+public sealed record InvoicePickOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر في مسودة الفاتورة (بند ١٩٥).</summary>
 public sealed record InvoiceDraftLine(string Description, string Qty, string UnitPrice, string VatPct, int? JobId);

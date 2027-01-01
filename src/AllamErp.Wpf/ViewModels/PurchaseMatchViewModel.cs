@@ -10,7 +10,7 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record MatchOrderOption(int Id, decimal Total, decimal VatAmount, string Label);
+public sealed record MatchOrderOption(int Id, decimal Total, decimal VatAmount, string Label) { public override string ToString() => Label; }
 public sealed record MatchLineItem(string Sku, string Name, string Ordered, string Received, string Invoiced,
     string OrderedPrice, string ReceivedPrice, string InvoicedPrice, string QtyVariance, string PriceVariance,
     bool HasVariance);

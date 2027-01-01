@@ -18,6 +18,8 @@ public sealed class SilkJobOptionItem
 
     public int Id { get; }
     public string Label { get; }
+
+    public override string ToString() => Label;
 }
 
 public sealed partial class SilkMixRowItem : ObservableObject

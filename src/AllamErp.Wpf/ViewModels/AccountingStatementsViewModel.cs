@@ -14,7 +14,7 @@ using AllamErp.Wpf.Services;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>نوع تقرير في شاشة التقارير المحاسبية.</summary>
-public sealed record StatementReportOption(string Key, string Title);
+public sealed record StatementReportOption(string Key, string Title) { public override string ToString() => Title; }
 
 /// <summary>سطر ميزان المراجعة كما يظهر على الشاشة: افتتاحي وحركة وختامي مدين/دائن.</summary>
 public sealed class TrialBalanceRowItem

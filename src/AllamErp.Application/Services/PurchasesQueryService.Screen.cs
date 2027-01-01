@@ -139,7 +139,7 @@ public sealed partial class PurchasesQueryService
 public sealed record PurchaseLineRow(string Sku, string Name, decimal Qty, decimal UnitPrice, decimal Total);
 
 /// <summary>مورد في فلتر المشتريات.</summary>
-public sealed record SupplierOption(int Id, string Name);
+public sealed record SupplierOption(int Id, string Name) { public override string ToString() => Name; }
 
 /// <summary>قراءات وإجراءات شاشة المشتريات اللي محتاجة قاعدة البيانات.</summary>
 public sealed partial class PurchasesQueryService

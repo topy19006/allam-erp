@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record OptionItem(int Id, string Title);
+public sealed record OptionItem(int Id, string Title) { public override string ToString() => Title; }
 
 public sealed class VoucherRowItem
 {

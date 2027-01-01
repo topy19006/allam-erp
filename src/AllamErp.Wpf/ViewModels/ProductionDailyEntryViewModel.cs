@@ -13,7 +13,7 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record DailyEntryOption(int Id, string Label);
+public sealed record DailyEntryOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر عامل في ورقة الورشة: الكميات بتتكتب بسرعة والإجمالي بيتحسب لوحده.</summary>
 public sealed partial class DailyEntryRow : ObservableObject

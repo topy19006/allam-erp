@@ -101,7 +101,7 @@ public sealed record DtfOrderDetail(
     IReadOnlyList<DtfOrderCostLine> CostLines,
     IReadOnlyList<DtfStageEvent> StageEvents);
 
-public sealed record DtfCustomerOption(int Id, string Label);
+public sealed record DtfCustomerOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// قسم DTF: اللوحة بأربع مراحل، أوامر الشغل ومراحلها، تكلفة الأمر من محرك الـDomain،

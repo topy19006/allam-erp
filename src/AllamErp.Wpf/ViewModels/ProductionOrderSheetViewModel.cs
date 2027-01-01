@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record OrderSheetOption(int Id, string Label);
+public sealed record OrderSheetOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record OrderStageRow(string Stage, string Completed, string Remaining, string StatusLabel,
     string StatusBrush);

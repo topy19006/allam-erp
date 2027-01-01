@@ -11,10 +11,10 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record CustodyCustomerOption(int Id, string Label);
+public sealed record CustodyCustomerOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>خيار حالة الرول: المفتاح المخزّن + التسمية العربية المعروضة.</summary>
-public sealed record RollStatusOption(string Key, string Label);
+public sealed record RollStatusOption(string Key, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// مخزن السبليميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)

@@ -13,7 +13,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record BillRow(string Number, string Supplier, string Date, string Value, string Variance, string Status);
 
-public sealed record BillOption(int Id, string Label);
+public sealed record BillOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة، والفرق بيتلوّن أحمر.</summary>
 public sealed record MatchRow(string Sku, string Name, string OrderedQty, string OrderedPrice, string ReceivedQty,

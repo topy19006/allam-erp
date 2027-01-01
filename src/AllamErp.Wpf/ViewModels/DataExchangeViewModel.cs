@@ -14,7 +14,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record ReconciliationOption(int Id, string Label);
+public sealed record ReconciliationOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record StatementPreviewRow(string Date, string Description, string Reference, string Amount, string Match);
 

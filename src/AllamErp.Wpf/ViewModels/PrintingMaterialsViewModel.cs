@@ -12,7 +12,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record MaterialKindOption(string Key, string Label);
+public sealed record MaterialKindOption(string Key, string Label) { public override string ToString() => Label; }
 
 public sealed class PrintingMaterialItem : ObservableObject
 {

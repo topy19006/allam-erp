@@ -41,7 +41,7 @@ public sealed partial class PoLineItem : CommunityToolkit.Mvvm.ComponentModel.Ob
 public sealed record PoListRow(int Id, string Number, string Supplier, string Date, string Expected, string Total,
     string Status, string ProductionOrder);
 
-public sealed record PoOption(int Id, string Label);
+public sealed record PoOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// أمر شراء جديد: المورد والصنف والكمية، والبرنامج بيقترح آخر سعر شراء للصنف من نفس المورد،

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record DeliveryOrderOption(int Id, string Label);
+public sealed record DeliveryOrderOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record DeliveryRow(string Number, string Date, string Qty, string ReceivedBy);
 

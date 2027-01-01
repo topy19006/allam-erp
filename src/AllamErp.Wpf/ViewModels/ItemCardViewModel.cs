@@ -27,7 +27,7 @@ public sealed record CardMovementItem(string At, string Type, string InQty, stri
         $"{Type} في {At}: {(IsIn ? "وارد " + InQty : "صادر " + OutQty)} — الرصيد بعدها {Balance}";
 }
 
-public sealed record CardItemOption(int Id, string Label);
+public sealed record CardItemOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// كارت الصنف: كل حركة واردة وصادرة والرصيد بعدها وآخر سعر شراء، ومعاه صورة الصنف

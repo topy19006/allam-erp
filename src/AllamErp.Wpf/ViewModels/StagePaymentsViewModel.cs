@@ -13,7 +13,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record StagePaymentItem(string Stage, string Percent, string Amount, string Received,
     string Remaining, bool IsComplete, decimal RemainingValue);
 
-public sealed record StageOrderOption(int Id, string Label);
+public sealed record StageOrderOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// دفعات مراحل أوردر الخياطة: ٣٠٪ دفعة أولى، ٤٠٪ بعد الإنتاج، ٣٠٪ عند التسليم.

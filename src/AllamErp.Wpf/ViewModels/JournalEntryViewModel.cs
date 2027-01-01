@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>حساب في القايمة المنسدلة: كود + اسم.</summary>
-public sealed record JournalAccountOption(int Id, string Label);
+public sealed record JournalAccountOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر في قيد اليومية — بيتحسب مع كل تعديل عشان شريط التوازن يتحرك فورًا.</summary>
 public sealed partial class JournalEntryLine : ObservableObject
