@@ -778,6 +778,18 @@ public sealed partial class SalesService
     }
 
     /// <summary>Sales screen: paged invoice rows with the four summary figures — كله في SQL.</summary>
+    /// <summary>مجموع دفعات بالعملة الأساسية — التحويل في الذاكرة لأن decimal في SQL مش مضمون.</summary>
+    private static async Task<decimal> InBaseAsync<T>(IQueryable<T> rows, Func<T, decimal> amount,
+        Func<T, decimal> fxRate, CancellationToken cancellationToken)
+    {
+        var list = await rows.ToListAsync(cancellationToken);
+        return list.Sum(r => InBase(amount(r), fxRate(r)));
+    }
+
+    /// <summary>تحويل مبلغ بعملة الفاتورة للعملة الأساسية — سعر صفر أو أقل معناه بلا تحويل.</summary>
+    private static decimal InBase(decimal amount, decimal fxRate) =>
+        amount * (fxRate <= 0m ? 1m : fxRate);
+
     public async Task<SalesPage> SalesOverviewAsync(DateOnly fromDate, DateOnly toDate, string? status,
         string? search, int page, int pageSize, CancellationToken cancellationToken = default,
         decimal? minTotal = null, decimal? maxTotal = null, bool remainingOnly = false)
@@ -790,40 +802,55 @@ public sealed partial class SalesService
         // بتستثنيها — يعني رقمين مختلفين لنفس الحاجة في نفس البرنامج.
         var forTotals = filtered.Where(i => i.Status != InvoiceStatus.Cancelled);
 
-        // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
-        // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
-        var summaryRow = await forTotals
+        // الملخص بيتحسب **بالجنيه**: القيد (AutoPostingService) والتقرير الشهري والمراجعة
+        // كلهم بيجمعوا بالعملة الأساسية. الشاشة كانت بتجمع فواتير بعملات مختلفة زي ما هي —
+        // جمع عملتين من غير تحويل = رقم مالوش معنى. الأعداد بتتحسب في SQL، والمبالغ هنا
+        // لأن الضرب في decimal مش مضمون في SQL.
+        var summaryRows = await forTotals
             .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
             .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
             {
-                Invoice = x.Invoice,
+                x.Invoice.Total,
+                x.Invoice.BaseTotal,
+                x.Invoice.Subtotal,
+                x.Invoice.AdditionAmount,
+                x.Invoice.VatAmount,
+                x.Invoice.PaidAmount,
+                x.Invoice.FxRate,
                 DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
             })
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                Total = g.Sum(x => x.Invoice.Total),
-                Net = g.Sum(x => x.Invoice.Subtotal + x.Invoice.AdditionAmount),
-                Tax = g.Sum(x => x.Invoice.VatAmount),
-                Paid = g.Sum(x => x.Invoice.PaidAmount),
-                Count = g.Count(),
-                Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
-                Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
-                OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
-                    ? x.Invoice.Total - x.Invoice.PaidAmount
-                    : 0m)
-            })
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        var summary = summaryRow is null
-            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
-            : new SalesSummary(
-                RoundingPolicy.Money(summaryRow.Total),
-                RoundingPolicy.Money(summaryRow.Paid),
-                RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
-                RoundingPolicy.Money(summaryRow.OverdueAmount),
-                summaryRow.Count, summaryRow.Open, summaryRow.Overdue,
-                RoundingPolicy.Money(summaryRow.Net), RoundingPolicy.Money(summaryRow.Tax));
+        var total = RoundingPolicy.Money(summaryRows.Sum(r =>
+            // عُرف المحاسبة (AutoPostingService): BaseTotal وإلا المبلغ بعملة الفاتورة محوّلًا.
+            r.BaseTotal != 0m ? r.BaseTotal : InBase(r.Total, r.FxRate)));
+        var net = RoundingPolicy.Money(summaryRows.Sum(r => InBase(r.Subtotal + r.AdditionAmount, r.FxRate)));
+        var tax = RoundingPolicy.Money(summaryRows.Sum(r => InBase(r.VatAmount, r.FxRate)));
+        // التحصيل والمستحق **حركات بتاريخ**، مش أرصدة تراكمية على الفاتورة:
+        // PaidAmount رصيد عمر الفاتورة كله، فكان أي فلتر فترة على الشاشة بيتجاهله
+        // (التحصيل كان بيطلع أكبر من مجموع الدفعات، والمستحق تلت الحقيقة).
+        // نفس مصدر التقرير: InvoicePayments/PrintingOrderPayments بتاريخ، وInvoicePaymentLedger للمستحق.
+        var paid = RoundingPolicy.Money(
+            await InBaseAsync(_db.InvoicePayments.Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate),
+                p => p.Amount, p => p.FxRate, cancellationToken)
+            // دفعات أوامر الطباعة مالهاش سعر صرف — بتتسجل بالجنيه زي ما هي.
+            + await _db.PrintingOrderPayments.Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
+                .SumAsync(p => (decimal?)p.Amount, cancellationToken) is var jobPaid ? jobPaid ?? 0m : 0m);
+        var open = summaryRows.Count(r => r.Total - r.PaidAmount > 0m);
+        var overdue = summaryRows.Count(r => r.Total - r.PaidAmount > 0m && r.DueDate < today);
+        // المستحق: من دفتر الدفعات (دفعات + سندات قبض + إشعارات دائنة) على نفس الفواتير المفلترة.
+        var filteredIds = summaryRows.Count == 0
+            ? new HashSet<int>()
+            : (await forTotals.Select(i => i.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var ledger = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken);
+        var outstanding = RoundingPolicy.Money(ledger.Where(i => filteredIds.Contains(i.InvoiceId)).Sum(i => i.Remaining));
+
+        var overdueAmount = RoundingPolicy.Money(summaryRows
+            .Where(r => r.Total - r.PaidAmount > 0m && r.DueDate < today)
+            .Sum(r => InBase(r.Total - r.PaidAmount, r.FxRate)));
+
+        var summary = new SalesSummary(total, paid, outstanding, overdueAmount,
+            summaryRows.Count, open, overdue, net, tax);
 
         var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
         var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken,

@@ -105,16 +105,52 @@ public class CrossScreenReconciliationTests
         var sales = CreateSales(db, user);
         await SeedMonthAsync(db, sales, customer);
 
-        var screen = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary.Total;
+        // رقمين باسمين مختلفين، مش رقم واحد باسمين:
+        // «إجمالي الفواتير» على الشاشة = مجموع الفواتير **شامل** الضريبة (SalesService.cs:805).
+        // «المبيعات» في التقرير الشهري = **صافي** الإيراد بدون ضريبة (ReportsInsightsService.cs:135)
+        // — الضريبة بتتحصل للمصلحة ومش إيراد. مقارنة الاتنين كانت بتقارن شامل بصافي.
+        var screen = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary;
         var report = (await new ReportsInsightsService(db, new SystemClock()).ManagementKpisAsync(From, To)).Sales;
-        var table = await db.Invoices
+        var rows = await db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= From && i.InvoiceDate <= To)
-            .SumAsync(i => (decimal?)i.Total) ?? 0m;
+            .Select(i => new { i.Total, i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync();
+        var tableTotal = rows.Sum(r => r.Total);
+        var tableNet = rows.Sum(r => (r.Subtotal + r.AdditionAmount) * (r.FxRate <= 0m ? 1m : r.FxRate));
 
-        screen.Should().Be(report, "شاشة المبيعات والتقرير الشهري لازم يقرأوا نفس المصدر — " +
-                                   Diff("شاشة المبيعات", screen, "التقرير الشهري", report));
-        screen.Should().Be(table, "مجموع الفواتير في الجدول لازم يساوي الإجمالي — " +
-                                  Diff("شاشة المبيعات", screen, "جدول الفواتير", table));
+        screen.Total.Should().Be(tableTotal, "إجمالي الفواتير على الشاشة = مجموع الفواتير شامل الضريبة — " +
+                                             Diff("إجمالي الفواتير (الشاشة)", screen.Total, "جدول الفواتير", tableTotal));
+        screen.Net.Should().Be(report, "المبيعات في الشاشة لازم تساوي التقرير الشهري: صافي بدون ضريبة — " +
+                                       Diff("صافي المبيعات (الشاشة)", screen.Net, "التقرير الشهري", report));
+        screen.Net.Should().Be(tableNet, "صافي الشاشة = صافي الجدول بنفس قاعدة سعر الصرف — " +
+                                         Diff("صافي المبيعات (الشاشة)", screen.Net, "صافي جدول الفواتير", tableNet));
+    }
+
+    [SkippableFact]
+    public async Task Sales_summary_is_summed_in_base_currency_not_mixed()
+    {
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var sales = CreateSales(db, SalesUser());
+
+        // فاتورة بالجنيه: ١٠٠ × ١٠ = ١٬٠٠٠ جنيه.
+        (await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, To.AddDays(-5), FarDue,
+            new[] { new SalesLineRequest(1, null, "طباعة", 100m, 10m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null))).IsSuccess.Should().BeTrue();
+
+        // فاتورة بالدولار: ١٬٠٠٠ دولار × ٥٠ = ٥٠٬٠٠٠ جنيه.
+        (await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, To.AddDays(-4), FarDue,
+            new[] { new SalesLineRequest(1, null, "طباعة", 100m, 10m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null, CurrencyCode: "USD", FxRate: 50m))).IsSuccess.Should().BeTrue();
+
+        var summary = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary;
+
+        // جمع عملة الفاتورة زي ما هي كان بيدي ٢٬٠٠٠ — رقم مالوش معنى. القيد والتقرير
+        // بيجمعوا بالجنيه، فالشاشة لازم تجمع زيهم.
+        summary.Total.Should().Be(51_000m, "إجمالي الفواتير بالجنيه: ١٬٠٠٠ + (١٬٠٠٠ × ٥٠)");
+        summary.Net.Should().Be(51_000m, "صافي المبيعات بالجنيه بنفس التحويل");
     }
 
     [SkippableFact]
