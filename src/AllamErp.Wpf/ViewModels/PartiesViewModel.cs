@@ -328,6 +328,20 @@ public sealed partial class PartiesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>
+    /// فلتر شغال فعلاً — عشان الحالة الفاضية ما تقولش «مفيش نتائج للبحث» على نظام مفيهوش أطراف أصلًا.
+    /// </summary>
+    public bool HasFilter => !string.IsNullOrWhiteSpace(SearchText) || OnlyWithBalance || HasAdvanced;
+
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
+
+    private void NotifyFilterState()
+    {
+        OnPropertyChanged(nameof(HasFilter));
+        OnPropertyChanged(nameof(ClearFilterText));
+    }
+
     /// <summary>بند ٢٩: زر «امسح الفلتر» في حالة «مفيش نتائج للفلتر ده».</summary>
     [RelayCommand]
     private void ClearFilter()
@@ -347,11 +361,16 @@ public sealed partial class PartiesViewModel : ObservableObject
     /// <summary>بند ٨٢: تأخير ٢٠٠ مللي + حد أدنى حرفين قبل ما البحث يشغّل استعلام.</summary>
     partial void OnSearchTextChanged(string value)
     {
+        NotifyFilterState();
         if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
         _searchDebounce.Run(() => ReloadAsync());
     }
 
-    partial void OnOnlyWithBalanceChanged(bool value) => _ = ReloadAsync();
+    partial void OnOnlyWithBalanceChanged(bool value)
+    {
+        NotifyFilterState();
+        _ = ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {
