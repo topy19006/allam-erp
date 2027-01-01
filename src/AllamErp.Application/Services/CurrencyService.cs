@@ -33,7 +33,7 @@ public sealed class CurrencyService
     {
         code = (code ?? string.Empty).Trim().ToUpperInvariant();
         if (code.Length is < 2 or > 3)
-            return Result.Failure<CurrencyRate>(new Error("currency.code", "كود العملة لازم يكون ٢ أو ٣ حروف"));
+            return Result.Failure<CurrencyRate>(new Error("currency.code", "كود العملة لازم يكون 2 أو 3 حروف"));
         if (rate <= 0m)
             return Result.Failure<CurrencyRate>(new Error("currency.rate", "سعر الصرف لازم يكون أكبر من صفر"));
 

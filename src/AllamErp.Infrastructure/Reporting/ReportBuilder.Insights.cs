@@ -253,7 +253,8 @@ public sealed partial class ReportBuilder
         var report = await Insights.YearOverYearAsync(null, null, ct);
         var rows = report.Rows.Select(r => (IReadOnlyList<string>)new[]
         {
-            r.Label, Money(r.ThisYear), Money(r.LastYear), Money(r.Diff), Pct(r.DiffPct)
+            r.Label, Money(r.ThisYear), Money(r.LastYear), Money(r.Diff),
+            r.NewBaseline ? "جديد" : Pct(r.DiffPct)
         }).ToList();
         var trend = report.Trend.Select(t => (IReadOnlyList<string>)new[]
         {

@@ -50,7 +50,7 @@ public sealed class HardDeleteService
             return Result.Failure<string>(new Error("harddelete.permission",
                 "الحذف النهائي محتاج صلاحية حذف في الإعدادات — للمدير فقط"));
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 4)
-            return Result.Failure<string>(new Error("harddelete.reason", "اكتب سبب الحذف (٤ حروف على الأقل)"));
+            return Result.Failure<string>(new Error("harddelete.reason", "اكتب سبب الحذف (4 حروف على الأقل)"));
 
         var check = await InspectAsync(entity, id, cancellationToken);
         if (check.IsFailure) return Result.Failure<string>(check.Error);

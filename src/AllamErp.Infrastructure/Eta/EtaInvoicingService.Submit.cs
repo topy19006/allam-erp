@@ -163,7 +163,7 @@ public sealed partial class EtaInvoicingService
         {
             var reason = response.ErrorMessage ?? response.ErrorCode ?? $"HTTP {response.HttpStatus}";
             if (response.HttpStatus == 422 && string.Equals(response.ErrorCode, "DuplicateSubmission", StringComparison.OrdinalIgnoreCase))
-                reason = "نفس المستند اترفع خلال آخر ١٠ دقايق — استنى شوية وبعدين حدّث الحالة بدل ما ترفع تاني. " +
+                reason = "نفس المستند اترفع خلال آخر 10 دقايق — استنى شوية وبعدين حدّث الحالة بدل ما ترفع تاني. " +
                          EtaApiClient.DescribeRetry(response.RetryAfter);
 
             if (response.HttpStatus == 429) reason += " " + EtaApiClient.DescribeRetry(response.RetryAfter);

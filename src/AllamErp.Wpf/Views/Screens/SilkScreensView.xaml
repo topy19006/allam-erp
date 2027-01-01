@@ -151,7 +151,9 @@
                             <TextBlock Text="{Binding SelectedScreen.ScreenNo}" Style="{StaticResource MoneyText}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <!-- WrapPanel: التلات أزرار كانوا بيخرجوا بره حد الكارت على ١٢٨٠،
+                             فبقوا ينزلوا سطر تاني بدل ما يتقصوا. -->
+                        <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
                             <Button Content="سجّل استخدام" Style="{StaticResource SecondaryButton}"
                                     Height="{StaticResource ButtonHeightSmall}" Margin="{StaticResource CardGap}"
                                     Command="{Binding RegisterUseCommand}"
@@ -161,9 +163,9 @@
                                     Command="{Binding MarkRefreshedCommand}"
                                     AutomationProperties.Name="تعليم الشبلونة كمتجددة" />
                             <Button Content="تالفة" Style="{StaticResource DangerButton}"
-                                    Height="{StaticResource ButtonHeightSmall}"
+                                    Height="{StaticResource ButtonHeightSmall}" Margin="0,0,0,4"
                                     Command="{Binding MarkDamagedCommand}" AutomationProperties.Name="تعليم الشبلونة كتالفة" />
-                        </StackPanel>
+                        </WrapPanel>
                     </Grid>
                 </Border>
 

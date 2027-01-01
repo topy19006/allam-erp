@@ -55,9 +55,9 @@ public static class NotificationMotion
 
         // نقطة البداية قبل أول إطار: شفافة ومن تحت. المحرك بيقرا القيمة الحالية ويبدأ منها.
         target.Opacity = 0d;
-        var slide = target.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        slide.Y = offset;
-        target.RenderTransform = slide;
+        // ترانسفورم المحرك بس: لو الكارت عنده إزاحة مصمّمة، منمسحهاش — بنضيف واحد جنبها.
+        var slide = SpringMotion.EnsureOwnTranslate(target);
+        if (slide is not null) slide.Y = offset;
 
         SpringMotion.Attach(target, SpringProperty.Opacity, 1d, profile);
         SpringMotion.Attach(target, SpringProperty.TranslateY, 0d, profile, 0, done);

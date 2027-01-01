@@ -112,8 +112,8 @@ if (orderId > 0)
     Check("٥) سطور تكلفة الأمر مسجّلة", ">0", detail.CostLines.Count, null);
     var cost = detail.CostLines.Sum(l => Num(l, "Amount", "Total", "TotalCost", "Cost"));
     var price = Num(order, "SellingPriceTotal", "SellingPrice");
-    Console.WriteLine($"تكلفة الأمر من سطور التكلفة = {cost:N2} · سعر البيع = {price:N2} · " +
-        $"الربح = {(price - cost):N2} · الهامش = {(price > 0 ? (price - cost) / price * 100m : 0m):N1}%");
+    Console.WriteLine($"تكلفة الأمر من سطور التكلفة = {cost.ToString("N2", CultureInfo.InvariantCulture)} · سعر البيع = {price.ToString("N2", CultureInfo.InvariantCulture)} · " +
+        $"الربح = {(price - cost).ToString("N2", CultureInfo.InvariantCulture)} · الهامش = {(price > 0 ? (price - cost) / price * 100m : 0m).ToString("N1", CultureInfo.InvariantCulture)}%");
     Check("٥) تكلفة الأمر > 0", ">0", cost.ToString("N2", inv));
 
     // خامات حقيقية على الأمر: أصناف مخزن DTF + شراء واستلام + صرف
@@ -134,7 +134,7 @@ if (orderId > 0)
     var issueLines = cons.Take(4).Select(x => (x.ItemId!.Value, 1m)).ToArray();
     var issued = await dtf.IssueMaterialsAsync(orderId, issueLines, today);
     Check("٦) صرف خامات DTF على الأمر", "تم", issued.IsSuccess ? "تم" : issued.Error.Message);
-    if (issued.IsSuccess) Console.WriteLine($"تكلفة سند الصرف = {issued.Value:N2}");
+    if (issued.IsSuccess) Console.WriteLine($"تكلفة سند الصرف = {issued.Value.ToString("N2", CultureInfo.InvariantCulture)}");
     var after = await db.JournalEntries.CountAsync();
     Check("٦) قيد محاسبي من صرف خامات DTF", ">0", after - before, null);
     var allRefs = await db.JournalEntries.Select(e => e.ReferenceType).ToListAsync();
@@ -143,8 +143,8 @@ if (orderId > 0)
     var afterIssue = await dtf.GetAsync(orderId);
     var cost2 = afterIssue!.CostLines.Sum(l => Num(l, "Amount", "Total", "TotalCost", "Cost"));
     var price2 = Num(afterIssue.Order, "SellingPriceTotal", "SellingPrice");
-    Console.WriteLine($"بعد صرف الخامات: تكلفة الأمر = {cost2:N2} · بيع = {price2:N2} · " +
-        $"ربح = {(price2 - cost2):N2} · هامش = {(price2 > 0 ? (price2 - cost2) / price2 * 100m : 0m):N1}%");
+    Console.WriteLine($"بعد صرف الخامات: تكلفة الأمر = {cost2.ToString("N2", CultureInfo.InvariantCulture)} · بيع = {price2.ToString("N2", CultureInfo.InvariantCulture)} · " +
+        $"ربح = {(price2 - cost2).ToString("N2", CultureInfo.InvariantCulture)} · هامش = {(price2 > 0 ? (price2 - cost2) / price2 * 100m : 0m).ToString("N1", CultureInfo.InvariantCulture)}%");
     Check("٦) تكلفة الأمر بعد الصرف = التكلفة قبل + سند الصرف", 7730.90m, cost2, null);
     var deliver = await dtf.MarkDeliveredAsync(orderId);
     Check("٧) أمر DTF بيوصل لحالة «تم التسليم»", "تم", deliver.IsSuccess ? "تم" : deliver.Error.Message);

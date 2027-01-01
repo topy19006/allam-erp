@@ -354,6 +354,10 @@ public sealed partial class SilkScreenService
 
         issue.TotalCost = RoundingPolicy.Money(totalCost);
 
+        // السند بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.PrintingMaterialIssues.Add(issue);
+        await _db.SaveChangesAsync(cancellationToken);
+
         var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
         var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
         if (inventoryId is null || cogsId is null)
@@ -370,11 +374,18 @@ public sealed partial class SilkScreenService
             {
                 new JournalLineRequest(cogsId.Value, issue.TotalCost, 0m, null, description),
                 new JournalLineRequest(inventoryId.Value, 0m, issue.TotalCost, null, description)
-            }, "system", description, nameof(PrintingMaterialIssue)), cancellationToken);
+            }, "system", description, nameof(PrintingMaterialIssue), issue.Id), cancellationToken);
 
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);
+            // السند رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال مع سطوره وحركاته.
+            foreach (var (line, movement) in movements)
+            {
+                EntityTracker.Detach(_db, line);
+                EntityTracker.Detach(_db, movement);
+            }
+            EntityTracker.Detach(_db, issue);
             return Result.Failure<PrintingMaterialIssue>(posted.Error);
         }
 
@@ -382,7 +393,6 @@ public sealed partial class SilkScreenService
         job.MaterialActualCost = RoundingPolicy.Money(
             Math.Max(0m, job.MaterialActualCost + (isReturn ? -issue.TotalCost : issue.TotalCost)));
 
-        _db.PrintingMaterialIssues.Add(issue);
         await _db.SaveChangesAsync(cancellationToken);
 
         // بعد الحفظ الأول الأرقام بتتحدد، فبنربط كل سطر بحركته المخزنية.

@@ -11,6 +11,8 @@ public partial class ActivationWindow : Window
     public ActivationWindow(ActivationViewModel viewModel,
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
     {
+        // الارتفاع بيتحدد من مساحة العمل: على ٧٦٨ بيدخل، وعلى شاشة كبيرة بياخد راحته
+        MaxHeight = SystemParameters.WorkArea.Height;
         InitializeComponent();
         DataContext = viewModel;
         _scopes = scopes;

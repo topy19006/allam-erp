@@ -117,7 +117,7 @@ public sealed class StartupHealthService
         var errorCount = await _db.AppErrorLogs.CountAsync(e => e.At >= since, cancellationToken);
         if (errorCount >= 20)
         {
-            alerts.Add(new HealthAlert("warn", $"{errorCount} خطأ في آخر ٢٤ ساعة",
+            alerts.Add(new HealthAlert("warn", $"{errorCount} خطأ في آخر 24 ساعة",
                 "افتح سجل الأخطاء وابعت ملف الدعم — الأخطاء المتكررة بتتحول لمشكلة"));
         }
 
@@ -126,7 +126,7 @@ public sealed class StartupHealthService
         if (lastBackup is null)
         {
             alerts.Add(new HealthAlert("warn", "مفيش أي نسخة احتياطية مسجلة",
-                "ظبّط النسخ المجدول من الإعدادات على ٣ الفجر"));
+                "ظبّط النسخ المجدول من الإعدادات على 3 الفجر"));
         }
         else if (_clock.UtcNow - lastBackup.Value > TimeSpan.FromHours(48))
         {

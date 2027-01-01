@@ -19,7 +19,7 @@ public sealed class ReviewDiscountAndPeriodTests
     {
         var message = InvoiceDiscountWarning.Describe(DiscountKind.Percent, 100m, 5000m);
 
-        message.Should().Be("الخصم ١٠٠٪ هيخلّي قيمة الفاتورة صفر. متأكد؟");
+        message.Should().Be("الخصم 100٪ هيخلّي قيمة الفاتورة صفر. متأكد؟");
     }
 
     [Fact]

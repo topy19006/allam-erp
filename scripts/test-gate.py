@@ -9,6 +9,9 @@
 وبتفشل (exit 1) في تلات حالات:
   1) أي نتيجة Failed / Error / Timeout / Aborted
   2) مجموعة أساسية ما اتنفذش فيها ولا اختبار (حماية من إن المجموعة تتشال أو تتخطى)
+     — بشرط إن مشروع التكامل (AllamErp.Integration.Tests) يكون اشتغل في الران ده.
+     على الـPR المشروع ده ما بيشتغلش (مشاريع الوحدات بس)، فالمجموعة اللي تستاتها فيه
+     بتطلع تحذير مطبوع بدل فشل. على main الحل الكامل بيشتغل، فالشرط صارم زي ما هو.
   3) مفيش ولا ملف trx (خطوة الاختبارات ما اشتغلتش)
 
 مستقلة عن exit code بتاع `dotnet test` وعن ترتيب المشاريع: الحكم من ملفات النتائج نفسها.
@@ -28,6 +31,9 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 CORE_GROUPS = ["Payroll", "Accounting", "License", "Sales", "Inventory"]
+# مشروع التكامل: أغلب مجموعات العمل الأساسية بتتغطى فيه. غيابه من ملفات الـtrx
+# معناه إن الران ده مشاريع وحدات بس (زي الـPR)، مش إن المجموعة اتشالت.
+INTEGRATION_ASSEMBLY = "AllamErp.Integration.Tests"
 NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 FAILED_OUTCOMES = ("Failed", "Error", "Timeout", "Aborted")
 SKIPPED_OUTCOMES = ("NotExecuted", "Inconclusive")
@@ -110,6 +116,10 @@ def main():
     def skipped_of(counts):
         return sum(counts.get(o, 0) for o in SKIPPED_OUTCOMES)
 
+    # المسار الكامل أو اسم المشروع — عشان ما يبقاش معتمد على عمق مجلد TestResults.
+    integration_ran = any(INTEGRATION_ASSEMBLY.lower() in f.lower() for f in files) or \
+        any(INTEGRATION_ASSEMBLY.lower() in name.lower() for name in per_assembly)
+
     total = sum(total_counts.values())
     passed = total_counts.get("Passed", 0)
     failed = failed_of(total_counts)
@@ -121,8 +131,11 @@ def main():
         out(f"  {assembly}: total={sum(c.values())} passed={c.get('Passed', 0)} "
             f"failed={failed_of(c)} skipped={skipped_of(c)}")
     out(f"tests total={total} passed={passed} failed={failed} skipped={skipped}")
+    out(f"{INTEGRATION_ASSEMBLY}: {'موجود' if integration_ran else 'مش في الران ده'} — "
+        f"{'الشرط الصارم على المجموعات' if integration_ran else 'المجموعة الغايبة تحذير مش فشل'}")
 
     problems = []
+    warnings = []
     if total == 0:
         problems.append("صفر اختبارات في التقرير")
 
@@ -136,12 +149,20 @@ def main():
             failed_in_group += bucket.get("Failed", 0) + bucket.get("Error", 0)
         out(f"group {group}: executed={executed} skipped={skipped_in_group} failed={failed_in_group}")
         if executed == 0:
-            problems.append(f"{group} (skipped={skipped_in_group})")
+            if integration_ran:
+                problems.append(f"{group} (skipped={skipped_in_group})")
+            else:
+                warnings.append(f"{group} (skipped={skipped_in_group})")
 
     if failures:
         out("")
         for name in sorted(failures):
             out(f"FAILED {name}")
+
+    if warnings:
+        for warning in warnings:
+            out(f"::warning::مجموعة أساسية مش متغطية في الران ده (بس {INTEGRATION_ASSEMBLY} ما اشتغلش، "
+                f"فمش دليل على إنها اتشالت): {warning}")
 
     if problems:
         for problem in problems:
@@ -154,7 +175,11 @@ def main():
         write_summary(lines)
         return 1
 
-    out("OK: مفيش فشل، وكل مجموعة أساسية اتنفذت فعلًا")
+    if warnings:
+        out("OK: مفيش فشل، وكل مجموعة أساسية ممكن تتغطى في الران ده اتنفذت فعلًا "
+            f"({len(warnings)} مجموعة تحذير لأن {INTEGRATION_ASSEMBLY} ما اشتغلش)")
+    else:
+        out("OK: مفيش فشل، وكل مجموعة أساسية اتنفذت فعلًا")
     write_summary(lines)
     return 0
 

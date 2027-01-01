@@ -47,7 +47,16 @@
                                       AutomationProperties.Name="جدول الفترات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفترة" Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="Auto" MinWidth="200" />
+                                    <!-- «01/01/2027 — 31/12/2027» أطول من ٢٠٠، وكان بيتقص من أوله.
+                                     Auto + MinWidth ٢٦٠ والقص من الآخر لو زاد. -->
+                                <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="Auto" MinWidth="260">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="ToolTip" Value="{Binding Range}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90" />
                                 </DataGrid.Columns>
                             </DataGrid>

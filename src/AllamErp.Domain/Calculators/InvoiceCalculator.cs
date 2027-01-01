@@ -74,7 +74,7 @@ public static class InvoiceCalculator
         RequireRate(additionVatRatePct, "نسبة ضريبة الإضافة");
         RequireRate(defaultVatRatePct, "نسبة ضريبة الفاتورة");
         if (discountKind == DiscountKind.Percent && discountValue > 100m)
-            throw new DomainException("نسبة الخصم لازم تكون بين ٠ و١٠٠");
+            throw new DomainException("نسبة الخصم لازم تكون بين 0 و100");
 
         var count = lines.Count;
         var gross = new decimal[count];
@@ -89,13 +89,13 @@ public static class InvoiceCalculator
             if (line.Qty <= 0m) throw new DomainException($"البند {line.LineNo}: الكمية لازم تكون أكبر من صفر");
             if (line.UnitPrice < 0m) throw new DomainException($"البند {line.LineNo}: السعر مايكونش سالب");
             if (line.LineDiscount < 0m) throw new DomainException($"البند {line.LineNo}: خصم البند مايكونش سالب");
-            if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"البند {line.LineNo}: نسبة الضريبة لازم تكون بين ٠ و١٠٠");
+            if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"البند {line.LineNo}: نسبة الضريبة لازم تكون بين 0 و100");
 
             // الحساب بالأرقام المقرّبة اللي هتتطبع على الورق — قبل كده كمية ٠٫٠٠٠٤ كانت
             // بتتطبع «٠» وجنبها مبلغ، وسعر ٠٫٠٠٠٠٤ بيتطبع صفر وجنبه مبلغ.
             var qty = RoundingPolicy.Quantity(line.Qty);
             if (qty <= 0m)
-                throw new DomainException($"البند {line.LineNo}: الكمية أصغر من أدق وحدة (٠٫٠٠١)");
+                throw new DomainException($"البند {line.LineNo}: الكمية أصغر من أدق وحدة (0.001)");
             var price = RoundingPolicy.Money(line.UnitPrice);
             var lineDiscount = RoundingPolicy.Money(line.LineDiscount);
             shown[i * 3] = qty;
@@ -262,6 +262,6 @@ public static class InvoiceCalculator
     private static void RequireRate(decimal ratePct, string label)
     {
         if (ratePct < 0m || ratePct > 100m)
-            throw new DomainException($"{label} لازم تكون بين ٠ و١٠٠");
+            throw new DomainException($"{label} لازم تكون بين 0 و100");
     }
 }

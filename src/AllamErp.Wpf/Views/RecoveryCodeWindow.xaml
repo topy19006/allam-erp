@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="كود الاسترجاع — علام تكستايل"
         Width="760" Height="560" WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize" Background="#F6F7F9"
+        ResizeMode="NoResize" Background="{DynamicResource BackgroundBrush}"
         FontFamily="{StaticResource AppFont}"
         AutomationProperties.AutomationId="RecoveryCodeWindow">
     <!--

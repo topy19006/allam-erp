@@ -74,7 +74,7 @@ public sealed class ReviewZeroDiscountTests : IDisposable
 
         // التحذير اللي الشاشة بتعرضه قبل الحفظ (ونفس القيم اللي الفاتورة هتتحسب بيها).
         var warning = InvoiceDiscountWarning.Describe(DiscountKind.Percent, 100m, 1000m);
-        warning.Should().Be("الخصم ١٠٠٪ هيخلّي قيمة الفاتورة صفر. متأكد؟");
+        warning.Should().Be("الخصم 100٪ هيخلّي قيمة الفاتورة صفر. متأكد؟");
 
         var sales = Service<SalesService>();
         var request = new InvoiceRequest(customerId, Today, null,

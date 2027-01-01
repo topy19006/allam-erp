@@ -76,7 +76,7 @@ public static class PsdReader
         var width = (int)reader.ReadUInt32();
         var depth = reader.ReadUInt16();
         var colorMode = reader.ReadUInt16();
-        if (depth != 8) throw new InvalidDataException($"عمق {depth} بت مش مدعوم — المدعوم ٨ بت.");
+        if (depth != 8) throw new InvalidDataException($"عمق {depth} بت مش مدعوم — المدعوم 8 بت.");
         if (colorMode != 3 && colorMode != 1)
             throw new InvalidDataException($"وضع الألوان {colorMode} مش مدعوم — RGB أو رمادي بس.");
 

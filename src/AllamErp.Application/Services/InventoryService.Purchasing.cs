@@ -415,6 +415,7 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        IReadOnlyList<JournalLineRequest>? varianceLines = null;
         if (variance != 0m)
         {
             var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
@@ -425,7 +426,7 @@ public sealed partial class InventoryService
                 return Result.Failure<SupplierInvoiceMatch>(new Error("bill.mapping", "ربط الحسابات غير مكتمل"));
             }
 
-            var lines = variance > 0m
+            varianceLines = variance > 0m
                 ? new[]
                 {
                     new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(variance), 0m, null, $"فرق فاتورة {bill.BillNumber}"),
@@ -436,22 +437,30 @@ public sealed partial class InventoryService
                     new JournalLineRequest(payableId.Value, RoundingPolicy.Money(-variance), 0m, null, supplier.Name),
                     new JournalLineRequest(inventoryId.Value, 0m, RoundingPolicy.Money(-variance), null, $"فرق فاتورة {bill.BillNumber}")
                 };
+        }
 
-            var posted = await _posting.PostAsync(new PostJournalRequest(billDate, lines, "system",
-                $"مطابقة فاتورة مورد {supplier.Name} — {bill.BillNumber}", nameof(SupplierBill)), cancellationToken);
+        // الفاتورة بتتحفظ قبل الترحيل عشان القيد ياخد رقمها كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.SupplierBills.Add(bill);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (varianceLines is not null)
+        {
+            var posted = await _posting.PostAsync(new PostJournalRequest(billDate, varianceLines, "system",
+                $"مطابقة فاتورة مورد {supplier.Name} — {bill.BillNumber}", nameof(SupplierBill), bill.Id), cancellationToken);
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
+                // الفاتورة رجعت في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+                EntityTracker.Detach(_db, bill);
                 return Result.Failure<SupplierInvoiceMatch>(posted.Error);
             }
 
             bill.JournalEntryId = posted.Value.Id;
             bill.Variance = RoundingPolicy.Money(variance);
             supplier.Balance = RoundingPolicy.Money(supplier.Balance + variance);
+            await _db.SaveChangesAsync(cancellationToken);
         }
 
-        _db.SupplierBills.Add(bill);
-        await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("purchase.supplierBill", nameof(SupplierBill), bill.Id.ToString(),

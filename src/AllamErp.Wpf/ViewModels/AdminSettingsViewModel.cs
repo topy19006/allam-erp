@@ -399,7 +399,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     private void SaveOperations()
     {
         IsConfirmingOperations = true;
-        StatusMessage = "إعدادات التشغيل بتأثر على المرتبات والفواتير — أكّد التطبيق.";
+        StatusMessage = "إعدادات التشغيل بتأثر على الرواتب والفواتير — أكّد التطبيق.";
     }
 
     [RelayCommand]

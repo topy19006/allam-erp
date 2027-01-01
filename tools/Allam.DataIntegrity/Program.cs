@@ -100,7 +100,7 @@ FROM seq;");
         text.AppendLine($"## فحص تكامل البيانات — {mode} — {report.At:dd/MM/yyyy HH:mm}");
         text.AppendLine();
         text.AppendLine($"**{report.FailedChecks} فحص فيهم مشاكل** من {report.Findings.Count} فحص · " +
-                        $"إجمالي {report.TotalCases:N0} حالة · أثر مالي {report.TotalImpact:N2} ج.م");
+                        $"إجمالي {report.TotalCases.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} حالة · أثر مالي {report.TotalImpact.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} ج.م");
         text.AppendLine();
         text.AppendLine("| # | الفحص | الخطورة | عدد الحالات | الأثر (ج.م) | إصلاح آلي | أمثلة |");
         text.AppendLine("|---|---|---|---|---|---|---|");
@@ -109,7 +109,7 @@ FROM seq;");
         {
             var samples = finding.Samples.Count == 0 ? "" : string.Join("<br>", finding.Samples.Take(3));
             text.AppendLine($"| {index++} | {finding.Title} (`{finding.Code}`) | {finding.Severity} | " +
-                            $"{finding.Count:N0} | {finding.Impact:N2} | {(finding.HasFix ? "آه" : "يدوي")} | {samples} |");
+                            $"{finding.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} | {finding.Impact.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} | {(finding.HasFix ? "آه" : "يدوي")} | {samples} |");
         }
 
         var json = JsonSerializer.Serialize(report, new JsonSerializerOptions

@@ -340,7 +340,7 @@ public sealed class LeaveService
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
             return Result.Failure(new Error("leave.permission", "لا تملك صلاحية تعديل الأرصدة"));
         if (days < 0m || days > 366m)
-            return Result.Failure(new Error("leave.days", "عدد الأيام لازم يكون بين ٠ و٣٦٦"));
+            return Result.Failure(new Error("leave.days", "عدد الأيام لازم يكون بين 0 و366"));
 
         var key = leaveType switch
         {

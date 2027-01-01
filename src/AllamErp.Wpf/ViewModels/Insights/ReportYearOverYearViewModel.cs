@@ -30,7 +30,8 @@ public sealed class ReportYearOverYearViewModel : InsightTableViewModel
         _data = await _service.YearOverYearAsync();
         var rows = _data.Rows.Select(r => new[]
         {
-            r.Label, Money(r.ThisYear), Money(r.LastYear), Money(r.Diff), Percent(r.DiffPct)
+            r.Label, Money(r.ThisYear), Money(r.LastYear), Money(r.Diff),
+            r.NewBaseline ? "جديد" : Percent(r.DiffPct)
         }).ToList();
         foreach (var point in _data.Trend)
             rows.Add(new[] { "شهر " + point.MonthLabel, Money(point.ThisYear), Money(point.LastYear),
@@ -45,8 +46,14 @@ public sealed class ReportYearOverYearViewModel : InsightTableViewModel
         {
             new KpiCard($"شهر {_data.MonthName} {_data.Year}", Money(_data.Rows.FirstOrDefault()?.ThisYear ?? 0m)),
             new KpiCard($"نفس الشهر {_data.PreviousYear}", Money(_data.Rows.FirstOrDefault()?.LastYear ?? 0m)),
-            new KpiCard("الفرق", Percent(_data.Rows.FirstOrDefault()?.DiffPct ?? 0m),
-                (_data.Rows.FirstOrDefault()?.DiffPct ?? 0m) >= 0m ? "good" : "danger"),
+            new KpiCard("الفرق",
+                _data.Rows.FirstOrDefault()?.NewBaseline == true
+                    ? "جديد"
+                    : Percent(_data.Rows.FirstOrDefault()?.DiffPct ?? 0m),
+                _data.Rows.FirstOrDefault()?.NewBaseline == true || (_data.Rows.FirstOrDefault()?.DiffPct ?? 0m) >= 0m
+                    ? "good"
+                    : "danger",
+                _data.Rows.FirstOrDefault()?.NewBaseline == true ? "مفيش أساس للمقارنة في السنة اللي فاتت" : null),
             new KpiCard("الربح الإجمالي",
                 Money(_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m),
                 (_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m) >= 0m ? "good" : "danger",

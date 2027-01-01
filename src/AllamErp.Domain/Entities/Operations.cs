@@ -10,7 +10,7 @@ public enum OperationMode
     /// <summary>لحسابي: بشتري المواد وأبيع المنتج — المواد في التكلفة، البضاعة ملكي، الإيراد سعر البيع.</summary>
     OwnAccount = 0,
 
-    /// <summary>طباعة للغير: بضاعة العميل، الأجرة بس هي الإيراد، المواد مش في التكلفة.</summary>
+    /// <summary>طباعة للغير: خامة العميل، الأجرة بس هي الإيراد، المواد مش في التكلفة.</summary>
     PrintForOthers = 1,
 
     /// <summary>تصنيع للغير (CMT): قماش العميل، أنا بصنّع، الأجرة إيراد، المواد مش في التكلفة.</summary>
@@ -215,7 +215,7 @@ public abstract class OrderBase : IOperationOrder
     /// <summary>سعر التطبيع للوحدة عند الغير (مفتاح المكن).</summary>
     public decimal MachineOutsourcePerUnit { get; set; }
 
-    /// <summary>قيمة بضاعة العميل للوحدة (القماش/التيشيرتات) — بتدخل التكلفة في «لحسابي» بس.</summary>
+    /// <summary>قيمة خامة العميل للوحدة (القماش/التيشيرتات) — بتدخل التكلفة في «لحسابي» بس.</summary>
     public decimal CustomerGoodsPerUnit { get; set; }
 }
 

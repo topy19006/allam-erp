@@ -58,10 +58,10 @@ public static class PrintCeilingBench
 
         File.WriteAllText(outPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
 
-        Console.WriteLine($"rows={rows:N0}");
-        Console.WriteLine($"PDF قبل  (كل الصفوف)  : {fullPages} صفحة · {result.full.bytes / 1024:N0} KB · {result.full.ms:N0} ms");
-        Console.WriteLine($"PDF بعد  (سقف الطباعة): {cappedPages} صفحة · {result.capped.bytes / 1024:N0} KB · {result.capped.ms:N0} ms");
-        Console.WriteLine($"Excel    (كل الصفوف)  : {excelRows:N0} صف · {result.excel.bytes / 1024:N0} KB · {result.excel.ms:N0} ms");
+        Console.WriteLine($"rows={rows.ToString("N0", CultureInfo.InvariantCulture)}");
+        Console.WriteLine($"PDF قبل  (كل الصفوف)  : {fullPages} صفحة · {(result.full.bytes / 1024).ToString("N0", CultureInfo.InvariantCulture)} KB · {result.full.ms.ToString("N0", CultureInfo.InvariantCulture)} ms");
+        Console.WriteLine($"PDF بعد  (سقف الطباعة): {cappedPages} صفحة · {(result.capped.bytes / 1024).ToString("N0", CultureInfo.InvariantCulture)} KB · {result.capped.ms.ToString("N0", CultureInfo.InvariantCulture)} ms");
+        Console.WriteLine($"Excel    (كل الصفوف)  : {excelRows.ToString("N0", CultureInfo.InvariantCulture)} صف · {(result.excel.bytes / 1024).ToString("N0", CultureInfo.InvariantCulture)} KB · {result.excel.ms.ToString("N0", CultureInfo.InvariantCulture)} ms");
         Console.WriteLine($"wrote {outPath}");
         return 0;
     }

@@ -83,12 +83,12 @@ public static class Program
     private static string Table(BenchResult result)
     {
         var text = new StringBuilder();
-        text.AppendLine($"## محرك الفواتير — {result.Profile}: {result.Invoices:N0} فاتورة، {result.Lines:N0} سطر، قاعدة {result.DatabaseBytes / 1024.0 / 1024.0:N0} ميجا");
+        text.AppendLine($"## محرك الفواتير — {result.Profile}: {result.Invoices.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} فاتورة، {result.Lines.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} سطر، قاعدة {(result.DatabaseBytes / 1024.0 / 1024.0).ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} ميجا");
         text.AppendLine();
         text.AppendLine("| العملية | الوقت (مللي) | النتيجة |");
         text.AppendLine("|---|---|---|");
         foreach (var row in result.Measurements)
-            text.AppendLine($"| {row.Operation} | {(row.Error is null ? row.Milliseconds.ToString("0.0") : "فشل")} | {row.Error ?? row.Result} |");
+            text.AppendLine($"| {row.Operation} | {(row.Error is null ? row.Milliseconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "فشل")} | {row.Error ?? row.Result} |");
 
         text.AppendLine();
         text.AppendLine("| فحص الأرقام | المتوقع | الفعلي | النتيجة |");

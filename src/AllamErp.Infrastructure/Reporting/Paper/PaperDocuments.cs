@@ -254,5 +254,5 @@ public static class PaperDocuments
         });
     }
 
-    private static string Money(decimal value) => value.ToString("N2");
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 }
