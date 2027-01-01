@@ -72,24 +72,53 @@ public sealed class PaperLayoutTests
                 ink.Should().BeLessThan(ceiling, $"الحبر في {name} صفحة {pageIndex + 1} لازم يفضل تحت السقف");
             }
 
-            // عنوان قسم مش بيتيم: أي شارة قسم (01..09) لازم يكون تحتها محتواها في نفس الصفحة.
+            // عنوان قسم مش بيتيم: أي شارة قسم لازم يكون تحتها محتواها في نفس الصفحة.
             // ده بيمسك «العنوان في آخر صفحة والجدول في اللي بعدها» — ومش بيمسك جدول بيتقسم
             // في نصه (ده محتاج فحص بنية الجدول، مش نص وصور).
+            // الشارات **مش مكتوبة في التست** ومش متعرفة برقمها: الشارة هي الكلمة اللي
+            // رقمين + حجمها 5.4pt (حجم AllamPaperV2.Section) + قاعدة على حافة المحتوى.
+            // الاعتماد على الرقم وحده كان بيغلط: «12» في جدول اتقرأ شارة في 05-warehouse
+            // و07-report. وكل صفحة لازم شاراتها تكون متسلسلة بلا فجوة ولا تكرار — فأي قسم
+            // جديد (حتى 10 أو 11) بيتفحص، وقسم ناقص أو مكرر بيفشل التست.
+            const double BadgeSize = 5.4;
+            static bool BadgeShaped(UglyToad.PdfPig.Content.Word w) =>
+                w.Text.Length == 2 && w.Text.All(char.IsAsciiDigit)
+                && w.Letters.Count > 0 && Math.Abs(w.Letters[0].PointSize - BadgeSize) < 0.3;
+
             var pdfPath = Path.Combine(folder, $"{name}.pdf");
             sample.Document.GeneratePdf(pdfPath);
             using var pdf = PdfDocument.Open(pdfPath);
-            var sectionBadge = new System.Text.RegularExpressions.Regex("^0[1-9]$");
+            var seen = new List<string>();
             foreach (var page in pdf.GetPages())
             {
                 var words = page.GetWords().ToList();
-                foreach (var badge in words.Where(w => sectionBadge.IsMatch(w.Text)))
+                var shaped = words.Where(BadgeShaped).ToList();
+                if (shaped.Count == 0) continue; // صفحة تكملة لجدول — مالهاش شارات
+
+                // عمود الشارات = أقصى يمين بين المرشحين: الشارة على حافة المحتوى،
+                // وأي رقم من خانتين بحجم 5.4 في نص الجدول بيقعد شمالها.
+                var column = shaped.Max(w => w.BoundingBox.Left);
+                var badges = shaped.Where(w => Math.Abs(w.BoundingBox.Left - column) < 1.0).ToList();
+
+                foreach (var badge in badges)
                 {
+                    seen.Add(badge.Text);
                     words.Any(w => w != badge && w.BoundingBox.Bottom < badge.BoundingBox.Bottom - 1)
                         .Should().BeTrue(
                             $"شارة القسم {badge.Text} في {name} صفحة {page.Number} لازم يكون تحتها محتواها " +
                             "في نفس الصفحة — القسم مايتقسمش على صفحتين");
                 }
+
+                // الترقيم بيبدأ من 00 في 03a-silk، وبيبدأ من جديد كل صفحة في 09-separation-sheet،
+                // فالمطلوب تسلسل من أول رقم في الصفحة — مش من 01.
+                var numbers = badges.Select(b => int.Parse(b.Text)).ToList();
+                numbers.Should().BeInAscendingOrder($"شارات الأقسام في {name} صفحة {page.Number} لازم تطلع بترتيبها");
+                numbers.Should().Equal(Enumerable.Range(numbers[0], numbers.Count),
+                    $"شارات الأقسام في {name} صفحة {page.Number} لازم تكون متسلسلة من {numbers[0]:00} " +
+                    "من غير فجوة ولا تكرار — الفجوة معناها قسم اتشال أو رقمه اتغيّر والفحص مش شايفه");
             }
+
+            seen.Should().NotBeEmpty($"{name} لازم يكون فيه شارات أقسام — لو مفيش، الفحص مش شايف حاجة");
         }
         finally
         {
