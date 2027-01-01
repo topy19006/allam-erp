@@ -136,6 +136,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <!-- العمود اللي عنده ElementStyle صريح بيغلب الستايل الضمني للخلية، فبيخسر
+             TrimmedTooltip اللي جاي منه. بنفعّله هنا كمان عشان القيمة الكاملة تظهر
+             لما النص يتقص فعلاً، زي أي خلية نصية تانية. -->
+        <Setter Property="controls:TrimmedTooltip.Enabled" Value="True" />
     </Style>
     <Style x:Key="TableCellStrong" TargetType="TextBlock">
         <Setter Property="FlowDirection" Value="RightToLeft" />
@@ -145,6 +149,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="controls:TrimmedTooltip.Enabled" Value="True" />
     </Style>
 
     <!-- ===== خلية مبلغ/تاريخ: 12.5/500 جدولي ===== -->

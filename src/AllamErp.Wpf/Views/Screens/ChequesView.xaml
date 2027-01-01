@@ -161,10 +161,10 @@
                             <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
-                            <DataGridTextColumn Header="الاتجاه" Binding="{Binding Direction}" Width="90" />
+                            <DataGridTextColumn Header="الاتجاه" Binding="{Binding Direction}" Width="Auto" MinWidth="90" />
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
-                            <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="180" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
+                            <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90" />
                             <DataGridTemplateColumn Header="المهلة" Width="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -192,7 +192,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130"  ElementStyle="{StaticResource TableCell}" />
+                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="Auto" MinWidth="130"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />

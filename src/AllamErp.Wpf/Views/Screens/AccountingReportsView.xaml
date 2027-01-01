@@ -122,7 +122,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding AnnualRows}" Margin="8,0,8,0" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الضريبة السنوية">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
+                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="90" />
                                 <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -215,7 +215,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="100" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="100" />
                                 <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="136" />
@@ -259,7 +259,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding GapRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فجوات المسلسل">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="130" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="Auto" MinWidth="130" />
                                 <DataGridTextColumn Header="السنة" Binding="{Binding Year}" Width="100"
                                                     ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="140"
