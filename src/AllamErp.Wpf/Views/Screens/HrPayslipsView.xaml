@@ -53,8 +53,8 @@
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="70" />
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="90" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="70" />
                         <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="120" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -108,12 +108,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                             <DataGridTemplateColumn Header="كشف الراتب" Width="140">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

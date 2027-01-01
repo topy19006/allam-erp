@@ -68,7 +68,8 @@
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"
+                            <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         </DataGrid.Columns>
@@ -126,11 +127,11 @@
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <!-- عدد فواتير — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="90" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="Auto" MinWidth="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>

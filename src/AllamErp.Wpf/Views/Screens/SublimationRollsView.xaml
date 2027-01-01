@@ -98,7 +98,7 @@
                                       Visibility="{Binding Rolls.Count, Converter={StaticResource FilledCollection}}"
                                       AutomationProperties.Name="رولات مخزن السبليميشن">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
+                                    <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" MinWidth="140" />
                                     <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -176,7 +176,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="سعر المتر" Style="{StaticResource FieldCap}" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource AppTextBox}"
                                          AutomationProperties.Name="سعر المتر"
                                          Text="{Binding PricePerMetre, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             </StackPanel>

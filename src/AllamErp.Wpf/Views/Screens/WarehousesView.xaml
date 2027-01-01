@@ -240,7 +240,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*"
+                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
@@ -248,7 +248,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*"
+                                <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*" MinWidth="128"
                                                     ElementStyle="{StaticResource MoneyText}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -341,7 +341,7 @@
                                   MaxHeight="{StaticResource TableMaxMd}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول أمانة العملاء">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*"
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*"
                                                     ElementStyle="{StaticResource TableCell}" />
@@ -355,7 +355,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرصيد (م)" Binding="{Binding Balance}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="الأمر المرتبط" Binding="{Binding Order}" Width="1.2*"
+                                <DataGridTextColumn Header="الأمر المرتبط" Binding="{Binding Order}" Width="1.2*" MinWidth="150"
                                                     ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTemplateColumn Header="الحالة" Width="1*">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -456,7 +456,7 @@
                             <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                 <TextBlock Text="عدد الرولات" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
                                 <TextBox Height="{StaticResource ButtonHeight}"
-                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         TextAlignment="Right"
                                          AutomationProperties.Name="عدد الرولات"
                                          Text="{Binding RollCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             </StackPanel>
@@ -556,7 +556,7 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" Style="{StaticResource Label}" />
                             <TextBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="كمية التحويل"
                                      Text="{Binding TransferQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
@@ -600,7 +600,7 @@
                         <DataGrid ItemsSource="{Binding RecentTransfers}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="التحويلات الداخلية">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*"
+                                <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*" MinWidth="128"
                                                     ElementStyle="{StaticResource MoneyText}" />
                                 <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*"
                                                     ElementStyle="{StaticResource TableCell}" />

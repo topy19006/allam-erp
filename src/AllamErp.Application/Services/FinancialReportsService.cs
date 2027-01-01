@@ -9,6 +9,8 @@ namespace AllamErp.Application.Services;
 public sealed record LedgerAccountOption(int Id, string Code, string Name)
 {
     public string Label => $"{Code} — {Name}";
+
+    public override string ToString() => Label;
 }
 
 /// <summary>

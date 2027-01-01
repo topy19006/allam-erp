@@ -50,7 +50,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
                     <TextBlock Text="من" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                              TextAlignment="Right" Text="{Binding FromText}" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
@@ -131,7 +131,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.4*" />
+                        <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.4*" MinWidth="150" />
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" />
                         <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"

@@ -56,13 +56,13 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,12,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="كمية المرتجع" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,12,0">
                         <TextBlock Text="قيمة المرتجع" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="قيمة المرتجع" />
                     </StackPanel>
@@ -104,11 +104,11 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="من" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  TextAlignment="Left" AutomationProperties.Name="من تاريخ"
                                  Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,8,0" />
-                        <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  TextAlignment="Left" AutomationProperties.Name="إلى تاريخ"
                                  Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                         <Button Content="تحديث" Style="{StaticResource GhostButton}" Margin="8,0,0,0"

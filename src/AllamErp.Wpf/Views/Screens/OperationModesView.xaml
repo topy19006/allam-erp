@@ -79,7 +79,7 @@
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="الكمية" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="الوحدة" Style="{StaticResource InputLabel}" />
@@ -127,17 +127,17 @@
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="سعر «لحسابي» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="أجرة «طباعة للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="أجرة «تصنيع للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Text="المكن ملكنا؟" Style="{StaticResource InputLabel}" />
@@ -267,7 +267,7 @@
                             <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.4*" />
                             <DataGridTextColumn Header="ملكي / إهلاك" Binding="{Binding Owned}" Width="*" />
                             <DataGridTextColumn Header="عند الغير / تطبيع" Binding="{Binding Outsourced}" Width="*" />
-                            <DataGridTextColumn Header="الفرق للوحدة" Binding="{Binding Difference}" Width="*" />
+                            <DataGridTextColumn Header="الفرق للوحدة" Binding="{Binding Difference}" Width="*" MinWidth="128" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center" Margin="8,8,8,8"

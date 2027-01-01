@@ -69,8 +69,8 @@
                               AutomationProperties.Name="جدول القيود اليدوية">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.1*" />
-                            <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*"  ElementStyle="{StaticResource TableCell}" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.1*" MinWidth="110" />
+                            <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -123,7 +123,7 @@
 
                     <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="مبلغ القيد" />
 

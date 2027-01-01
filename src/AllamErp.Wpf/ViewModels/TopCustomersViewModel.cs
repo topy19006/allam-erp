@@ -63,6 +63,10 @@ public sealed partial class TopCustomersViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
+    /// <summary>تحذير الفترة: نسبة الإيراد اللي أصنافه من غير تكلفة مسجلة.</summary>
+    [ObservableProperty] private string costGapNote = string.Empty;
+    [ObservableProperty] private bool hasCostGap;
+
     public TopCustomersViewModel(SalesService sales)
     {
         _sales = sales;
@@ -110,6 +114,16 @@ public sealed partial class TopCustomersViewModel : ObservableObject
         // الأرقام بتتجمّع من القيم نفسها مش من النص المعروض: المبلغ السالب معروض بين قوسين
         // «(1,234.00)»، وdecimal.Parse عليه بيرمي FormatException ويفصل الشاشة.
         Totals = $"إيراد {ArFormat.Number((_allRows.Sum(r => r.Revenue)), "N2")} · ربح {ArFormat.Number((_allRows.Sum(r => r.Profit)), "N2")}";
+
+        // ربح العميل بيتحسب على التكلفة المسجلة بس؛ لو فيه إيراد تكلفته مش مسجلة،
+        // الربح المعروض أعلى من الحقيقة والرقم ده بيقول قد إيه.
+        var revenueWithCostGap = _allRows.Sum(r => r.RevenueWithoutCost);
+        HasCostGap = revenueWithCostGap > 0m && totalRevenue > 0m;
+        CostGapNote = HasCostGap
+            ? $"{(revenueWithCostGap / totalRevenue * 100m).ToString("0.#", CultureInfo.InvariantCulture)}٪ من الإيراد " +
+              $"({revenueWithCostGap.ToString("N2", CultureInfo.InvariantCulture)}) أصنافه من غير تكلفة مسجلة، " +
+              "فالأرباح والهوامش المعروضة أعلى من الحقيقة."
+            : string.Empty;
 
         ApplySearch();
         completed = true;

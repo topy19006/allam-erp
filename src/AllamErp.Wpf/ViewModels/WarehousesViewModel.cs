@@ -36,7 +36,7 @@ public sealed record CustodyTableRowVm(int CustodyId, string Customer, string Fa
 public sealed record DepartmentTransferRowVm(string Number, string From, string To, string Value);
 
 /// <summary>خيار عميل أو أمر أو مخزن أو صنف في القوائم المنسدلة.</summary>
-public sealed record CustodyPickOption(int Id, string Label);
+public sealed record CustodyPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// شاشة المخازن: شجرة (المركزي فوق ومخازن الأقسام تحته) + مخازن الأقسام بالتفصيل
@@ -322,7 +322,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         ShortageWarning = HasShortage
             ? $"تحذير: {(shortages.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر شغال رصيد عميله مش كافي — " +
               string.Join(" · ", shortages.Take(3).Select(s =>
-                  $"{s.CustomerName} / {s.OrderNumber} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
+                  $"{ArFormat.Isolate($"{s.CustomerName} / {s.OrderNumber}")} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
             : null;
 
         await LoadPickersAsync();
@@ -387,8 +387,20 @@ public sealed partial class WarehousesViewModel : ObservableObject
             return;
         }
 
-        _ = AllamErp.Shared.ArabicInput.TryNumber(RollWidth, out var width);
-        _ = AllamErp.Shared.ArabicInput.TryInt(RollCount, out var rolls);
+        // عرض الرول وعدد الرولات: النتيجة كانت مترمية (‎_ =)، فنص غلط كان بيتحفظ صفر من غير ما حد يعرف.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(RollWidth, out var width))
+        {
+            Message = "عرض الرول مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryInt(RollCount, out var rolls))
+        {
+            Message = "عدد الرولات مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
 
         var result = await _custody.ReceiveAsync(new ReceiveCustodyRequest(SelectedCustomer.Id, FabricDesc, width,
             rolls, metres, DateOnly.FromDateTime(DateTime.Today), await SublimationWarehouseIdAsync(),

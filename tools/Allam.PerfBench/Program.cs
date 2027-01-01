@@ -572,7 +572,8 @@ public static class Program
             var q = db.StockBalances
                 .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseAvgCost = b.AvgCost, ItemAvgCost = i.AvgCost, i.MinQty, i.IsDeleted, i.Sku, i.Name, i.Id })
                 .Where(x => !x.IsDeleted);
-            var total = await q.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)));
+            // / 1m إلزامية: ضرب عمودين عشريين جوه SQL بيطلع ×١٠^٤ بعد المحوّل — نفس قاعدة InventoryService.StockValueAsync.
+            var total = await q.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost) / 1m));
             var notAvailable = await q.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty));
             return total;
         });

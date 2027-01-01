@@ -79,7 +79,7 @@ public sealed partial class HrLeavesViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string totalAvailableLabel = "0";
-    [ObservableProperty] private string pendingCountLabel = "0";
+    [ObservableProperty] private string pendingCountLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 

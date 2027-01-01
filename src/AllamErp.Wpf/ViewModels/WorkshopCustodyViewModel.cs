@@ -23,7 +23,7 @@ public sealed record CustodyRow(int Id, string Number, string Custodian, string 
 public sealed record CustodyLineRow(int LineId, string Sku, string Name, string Qty, string Returned, string Consumed,
     string Open, decimal OpenValue);
 
-public sealed record CustodyOption(int Id, string Label);
+public sealed record CustodyOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// عهدة الخامات في الورشة: الخامة بتخرج من المخزن باسم ورشة أو عامل ولسه محسوبة مخزون،

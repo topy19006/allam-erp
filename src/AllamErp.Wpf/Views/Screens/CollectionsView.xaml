@@ -109,7 +109,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  AutomationProperties.Name="المبلغ"
                                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -137,7 +137,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left" MinWidth="130"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left" MinWidth="130"
                                  AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -157,13 +157,13 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="من تاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  TextAlignment="Left" AutomationProperties.Name="من تاريخ"
                                  Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,12,0">
                         <TextBlock Text="إلى تاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  TextAlignment="Left" AutomationProperties.Name="إلى تاريخ"
                                  Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>

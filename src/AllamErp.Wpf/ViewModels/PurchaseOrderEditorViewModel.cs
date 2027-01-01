@@ -41,7 +41,7 @@ public sealed partial class PoLineItem : CommunityToolkit.Mvvm.ComponentModel.Ob
 public sealed record PoListRow(int Id, string Number, string Supplier, string Date, string Expected, string Total,
     string Status, string ProductionOrder);
 
-public sealed record PoOption(int Id, string Label);
+public sealed record PoOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// أمر شراء جديد: المورد والصنف والكمية، والبرنامج بيقترح آخر سعر شراء للصنف من نفس المورد،
@@ -323,8 +323,21 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             return;
         }
 
-        AllamErp.Shared.ArabicInput.TryNumber(LinePrice, out var price);
-        AllamErp.Shared.ArabicInput.TryNumber(VatRate, out var vat);
+        // سطر أمر شراء بسعر صفر بيدخل المخزون بتكلفة غلط. الفاضي = «اكتب القيمة»، مش صفر.
+        if (!AllamErp.Shared.ArabicInput.TryRequiredNumber(LinePrice, out var price))
+        {
+            Message = string.IsNullOrWhiteSpace(LinePrice) ? "اكتب سعر الوحدة." : "سعر الوحدة مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
+
+        // نسبة الضريبة: الفاضي معناها «مفيش ضريبة» (صفر مقبول)، بس النص الغلط لازم يتقال.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(VatRate, out var vat))
+        {
+            Message = "نسبة الضريبة مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
 
         var label = SelectedItem.Label;
         var separator = label.IndexOf('—');

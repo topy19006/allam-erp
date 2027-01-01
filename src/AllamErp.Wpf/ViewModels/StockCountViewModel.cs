@@ -91,7 +91,7 @@ public sealed class CountLineItem : ObservableObject
         $"{Name}: رصيد النظام {SystemLabel}، المعدود {Counted}، الفرق {DeltaLabel}";
 }
 
-public sealed record CountWarehouseOption(int Id, string Label);
+public sealed record CountWarehouseOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// الجرد الفعلي: بتختار المخزن، البرنامج بيجيب رصيد النظام، بتكتب الكميات المعدودة أو بتعدّها بالباركود،

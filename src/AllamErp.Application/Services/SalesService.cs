@@ -458,7 +458,11 @@ public sealed partial class SalesService
         if (_costing is not null && await _costing.AutoPostEnabledAsync(cancellationToken))
         {
             var cost = await _costing.PostSaleCostAsync(invoice.Id, cancellationToken);
-            if (cost.IsSuccess)
+            // «نجاح» الخدمة مش معناه «اترحّل قيد تكلفة»: لما مفيش سطر ليه صنف أو متوسط التكلفة صفر،
+            // الخدمة بترجّع صفر من غير أي قيد. تعليم الفاتورة بـCogsPosted ساعتها بيقفلها على صفر
+            // للأبد (الخدمة نفسها بتخرج فورًا لو CogsPosted) وبيشيلها من قايمة الناقص، فالصفر
+            // كان بيتعرض في التقارير كأنه تكلفة مقاسة. الفلاج بيتحط بس لما تكلفة حقيقية اترحّلت.
+            if (cost.IsSuccess && cost.Value > 0m)
             {
                 invoice.CogsAmount = cost.Value;
                 invoice.CogsPosted = true;

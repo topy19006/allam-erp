@@ -223,8 +223,14 @@ public static class ScreenCapture
     {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(path);
-        encoder.Save(stream);
+        using (var stream = File.Create(path))
+        {
+            encoder.Save(stream);
+        }
+
+        // نص اللقطة جنبها: الصورة بتقول «فيه حاجة غلط»، والنص بيقول «إيه هي».
+        // هنا مش في Program.Save — ده المسار اللي كل اللقطات بتمر منه فعلاً.
+        TextDump.WriteBeside(path);
     }
 
     private static void FlipHorizontal(byte[] pixels, int width, int height)

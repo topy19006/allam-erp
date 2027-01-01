@@ -52,7 +52,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="تكلفة إضافية" Style="{StaticResource Label}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                  TextAlignment="Right" AutomationProperties.Name="تكلفة إضافية"
                                  Text="{Binding LandedCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -144,6 +144,7 @@
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                     <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}"
                               IsReadOnly="False" MaxHeight="400" VerticalScrollBarVisibility="Auto"
+                              KeyboardNavigation.TabNavigation="Continue"
                               AutomationProperties.Name="سطور الاستلام">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الكود" Width="100">
@@ -154,25 +155,25 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="128" MinWidth="128" IsReadOnly="True"
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="Auto" MinWidth="128" IsReadOnly="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="المستلم" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="المستلم" Width="Auto" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Received, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المرفوض" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="المرفوض" Width="Auto" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="السعر الفعلي" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="السعر الفعلي" Width="Auto" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="رقم الشحنة" Width="130" IsReadOnly="False"
+                            <DataGridTextColumn Header="رقم الشحنة" Width="Auto" MinWidth="130" IsReadOnly="False"
                                                 Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="الصلاحية" Width="130" IsReadOnly="False"
+                            <DataGridTextColumn Header="الصلاحية" Width="Auto" MinWidth="130" IsReadOnly="False"
                                                 Binding="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" />
                         </DataGrid.Columns>
                     </DataGrid>

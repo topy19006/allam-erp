@@ -11,7 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record OpeningKindOption(string Key, string Label);
+public sealed record OpeningKindOption(string Key, string Label) { public override string ToString() => Label; }
 
 public sealed partial class OpeningBalanceRowModel : ObservableObject
 {
@@ -84,7 +84,7 @@ public sealed partial class OpeningBalanceRowModel : ObservableObject
 }
 
 /// <summary>خيار صنف أو مخزن في سطور المخزون الافتتاحية.</summary>
-public sealed record OpeningPickOption(int Id, string Label);
+public sealed record OpeningPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>أرصدة افتتاحية في شاشة واحدة بقيد واحد متوازن، ومنع الترحيل لو مش متوازن (بند ٣٢).</summary>
 public sealed partial class OpeningBalancesViewModel : ObservableObject

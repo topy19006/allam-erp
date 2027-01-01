@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SilkPickOption(int Id, string Label);
+public sealed record SilkPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed class SilkMaterialRowItem
 {
@@ -60,7 +60,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private string messageTone = "neutral";
-    [ObservableProperty] private string jobCostLabel = "0.00";
+    [ObservableProperty] private string jobCostLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     // فلتر سجل الصرف: الفترة ونوع الحركة (صرف/إرجاع)
     [ObservableProperty] private string fromDate = string.Empty;

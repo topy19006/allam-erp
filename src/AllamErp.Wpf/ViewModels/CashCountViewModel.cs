@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record CashBoxOption(int Id, string Name, string BalanceLabel);
+public sealed record CashBoxOption(int Id, string Name, string BalanceLabel) { public override string ToString() => Name; }
 
 public sealed class CashCountRowItem
 {
@@ -55,7 +55,7 @@ public sealed partial class CashCountViewModel : ObservableObject
     [ObservableProperty] private CashBoxOption? selectedBox;
     [ObservableProperty] private string countedAmount = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
-    [ObservableProperty] private string bookBalance = "0.00";
+    [ObservableProperty] private string bookBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool hasStatus;
     [ObservableProperty] private bool isBusy;
@@ -95,7 +95,7 @@ public sealed partial class CashCountViewModel : ObservableObject
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
 
-    partial void OnSelectedBoxChanged(CashBoxOption? value) => BookBalance = value?.BalanceLabel ?? "0.00";
+    partial void OnSelectedBoxChanged(CashBoxOption? value) => BookBalance = value?.BalanceLabel ?? AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 

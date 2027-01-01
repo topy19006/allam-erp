@@ -206,19 +206,19 @@
                     <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="{Binding UnitLabel, StringFormat='الكمية ({0})'}" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="كمية الأمر" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="{Binding UnitLabel, StringFormat='السعر / الوحدة ({0})'}" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="سعر الوحدة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="التسليم (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" Text="{Binding DueDateText, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding DueDateText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تاريخ التسليم" />
                     </StackPanel>
                     <StackPanel Margin="0,0,0,12">
@@ -345,13 +345,13 @@
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
                         <TextBox Width="180" Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
+                                 AutomationProperties.Name="من تاريخ"
                                  Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
                         <TextBox Width="180" Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
+                                 AutomationProperties.Name="إلى تاريخ"
                                  Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <Button Grid.Column="3" Content="امسح الفلتر" Style="{StaticResource GhostButton}"

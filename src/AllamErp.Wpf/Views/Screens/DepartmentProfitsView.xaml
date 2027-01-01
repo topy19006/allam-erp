@@ -114,13 +114,13 @@
                 </StackPanel>
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                    <TextBox Width="180" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="180" Height="{StaticResource ControlHeight}"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                    <TextBox Width="180" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="180" Height="{StaticResource ControlHeight}"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
@@ -232,7 +232,7 @@
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="هدر" Binding="{Binding Waste}" Width="0.8*" MinWidth="70"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="مصدر العمالة" Binding="{Binding LabourSource}" Width="115"
+                        <DataGridTextColumn Header="مصدر العمالة" Binding="{Binding LabourSource}" Width="Auto" MinWidth="115"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="مصاريف مباشرة" Binding="{Binding DirectExpenses}" Width="*" MinWidth="95"
                                             ElementStyle="{StaticResource PlainCell}" />
@@ -411,7 +411,7 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="السبب" Style="{StaticResource CardDescription}" />

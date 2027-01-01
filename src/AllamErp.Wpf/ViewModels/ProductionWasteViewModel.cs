@@ -11,7 +11,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record WasteOption(int Id, string Label);
+public sealed record WasteOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record ProductionWasteReasonRow(string Reason, string Qty, string Cost, string Share);
 
@@ -40,6 +40,10 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     public ObservableCollection<WasteOption> Stages { get; } = new();
     public ObservableCollection<string> ReasonOptions { get; }
     public ObservableCollection<ProductionWasteReasonRow> ReasonRows { get; } = new();
+
+    /// <summary>الفترة اللي الكروت بتجمع منها — «آخر 90 يوم». الشاشة كانت بتعرض إجمالي
+    /// من غير ما تقول فترته، فكانت بتتقارن بتقرير الشهر وتطلع أرقام مختلفة من غير سبب ظاهر.</summary>
+    [ObservableProperty] private string periodLabel = string.Empty;
 
     private readonly List<ProductionWasteReasonRow> _allReasonRows = new();
 
@@ -151,6 +155,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     {
         _allReasonRows.Clear();
         var since = _clock.Today.AddDays(-90);
+        PeriodLabel = $"آخر 90 يوم — من {since.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)}";
         var rows = await _db.WasteLogs.AsNoTracking().Where(w => w.WorkDate >= since).ToListAsync();
 
         var totalQty = rows.Sum(r => r.Qty);

@@ -143,7 +143,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
-                             Text="{Binding EventDate}" FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding EventDate}" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ الحدث" />
                     <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding EventTitle}" AutomationProperties.Name="عنوان الحدث" />
@@ -156,8 +156,8 @@
                 <DataGrid Grid.Row="2" ItemsSource="{Binding History}" Margin="8,0,8,8" MaxHeight="380"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول التاريخ الوظيفي">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" MinWidth="88"
+                        <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="*" />
@@ -199,14 +199,14 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Attendance}" Margin="8,0,8,8" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="حضور الموظف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" MinWidth="88"
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
-                        <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="100" MinWidth="64"
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
+                        <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="100" MinWidth="64"
+                        <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="خصم" Binding="{Binding Deduction}" Width="Auto" MinWidth="128"
@@ -249,14 +249,14 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding PayrollLines}" Margin="8,0,8,8" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="رواتب الموظف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="120" />
-                        <DataGridTextColumn Header="الأساسي" Binding="{Binding Base}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="120" />
+                        <DataGridTextColumn Header="الأساسي" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إضافي" Binding="{Binding Piece}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="إضافي" Binding="{Binding Piece}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الخصومات" Binding="{Binding Deductions}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="الخصومات" Binding="{Binding Deductions}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128"
@@ -265,7 +265,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش مسير مسجل"
-                               Hint="الرواتب بتظهر هنا بعد ما مسير الشهر يتحسب من شاشة الرواتب."
+                               Hint="الرواتب بتظهر هنا بعد ما مسير الشهر يتحسب — افتح «الرواتب» واحتسب مسير الشهر."
                                Visibility="{Binding PayrollLines.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
@@ -298,13 +298,13 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Loans}" Margin="8,0,8,8" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="سلف الموظف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="140" MinWidth="128"
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="140"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="القسط" Binding="{Binding Installment}" Width="140" MinWidth="128"
+                        <DataGridTextColumn Header="القسط" Binding="{Binding Installment}" Width="Auto" MinWidth="140"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="140" MinWidth="128"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="140"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="*" />
@@ -354,7 +354,7 @@
                     <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentPath}" AutomationProperties.Name="مسار المستند" />
                     <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
-                             Text="{Binding DocumentDate}" FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding DocumentDate}" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ المستند" />
                     <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
                             Command="{Binding AddDocumentCommand}" AutomationProperties.Name="إضافة مستند" />

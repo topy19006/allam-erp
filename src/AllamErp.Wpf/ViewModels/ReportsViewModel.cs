@@ -604,4 +604,4 @@ public sealed partial class ReportsViewModel : ObservableObject
 public sealed record FavoriteNavRow(string ReportKey, string Title, string ScreenKey);
 
 /// <summary>اختيار تقرير في قايمة المفضلة: المفتاح للتنفيذ والاسم العربي للعرض.</summary>
-public sealed record ReportPickOption(string Key, string Title);
+public sealed record ReportPickOption(string Key, string Title) { public override string ToString() => Title; }

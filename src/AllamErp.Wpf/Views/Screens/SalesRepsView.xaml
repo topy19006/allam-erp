@@ -114,23 +114,23 @@
                             </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
                                         <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- عدد فواتير — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="Auto" MinWidth="90"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>
@@ -167,7 +167,7 @@
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
                                         <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90">

@@ -20,7 +20,7 @@ public sealed class ReconciliationItem
         Ledger = row.LedgerBalance.ToString("N2", CultureInfo.InvariantCulture);
         Difference = row.Difference.ToString("N2", CultureInfo.InvariantCulture);
         Status = row.Status == "closed" ? "مقفولة" : row.Status == "adjusted" ? "اتسوى فرقها" : "مسودة";
-        Lines = $"{row.Cleared}/{row.Lines}";
+        Lines = ArFormat.Isolate($"{row.Cleared}/{row.Lines}");
     }
 
     public int Id { get; }

@@ -146,7 +146,7 @@
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
                         <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="0.9*" />
-                        <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="0.8*" />
+                        <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="0.8*" MinWidth="128" />
                         <DataGridTextColumn Header="الحالة"
                                             Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}"
                                             Width="1*" />

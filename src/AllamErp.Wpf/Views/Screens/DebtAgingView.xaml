@@ -148,7 +148,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="أقدم" Binding="{Binding OldestDays}" Width="Auto" MinWidth="80">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">

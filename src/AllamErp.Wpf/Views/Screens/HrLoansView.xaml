@@ -48,10 +48,10 @@
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
-                                <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="110" />
-                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                                <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="Auto" MinWidth="110" />
+                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="20,32,20,0"
@@ -70,11 +70,11 @@
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <!-- رقم القسط — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="70" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
+                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180" />
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
@@ -94,11 +94,11 @@
                         <TextBlock Text="أول قسط" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ أول قسط" />
+                                 AutomationProperties.Name="تاريخ أول قسط" />
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بين الأقساط" ui:Input.NumericOnly="True" />
+                                 AutomationProperties.Name="الفاصل بين الأقساط" ui:Input.NumericOnly="True" />
                         <Button Content="إنشاء الجدول" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding CreateScheduleCommand}" />
                     </StackPanel>

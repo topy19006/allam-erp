@@ -136,11 +136,11 @@
 
                         <!-- صف مدى التاريخ لوحده فوق صف الكومبوهات -->
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBox Style="{StaticResource AppTextBox}" Width="140" Padding="4,0" Height="{StaticResource SearchBoxHeight}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}" Width="140" Padding="4,0" Height="{StaticResource SearchBoxHeight}"
                                      TextAlignment="Right" AutomationProperties.Name="من تاريخ"
                                      Text="{Binding FromDate, UpdateSourceTrigger=LostFocus}" />
                             <TextBlock Text="—" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0" />
-                            <TextBox Style="{StaticResource AppTextBox}" Width="140" Padding="4,0" Height="{StaticResource SearchBoxHeight}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}" Width="140" Padding="4,0" Height="{StaticResource SearchBoxHeight}"
                                      TextAlignment="Right" AutomationProperties.Name="إلى تاريخ"
                                      Text="{Binding ToDate, UpdateSourceTrigger=LostFocus}" />
                             <Button Content="الشهر" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0" Margin="8,0,0,0"
@@ -246,7 +246,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الأمر" Width="1.2*">
+                            <DataGridTemplateColumn Header="الأمر" Width="1.2*" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="8,3"
@@ -258,7 +258,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="2*" />
-                            <DataGridTextColumn Header="تاريخ الأمر" Binding="{Binding OrderDate}" Width="1.1*" />
+                            <DataGridTextColumn Header="تاريخ الأمر" Binding="{Binding OrderDate}" Width="1.1*" MinWidth="150" />
                             <DataGridTextColumn MinWidth="124" Header="تاريخ الاستلام" Binding="{Binding ExpectedDate}" Width="1.1*" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="Auto" MinWidth="106"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn MinWidth="140" Header="المتبقي للتوريد" Width="1.2*">

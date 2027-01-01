@@ -66,10 +66,11 @@ public sealed record InvoiceJobLine(int LineNo, string Description, decimal Qty,
 public sealed record DiscountLimit(decimal MaxPct, string RoleName, bool RequiresApproval);
 
 public sealed record SalesItemRow(string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
-    decimal ProfitPct);
+    decimal ProfitPct, decimal RevenueWithoutCost = 0m);
 
 public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, string Category, decimal Revenue,
-    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount);
+    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount,
+    decimal RevenueWithoutCost = 0m);
 
 /// <summary>
 /// بيانات الإيصال الحراري. <paramref name="Discount"/> هو خصم الفاتورة <b>شامل الضريبة</b>،
@@ -984,7 +985,8 @@ public sealed partial class SalesService
             join invoice in _db.Invoices on line.InvoiceId equals invoice.Id
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            select new { line.ItemId, line.Description, line.Qty, line.Net }).ToListAsync(cancellationToken);
+            select new { line.ItemId, line.Description, line.Qty, line.Net, invoice.CogsPosted })
+            .ToListAsync(cancellationToken);
 
         var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
         var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
@@ -1003,7 +1005,18 @@ public sealed partial class SalesService
                 l.ItemId is int id && items.ContainsKey(id) ? l.Qty * items[id].AvgCost : 0m));
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
-            rows.Add(new SalesItemRow(group.Key, qty, revenue, cost, profit, pct));
+            // الإيراد اللي تكلفته مش مرحّلة: تكلفته بتطلع صفر وربحه بيطلع مساوي لإيراده،
+            // فالشاشة بتقول «مش مسجلة» بدل ما تعرض هامش ١٠٠٪ مش حقيقي.
+            // المصدر واحد: CogsPosted على الفاتورة (بعد #902 معناها «قيد تكلفة حقيقي اترحّل»)،
+            // مش إعادة حساب من AvgCost — وإلا يبقى عندنا قاعدتين لنفس السؤال وهما هيفترقوا.
+            // بوابتين من نفس الحقيقة: الفاتورة مرحّلتش قيد تكلفة (CogsPosted)، أو السطر نفسه
+            // صنفه من غير متوسط تكلفة. الاتنين نفس السؤال على مستويين — سطر بلا تكلفة جوه
+            // فاتورة مرحّلة لازم يبان، والفاتورة اللي عمرها ما رحّلت لازم تبان كلها.
+            var unknown = RoundingPolicy.Money(group.Sum(l =>
+                !l.CogsPosted || l.ItemId is not int lid || !items.ContainsKey(lid) || items[lid].AvgCost <= 0m
+                    ? l.Net
+                    : 0m));
+            rows.Add(new SalesItemRow(group.Key, qty, revenue, cost, profit, pct, unknown));
         }
 
         return rows.OrderByDescending(r => r.Revenue).ToList();
@@ -1024,21 +1037,36 @@ public sealed partial class SalesService
                 InvoiceId = invoice.Id, invoice.Total, invoice.PaidAmount
             }).ToListAsync(cancellationToken);
 
+        // يسار مش داخلي: السطر اللي صنفه مش موجود تكلفته صفر، ولازم إيراده يتحسب «من غير تكلفة»
+        // بدل ما يختفي من الحساب ويفضل ربحه كامل.
         var costs = await (
             from invoice in _db.Invoices.AsNoTracking()
             join line in _db.InvoiceLines.AsNoTracking() on invoice.Id equals line.InvoiceId
-            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id into itemJoin
+            from item in itemJoin.DefaultIfEmpty()
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            select new { invoice.CustomerId, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+            select new
+            {
+                invoice.CustomerId, line.Qty, line.Net, invoice.CogsPosted,
+                AvgCost = item == null ? 0m : item.AvgCost
+            }).ToListAsync(cancellationToken);
 
         var costByCustomer = new Dictionary<int, decimal>();
+        var unknownByCustomer = new Dictionary<int, decimal>();
         foreach (var line in costs)
         {
             var value = line.Qty * line.AvgCost;
             costByCustomer[line.CustomerId] = costByCustomer.TryGetValue(line.CustomerId, out var current)
                 ? current + value
                 : value;
+            // نفس القاعدة اللي فوق: CogsPosted هو اللي بيقول إن التكلفة اترحّلت.
+            if (!line.CogsPosted || line.AvgCost <= 0m)
+            {
+                unknownByCustomer[line.CustomerId] =
+                    (unknownByCustomer.TryGetValue(line.CustomerId, out var unknownSoFar) ? unknownSoFar : 0m)
+                    + line.Net;
+            }
         }
 
         var rows = new List<SalesCustomerRow>();
@@ -1050,46 +1078,30 @@ public sealed partial class SalesService
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
+            var unknown = RoundingPolicy.Money(
+                unknownByCustomer.TryGetValue(group.Key.Id, out var unknownRevenue) ? unknownRevenue : 0m);
             rows.Add(new SalesCustomerRow(group.Key.Id, group.Key.Code, group.Key.Name,
                 CategoryLabel(group.Key.Category), revenue, collected, RoundingPolicy.Money(revenue - collected),
-                cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count()));
+                cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count(), unknown));
         }
 
         return rows.OrderByDescending(r => r.Revenue).Take(Math.Max(1, top)).ToList();
     }
 
     /// <summary>
-    /// فواتير الفترة اللي تكلفة بضاعتها مش مسجّلة (مفيش سطر مربوط بصنف ليه متوسط تكلفة، أو التكلفة صفر).
-    /// ربحها بيطلع = إيرادها والهامش 100% — الرقم ده لازم يبان جنبه السبب على الشاشة، مش يبان نهائي.
+    /// فواتير الفترة اللي تكلفة بضاعتها مش مرحّلة. المصدر واحد: <c>CogsPosted</c> — بعد #902
+    /// معناها «قيد تكلفة حقيقي اترحّل»، فمفيش إعادة حساب من متوسط التكلفة هنا كمان.
+    /// ربحها بيطلع = إيرادها والهامش 100% — الرقم ده لازم يبان جنبه السبب على الشاشة.
     /// </summary>
     public async Task<(int Invoices, decimal Revenue)> InvoicesWithoutCostAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
-                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
+        var withoutCost = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && !i.CogsPosted
+                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate && i.Total > 0m)
             .Select(i => new { i.Id, i.Total })
             .ToListAsync(cancellationToken);
-        if (invoices.Count == 0) return (0, 0m);
 
-        var costRows = await (
-            from line in _db.InvoiceLines.AsNoTracking()
-            join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
-            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
-            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
-                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            select new { invoice.Id, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
-
-        var costByInvoice = new Dictionary<int, decimal>();
-        foreach (var row in costRows)
-        {
-            var value = row.Qty * row.AvgCost;
-            costByInvoice[row.Id] = costByInvoice.TryGetValue(row.Id, out var current) ? current + value : value;
-        }
-
-        var withoutCost = invoices
-            .Where(i => i.Total > 0m && (!costByInvoice.TryGetValue(i.Id, out var cost) || cost == 0m))
-            .ToList();
         return (withoutCost.Count, RoundingPolicy.Money(withoutCost.Sum(i => i.Total)));
     }
 

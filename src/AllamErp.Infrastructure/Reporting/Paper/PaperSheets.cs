@@ -56,6 +56,24 @@ public sealed record DeliveryPaperModel(
 
 public static class PaperSheets
 {
+    /// <summary>
+    /// عدد الأصناف بالعربي الصح: «مفيش أصناف» / «صنف واحد» / «صنفين» / «3 أصناف» / «11 صنفًا»،
+    /// ومعاها إن الورقة فيها سطور فاضية للكتابة اليدوية. الأرقام لاتينية زي باقي الورق.
+    /// </summary>
+    public static string ItemCountCaption(int count)
+    {
+        var items = count switch
+        {
+            0 => "مفيش أصناف",
+            1 => "صنف واحد",
+            2 => "صنفين",
+            <= 10 => $"{count} أصناف",
+            _ => $"{count} صنفًا"
+        };
+
+        return $"{items} — وسطور فاضية للكتابة اليدوية";
+    }
+
     public static IDocument CostSheet(CostSheetPaperModel model) => Document.Create(container =>
     {
         container.Page(page =>
@@ -160,7 +178,7 @@ public static class PaperSheets
                 });
 
                 column.Item().Element(c => AllamPaperV2.Section(c, "02", "الأصناف",
-                    $"{model.Lines.Rows.Count} سطر — منها سطور فاضية للكتابة بالإيد"));
+                    ItemCountCaption(model.Lines.Rows.Count)));
                 column.Item().Element(c => AllamPaperV2.Table(c,
                     Fit(model.Lines, 180f, 60f, 60f, 70f, 75f, 75f)));
 

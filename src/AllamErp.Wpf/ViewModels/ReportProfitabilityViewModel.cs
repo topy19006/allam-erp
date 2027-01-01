@@ -31,9 +31,10 @@ public sealed class ProfitRowItem
         // تكلفة غير مسجّلة: «غير مسجّلة» بدل ٠٫٠٠، والنسبة وتكلفة القطعة شرطة —
         // صفر تكلفة كان بيطلع هامش ١٠٠٪ وربح = الإيراد على أمر لسه ماتنفذش.
         Cost = CostUnrecorded ? "غير مسجّلة" : MoneyFormat.Amount(row.Cost);
-        Profit = MoneyFormat.Amount(row.Profit);
+        // تكلفة الأمر مش مسجّلة خالص: الربح المعروض = الإيراد بالحرف، مش ربح ناقص — فبيتشال.
+        Profit = CostUnrecorded ? "—" : MoneyFormat.Amount(row.Profit);
         Margin = CostUnrecorded ? "—" : ArFormat.Percent(row.MarginPct, "0.0");
-        ProfitPerPiece = MoneyFormat.Amount(row.ProfitPerPiece);
+        ProfitPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.ProfitPerPiece);
         CostPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.CostPerPiece);
         Tone = CostUnrecorded ? "#5B6472" : row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
     }
@@ -97,10 +98,12 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private ProfitabilityReport? _report;
 
-    [ObservableProperty] private string revenue = "0.00";
-    [ObservableProperty] private string cost = "0.00";
-    [ObservableProperty] private string profit = "0.00";
-    [ObservableProperty] private string margin = "0.0٪";
+    [ObservableProperty] private string revenue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string cost = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string profit = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string margin = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    /// <summary>شرح علامة «غير مكتملة» على كارت التكلفة والربح (tooltip).</summary>
+    [ObservableProperty] private string costIncompleteNote = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private bool isEmpty;
 
@@ -196,12 +199,19 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             var totalProfit = totalRevenue - totalCost;
             var unrecorded = _allRows.Count(r => r.CostUnrecorded);
             Revenue = MoneyFormat.Amount(totalRevenue);
-            Cost = MoneyFormat.Amount(totalCost);
-            Profit = MoneyFormat.Amount(totalProfit);
+            // التكلفة والربح أرقام حقيقية عن جزء من الحقيقة: بتتعرض كاملة، ومعاها علامة
+            // «غير مكتملة» (⚠ + tooltip) لما يكون فيه أمر تكلفته مش مسجّلة. إخفاؤها كان
+            // بيخسّر صاحب الشغل رقم هو محتاجه. النسبة بس هي اللي مستحيلة رياضيًا فبتتشال.
+            Cost = unrecorded > 0 ? MoneyFormat.Amount(totalCost) + " ⚠" : MoneyFormat.Amount(totalCost);
+            Profit = unrecorded > 0 ? MoneyFormat.Amount(totalProfit) + " ⚠" : MoneyFormat.Amount(totalProfit);
+            CostIncompleteNote = unrecorded > 0
+                ? $"{unrecorded.ToString("N0", CultureInfo.InvariantCulture)} أمر تكلفته مش مسجّلة — التكلفة والربح دول أقل من الحقيقي، والنسبة مش محسوبة."
+                : string.Empty;
             // مجموع ناقص مايطلعش نسبة نهائية: لو فيه أمر تكلفته غير مسجّلة النسبة بتتخفي.
-            Margin = unrecorded > 0
+            // النسبة بتتشال كمان لما الإيراد صفر — مقام مش موجود مش نسبة صفر.
+            Margin = unrecorded > 0 || totalRevenue <= 0m
                 ? "—"
-                : ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
+                : ArFormat.Percent(totalProfit / totalRevenue * 100m, "0.0");
             Subtitle = $"{(_report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · {PeriodLabel} · الأقل ربحية الأول"
                        + (unrecorded > 0 ? $" · {unrecorded} أمر بتكلفة غير مسجّلة" : string.Empty);
             MarkUpdated();

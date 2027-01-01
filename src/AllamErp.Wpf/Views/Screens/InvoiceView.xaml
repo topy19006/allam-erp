@@ -260,7 +260,7 @@
                                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource DocLabel}" />
                                     <TextBlock Text="{Binding DueDate}" Style="{StaticResource DocNumber}" />
                                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,6,0,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding EditDueDate, UpdateSourceTrigger=PropertyChanged}"
                                              Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
                                              AutomationProperties.Name="تاريخ تسليم الفاتورة" />
@@ -297,16 +297,16 @@
                                       AutomationProperties.Name="بنود الفاتورة">
                                 <DataGrid.Columns>
                                     <!-- عمود الترقيم — ضيق عن قصد -->
-                                    <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="50" controls:ColumnFloor.Ignore="True" IsReadOnly="True"
+                                    <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="Auto" MinWidth="50" controls:ColumnFloor.Ignore="True" IsReadOnly="True"
                                                         ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="*" />
-                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTemplateColumn Header="" Width="70">
@@ -464,7 +464,7 @@
                                               SelectedItem="{Binding DiscountMode}"
                                               AutomationProperties.Name="نوع الخصم" />
                                     <TextBox Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource AppTextBox}"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="قيمة الخصم" ui:Input.NumericOnly="True" />
                                 </Grid>
@@ -575,11 +575,11 @@
                             <StackPanel Margin="0,12,0,0"
                                         Visibility="{Binding IsPaymentOpen, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                          Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="مبلغ الدفعة" ui:Input.NumericOnly="True" />
                                 <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                          Text="{Binding PaymentDate, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="تاريخ الدفعة" />
                                 <TextBlock Text="طريقة الدفع" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />

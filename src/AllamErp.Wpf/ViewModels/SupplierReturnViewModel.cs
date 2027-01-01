@@ -14,7 +14,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record ReturnRow(int Id, string Number, string Supplier, string Date, string Qty, string Value,
     string Reason);
 
-public sealed record ReturnOption(int Id, string Label);
+public sealed record ReturnOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// المرتجع للمورد: بيخصم من المخزون وبيقلّل مستحق المورد في نفس الحركة،
@@ -91,9 +91,9 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     [ObservableProperty] private string qty = "0";
     [ObservableProperty] private string unitCost = "0";
     [ObservableProperty] private string reason = string.Empty;
-    [ObservableProperty] private string totalReturned = "0";
-    [ObservableProperty] private string returnsCount = "0";
-    [ObservableProperty] private string supplierBalance = "0";
+    [ObservableProperty] private string totalReturned = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string returnsCount = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string supplierBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private ReturnOption? selectedReceipt;
@@ -327,7 +327,13 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        AllamErp.Shared.ArabicInput.TryNumber(UnitCost, out var cost);
+        // مرتجع بسعر وحدة صفر بيطلّع رصيد وقيمة غلط في حساب المورد — الفاضي مش صفر.
+        if (!AllamErp.Shared.ArabicInput.TryRequiredNumber(UnitCost, out var cost))
+        {
+            Message = string.IsNullOrWhiteSpace(UnitCost) ? "اكتب تكلفة الوحدة." : "تكلفة الوحدة مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
 
         if (SelectedReceipt is null)
         {

@@ -20,7 +20,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Margin="0,0,8,0"
-                         FlowDirection="LeftToRight" TextAlignment="Right"
+                         TextAlignment="Right"
                          Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="تاريخ الميزانية" />
                 <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding ReloadCommand}"
@@ -39,7 +39,7 @@
                              AutomationProperties.Name="بحث في القوائم المالية" />
                     <TextBlock Text="الفترة من" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="150" Margin="0,0,8,0"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              Text="{Binding FromText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="بداية فترة الضريبة ومراكز التكلفة" />
                     <TextBlock Text="إلى" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -98,7 +98,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             <DataGridTextColumn Width="*" />
@@ -126,7 +126,7 @@
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             <DataGridTextColumn Width="*" />
@@ -154,7 +154,7 @@
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="110"
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             <DataGridTextColumn Width="*" />
@@ -187,7 +187,7 @@
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
-                            <DataGridTextColumn Binding="{Binding Amount}" Width="130"
+                            <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                             <DataGridTextColumn Width="*" />
@@ -255,7 +255,7 @@
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="300" />
-                                <DataGridTextColumn Binding="{Binding Amount}" Width="120"
+                                <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
                                 <DataGridTextColumn Width="*" />

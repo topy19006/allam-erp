@@ -8,6 +8,10 @@ Guards the defects the screen audit found so they cannot come back:
   ERROR  clip-risk    TextWrapping=NoWrap on a fixed-width TextBlock without TextTrimming
   INFO   number-align DataGrid column bound to a money/qty field without the numeric style
   INFO   date-format  DataGrid column bound to a date field without a dd/MM/yyyy format
+  ERROR  bidi-slash   C# interpolated "x / y" shown in Arabic without an explicit LTR isolate
+                      (the bidi algorithm reorders it: «0 / 11» reads as «11 / 0»)
+  ERROR  header-fit   DataGrid column header wider than the column's fixed Width
+  INFO   text-clip    fixed-width text column with neither MinWidth nor TextTrimming
 
 Only the ERROR rules fail the build. The two INFO rules are reported as notes:
 the ViewModels often pre-format those strings, so they cannot be judged from XAML alone.
@@ -102,6 +106,58 @@ for path in sorted(root.rglob("*.xaml")):
         if DATE_HINT.search(prop) and "StringFormat" not in attrs and "AppDate" not in attrs \
                 and "Converter" not in attrs and "NumericColumn" not in attrs:
             note(rel, line, "date-format", f"column '{label}' ({prop}) without a dd/MM/yyyy format")
+
+# ---------------------------------------------------------------------------
+# bidi-slash: "x / y" مبني في C# من غير عزل اتجاه — RTL بيقلبه فيتقرا مقلوب.
+# ---------------------------------------------------------------------------
+CS_SLASH = re.compile(r"\}\s*/\s*\{")
+CS_SKIP = ("Ltr(", "Isolate(", "Path.", ".pdf", ".png", ".http", "yyyy", "HH\\", "MM\\")
+for cs in sorted(root.rglob("*.cs")):
+    for i, line in enumerate(cs.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        if not CS_SLASH.search(line):
+            continue
+        if any(skip in line for skip in CS_SKIP):
+            continue
+        err(cs.relative_to(root.parent), i, "bidi-slash",
+            "«x / y» جوه نص عربي من غير عزل اتجاه — لفّه في ArFormat.Isolate أو MoneyFormat.Ltr")
+
+# ---------------------------------------------------------------------------
+# header-fit / text-clip على أعمدة النص
+# ---------------------------------------------------------------------------
+COLUMN_ANY = re.compile(r"<(?:[A-Za-z0-9_.]+:)?DataGrid(?:Text)?Column\b((?:(?!/>)[\s\S])*?)/?>")
+
+def _text_width(value: str) -> float:
+    w = 0.0
+    for ch in value:
+        if "\u0600" <= ch <= "\u06FF":
+            w += 6.4
+        elif ch.isupper():
+            w += 7.4
+        elif ch.isdigit():
+            w += 6.6
+        else:
+            w += 6.0
+    return w
+
+for path in sorted(root.rglob("*.xaml")):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    rel = path.relative_to(root.parent)
+    for m in COLUMN_ANY.finditer(text):
+        attrs = m.group(1)
+        line = text[:m.start()].count("\n") + 1
+        header = re.search(r'\bHeader="([^"]*)"', attrs)
+        width = re.search(r'\bWidth="(\d+(?:\.\d+)?)"', attrs)
+        if header and width:
+            need = _text_width(header.group(1)) + 18
+            if float(width.group(1)) < need * 0.87:   # هامش سماحية لقياس تقريبي
+                err(rel, line, "header-fit",
+                    f'عنوان «{header.group(1)}» محتاج ≈{int(need)}px والعمود Width={width.group(1)}')
+        if "NumericCell" in attrs or not width:
+            continue
+        if "MinWidth" in attrs or "TextTrimming" in attrs:
+            continue
+        note(rel, line, "text-clip",
+             f'عمود نص ثابت العرض ({width.group(1)}px) من غير MinWidth ولا TextTrimming')
 
 print(f"XAML files: {len(list(root.rglob('*.xaml')))}   errors: {len(errors)}   notes: {len(notes)}")
 

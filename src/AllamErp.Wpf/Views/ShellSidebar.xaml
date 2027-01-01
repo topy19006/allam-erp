@@ -74,6 +74,22 @@
                 <GradientStop Color="{StaticResource SidebarActionEndColor}" Offset="1" />
             </LinearGradientBrush>
 
+            <!--
+                حلقة التركيز: كل ستايلات القائمة كانت بتشيل حلقة التركيز ({x:Null}) من غير بديل،
+                وقالبها مفيهوش أي إشارة تركيز — يعني واحد بيمشي بـTab في القائمة مش شايف هو واقف فين.
+                الحلقة بلون نص القائمة نفسه (SidebarTextBrush) عشان تبان على الغامق في الوضعين.
+            -->
+            <Style x:Key="SbFocusRing" TargetType="Control">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate>
+                            <Border Margin="-2" CornerRadius="9" BorderThickness="2"
+                                    BorderBrush="{DynamicResource SidebarTextBrush}" SnapsToDevicePixels="True" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- ===== صف مستوى أول: ٣٨px، hover = خلفية + رفعة ١px + scale خفيف ===== -->
             <Style x:Key="SbRowButton" TargetType="Button">
                 <Setter Property="Height" Value="{StaticResource SbRowHeight}" />
@@ -81,7 +97,7 @@
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -168,7 +184,7 @@
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -207,7 +223,7 @@
                 <Setter Property="Height" Value="{StaticResource SbGroupHeight}" />
                 <Setter Property="Margin" Value="{StaticResource SbGroupMargin}" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -233,7 +249,7 @@
                 <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
                 <Setter Property="FontWeight" Value="Medium" />
                 <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -314,7 +330,7 @@
                 <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -384,7 +400,7 @@
                 <Setter Property="Width" Value="18" />
                 <Setter Property="Height" Value="18" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -404,7 +420,7 @@
                 <Setter Property="FontSize" Value="{StaticResource FontXs}" />
                 <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -428,7 +444,7 @@
                 <Setter Property="Height" Value="{StaticResource SbSearchHeight}" />
                 <Setter Property="Margin" Value="{StaticResource SbSearchMargin}" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SbFocusRing}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">

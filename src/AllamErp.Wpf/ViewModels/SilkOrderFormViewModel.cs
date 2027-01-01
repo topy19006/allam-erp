@@ -14,7 +14,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>اختيار نوع التشغيل في نموذج أمر القسم.</summary>
-public sealed record OperationModeOption(OperationMode Mode, string Title);
+public sealed record OperationModeOption(OperationMode Mode, string Title) { public override string ToString() => Title; }
 
 /// <summary>لون على الشبلونة في النموذج — بيتعدّل في الجدول مباشرة.</summary>
 public sealed partial class SilkColorRow : ObservableObject

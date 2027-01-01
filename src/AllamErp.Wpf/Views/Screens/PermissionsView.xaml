@@ -131,6 +131,7 @@
                         </Grid>
                         <Grid Grid.Row="1">
                             <DataGrid ItemsSource="{Binding VisibleCells}" Margin="8,0,8,0"
+                                     KeyboardNavigation.TabNavigation="Continue"
                                       MaxHeight="440" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="مصفوفة الصلاحيات">
                                 <DataGrid.Columns>

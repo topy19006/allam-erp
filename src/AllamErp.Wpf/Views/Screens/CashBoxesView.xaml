@@ -113,17 +113,17 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Movements}" Margin="8,0,8,8" MaxHeight="330"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول حركة الخزينة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                                <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="100" />
-                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="140" />
-                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="120"
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="Auto" MinWidth="100" />
+                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="Auto" MinWidth="140" />
+                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
-                                <DataGridTextColumn Header="صادر" Binding="{Binding Out}" Width="120"
+                                <DataGridTextColumn Header="صادر" Binding="{Binding Out}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110"
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
                             </DataGrid.Columns>
@@ -149,7 +149,7 @@
                             <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,10"
                                      Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="مبلغ التحويل" ui:Input.NumericOnly="True" />
                             <Button Content="مراجعة التحويل" Style="{StaticResource PrimaryButton}" Command="{Binding TransferCommand}"
                                     AutomationProperties.Name="مراجعة التحويل" />

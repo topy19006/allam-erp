@@ -67,15 +67,15 @@
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Height="360">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="100" />
+                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="100" />
                                 <!-- عدد داخلين (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="داخل" Binding="{Binding Hired}" ElementStyle="{StaticResource NumericCell}" Width="80" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="داخل" Binding="{Binding Hired}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True" />
                                 <!-- عدد خارجين (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="خارج" Binding="{Binding Exited}" ElementStyle="{StaticResource NumericCell}" Width="80" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="خارج" Binding="{Binding Exited}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="110" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="110" />
                                 <!-- عدد عمال (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" ElementStyle="{StaticResource NumericCell}" Width="100" controls:ColumnFloor.Ignore="True" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="100" controls:ColumnFloor.Ignore="True" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أسباب الخروج" Binding="{Binding Reasons}" Width="2*" MinWidth="160" />
                             </DataGrid.Columns>
                         </DataGrid>

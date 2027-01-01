@@ -127,16 +127,17 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="حد الائتمان" Binding="{Binding Limit}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="حد الائتمان" Binding="{Binding Limit}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60" controls:ColumnFloor.Ignore="True"
+                                        <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
+                                        <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="60" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90">
@@ -178,7 +179,7 @@
                                                     </Style>
                                                 </DataGridTextColumn.ElementStyle>
                                             </DataGridTextColumn>
-                                            <DataGridTextColumn Header="المتأخر" Binding="{Binding Overdue}" Width="128" MinWidth="128"
+                                            <DataGridTextColumn Header="المتأخر" Binding="{Binding Overdue}" Width="Auto" MinWidth="128"
                                                                 ElementStyle="{StaticResource NumericCell}"
                                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                                             <DataGridTextColumn Header="التذكير" Binding="{Binding Bucket}" Width="Auto" MinWidth="100">
@@ -238,10 +239,10 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="فواتير مفتوحة" Binding="{Binding OpenInvoices}" Width="110" MinWidth="96"
+                                        <DataGridTextColumn Header="فواتير مفتوحة" Binding="{Binding OpenInvoices}" Width="Auto" MinWidth="110"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="آخر إرسال" Binding="{Binding LastSent}" Width="Auto" MinWidth="110">

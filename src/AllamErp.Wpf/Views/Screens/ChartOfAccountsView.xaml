@@ -92,6 +92,8 @@
                                       VirtualizingStackPanel.IsVirtualizing="False">
                                 <TreeView.ItemContainerStyle>
                                     <Style TargetType="TreeViewItem">
+                                        <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                                         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
                                     </Style>

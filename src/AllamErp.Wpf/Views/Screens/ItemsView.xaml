@@ -156,14 +156,14 @@
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد من" Style="{StaticResource Label}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              AutomationProperties.Name="الرصيد من"
                                              Text="{Binding MinQtyText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد إلى" Style="{StaticResource Label}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              AutomationProperties.Name="الرصيد إلى"
                                              Text="{Binding MaxQtyText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"/>
                                 </StackPanel>
@@ -199,13 +199,13 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.9*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTemplateColumn Header="الرصيد" Width="1*" SortMemberPath="QtyValue">
+                            <DataGridTemplateColumn Header="الرصيد" Width="1*" MinWidth="128" SortMemberPath="QtyValue">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Qty}" ToolTip="{Binding LevelHint}"

@@ -32,6 +32,8 @@
                               IsEnabled="{Binding HasRecentFiles}">
                         <MenuItem.ItemContainerStyle>
                             <Style TargetType="MenuItem">
+                                <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                 <Setter Property="Header" Value="{Binding}" />
                                 <Setter Property="Command"
                                         Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
@@ -51,6 +53,8 @@
                     <MenuItem Header="الزوم" ItemsSource="{Binding ZoomOptions}">
                         <MenuItem.ItemContainerStyle>
                             <Style TargetType="MenuItem">
+                                <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                 <Setter Property="Header" Value="{Binding}" />
                                 <Setter Property="Command"
                                         Value="{Binding DataContext.SetZoomOptionCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
@@ -61,6 +65,8 @@
                     <MenuItem Header="الخلفية" ItemsSource="{Binding Backgrounds}">
                         <MenuItem.ItemContainerStyle>
                             <Style TargetType="MenuItem">
+                                <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                 <Setter Property="Header" Value="{Binding}" />
                                 <Setter Property="Command"
                                         Value="{Binding DataContext.SetBackgroundCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
@@ -72,6 +78,8 @@
                     <MenuItem Header="مقاس الصورة" ItemsSource="{Binding ImageSizeModes}">
                         <MenuItem.ItemContainerStyle>
                             <Style TargetType="MenuItem">
+                                <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                 <Setter Property="Header" Value="{Binding}" />
                                 <Setter Property="Command"
                                         Value="{Binding DataContext.SetImageSizeCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />

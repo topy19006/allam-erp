@@ -21,7 +21,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Margin="0,0,8,0"
-                         Text="{Binding WorkDateText}" FlowDirection="LeftToRight"
+                         Text="{Binding WorkDateText}"
                          ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="تاريخ الحضور" />
                 <Button Content="عرض اليوم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding ChangeDateCommand}" AutomationProperties.Name="عرض حضور اليوم" />
@@ -166,7 +166,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
-                                             FlowDirection="LeftToRight" Margin="0,4"
+                                             Margin="0,4"
                                              Text="{Binding CheckIn, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
                                              AutomationProperties.Name="وقت الحضور" />
@@ -177,7 +177,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
-                                             FlowDirection="LeftToRight" Margin="0,4"
+                                             Margin="0,4"
                                              Text="{Binding CheckOut, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
                                              AutomationProperties.Name="وقت الانصراف" />
@@ -351,7 +351,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*" />
-                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="1*" />
+                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="1*" MinWidth="110" />
                             <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -479,13 +479,13 @@
                             <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="من" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
-                                         Text="{Binding NewShiftStart}" FlowDirection="LeftToRight"
+                                         Text="{Binding NewShiftStart}"
                                          TextAlignment="Right" AutomationProperties.Name="بداية الوردية" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                 <TextBlock Text="إلى" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
-                                         Text="{Binding NewShiftEnd}" FlowDirection="LeftToRight"
+                                         Text="{Binding NewShiftEnd}"
                                          TextAlignment="Right" AutomationProperties.Name="نهاية الوردية" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">

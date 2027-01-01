@@ -166,8 +166,24 @@ public sealed class EtaInvoicingTests
     }
 
     [Fact]
-    public void Person_with_national_id_is_sent_as_person_with_that_id()
+    public void An_unset_threshold_sends_no_warning_while_an_explicit_zero_warns_on_every_invoice()
     {
+        var (invoice, lines, items) = SampleInvoice();
+        var person = Customer(tax: null);
+
+        // «مش متسجل»: الحد مش موجود خالص → مفيش تحذير.
+        var notSet = new EtaDocumentBuilder().Build(new EtaBuildInput(invoice, person, lines, items, Codes(items),
+            ReadySetup() with { NationalIdThreshold = null }));
+        notSet.Problems.Should().NotContain(p => p.Contains("رقم قومي"));
+
+        // صفر مكتوب بإيد المستخدم معناه «حذّر على أي فاتورة» — زي ما كان.
+        var zero = new EtaDocumentBuilder().Build(new EtaBuildInput(invoice, person, lines, items, Codes(items),
+            ReadySetup() with { NationalIdThreshold = 0m }));
+        zero.Problems.Should().Contain(p => p.Contains("رقم قومي"));
+    }
+
+    [Fact]
+    public void Person_with_national_id_is_sent_as_person_with_that_id()    {
         var (invoice, lines, items) = SampleInvoice();
         var person = Customer(tax: "30101011234567");
 

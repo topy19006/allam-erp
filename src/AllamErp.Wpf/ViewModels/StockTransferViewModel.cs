@@ -15,7 +15,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record TransferRow(int Id, string Number, string From, string To, string Date, string Status,
     string Lines, string Value);
 
-public sealed record TransferOption(int Id, string Label);
+public sealed record TransferOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر في التحويل الجديد قبل الترحيل.</summary>
 public sealed partial class TransferLineItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject

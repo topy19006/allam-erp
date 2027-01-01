@@ -11,9 +11,9 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record CalcCustomerOption(int Id, string Label);
+public sealed record CalcCustomerOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record CalcMarginOption(int Percent, string Label, decimal Price);
+public sealed record CalcMarginOption(int Percent, string Label, decimal Price) { public override string ToString() => Label; }
 
 /// <summary>
 /// حاسبة سعر الطباعة: ١١ مدخل من نموذج القسم، وتطلع التكلفة الحقيقية للقطعة والأمر،

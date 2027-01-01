@@ -250,7 +250,7 @@
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="بداية السنة المالية" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding FiscalStart, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" IsReadOnly="True" />
+                                                             Style="{StaticResource FieldBox}" IsReadOnly="True" />
                                                 </StackPanel>
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="طريقة تقييم المخزون" Style="{StaticResource FieldLabelTop}" />
@@ -260,7 +260,7 @@
                                                 <StackPanel>
                                                     <TextBlock Text="ضريبة القيمة المضافة %" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding VatRate, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                                                             Style="{StaticResource FieldBox}" ui:Input.NumericOnly="True" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -287,6 +287,12 @@
                                                     </StackPanel>
                                                 </Border>
                                                 <TextBlock Text="الوضع الفاتح هو الأساس — والغامق بيستخدم نفس الهوية بدرجات أغمق."
+                                                           Style="{StaticResource Hint}" Margin="{StaticResource GapTight}" />
+                                                <CheckBox Content="فتح البرنامج مع تشغيل ويندوز"
+                                                          Margin="{StaticResource GapTight}"
+                                                          IsChecked="{Binding StartWithWindows}"
+                                                          AutomationProperties.Name="فتح البرنامج مع تشغيل ويندوز" />
+                                                <TextBlock Text="مقفول افتراضيًا — البرنامج مش بيفتح لوحده إلا لو فعّلته من هنا."
                                                            Style="{StaticResource Hint}" Margin="{StaticResource GapTight}" />
                                             </StackPanel>
                                         </Border>

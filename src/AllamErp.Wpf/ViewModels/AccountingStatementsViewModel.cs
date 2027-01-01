@@ -14,7 +14,7 @@ using AllamErp.Wpf.Services;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>نوع تقرير في شاشة التقارير المحاسبية.</summary>
-public sealed record StatementReportOption(string Key, string Title);
+public sealed record StatementReportOption(string Key, string Title) { public override string ToString() => Title; }
 
 /// <summary>سطر ميزان المراجعة كما يظهر على الشاشة: افتتاحي وحركة وختامي مدين/دائن.</summary>
 public sealed class TrialBalanceRowItem
@@ -586,7 +586,7 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                             }).ToList(),
                             new[]
                             {
-                                $"الإجمالي: افتتاحي {TrialOpeningDebitTotal} / {TrialOpeningCreditTotal} · حركة {TrialDebitTotal} / {TrialCreditTotal} · ختامي {TrialClosingDebitTotal} / {TrialClosingCreditTotal}",
+                                $"الإجمالي: افتتاحي مدين {TrialOpeningDebitTotal} · افتتاحي دائن {TrialOpeningCreditTotal} · حركة مدين {TrialDebitTotal} · حركة دائن {TrialCreditTotal} · ختامي مدين {TrialClosingDebitTotal} · ختامي دائن {TrialClosingCreditTotal}",
                                 TrialState
                             })
                     };

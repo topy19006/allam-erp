@@ -70,7 +70,7 @@
                     <TextBlock Text="الشهر" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                              Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              ph:GridKeyboard.SelectAllOnFocus="True"
                              IsEnabled="{Binding CanCompute}"
                              AutomationProperties.Name="شهر المسير" />
@@ -305,7 +305,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="0.9*" />
+                        <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="0.9*" MinWidth="128" />
                         <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

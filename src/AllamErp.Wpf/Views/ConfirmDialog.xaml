@@ -31,14 +31,20 @@
                            Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
             <TextBlock x:Name="BodyText" Style="{StaticResource CardDescription}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0" />
-            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+            <!--
+                شريط الزراير WrapPanel مش StackPanel: النافذة ٤٢٠px − هوامش ١٦×٢ − CardPadding ٢٠×٢
+                = ٣٤٨px متاح، والتلاتة بـMinWidth 110 + هوامش ٨+٨ = ٣٤٦px — يعني كان فاضل
+                ٢ بكسل بس، وأي كلمة أطول كانت بتقصّ الزر التالت. الـWrapPanel بيرصّهم سطر
+                تاني بدل القص، والمسافة بقت هامش ٨ على كل زر عشان تفضل صح لما يلفّوا.
+            -->
+            <WrapPanel Orientation="Horizontal" Margin="0,20,0,0">
                 <Button x:Name="ConfirmButton" Content="احذف" Style="{StaticResource DangerButton}"
-                        MinWidth="110" Click="OnConfirm" />
+                        MinWidth="104" Margin="0,0,8,0" Click="OnConfirm" />
                 <Button x:Name="AlternativeButton" Content="البديل" Style="{StaticResource PrimaryButton}"
-                        MinWidth="110" Margin="8,0,0,0" Visibility="Collapsed" Click="OnAlternative" />
-                <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}" MinWidth="110" Margin="8,0,0,0"
+                        MinWidth="104" Margin="0,0,8,0" Visibility="Collapsed" Click="OnAlternative" />
+                <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}" MinWidth="104"
                         IsCancel="True" Click="OnCancel" />
-            </StackPanel>
+            </WrapPanel>
         </StackPanel>
     </controls:GlassSurface>
 </Window>

@@ -40,14 +40,16 @@
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True"
+                        ToolTip="{Binding CostIncompleteNote}">
                     <StackPanel>
                         <TextBlock Text="التكلفة" Style="{StaticResource Caption}" />
  <controls:AnimatedNumber Text="{Binding Cost}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True"
+                        ToolTip="{Binding CostIncompleteNote}">
                     <StackPanel>
                         <TextBlock Text="الربح" Style="{StaticResource Caption}" />
  <controls:AnimatedNumber Text="{Binding Profit}" TextElement.FontSize="{StaticResource FontH2}"
@@ -112,8 +114,8 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول ربحية الأوامر">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" />
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
+                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" MinWidth="150" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -222,7 +224,7 @@
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول الربحية بالعميل">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.8*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                                 <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -232,12 +234,12 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
+                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
-                                                       Foreground="{Binding Tone}" TextAlignment="Center" Margin="0"
-                                                       HorizontalAlignment="Center" />
+                                                       Foreground="{Binding Tone}" TextAlignment="Right"
+                                                       HorizontalAlignment="Stretch" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -270,7 +272,7 @@
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول الربحية بالصنف">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="1.8*"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
                                 <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -280,12 +282,12 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
+                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
-                                                       Foreground="{Binding Tone}" TextAlignment="Center" Margin="0"
-                                                       HorizontalAlignment="Center" />
+                                                       Foreground="{Binding Tone}" TextAlignment="Right"
+                                                       HorizontalAlignment="Stretch" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

@@ -42,6 +42,10 @@
                     <TextBlock Text="تكلفة الهالك" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalCostLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
+                    <!-- الفترة جنب الرقم: الإجمالي ده آخر ٩٠ يوم، مش الشهر — والتقرير الإداري بيجمع الشهر بس. -->
+                    <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
+                               AutomationProperties.Name="فترة إجمالي الهالك" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
@@ -86,19 +90,19 @@
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding QtyText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="كمية الهالك" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="التكلفة" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding CostText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="تكلفة الهالك" />
                     </StackPanel>
                     <StackPanel Grid.Column="5" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding WorkDateText}" AutomationProperties.Name="تاريخ الهالك" />
                     </StackPanel>
                     <Button Grid.Column="6" Content="تسجيل الهالك" Style="{StaticResource PrimaryButton}"
@@ -145,14 +149,14 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أسباب الهالك">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="140" MinWidth="140"
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="140"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- نسبة مئوية (٪١٠٠ حد أقصى) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="110" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="110" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>

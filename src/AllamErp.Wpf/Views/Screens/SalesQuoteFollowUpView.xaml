@@ -67,11 +67,11 @@
                               MaxHeight="430" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول عروض الأسعار">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="120" MinWidth="112"
+                            <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="Auto" MinWidth="120"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" MinWidth="104"
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180">
@@ -97,7 +97,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -151,7 +151,7 @@
                         <TextBlock Text="تاريخ تسليم أمر التشغيل" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
+                                 AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
                         <Button Content="تحويل لأمر تشغيل" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding ConvertToOrderCommand}" AutomationProperties.Name="تحويل لأمر تشغيل" />
                         <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"
@@ -185,13 +185,14 @@
                                   AutomationProperties.Name="سطور العرض الإنجليزي">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60"
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>

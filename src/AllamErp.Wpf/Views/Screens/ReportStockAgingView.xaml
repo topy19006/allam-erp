@@ -87,7 +87,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
                                     <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
                                                         ElementStyle="{StaticResource TableCell}" MinWidth="140" />
@@ -146,7 +146,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
                                     <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
@@ -167,7 +167,7 @@
                             <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
                                            ui:FilterEmpty.Source="{Binding}"
                                            Title="مفيش أصناف تحت الحد"
-                                           Hint="كل الأصناف فوق الحد الأدنى في الفترة دي."
+                                           Hint="كل الأصناف فوق الحد الأدنى — عدّل «الحد الأدنى» في كارت الصنف لو شايفه ناقص، أو غيّر المخزن."
                                            Visibility="{Binding Cover.Count, Converter={StaticResource EmptyCollection}}" />
 
                             <TextBlock Text="قيمة الراكد لكل مخزن" Style="{StaticResource CardTitle}" Margin="0,20,0,0" />
@@ -189,7 +189,7 @@
                             <ui:EmptyState VerticalAlignment="Center"
                                            ui:FilterEmpty.Source="{Binding}"
                                            Title="مفيش راكد في الفترة دي"
-                                           Hint="كل المخازن ليها حركة في الفترة المختارة."
+                                           Hint="كل المخازن ليها حركة في الفترة دي — وسّع الفترة أو غيّر المخزن لو متوقع صنف راكد."
                                            Visibility="{Binding DeadValue.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                         </StackPanel>

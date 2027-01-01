@@ -7,6 +7,8 @@
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Style x:Key="KindChip" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
@@ -170,10 +172,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الوظيفة" Binding="{Binding JobTitle}" Width="150" />
-                            <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="130" />
-                            <DataGridTextColumn Header="تاريخ التعيين" Binding="{Binding HireDate}" Width="180" />
-                            <DataGridTextColumn Header="الراتب" Binding="{Binding Salary}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="الوظيفة" Binding="{Binding JobTitle}" Width="Auto" MinWidth="150" MaxWidth="360" />
+                            <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="Auto" MinWidth="130" />
+                            <DataGridTextColumn Header="تاريخ التعيين" Binding="{Binding HireDate}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="الراتب" Binding="{Binding Salary}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="الحالة" Width="120">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

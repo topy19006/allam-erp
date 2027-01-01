@@ -65,13 +65,13 @@
                 <StackPanel Grid.Column="2" Margin="0,0,8,0">
                     <TextBlock Text="من" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
+                             AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,8,0">
                     <TextBlock Text="إلى" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
+                             AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,8,0">
@@ -167,13 +167,13 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="180" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
-                            <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="الرصيد التراكمي" Width="150">
+                            <DataGridTemplateColumn Header="الرصيد التراكمي" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="RunningBalance" Text="{Binding BalanceLabel}"

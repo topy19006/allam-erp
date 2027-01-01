@@ -74,20 +74,20 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="مخطط" Binding="{Binding Planned}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="مخطط" Binding="{Binding Planned}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الطاقة" Binding="{Binding Capacity}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="الطاقة" Binding="{Binding Capacity}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الاستخدام" Binding="{Binding Utilization}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="الاستخدام" Binding="{Binding Utilization}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش مراحل محمّلة"
-                               Hint="لما يكون فيه أوامر شغّالة على المراحل، التحميل هيظهر هنا يوم بيوم."
+                               Hint="مفيش أوامر شغّالة على المراحل في الفترة دي — افتح أمر تشغيل أو وسّع الفترة من فوق."
                                Visibility="{Binding Load.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
@@ -126,10 +126,10 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="المقترح" Binding="{Binding Suggested}" Width="Auto" MinWidth="110">
@@ -198,16 +198,16 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="كفاءة المراحل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                            <DataGridTextColumn Header="دقايق معيارية" Binding="{Binding Standard}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="دقايق معيارية" Binding="{Binding Standard}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="دقايق فعلية" Binding="{Binding Actual}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="دقايق فعلية" Binding="{Binding Actual}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الكفاءة" Binding="{Binding Efficiency}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="الكفاءة" Binding="{Binding Efficiency}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="قطع" Binding="{Binding Qty}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="قطع" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -267,7 +267,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

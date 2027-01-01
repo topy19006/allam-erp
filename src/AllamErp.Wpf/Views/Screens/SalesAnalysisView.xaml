@@ -35,11 +35,11 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="من" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                         FlowDirection="LeftToRight" Margin="0,0,12,0" AutomationProperties.Name="من تاريخ"
+                         Margin="0,0,12,0" AutomationProperties.Name="من تاريخ"
                          Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="إلى" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                         FlowDirection="LeftToRight" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ"
+                         Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ"
                          Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Command="{Binding RefreshCommand}"
                         AutomationProperties.Name="تحديث التحليل" />
@@ -51,8 +51,16 @@
                 Padding="12,10" Margin="0,0,0,12"
                 Visibility="{Binding HasCostWarning, Converter={StaticResource BoolToVis}}"
                 AutomationProperties.Name="تنبيه تكلفة غير مسجّلة">
-            <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
-                       FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+            <StackPanel>
+                <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
+                           FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+                <!-- السطر التاني: قد إيه من إيراد الفترة أصنافه من غير تكلفة مسجلة — نفس التحذير
+                     بس بالأرقام على مستوى الصف، عشان الهامش المعروض ما يتقريش كأنه ربح حقيقي. -->
+                <TextBlock Text="{Binding CostGapNote}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           FontSize="{StaticResource FontSmall}" FontWeight="SemiBold"
+                           Foreground="{DynamicResource WarningBrush}"
+                           Visibility="{Binding HasCostGap, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
         </Border>
 
         <!-- ٣) الجدولان — فوق بعض بعرض كامل: جنب بعض كان بيضيّق الأعمدة فبتتقص الأرقام
@@ -182,7 +190,7 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" MinWidth="180" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="Auto" MinWidth="80" MaxWidth="360" />
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

@@ -15,7 +15,7 @@ public sealed class KpiCard : Border
         nameof(Label), typeof(string), typeof(KpiCard), new PropertyMetadata(string.Empty, OnChanged));
 
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
-        nameof(Value), typeof(string), typeof(KpiCard), new PropertyMetadata("0", OnChanged));
+        nameof(Value), typeof(string), typeof(KpiCard), new PropertyMetadata(AllamErp.Wpf.Formatting.MoneyFormat.Placeholder, OnChanged));
 
     public static readonly DependencyProperty HintProperty = DependencyProperty.Register(
         nameof(Hint), typeof(string), typeof(KpiCard), new PropertyMetadata(string.Empty, OnChanged));

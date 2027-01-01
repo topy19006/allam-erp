@@ -2,13 +2,14 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
+using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>تصنيف صنف في القائمة المنسدلة.</summary>
-public sealed record ItemCategoryOption(int? Id, string Label);
+public sealed record ItemCategoryOption(int? Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// شاشة إضافة/تعديل صنف. قبل كده الأصناف كانت بتتضاف باستيراد Excel بس، ومكانش فيه أي
@@ -80,9 +81,21 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         Message = null;
         try
         {
-            if (!TryNumber(SalePrice, out var sale)) { Message = "سعر البيع مش رقم صحيح."; return; }
-            if (!TryNumber(MinQty, out var min)) { Message = "حد الطلب مش رقم صحيح."; return; }
-            if (!TryNumber(AvgCost, out var cost)) { Message = "متوسط التكلفة مش رقم صحيح."; return; }
+            // السعر والتكلفة مش من عيلة «الفاضي = صفر»: التكلفة صفر بتغذّي تقارير التكلفة بأرقام غلط.
+            if (!ArabicInput.TryRequiredNumber(SalePrice, out var sale))
+            {
+                Message = string.IsNullOrWhiteSpace(SalePrice) ? "اكتب سعر البيع." : "سعر البيع مش رقم صحيح.";
+                return;
+            }
+
+            // حد الطلب: الفاضي هنا معناه «مفيش حد أدنى»، فصفر مقبول.
+            if (!ArabicInput.TryNumber(MinQty, out var min)) { Message = "حد الطلب مش رقم صحيح."; return; }
+
+            if (!ArabicInput.TryRequiredNumber(AvgCost, out var cost))
+            {
+                Message = string.IsNullOrWhiteSpace(AvgCost) ? "اكتب متوسط التكلفة." : "متوسط التكلفة مش رقم صحيح.";
+                return;
+            }
 
             var draft = new ItemDraft(Sku, Name, NameEn, BaseUnit, SelectedCategory?.Id,
                 sale, min, cost, IsActive,
@@ -104,12 +117,5 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         {
             IsBusy = false;
         }
-    }
-
-    /// <summary>الخانة الفاضية = صفر، وأي نص تاني لازم يكون رقم — مش بنحوّل الغلط لصفر بهدوء.</summary>
-    private static bool TryNumber(string? text, out decimal value)
-    {
-        if (string.IsNullOrWhiteSpace(text)) { value = 0m; return true; }
-        return decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 }

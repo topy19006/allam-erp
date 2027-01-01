@@ -124,17 +124,17 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="صالح حتى (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding ValidUntil, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="صلاحية العرض" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,12,0">
                         <TextBlock Text="من / إلى (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <StackPanel Orientation="Horizontal">
-                            <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                      TextAlignment="Left" AutomationProperties.Name="من تاريخ"
                                      Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                      TextAlignment="Left" Margin="8,0,0,0" AutomationProperties.Name="إلى تاريخ"
                                      Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
@@ -173,11 +173,11 @@
                                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="بيان البند" />
                                 <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                         TextAlignment="Left"
                                          Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                          AutomationProperties.Name="كمية البند" />
                                 <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                         TextAlignment="Left"
                                          Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                          AutomationProperties.Name="سعر وحدة البند" />
                                 <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"

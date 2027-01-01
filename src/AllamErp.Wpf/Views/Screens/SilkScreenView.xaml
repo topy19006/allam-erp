@@ -14,6 +14,8 @@
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
         <Style x:Key="TabButton" TargetType="Button">
+            <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
         <Style x:Key="CellStrong" TargetType="TextBlock">
@@ -222,7 +224,7 @@
                           HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                           Visibility="{Binding IsCardView, Converter={StaticResource InverseBoolToVisibility}}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="رقم الأمر" Width="210">
+                        <DataGridTemplateColumn Header="رقم الأمر" Width="Auto" MinWidth="210">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -282,7 +284,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="المستحق" Width="100">
+                        <DataGridTemplateColumn Header="المستحق" Width="Auto" MinWidth="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -440,7 +442,7 @@
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <TextBlock Text="أجر/مصنعية القطعة (ج)" Style="{StaticResource CardDescription}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogPieceRate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <TextBlock Text="{Binding ProductionLaborHint}" Style="{StaticResource CardDescription}"
@@ -449,11 +451,11 @@
 
                     <StackPanel Visibility="{Binding IsSettleDialog, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="المبلغ المحصل" Style="{StaticResource CardDescription}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource CardDescription}" />
@@ -464,7 +466,7 @@
                         <StackPanel Visibility="{Binding IsCloseSettlement, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="الخصم" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
-                                     FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                     FontFamily="{StaticResource AppFont}"
                                      Text="{Binding DialogDiscount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="الفرق" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"

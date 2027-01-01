@@ -64,13 +64,13 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Decisions}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول قرارات المرتجعات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الإشعار" Binding="{Binding Note}" Width="120" />
+                            <DataGridTextColumn Header="الإشعار" Binding="{Binding Note}" Width="Auto" MinWidth="120" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="1.6*" MinWidth="140" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" MinWidth="64"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="القرار" Binding="{Binding Action}" Width="110" />
-                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="القرار" Binding="{Binding Action}" Width="Auto" MinWidth="110" />
+                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -121,13 +121,13 @@
                             <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="الكمية" Style="{StaticResource Label}" Margin="0,0,0,4" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="كمية المرتجع" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="القيمة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                         Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                         Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="قيمة المرتجع" ui:Input.NumericOnly="True" />
                             </StackPanel>
                         </Grid>

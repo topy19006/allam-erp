@@ -285,6 +285,179 @@ public sealed class AnimatedNumberTests : IDisposable
         });
     }
 
+    // ===== القيمة النهائية بالظبط — العدّاد رقم مالي: أي فرق عن الصح عيب =====
+
+    [Fact]
+    public void Final_value_is_exact_on_the_spring_path()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Value = 486320m, Format = "N0", AnimateOnLoad = false });
+
+            number.Value = 486940m;
+            Settle(number);
+
+            number.CurrentText.Should().Be("486,940");
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 9d, 4d, 0d);
+            number.HasHeldShift.Should().BeFalse();
+            number.IsAnimating.Should().BeFalse();
+        });
+    }
+
+    [Fact]
+    public void Reduced_motion_lands_on_the_exact_digits_and_leaves_nothing_holding_the_cell()
+    {
+        UiTestThread.Run(() =>
+        {
+            AnimatedNumber.ForceReducedMotion = true;
+            AnimatedNumber.ResetMotionForTests();
+
+            var number = Layout(new AnimatedNumber { Value = 486320m, Format = "N0", AnimateOnLoad = false });
+            number.Value = 486940m;
+
+            // مسار مدد v6 بيشتغل بـWPF animation وبينادي onCompleted من عندها — بنكمّل
+            // نفس المسار هنا بدل ما نستنى مؤقت الرسم.
+            number.CompleteForTests();
+
+            number.CurrentText.Should().Be("486,940");
+            number.DigitPositions.Should().Equal(new[] { 4d, 8d, 6d, 9d, 4d, 0d },
+                "الخانة لازم تقف على الرقم الصح، مش مزحزحة ضعف المسافة");
+            number.HasHeldShift.Should().BeFalse(
+                "مفيش حركة WPF تفضل ماسكة الترانسفورم بعد ما الحركة تخلص");
+        });
+    }
+
+    [Fact]
+    public void Interrupted_roll_lands_on_the_latest_value()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Value = 486940m, Format = "N0", AnimateOnLoad = false });
+
+            number.Value = 486111m;
+            AnimatedNumber.StepForTests(40);
+            number.Value = 486222m;
+
+            Settle(number);
+
+            number.CurrentText.Should().Be("486,222");
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 2d, 2d, 2d);
+        });
+    }
+
+    [Fact]
+    public void Millions_decimals_and_negative_parentheses_end_on_the_exact_value()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber
+            {
+                Value = 12345678.9m,
+                Format = "N2",
+                ParenthesesForNegative = true,
+                AnimateOnLoad = false
+            });
+
+            number.CurrentText.Should().Be("12,345,678.90", "النص الفعلي: {0}", number.CurrentText);
+            number.DigitCellCount.Should().Be(10, "النص الفعلي: {0}", number.CurrentText);
+        });
+    }
+
+    [Fact]
+    public void Negative_value_rebuilds_with_parentheses_and_every_digit_lands()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber
+            {
+                Value = 12345678.9m,
+                Format = "N2",
+                ParenthesesForNegative = true,
+                AnimateOnLoad = false
+            });
+
+            // الأقواس بتغيّر شكل النص → بناء جديد بدل اللف.
+            number.Value = -12345678.9m;
+            number = Layout(number);
+
+            var positions = string.Join(", ", number.DigitPositions);
+            number.CurrentText.Should().Be("(12,345,678.90)", "النص الفعلي: {0}", number.CurrentText);
+            number.DigitPositions.Should().Equal(new[] { 1d, 2d, 3d, 4d, 5d, 6d, 7d, 8d, 9d, 0d },
+                "الخانات الفعلية: {0} · النص: {1}", positions, number.CurrentText);
+        });
+    }
+
+    [Fact]
+    public void Single_digit_roll_in_a_million_value_lands_on_the_exact_digit()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber
+            {
+                Value = -12345678.9m,
+                Format = "N2",
+                ParenthesesForNegative = true,
+                AnimateOnLoad = false
+            });
+
+            number.Value = -12345679.9m;
+            Settle(number);
+
+            var positions = string.Join(", ", number.DigitPositions);
+            number.CurrentText.Should().Be("(12,345,679.90)", "النص الفعلي: {0}", number.CurrentText);
+            number.DigitPositions.Should().Equal(new[] { 1d, 2d, 3d, 4d, 5d, 6d, 7d, 9d, 9d, 0d },
+                "الخانات الفعلية: {0} · النص: {1} · حركة شغّالة: {2}", positions, number.CurrentText,
+                number.IsAnimating);
+        });
+    }
+
+    [Theory]
+    [InlineData("INV-2027-000481")]
+    [InlineData("2027-01-01")]
+    [InlineData("12-2027")]
+    [InlineData("+20")]
+    [InlineData("01/01/2027")]
+    [InlineData("3 موظفين")]
+    [InlineData("—")]
+    public void Non_countable_text_never_rolls(string text)
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Text = text, AnimateOnLoad = false });
+
+            AnimatedNumber.IsNumericText(text).Should().BeFalse("تاريخ أو مرجع أو علامة زائد مش رقم");
+            number.DigitCellCount.Should().Be(0, "رقم فاتورة أو تاريخ أو كود أو شرطة مابيتعدّدش");
+            number.CurrentText.Should().Be(text, "النص بيظهر زي ما هو بالظبط");
+            number.IsAnimating.Should().BeFalse();
+        });
+    }
+
+    [Theory]
+    [InlineData("1234.56")]
+    [InlineData("-500")]
+    [InlineData("1,234.56")]
+    [InlineData("12,345,678.90")]
+    [InlineData("1,234,567")]
+    [InlineData("(8,352.50)")]
+    [InlineData("42.8%")]
+    [InlineData("١٢٣")]
+    public void Countable_numbers_are_still_recognised_as_numbers(string text) =>
+        AnimatedNumber.IsNumericText(text).Should().BeTrue("شكل رقم عادي لازم يفضل رقمي");
+
+    [Fact]
+    public void Arabic_indic_digits_are_numbers_and_are_shown_verbatim_not_as_latin_cells()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Text = "١٢٣", AnimateOnLoad = false });
+
+            AnimatedNumber.IsNumericText("١٢٣").Should().BeTrue("الأرقام العربي-هندي أرقام");
+            number.DigitCellCount.Should().Be(0,
+                "خانات العدّاد بترسم أرقام لاتينية — العربي بيتعرض بالحرف بقيمته الصح مش محوّل");
+            number.CurrentText.Should().Be("١٢٣");
+        });
+    }
+
     /// <summary>
     /// مضيف واحد لكل ثريد: كل Border جديد بيملك العنصر ويرفض حد تاني يضمّه، فإعادة
     /// التخطيط لنفس العنصر لازم تبقى على نفس المضيف — وكل اختبار بيفتح ثريد STA جديد،

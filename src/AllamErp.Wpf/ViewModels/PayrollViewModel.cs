@@ -88,7 +88,7 @@ public sealed class PayrollLineItem
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 }
 
-public sealed record PayrollBasisOption(string Key, string Label);
+public sealed record PayrollBasisOption(string Key, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// مسير الرواتب: بيحتسب الشهر بالسياسة القديمة (٢٦/٣٠/أيام الشهر/أيام العمل) مع ترحيل المديونية،

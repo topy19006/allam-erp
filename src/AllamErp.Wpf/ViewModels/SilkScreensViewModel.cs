@@ -11,7 +11,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record SilkScreenRowItem(int Id, string ScreenNo, string Size, string Colors, string Mesh, string Usage,
     string State, string Cost, string Job);
-public sealed record SilkJobOption(int Id, string Label);
+public sealed record SilkJobOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// سجل الشبلونات (بند ١١٩): رقم الشاشة والمقاس وعدد الألوان ومرات الاستخدام وحالتها وتكلفتها على الأمر.
@@ -109,7 +109,7 @@ public sealed partial class SilkScreensViewModel : ObservableObject
             _allScreens.Add(new SilkScreenRowItem(row.Id, row.ScreenNo, row.SizeLabel ?? "—",
                 row.ColorsCount.ToString("N0", CultureInfo.InvariantCulture),
                 row.MeshCount?.ToString("N0", CultureInfo.InvariantCulture) ?? "—",
-                $"{row.UsageCount}/{row.MaxUses}", row.StateLabel, MoneyFormat.Amount(row.Cost),
+                ArFormat.Isolate($"{row.UsageCount}/{row.MaxUses}"), row.StateLabel, MoneyFormat.Amount(row.Cost),
                 row.JobId?.ToString() ?? "—"));
         }
         ApplyScreenFilter();

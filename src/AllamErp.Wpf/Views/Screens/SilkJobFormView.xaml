@@ -45,6 +45,8 @@
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
         <Style x:Key="FieldInput" TargetType="TextBox">
+            <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />
@@ -68,6 +70,8 @@
             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         </Style>
         <Style x:Key="StepperButton" TargetType="Button">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Width" Value="14" />
             <Setter Property="Height" Value="12" />
             <Setter Property="Padding" Value="0" />
@@ -361,7 +365,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE7B8;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="قطعة" Style="{StaticResource FieldUnitText}" />
@@ -392,7 +396,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE73E;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding QtyPrinted, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
@@ -441,7 +445,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE790;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
@@ -467,7 +471,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE80A;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
@@ -544,7 +548,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE7BA;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding DefectQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
@@ -570,7 +574,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE8EC;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="ج.م" Style="{StaticResource FieldUnitText}" />
@@ -616,7 +620,7 @@
                                 <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="سعر كيلو الحبر" ui:Input.NumericOnly="True" />
                                 </Border>
@@ -634,7 +638,7 @@
                                 <TextBlock Text="فيلم / فرز للون" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="فيلم / فرز للون" ui:Input.NumericOnly="True" />
                                 </Border>
@@ -643,7 +647,7 @@
                                 <TextBlock Text="حساس للشبلونة" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="حساس للشبلونة" ui:Input.NumericOnly="True" />
                                 </Border>
@@ -653,7 +657,7 @@
                                 <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="أجر العامل للقطعة" ui:Input.NumericOnly="True" />
                                 </Border>
@@ -662,7 +666,7 @@
                                 <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="كهرباء وفرن للقطعة" ui:Input.NumericOnly="True" />
                                 </Border>
@@ -671,7 +675,7 @@
                                 <TextBlock Text="مذيبات (إجمالي)" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource FieldShell}">
                                     <TextBox Style="{StaticResource FieldInput}" Margin="8,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             TextAlignment="Right"
                                              Text="{Binding SolventsCostTotal, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="مذيبات (إجمالي)" ui:Input.NumericOnly="True" />
                                 </Border>

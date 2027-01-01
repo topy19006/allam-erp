@@ -513,7 +513,7 @@
                     <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
                                          controls:FilterEmpty.Source="{Binding}"
                                          Title="مفيش أوامر DTF في اللوحة"
-                                         Hint="أوامر DTF بتتفتح من «أوامر DTF» أو من «أمر DTF — ورقة التكلفة»."
+                                         Hint="مفيش أمر DTF مفتوح دلوقتي — افتح أمر جديد من «أوامر DTF»."
                                          Visibility="{Binding Orders, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="2" Padding="20,12"

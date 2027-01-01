@@ -178,6 +178,26 @@ public sealed class InventoryQueryServiceTests : IDisposable
     }
 
     /// <summary>
+    /// «عدد الأصناف» في الملخص = أصناف مميزة، مش صفوف أرصدة: الصنف اللي في مخزنين
+    /// بيتعدّ مرة واحدة، و«الرصيد» في صفحة المخزون هو اللي بيعدّ الصفوف.
+    /// قبل الإصلاح كان الرقم بيعدّ (صنف × مخزن)، فصنف واحد في مخزنين كان بيظهر «٢ صنف».
+    /// </summary>
+    [Fact]
+    public async Task Summary_counts_distinct_items_not_balance_rows()
+    {
+        var (central, sewing) = SeedWarehouses();
+        var item = SeedItem("FAB-100", "قماش كتان", minQty: 0m, avgCost: 10m);
+        SeedBalance(item, central, 10m);
+        SeedBalance(item, sewing, 5m);
+
+        var page = await _service.LoadAsync(new InventoryFilter(null, null, null, 1, 20));
+
+        page.Rows.Should().HaveCount(2, "الصنف له رصيد في مخزنين — صفين في الجدول");
+        page.TotalCount.Should().Be(2, "الترقيم بيتحرك على عدد صفوف الأرصدة");
+        page.Summary.ItemCount.Should().Be(1, "الملخص بيعدّ الأصناف نفسها");
+    }
+
+    /// <summary>
     /// صلاحية عرض السعر بتتحسب على «النهاردة» اللي جاية من ساعة الخدمة، مش على ساعة الجهاز.
     /// قبل كده كان العرض بيبان منتهي لوحده بعد تاريخ الصلاحية، حتى لو الخدمة شغالة بساعة تانية.
     /// </summary>

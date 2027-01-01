@@ -72,19 +72,19 @@
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      TextAlignment="Right" Text="{Binding BillValue, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="قيمة الفاتورة" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
                             <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      TextAlignment="Right" Text="{Binding BillDate, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="تاريخ الفاتورة" />
                         </StackPanel>
                         <StackPanel Grid.Column="5">
                             <TextBlock Text="الاستحقاق" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      TextAlignment="Right" Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="تاريخ الاستحقاق" />
                         </StackPanel>
@@ -186,10 +186,10 @@
                         <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*">
+                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding QtyDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                    <TextBlock Text="{Binding QtyDiff}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                                FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
@@ -207,10 +207,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1*">
+                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding PriceDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                    <TextBlock Text="{Binding PriceDiff}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                                FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
@@ -266,16 +266,16 @@
                           Visibility="{Binding Bills.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="جدول فواتير الموردين">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="180" />
+                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110" />
                     </DataGrid.Columns>
                 </DataGrid>
 

@@ -79,8 +79,8 @@
                                   Background="Transparent" BorderThickness="0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="البند" Binding="{Binding Description}" Width="2*" MinWidth="160" />
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="90" />
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"

@@ -117,7 +117,7 @@
                     <TextBlock Text="{Binding AsOfLabel}" Style="{StaticResource Label}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ الأعمار"
+                             AutomationProperties.Name="تاريخ الأعمار"
                              Visibility="{Binding ShowAsOfDate, Converter={StaticResource BoolToVis}}"
                              Text="{Binding AsOf, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"

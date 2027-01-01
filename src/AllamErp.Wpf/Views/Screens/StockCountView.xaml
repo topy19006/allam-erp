@@ -28,7 +28,7 @@
                           ItemsSource="{Binding Warehouses}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedWarehouse}" AutomationProperties.Name="المخزن" />
                 <TextBox Width="180" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                         FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="تاريخ الجرد"
+                         TextAlignment="Right" AutomationProperties.Name="تاريخ الجرد"
                          Text="{Binding CountDate, UpdateSourceTrigger=PropertyChanged}" controls:Input.NumericOnly="True" />
                 <CheckBox Content="جرد أعمى" IsChecked="{Binding IsBlind}" VerticalAlignment="Center" Margin="0,0,8,0"
                           AutomationProperties.Name="جرد أعمى" />
@@ -191,6 +191,7 @@
 
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                     <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
+                              KeyboardNavigation.TabNavigation="Continue"
                               MaxHeight="480" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الجرد الفعلي">
                         <DataGrid.Columns>
@@ -204,7 +205,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" IsReadOnly="True"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.8*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCell}" />
@@ -214,7 +215,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Counted, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="الفرق" Width="1.2*" IsReadOnly="True">
+                            <DataGridTemplateColumn Header="الفرق" Width="1.2*" MinWidth="128" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DeltaLabel}" HorizontalAlignment="Center"

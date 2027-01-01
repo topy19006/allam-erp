@@ -60,13 +60,13 @@
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
                     <TextBlock Text="سعر القطعة" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding RateText}"
-                             FlowDirection="LeftToRight" TextAlignment="Right" ui:Input.NumericOnly="True"
+                             TextAlignment="Right" ui:Input.NumericOnly="True"
                              AutomationProperties.Name="سعر القطعة" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
                     <TextBlock Text="ساري من" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding EffectiveFromText}"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              AutomationProperties.Name="تاريخ سريان السعر" />
                 </StackPanel>
                 <Button Grid.Column="4" Content="حفظ السعر" Style="{StaticResource PrimaryButton}"
@@ -144,7 +144,7 @@
                                     <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center">
                                         <TextBox Style="{StaticResource AppTextBox}" Height="32"
                                                  Text="{Binding RateText, UpdateSourceTrigger=PropertyChanged}"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 TextAlignment="Right"
                                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                                  AutomationProperties.Name="{Binding Employee, StringFormat=سعر {0}}"
                                                  ui:Input.NumericOnly="True" />

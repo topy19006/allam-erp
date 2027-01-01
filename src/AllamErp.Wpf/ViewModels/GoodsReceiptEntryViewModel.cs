@@ -116,7 +116,7 @@ public sealed class ReceiptLineItem : ObservableObject
     }
 }
 
-public sealed record ReceiptOption(int Id, string Label);
+public sealed record ReceiptOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// الاستلام الجزئي على أمر الشراء: اللي وصل بس هو اللي بيدخل المخزون ويتحدّث بيه المتوسط،

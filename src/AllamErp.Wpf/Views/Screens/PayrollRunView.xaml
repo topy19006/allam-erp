@@ -72,7 +72,7 @@
                         <TextBlock Text="شهر المسير" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                                  Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  IsEnabled="{Binding CanCompute}"
                                  AutomationProperties.Name="شهر تشغيل الرواتب" />
@@ -250,7 +250,7 @@
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           AutomationProperties.Name="كشف رواتب الشهر لكل قسم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="110" />
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="Auto" MinWidth="110" />
                         <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

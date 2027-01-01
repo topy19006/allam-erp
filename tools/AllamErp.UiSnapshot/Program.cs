@@ -79,6 +79,27 @@ public static class Program
     }
 
     /// <summary>
+    /// القاعدة فيها جدول الإعدادات؟ «الملف موجود» مش دليل على وجود المخطط — الملف الفاضي
+    /// أو قاعدة قديمة ناقصة بيدّوا نفس الانطباع، والخدمات الخلفية بتقع عليهم بـno such table.
+    /// </summary>
+    private static bool HasSettingsTable(AllamErp.Infrastructure.Persistence.AppDbContext db)
+    {
+        try
+        {
+            if (!db.Database.IsSqlite()) return true;
+            return db.Database
+                .SqlQueryRaw<int>("SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'")
+                .AsEnumerable()
+                .FirstOrDefault() > 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"settings table probe failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// أول نص ظاهر جوه الشاشة فيه رقم مرجعي للدعم (REF-yyyyMMdd-HHmmss-XXXX).
     /// ده علامة إن خطأ اتعرض للمستخدم — سواء بانر الشل أو سطر خطأ جوه الشاشة نفسها.
     /// </summary>
@@ -445,7 +466,11 @@ public static class Program
         // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
         AllamErp.Wpf.Shell.WidgetLayouts.Store =
             new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
-        DumpWidgetLayout(outFile, "start");
+        // ملف تشخيص التخطيط بيتكتب بس في جولات السحب: هناك بس فيه [start] و[after-commit]
+        // والفرق بينهم هو الدليل إن حفظ الترتيب اشتغل. في جولة لقطات عادية كان بيطلع ١١٦ سطر
+        // متطابقين عن الرئيسية ومش بيقول حاجة عن الشاشة المصوّرة — أرتيفاكت فاضي بيوهم بفحص.
+        if (args.Contains("--drag-commit"))
+            DumpWidgetLayout(outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -456,12 +481,17 @@ public static class Program
             {
                 var path = cs.Split("Data Source=", StringSplitOptions.None)[1].Split(';')[0].Trim().Trim('"');
                 path = Environment.ExpandEnvironmentVariables(path);
-                if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+                if (!string.IsNullOrWhiteSpace(path))
                 {
                     using var scope = host.Services.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
-                    db.Database.EnsureCreated();
-                    Console.WriteLine($"schema created at {path}");
+                    // «الملف موجود» مش دليل إن المخطط موجود: الملف الفاضي أو قاعدة قديمة ناقصة
+                    // بيدّوا نفس الانطباع، والخدمات الخلفية بتقع عليهم بـ«no such table: AppSettings».
+                    if (!HasSettingsTable(db))
+                    {
+                        db.Database.EnsureCreated();
+                        Console.WriteLine($"schema created at {path}");
+                    }
                 }
             }
         }

@@ -62,7 +62,7 @@ public sealed record EtaSetup(
     string DefaultItemCode,
     string DefaultUnitType,
     string ZeroVatSubType,
-    decimal NationalIdThreshold,
+    decimal? NationalIdThreshold,
     string ReceiverGovernate,
     string ReceiverCity,
     string ReceiverBuilding,
@@ -187,7 +187,7 @@ public sealed class EtaSettingsStore
             DefaultItemCode: Get(EtaKeys.DefaultItemCode) ?? string.Empty,
             DefaultUnitType: Get(EtaKeys.DefaultUnitType) ?? "EA",
             ZeroVatSubType: Get(EtaKeys.ZeroVatSubType) ?? "V004",
-            NationalIdThreshold: decimal.TryParse(Get(EtaKeys.NationalIdThreshold), out var threshold) ? threshold : 0m,
+            NationalIdThreshold: decimal.TryParse(Get(EtaKeys.NationalIdThreshold), out var threshold) ? threshold : (decimal?)null,
             ReceiverGovernate: Get(EtaKeys.ReceiverGovernate) ?? string.Empty,
             ReceiverCity: Get(EtaKeys.ReceiverCity) ?? string.Empty,
             ReceiverBuilding: Get(EtaKeys.ReceiverBuilding) ?? string.Empty,
@@ -217,7 +217,7 @@ public sealed class EtaSettingsStore
         await PutAsync(EtaKeys.DefaultItemCode, setup.DefaultItemCode, cancellationToken);
         await PutAsync(EtaKeys.DefaultUnitType, setup.DefaultUnitType, cancellationToken);
         await PutAsync(EtaKeys.ZeroVatSubType, setup.ZeroVatSubType, cancellationToken);
-        await PutAsync(EtaKeys.NationalIdThreshold, setup.NationalIdThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
+        await PutAsync(EtaKeys.NationalIdThreshold, setup.NationalIdThreshold?.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
         await PutAsync(EtaKeys.ReceiverGovernate, setup.ReceiverGovernate, cancellationToken);
         await PutAsync(EtaKeys.ReceiverCity, setup.ReceiverCity, cancellationToken);
         await PutAsync(EtaKeys.ReceiverBuilding, setup.ReceiverBuilding, cancellationToken);

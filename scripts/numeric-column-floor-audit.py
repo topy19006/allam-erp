@@ -3,10 +3,14 @@
 `ColumnFloor` بيمنع انهيار العمود تحت محتواه، بس الأرضية الافتراضية (١١٠px) مش
 مقاس أرقام كل شاشة. القاعدة اللي بيفرضها الاختبار ده:
 
-    كل عمود رقمي (ستايل الخلية NumericCell) عرضه ثابت أو Auto أو مش مكتوب،
-    لازم يكون له واحد من الاتنين:
-      MinWidth="..."                 — أرضية مقيسة من أعرض قيمة فعلية في الشاشة
+    كل عمود رقمي (ستايل الخلية NumericCell) لازم يكون:
+      Width="Auto" + MinWidth="..."  — الأرضية مقيسة من أعرض قيمة فعلية في الشاشة
+      Width="1.2*" (مرن)             — ColumnFloor بيحطله أرضية افتراضية
       controls:ColumnFloor.Ignore="True"  — العمود مضغوط عن قصد (# · الأيام · النِسب)
+
+    العرض الثابت (Width="120") مرفوض حتى لو عليه MinWidth="120" — عمود عرضه
+    ثابت مستحيل يكبر لما الرقم يطول، والنص LTR محاذي يمين فـWPF بيقص الشمال:
+    61,200.00 بتظهر «200.00». أرضية مساوية للعرض = عرض ثابت متنكّر.
 
 من غير baseline: أي عمود مخالف بيفشل التشغيل، وكل شاشة بتتصلح في PR صاحبها.
 
@@ -43,7 +47,7 @@ def attrs_of(block):
 
 
 def check(text):
-    """يرجّع قايمة (رقم السطر، العنوان، العرض، السبب) لكل عمود رقمي بلا أرضية."""
+    """يرجّع (رقم السطر، العنوان، العرض، الستايل، السبب) لكل عمود رقمي مخالف."""
     out = []
     for m in COLUMN.finditer(text):
         block = m.group(1)
@@ -51,19 +55,38 @@ def check(text):
         style = a.get("ElementStyle", "")
         if "NumericCell" not in style:
             continue
+        line = text[:m.start()].count("\n") + 1
+        if (a.get("ColumnFloor.Ignore") or "").strip().lower() == "true":
+            # Ignore من غير سبب مكتوب = ثغرة باسم بريء: البوابة مش شايفة العمود،
+            # ومحدش عارف ليه اتستثنى. السبب لازم يكون في تعليق على نفس السطر
+            # (لما العمود كله في سطر واحد) أو في السطر اللي فوقه — XML مابيسمحش
+            # بتعليق جوه التاج نفسه.
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            prev_start = text.rfind("\n", 0, max(0, line_start - 1)) + 1
+            nl = text.find("\n", line_start)
+            same_line = text[line_start:nl if nl != -1 else len(text)]
+            if "<!--" not in text[prev_start:line_start] and "<!--" not in same_line:
+                out.append((line, a.get("Header", "?"), a.get("Width", ""), style,
+                            "ColumnFloor.Ignore من غير سبب مكتوب — الاستثناء لازم يشرح نفسه"))
+            continue
         width = a.get("Width")
-        # مش مكتوب = Auto (ده الافتراضي في WPF) · Auto · SizeToCells · SizeToHeader · رقم ثابت
+        header = a.get("Header", "?")
+        # عرض ثابت = العمود مستحيل يكبر، والرقم بيتقص من قدامه مهما كانت الأرضية.
+        if width is not None and re.fullmatch(r'\d+(\.\d+)?', width.strip() or "") is not None:
+            out.append((line, header, width.strip(), style,
+                        "عرض ثابت — العمود مش بيكبر، والرقم بيتقص من قدامه"))
+            continue
+        # مش مكتوب = Auto (الافتراضي في WPF) · Auto · SizeToCells · SizeToHeader
         fluid = width is None or width.strip() in ("Auto", "SizeToCells", "SizeToHeader")
-        fixed = width is not None and re.fullmatch(r'\d+(\.\d+)?', width.strip() or "") is not None
-        if not (fluid or fixed):
-            continue  # * أو 1.2* — ColumnFloor بيغطيها بأرضية افتراضية
+        # * · 0.8* · 1.2* · 1.4* — مرن، بس أرضية ColumnFloor الافتراضية (١١٠px) مش
+        # مقاس مبالغ ولا أرقام مستندات، فالمطلوب أرضية مقيسة برضه.
+        star = width is not None and re.fullmatch(r'\d*\.?\d*\*', width.strip() or "") is not None
+        if not (fluid or star):
+            continue
         if a.get("MinWidth"):
             continue
-        if (a.get("ColumnFloor.Ignore") or "").strip().lower() == "true":
-            continue
-        header = a.get("Header", "?")
-        line = text[:m.start()].count("\n") + 1
-        out.append((line, header, width or "(مش مكتوب = Auto)", style))
+        out.append((line, header, width or "(مش مكتوب = Auto)", style,
+                    "بلا MinWidth — بيتضغط تحت محتواه ويقص أول رقم"))
     return out
 
 
@@ -96,8 +119,8 @@ def scan(root=pathlib.Path("src"), only=None):
             continue
         if "DataGrid" not in text:
             continue
-        for line, header, width, style in check(text):
-            problems.append(f"{p.as_posix()}:{line}: عمود رقمي «{header}» Width={width} من غير MinWidth ولا ColumnFloor.Ignore")
+        for line, header, width, style, why in check(text):
+            problems.append(f"{p.as_posix()}:{line}: عمود رقمي «{header}» Width={width} — {why}")
     return problems
 
 
@@ -105,12 +128,22 @@ def selftest():
     cases = [
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto"\n  ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />', 0),
-        ('<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<!-- أرضية مستثناة: عدّاد صغير -->\n<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 0),
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="Auto" />', 0),
-        ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" MinWidth="110" ElementStyle="{StaticResource NumericCell}" />', 0),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" ElementStyle="{StaticResource NumericCell}" />', 1),
-        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="120" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="120" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 1),
+        # أشكال المرن اللي كانت بتفلت من الفلتر (1.5* · 0.8* · 1.4*)
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="1.5*" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="0.8*" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" MinWidth="150" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="*" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />', 0),
     ]
     bad = 0
     for text, want in cases:
@@ -129,7 +162,7 @@ if __name__ == "__main__":
     if only is not None:
         print("changed xaml files:", len(only))
     problems = scan(only=only)
-    print("numeric columns without a floor:", len(problems))
+    print("numeric columns with a bad width:", len(problems))
     for x in problems:
         print(" ", x)
     if "--list" in sys.argv:

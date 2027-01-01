@@ -65,11 +65,11 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Events}" Margin="8,0,8,8" MaxHeight="520"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أحداث الموظف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" MinWidth="180"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
-                            <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="150" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="110" />
+                            <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="Auto" MinWidth="150" MaxWidth="360" />
                             <!-- القص من الآخر (…) مش من الأول: النص الطويل زي «الراتب 4,500.00» كان
                                  بيتقص من أوله فيبان رقم غلط. الـToolTip بيعرض النص كامل. -->
                             <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2*" MinWidth="200">

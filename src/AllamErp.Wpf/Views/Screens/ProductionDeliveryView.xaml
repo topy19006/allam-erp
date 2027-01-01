@@ -88,7 +88,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding QtyText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="الكمية المسلَّمة" />
                     </StackPanel>
@@ -99,7 +99,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding DateText}" AutomationProperties.Name="تاريخ التسليم" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
@@ -128,12 +128,12 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أذون التسليم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الإذن" Binding="{Binding Number}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="رقم الإذن" Binding="{Binding Number}" Width="*" MinWidth="150" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="200" />
+                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="Auto" MinWidth="200" MaxWidth="360" />
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"

@@ -159,7 +159,14 @@ public sealed partial class InventoryQueryService
             ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
                 TimeZoneInfo.Local))
             : (DateOnly?)null;
-        var summary = new InventorySummary(withSummary ? totalCount : mapped.Count,
+        // «عدد الأصناف» = أصناف مميزة، مش صفوف أرصدة. الاستعلام بيبدأ من (صنف × مخزن)،
+        // فـCount(*) كان بيعدّ الصنف الواحد مرة لكل مخزن، والصنف اللي مالوش صف رصيد
+        // ما كانش بيتعدّ خالص — رقم غلط بيتعرض باسم «عدد الأصناف».
+        var distinctItems = withSummary
+            ? await query.Select(x => x.ItemId).Distinct().CountAsync(cancellationToken)
+            : mapped.Select(r => r.ItemId).Distinct().Count();
+
+        var summary = new InventorySummary(distinctItems,
             RoundingPolicy.Money(totalValue), notAvailable, lastMovement);
 
         return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);

@@ -143,6 +143,8 @@ public sealed class DepartmentFilterOption
 
     public string Key { get; }
     public string Title { get; }
+
+    public override string ToString() => Title;
 }
 
 /// <summary>
@@ -151,7 +153,7 @@ public sealed class DepartmentFilterOption
 /// الحساب كله في PayrollService — الشاشة بتعرض وبتأكد بس.
 /// </summary>
 /// <summary>اختيار الأيام اللي ملهاش سجل حضور.</summary>
-public sealed record NoRecordOption(string Key, string Label);
+public sealed record NoRecordOption(string Key, string Label) { public override string ToString() => Label; }
 
 public sealed partial class PayrollRunViewModel : ObservableObject
 {

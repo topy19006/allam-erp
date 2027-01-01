@@ -8,6 +8,8 @@
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Style x:Key="Chip" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
@@ -133,7 +135,7 @@
                 <StackPanel Grid.Column="3" Margin="0,0,8,0">
                     <TextBlock Text="من تاريخ" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                             Text="{Binding FromFilterText}" FlowDirection="LeftToRight"
+                             Text="{Binding FromFilterText}"
                              ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Margin="0,0,8,0">
@@ -178,15 +180,15 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                                 <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="Auto" MinWidth="110"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="110"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -207,12 +209,12 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
                                 <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="Auto" MinWidth="110"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="110"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -250,6 +252,7 @@
                     </StackPanel>
                 </Grid>
                 <DataGrid ItemsSource="{Binding BatchRows}" CanUserAddRows="False" IsReadOnly="False"
+                        KeyboardNavigation.TabNavigation="Continue"
                           AutomationProperties.Name="كشف دفعة الإنتاج">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="العامل" Width="1.3*">
@@ -273,11 +276,11 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="Auto" MinWidth="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="Auto" MinWidth="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
@@ -345,7 +348,7 @@
                         <TextBlock Text="الكمية السليمة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  AutomationProperties.Name="الكمية السليمة" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -353,7 +356,7 @@
                         <TextBlock Text="الهالك" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  AutomationProperties.Name="كمية الهالك" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -387,22 +390,22 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="180" />
-                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
                             <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>

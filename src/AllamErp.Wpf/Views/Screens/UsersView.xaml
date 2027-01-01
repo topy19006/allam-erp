@@ -209,7 +209,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="Auto" MinWidth="110"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
-                                    <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*"
+                                    <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="Auto" MinWidth="110"
                                                         ElementStyle="{StaticResource TableCell}" />
@@ -223,10 +223,10 @@
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTemplateColumn Header="إجراءات" Width="250">
+                                    <DataGridTemplateColumn Header="إجراءات" Width="300">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal">
+                                                <WrapPanel Orientation="Horizontal">
                                                     <Button Content="تصفير السر" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0" Margin="0,0,4,0"
                                                             Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="تصفير السر" />
@@ -236,7 +236,7 @@
                                                     <Button Content="فك القفل" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0"
                                                             Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="فك القفل" />
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -314,7 +314,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الدور" Binding="{Binding NameAr}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
-                                    <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="*"
+                                    <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="Auto" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
@@ -419,7 +419,7 @@
                                                             ElementStyle="{StaticResource TableCell}" />
                                         <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="Auto" MinWidth="90"
                                                             ElementStyle="{StaticResource TableCell}" />
-                                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*"
+                                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto" MaxWidth="360"
                                                             ElementStyle="{StaticResource TableCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>

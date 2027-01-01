@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Persistence;
@@ -36,6 +37,26 @@ public static class ModelConventions
             modelBuilder.Entity(entityType.ClrType).HasQueryFilter(Expression.Lambda(body, parameter));
         }
     }
+
+    /// <summary>
+    /// بند ٦٧: الولاد اللي ملك للأب — بنود تكلفة أمر الطباعة وألوانه ومقاساته وأقمشته وسطورها،
+    /// وسطور توريد المورد. دول بيتشالوا مع الأب (Cascade).
+    /// اللي مش هنا بيفضل Restrict: الدفعات والتسويات وصرف الخامات فلوس وحركة مخزن،
+    /// ومستندات تاريخية ممنوعة تتمسح مع الأب. الحذف النهائي بيتنفّذ من AppDbContext
+    /// اللي بيقرا القايمة دي من الموديل، فمفيش خدمة محتاجة تفتكر تشيل ولد بإيديها.
+    /// </summary>
+    private static readonly (Type Child, Type Parent)[] OwnedChildren =
+    {
+        (typeof(PrintingCostLine), typeof(PrintingJob)),
+        (typeof(PrintingJobColor), typeof(PrintingJob)),
+        (typeof(PrintingJobSize), typeof(PrintingJob)),
+        (typeof(PrintingFabricColor), typeof(PrintingJob)),
+        (typeof(PrintingFabricColorLine), typeof(PrintingFabricColor)),
+        (typeof(SupplierItem), typeof(Supplier))
+    };
+
+    private static bool IsOwnedChild(Type child, Type parent) =>
+        OwnedChildren.Any(pair => pair.Child == child && pair.Parent == parent);
 
     public static void ApplyConventions(this ModelBuilder modelBuilder, bool isSqlite = false)
     {
@@ -115,7 +136,10 @@ public static class ModelConventions
 
             foreach (var fk in entityType.GetForeignKeys())
             {
-                fk.DeleteBehavior = DeleteBehavior.Restrict;
+                // بند ٦٧: الولد اللي ملك للأب بيتحذف معاه، وأي علاقة تانية ممنوعة (Restrict).
+                fk.DeleteBehavior = IsOwnedChild(entityType.ClrType, fk.PrincipalEntityType.ClrType)
+                    ? DeleteBehavior.Cascade
+                    : DeleteBehavior.Restrict;
             }
         }
 
@@ -130,6 +154,12 @@ public static class ModelConventions
     public const int SqliteScale = 4;
 
     /// <summary>
+    /// قاعدة لازم تتقرا قبل أي استعلام: جمع عمود عشري واحد آمن — المحوّل بيتطبّق مرة وقت القراءة.
+    /// ضرب عمودين عشريين جوه SQL بيطلع ×١٠^٨، والمحوّل بيقسم مرة → ×١٠^٤ صافي. أي Sum/SumAsync
+    /// جواه a * b لازم ينتهي بـ / 1m (زي InventoryService.StockValueAsync): القسمة على 1m
+    /// بتتترجم /10000 في SQL وبتعوّض الضرب الزايد. من غيرها الرقم بيطلع مكبّر ١٠٬٠٠٠ مرة —
+    /// حصل فعلاً في سيدر اللقطات: رصيد مورد طلع ٩٫٣ مليار بدل ٩٢٩٬٩٧٨٫٧٣.
+    ///
     /// محوّل decimal → عدد صحيح بوحدة ١٠^-٤: ١٢٣٫٤٥٦٧ بيتخزن ١٢٣٤٥٦٧. الرجوع بيقسم على نفس
     /// الرقم فالدورة ذهاب وعودة دقيقة. القيمة اللي مش داخلة في ٦٤ بت أصلًا (أكبر من ~٩٢٢
     /// تريليون) بترمي رسالة واضحة باسم العمود بدل OverflowException مبهمة.

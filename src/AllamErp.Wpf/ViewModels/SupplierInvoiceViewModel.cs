@@ -13,7 +13,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record BillRow(string Number, string Supplier, string Date, string Value, string Variance, string Status);
 
-public sealed record BillOption(int Id, string Label);
+public sealed record BillOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة، والفرق بيتلوّن أحمر.</summary>
 public sealed record MatchRow(string Sku, string Name, string OrderedQty, string OrderedPrice, string ReceivedQty,
@@ -91,8 +91,8 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     // الكروت دي بتقراها عين محمد عشان يعرف الفرق بكام، فبتبدأ برقم (٠٫٠٠) مش بشرطة:
     // الشرطة الملوّنة كانت بتقول «فيه فرق» من غير ما تقول كام.
-    [ObservableProperty] private string receivedValue = MoneyFormat.Amount(0m);
-    [ObservableProperty] private string varianceLabel = MoneyFormat.Amount(0m);
+    [ObservableProperty] private string receivedValue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string varianceLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     /// <summary>الفرق مش صفر — بيتحكم في لون كارت «فرق المطابقة» لوحده.</summary>
     [ObservableProperty] private bool hasVariance;
     [ObservableProperty] private string openBillsLabel = "—";

@@ -98,13 +98,13 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="120" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="120"
                                  AutomationProperties.Name="الكمية"
                                  Text="{Binding EditQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="سعر القطعة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="120" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="120"
                                  AutomationProperties.Name="سعر القطعة"
                                  Text="{Binding EditPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -175,7 +175,7 @@
                                   AutomationProperties.Name="جدول الخلطة">
                             <DataGrid.Columns>
                                 <!-- رقم ترتيب — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="Auto" MinWidth="60" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="اللون" Width="*" MinWidth="120">
@@ -189,8 +189,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="الحبر" Binding="{Binding InkType}" Width="110" />
-                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="90" />
+                                <DataGridTextColumn Header="الحبر" Binding="{Binding InkType}" Width="Auto" MinWidth="110" />
+                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="Auto" MinWidth="90" />
                                 <DataGridTemplateColumn Header="" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -254,16 +254,18 @@
                                   AutomationProperties.Name="جدول سقوط المقاسات">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70"
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="70"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="من الرقبة" Binding="{Binding DropNeck}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="من الرقبة" Binding="{Binding DropNeck}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="من الكم" Binding="{Binding DropSleeve}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="من الكم" Binding="{Binding DropSleeve}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="العرض" Binding="{Binding DropWidth}" Width="70"
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
+                                <DataGridTextColumn Header="العرض" Binding="{Binding DropWidth}" Width="Auto" MinWidth="70"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTemplateColumn Header="" Width="60">
@@ -329,7 +331,7 @@
                                   AutomationProperties.Name="مصفوفة ألوان القماش">
                             <DataGrid.Columns>
                                 <!-- رقم ترتيب — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="Auto" MinWidth="60" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="لون القماش" Width="180">
@@ -344,7 +346,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الألوان المطبوعة عليه (افصل بفاصلة)" Binding="{Binding ColorsPrinted}" Width="*" />
-                                <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="200" />
+                                <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="Auto" MinWidth="200" MaxWidth="360" />
                                 <DataGridTemplateColumn Header="" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

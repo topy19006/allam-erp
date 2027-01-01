@@ -9,6 +9,8 @@
     <UserControl.Resources>
         <conv:InitialsBrushConverter x:Key="InitialsBrush" />
         <Style x:Key="KindChip" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
@@ -149,14 +151,14 @@
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد من" Style="{StaticResource Caption}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              Text="{Binding MinBalanceText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الرصيد من" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد إلى" Style="{StaticResource Caption}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              Text="{Binding MaxBalanceText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الرصيد إلى" />
                                 </StackPanel>
@@ -214,7 +216,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الرصيد" Width="130">
+                            <DataGridTemplateColumn Header="الرصيد" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="Bal" Text="{Binding Balance}" FontWeight="SemiBold"
@@ -275,7 +277,11 @@
         </StackPanel>
 
 
-        <controls:EmptyState Filtered="{Binding HasFilter}" ActionText="{Binding ClearFilterText}" ActionCommand="{Binding ClearFilterCommand}"
+        <!-- العنوان والشرح قبل Filtered: الـEmptyState بيحفظ النص الأصلي أول ما الفلتر يشتغل،
+             فلو الفلتر اتقرا قبلهم بيفضل النص المحفوظ فاضي والشاشة تفقد عنوانها بعد مسح الفلتر -->
+        <controls:EmptyState Title="مفيش أطراف في القايمة"
+                             Hint="ضيف أول عميل أو مورد من زر «طرف جديد» فوق — وبعدها الأرصدة والفواتير بتتسجل على الطرف."
+                             Filtered="{Binding HasFilter}" ActionText="{Binding ClearFilterText}" ActionCommand="{Binding ClearFilterCommand}"
                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->

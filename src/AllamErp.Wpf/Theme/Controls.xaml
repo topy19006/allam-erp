@@ -230,6 +230,17 @@
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
+                        <!--
+                            علامة «افتراضي»: الزر اللي Enter بينفّذه بيفضل معلّم بحلقة خارجية
+                            حتى لو التركيز اتحرك بعيد عنه. حلقة التركيز بتقول «التركيز هنا»،
+                            دي بتقول «Enter هيعمل كده» — في ديالوج الحذف الفرق ده هو اللي
+                            بيمنع ضغطة Enter على العميان.
+                        -->
+                        <Trigger Property="IsDefault" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="Margin" Value="-4" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
@@ -317,6 +328,17 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
+                        <!--
+                            علامة «افتراضي»: الزر اللي Enter بينفّذه بيفضل معلّم بحلقة خارجية
+                            حتى لو التركيز اتحرك بعيد عنه. حلقة التركيز بتقول «التركيز هنا»،
+                            دي بتقول «Enter هيعمل كده» — في ديالوج الحذف الفرق ده هو اللي
+                            بيمنع ضغطة Enter على العميان.
+                        -->
+                        <Trigger Property="IsDefault" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="Margin" Value="-4" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Ring" Property="Opacity" Value="1" />
@@ -697,6 +719,8 @@
     </Style>
 
     <Style x:Key="SidebarItem" TargetType="RadioButton">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontNavItem}" />
         <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
@@ -756,6 +780,8 @@
 
     <!-- بند الشاشة جوه القسم: صف ٢٨px، بادئة ٣٨px من اليمين، نقطة ٣px، والنشط نقطة mint -->
     <Style x:Key="NavButton" TargetType="Button">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="11.6" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -797,6 +823,8 @@
 
     <!-- سطر «كل شاشات القسم» — بيظهر بس لما القسم فيه أكتر من ٥ شاشات -->
     <Style x:Key="NavMoreButton" TargetType="Button">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="11" />
@@ -826,6 +854,15 @@
 
     <Style TargetType="DataGrid">
         <Setter Property="controls:TableKeyboard.Enabled" Value="True" />
+        <!--
+            Tab: الجدول بيتاخد كوقف واحد — أول Tab بيدخل عليه، والتاني بيخرج منه، والأسهم
+            للتنقل جوه. من غير كده WPF بيمشي على كل خلية واحدة واحدة (توثيق مايكروسوفت:
+            TAB = «الخلية اللي بعدها… وآخر خلية في الجدول تنقل التركيز للكنترول اللي بعده»)،
+            فجدول ١٢ عمود = ١٢ ضغطة Tab قبل ما المستخدم يخرج.
+            الجداول القابلة للتحرير (وخلية الشيك بوكس في الصلاحيات) بتحدد Continue بنفسها
+            عشان الإدخال خلية-بخلية يفضل شغال.
+        -->
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
         <!-- ترتيب أعمدة الجداول وعرضها بيتحفظوا لكل مستخدم — behavior واحد بيغطي كل الجداول -->
         <Setter Property="controls:GridLayout.Enabled" Value="True" />
         <!-- أرضية عرض لأي عمود * من غير MinWidth — الأداة مش بتلمس عمود محدّدله أرضية -->

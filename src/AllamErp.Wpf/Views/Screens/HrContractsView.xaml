@@ -87,12 +87,12 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="95" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="Auto" MinWidth="115" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
@@ -149,9 +149,9 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110">
                                     <DataGridTextColumn.ElementStyle>
@@ -180,19 +180,19 @@
                         <TextBlock Text="بداية جديدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
                                  Text="{Binding NewStart, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="بداية العقد الجديد" />
 
                         <TextBlock Text="نهاية جديدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
                                  Text="{Binding NewEnd, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="نهاية العقد الجديد" />
 
                         <TextBlock Text="الراتب (اختياري)" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,12"
                                  Text="{Binding NewSalary, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="راتب العقد الجديد" />
 
                         <Button Content="تجديد العقد" Style="{StaticResource PrimaryButton}"
