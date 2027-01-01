@@ -87,7 +87,9 @@ public sealed partial class SeparationRecoveryViewModel : ObservableObject
         };
         settings.Save();
 
-        Status = $"اترجع: {target.DesignName} — {target.SavedAtLabel}";
+        // الاستعادة بترجّع الإعدادات والتصميم — مش الأفلام. الكلام لازم يقول الحقيقة دي.
+        Status = $"اترجع: {target.DesignName} — {target.SavedAtLabel}. "
+                 + "الإعدادات والتصميم رجعوا؛ الأفلام محتاجة إعادة توليد.";
         AllamErp.Wpf.Navigation.ShellNavigation.Show("SeparationWorkspace");
     }
 
