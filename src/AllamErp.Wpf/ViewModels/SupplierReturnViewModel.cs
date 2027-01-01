@@ -327,7 +327,13 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        AllamErp.Shared.ArabicInput.TryNumber(UnitCost, out var cost);
+        // مرتجع بسعر وحدة صفر بيطلّع رصيد وقيمة غلط في حساب المورد — الفاضي مش صفر.
+        if (!AllamErp.Shared.ArabicInput.TryRequiredNumber(UnitCost, out var cost))
+        {
+            Message = string.IsNullOrWhiteSpace(UnitCost) ? "اكتب تكلفة الوحدة." : "تكلفة الوحدة مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
 
         if (SelectedReceipt is null)
         {

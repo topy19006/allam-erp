@@ -442,8 +442,20 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             return;
         }
 
-        _ = AllamErp.Shared.ArabicInput.TryNumber(RollWidth, out var width);
-        _ = AllamErp.Shared.ArabicInput.TryInt(RollCount, out var rolls);
+        // عرض الرول وعدد الرولات: النتيجة كانت مترمية (‎_ =)، فنص غلط كان بيتحفظ صفر من غير ما حد يعرف.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(RollWidth, out var width))
+        {
+            Message = "عرض الرول مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryInt(RollCount, out var rolls))
+        {
+            Message = "عدد الرولات مش رقم صحيح.";
+            HasMessage = true;
+            return;
+        }
 
         var result = await _custody.ReceiveAsync(new ReceiveCustodyRequest(SelectedCustomer.Id, FabricDesc, width,
             rolls, metres, DateOnly.FromDateTime(DateTime.Today), await SublimationWarehouseIdAsync(),

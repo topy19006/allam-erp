@@ -308,11 +308,13 @@ public sealed class EtaDocumentBuilder
             };
         }
 
-        if (invoice.Total >= setup.NationalIdThreshold && setup.NationalIdThreshold >= 0m)
+        // الحد «مش متسجل» مش صفر: صفر معناها «حذّر على أي فاتورة»، والفاضي معناه «مفيش تحذير».
+        if (setup.NationalIdThreshold is { } nationalIdThreshold && nationalIdThreshold >= 0m
+            && invoice.Total >= nationalIdThreshold)
         {
             problems.Add(
                 $"العميل «{customer?.Name ?? "نقدي"}» مالوش رقم تسجيل ضريبي ولا رقم قومي، وإجمالي الفاتورة " +
-                $"{invoice.Total:0.##} ≥ الحد المسموح بدون رقم ({setup.NationalIdThreshold:0.##}) — سجّل رقم العميل أو عدّل الحد من الإعدادات.");
+                $"{invoice.Total:0.##} ≥ الحد المسموح بدون رقم ({nationalIdThreshold:0.##}) — سجّل رقم العميل أو عدّل الحد من الإعدادات.");
         }
 
         return new EtaTaxpayer

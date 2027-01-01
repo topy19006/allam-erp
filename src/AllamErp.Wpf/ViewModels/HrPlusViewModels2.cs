@@ -349,8 +349,13 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveRuleAsync()
     {
-        var thresholdValue = AllamErp.Shared.ArabicInput.TryNumber(Threshold, out var parsedThreshold) ? parsedThreshold : 0m;
-        var amountValue = AllamErp.Shared.ArabicInput.TryNumber(Amount, out var parsedAmount) ? parsedAmount : 0m;
+        // قاعدة جزاء بحد أو مبلغ صفر معناها مفيش قاعدة — الفاضي يتقال، مش يتحفظ صفر.
+        if (!AllamErp.Shared.ArabicInput.TryRequiredNumber(Threshold, out var thresholdValue)
+            || !AllamErp.Shared.ArabicInput.TryRequiredNumber(Amount, out var amountValue))
+        {
+            Show("اكتب الحد والمبلغ بالأرقام — الخانة الفاضية مش صفر.");
+            return;
+        }
 
         var result = await _hr.SaveRuleAsync(null, RuleName, "penalty", TriggerKind, thresholdValue, amountValue,
             Unit);
@@ -519,8 +524,20 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     {
         var today = _clock.Today;
         var month = $"{today.Year}-{today.Month:00}";
-        var threshold = AllamErp.Shared.ArabicInput.TryNumber(BonusThreshold, out var parsedThreshold) ? parsedThreshold : 80m;
-        var amount = AllamErp.Shared.ArabicInput.TryNumber(BonusAmount, out var parsedAmount) ? parsedAmount : 0m;
+        // الخانة الفاضية = الحد الافتراضي ٨٠٪، والنص الغلط = رسالة. قبل كده الاتنين كانوا بيبقوا صفر.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(BonusThreshold, out var threshold))
+        {
+            Show("حد المكافأة مش رقم صحيح.");
+            return;
+        }
+
+        if (threshold <= 0m) threshold = 80m;
+
+        if (!AllamErp.Shared.ArabicInput.TryRequiredNumber(BonusAmount, out var amount))
+        {
+            Show(string.IsNullOrWhiteSpace(BonusAmount) ? "اكتب مبلغ المكافأة." : "مبلغ المكافأة مش رقم صحيح.");
+            return;
+        }
 
         var proposals = await _evaluations.SuggestBonusesAsync(month, threshold, amount);
         if (proposals.IsFailure)
