@@ -76,7 +76,11 @@ public sealed class YearEndCloseTests : IDisposable
         await Db.Database.EnsureCreatedAsync();
         await Service<DbSeeder>().SeedAsync();
 
-        var year = await Db.FiscalYears.Include(y => y.Periods).FirstAsync(y => y.YearCode == Today.Year);
+        // التيست بيملا ١٢ شهر حركة وبعدين يقفل السنة. أول يناير مفيش شهر عدّى، فاللوب تحت
+        // بيخرج فورًا (تاريخ ١٥/١ أكبر من النهاردة) → صفر حركة → مفيش قيد إقفال → FirstAsync
+        // على القيد بترمي «Sequence contains no elements». فبنقفل **السنة اللي فاتت** (سنة كاملة).
+        var closeYear = Today.Month == 1 && Today.Day == 1 ? Today.Year - 1 : Today.Year;
+        var year = await Db.FiscalYears.Include(y => y.Periods).FirstAsync(y => y.YearCode == closeYear);
         var posting = Service<JournalPostingService>();
         var sales = Service<SalesService>();
         var statements = Service<FinancialStatementsService>();
