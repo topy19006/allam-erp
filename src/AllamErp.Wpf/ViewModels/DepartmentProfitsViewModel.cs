@@ -96,6 +96,9 @@ public sealed class DepartmentProfitRowItem
     public double BarWidth { get; }
 
     private static string Percent(decimal value) => MoneyFormat.Percent(value);
+
+    /// <summary>هامش مش معروف (تكلفة مش مسجّلة) بيتعرض «—» مش ٠٪.</summary>
+    private static string Percent(decimal? value) => MoneyFormat.Percent(value);
 }
 
 /// <summary>بند في التكلفة المشتركة (إيجار / كهرباء / إدارة …).</summary>

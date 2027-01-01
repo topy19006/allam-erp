@@ -26,7 +26,7 @@ public sealed record DepartmentProfitLine(
     decimal DirectProfit,
     decimal AllocatedCost,
     decimal ProfitAfterAllocation,
-    decimal MarginPct,
+    decimal? MarginPct,
     decimal AllocationSharePct,
     /// <summary>
     /// مصدر خانة العمالة: <c>payroll</c> = من مسير الرواتب (فلوس خرجت فعلًا)،

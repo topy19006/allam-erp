@@ -10,7 +10,7 @@ namespace AllamErp.Application.Services;
 
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
-    decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal MarginPct,
+    decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal? MarginPct,
     decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual")
 {
     /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
@@ -269,7 +269,8 @@ public sealed class ReportsAnalyticsService
                 !jobCosts[j.Id].MaterialsActual || !jobCosts[j.Id].LaborRecorded);
             var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
             var profit = RoundingPolicy.Money(revenue - cost);
-            var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            // تكلفة مش مسجّلة = هامش مش معروف («—»)، مش ١٠٠٪. نفس قاعدة DepartmentOrderSources.
+            var margin = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
             var pieces = Math.Max(1, billedQty);
 
             // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
@@ -313,7 +314,7 @@ public sealed class ReportsAnalyticsService
             var dtfQty = order.QtyProduced > 0 ? order.QtyProduced : order.QtyRequired;
             var dtfRevenue = RoundingPolicy.Money(order.SellingPriceTotal);
             var dtfProfit = RoundingPolicy.Money(dtfRevenue - dtfCost);
-            var dtfMargin = dtfRevenue > 0m ? RoundingPolicy.Percent(dtfProfit / dtfRevenue * 100m) : 0m;
+            var dtfMargin = MarginMath.MarginPct(dtfRevenue, dtfCost, costRecorded: dtfCost > 0m);
             var dtfPieces = Math.Max(1, dtfQty);
             // «تقديري» مش «فعلي»: الصرف التقديري بيتعلّم عشان الشاشة تنبّه زي أي تكلفة ناقصة.
             var dtfBasis = dtfRevenue > 0m && dtfCost == 0m
@@ -342,7 +343,7 @@ public sealed class ReportsAnalyticsService
             var subCost = RoundingPolicy.Money(subMaterials + subLabour + subWaste + subExpenses);
             var subRevenue = RoundingPolicy.Money(order.Revenue);
             var subProfit = RoundingPolicy.Money(subRevenue - subCost);
-            var subMargin = subRevenue > 0m ? RoundingPolicy.Percent(subProfit / subRevenue * 100m) : 0m;
+            var subMargin = MarginMath.MarginPct(subRevenue, subCost, costRecorded: subCost > 0m);
             // الوحدة في السبليميشن متر مش قطعة — بنعرض الأمتار زي ما الشاشة بتعمل.
             var subMetres = Math.Max(1m, order.FabricMetres);
             var subBasis = subRevenue > 0m && subCost == 0m ? "unrecorded" : "actual";
@@ -364,7 +365,7 @@ public sealed class ReportsAnalyticsService
             var effective = job.QtyPrinted > 0 ? job.QtyPrinted : job.QtyRequired;
             var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
             var profit = RoundingPolicy.Money(revenue - jobCost.Total);
-            var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            var margin = MarginMath.MarginPct(revenue, jobCost.Total, costRecorded: jobCost.Total > 0m);
             var pieces = Math.Max(1, effective);
 
             rows.Add(new ProfitRow(job.Id, job.JobNumber,
