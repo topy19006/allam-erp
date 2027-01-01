@@ -32,6 +32,8 @@ public sealed class WarehouseTreeService
 
     public async Task<IReadOnlyList<WarehouseSetupRow>> RowsAsync(CancellationToken cancellationToken = default)
     {
+        // شاشة ضبط الشجرة **مش** مقيّدة بنطاق المستخدم: دي الشاشة اللي النطاق بيتحدد منها،
+        // فلو قيّدناها المستخدم المقيّد (أو المدير المقيّد) مش هيقدر يوسّع نطاق حد.
         var warehouses = await _db.Warehouses.AsNoTracking()
             .Where(w => !w.IsDeleted)
             .OrderBy(w => w.Code)

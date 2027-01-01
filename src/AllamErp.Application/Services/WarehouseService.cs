@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllamErp.Application.Security;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -21,12 +22,15 @@ public sealed class WarehouseService
     private readonly IAppDbContext _db;
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
+    private readonly WarehouseScopeService? _scope;
 
-    public WarehouseService(IAppDbContext db, IAuditWriter audit, ICurrentUser currentUser)
+    public WarehouseService(IAppDbContext db, IAuditWriter audit, ICurrentUser currentUser,
+        WarehouseScopeService? scope = null)
     {
         _db = db;
         _audit = audit;
         _currentUser = currentUser;
+        _scope = scope;
     }
 
     /// <summary>أنواع المخازن اللي الشاشة بتعرضها (من الثوابت مش من نص حر).</summary>
@@ -45,9 +49,15 @@ public sealed class WarehouseService
     public Task<Warehouse?> FindAsync(int warehouseId, CancellationToken cancellationToken = default) =>
         _db.Warehouses.AsNoTracking().FirstOrDefaultAsync(w => w.Id == warehouseId && !w.IsDeleted, cancellationToken);
 
-    public async Task<IReadOnlyList<Warehouse>> ListAsync(CancellationToken cancellationToken = default) =>
-        await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted).OrderBy(w => w.Code)
+    /// <summary>قايمة المخازن للفلاتر والقوايم — بنفس نطاق المستخدم اللي العمليات بتتحقق منه.</summary>
+    public async Task<IReadOnlyList<Warehouse>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var allowed = _scope is null ? null : await _scope.AllowedAsync(cancellationToken);
+        return await _db.Warehouses.AsNoTracking()
+            .Where(w => !w.IsDeleted && (allowed == null || allowed.Contains(w.Id)))
+            .OrderBy(w => w.Code)
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<Result<Warehouse>> CreateAsync(WarehouseDraft draft, CancellationToken cancellationToken = default)
     {
