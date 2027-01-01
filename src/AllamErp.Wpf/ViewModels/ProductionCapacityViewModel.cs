@@ -191,7 +191,7 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
         foreach (var stage in stages) Stages.Add(new StageOption(stage.Id, stage.Name));
 
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled")
+            .Where(o => !o.IsDeleted && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
             .OrderByDescending(o => o.Id).Take(200).ToListAsync();
         Orders.Clear();
         foreach (var order in orders) Orders.Add(new OrderOption(order.Id, $"{order.OrderNumber} — {order.Qty} قطعة"));

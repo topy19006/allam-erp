@@ -119,7 +119,7 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
         TodayLabel = today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
         _orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled")
+            .Where(o => !o.IsDeleted && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
             .ToListAsync();
         _customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
         _stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();

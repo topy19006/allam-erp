@@ -15,6 +15,50 @@ namespace AllamErp.Application.Services;
 /// </summary>
 public static class InvoicePaymentLedger
 {
+    /// <summary>
+    /// نفس <see cref="ForInvoicesAsync(IAppDbContext, IReadOnlyCollection{int}, DateOnly, CancellationToken)"/>
+    /// بس على استعلام فواتير بدل قايمة معرّفات: الاستعلام بيتنفّذ **مرتين بس** (سندات + دفعات)
+    /// مهما كان عدد الفواتير. القايمة بالمعرّفات كانت بتتقسم ٥٠٠ معرّف لكل استعلام (سقف SQLite
+    /// ٩٩٩ متغيّر)، فشاشة أعمار على ١٥٠ ألف فاتورة كانت بتعمل ٣٠٠ دفعة × ٢ = ٦٠٠ استعلام
+    /// (اتقاس: ٦٠٣ استعلام و٢٦٠٦ مللي على قاعدة ٤٠٠ ميجا).
+    /// </summary>
+    public static async Task<(Dictionary<int, decimal> PaidAsOf, HashSet<int> HasPayments)> ForInvoicesAsync(
+        IAppDbContext db, IQueryable<AllamErp.Domain.Entities.Invoice> invoiceQuery, DateOnly asOf,
+        CancellationToken cancellationToken = default)
+    {
+        var voucherRows = await (from allocation in db.VoucherAllocations.AsNoTracking()
+                                 join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
+                                 join invoice in invoiceQuery on allocation.TargetId equals invoice.Id
+                                 where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
+                                 select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount, voucher.FxRate })
+            .ToListAsync(cancellationToken);
+
+        var paymentRows = await (from payment in db.InvoicePayments.AsNoTracking()
+                                 join invoice in invoiceQuery on payment.InvoiceId equals invoice.Id
+                                 select new { payment.InvoiceId, payment.PaymentDate, payment.Amount, payment.FxRate, payment.BaseAmount })
+            .ToListAsync(cancellationToken);
+
+        var paid = new Dictionary<int, decimal>();
+        var hasPayments = new HashSet<int>();
+
+        foreach (var row in voucherRows)
+        {
+            hasPayments.Add(row.TargetId);
+            if (row.VoucherDate > asOf) continue;
+            paid[row.TargetId] = paid.GetValueOrDefault(row.TargetId) + ToBase(row.Amount, row.FxRate);
+        }
+
+        foreach (var row in paymentRows)
+        {
+            hasPayments.Add(row.InvoiceId);
+            if (row.PaymentDate > asOf) continue;
+            paid[row.InvoiceId] = paid.GetValueOrDefault(row.InvoiceId)
+                + (row.BaseAmount > 0m ? row.BaseAmount : ToBase(row.Amount, row.FxRate));
+        }
+
+        return (paid, hasPayments);
+    }
+
     /// <summary>مدفوع كل فاتورة لحد <paramref name="asOf"/>، وكمان الفواتير اللي ليها أي دفعة مسجّلة أصلًا.</summary>
     public static async Task<(Dictionary<int, decimal> PaidAsOf, HashSet<int> HasPayments)> ForInvoicesAsync(
         IAppDbContext db, IReadOnlyCollection<int> invoiceIds, DateOnly asOf,

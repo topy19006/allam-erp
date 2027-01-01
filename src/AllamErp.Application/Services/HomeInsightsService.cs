@@ -130,7 +130,10 @@ public sealed class HomeInsightsService
         _sequences = sequences;
     }
 
-    private static readonly string[] ClosedStatuses = { "completed", "delivered", "cancelled" };
+    // التعريف الوحيد لـ«الأمر المقفول» في ProductionLate. التعريف القديم هنا كان بيخالف
+    // باقي البرنامج في حالتين: completed كان بيتعدّ مقفول (وهو لسه في الورشة)، وclosed مكانش
+    // معروف أصلًا (فكان بيتعدّ مفتوح).
+    private static readonly string[] ClosedStatuses = AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses;
 
     public async Task<HomeOverview> LoadOverviewAsync(CancellationToken cancellationToken = default)
     {

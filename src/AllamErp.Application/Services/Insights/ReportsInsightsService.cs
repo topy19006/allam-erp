@@ -16,7 +16,8 @@ namespace AllamErp.Application.Services.Insights;
 /// </summary>
 public sealed partial class ReportsInsightsService
 {
-    private static readonly string[] ClosedOrderStatuses = { "completed", "delivered", "cancelled", "closed" };
+    // التعريف الوحيد لـ«الأمر المقفول» في ProductionLate — مفيش تعريف تاني في البرنامج.
+    private static readonly string[] ClosedOrderStatuses = ProductionLate.ClosedStatuses;
 
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

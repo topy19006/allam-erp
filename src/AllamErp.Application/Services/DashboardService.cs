@@ -66,7 +66,9 @@ public sealed class DashboardService
             .ToListAsync(cancellationToken);
         var monthSales = monthInvoices.Sum(i => RevenueBase(i.Subtotal, i.AdditionAmount, i.FxRate));
 
-        var openStatuses = new[] { "completed", "delivered", "cancelled" };
+        // التعريف الوحيد لـ«الأمر المقفول» في ProductionLate — قبل كده كانت الشاشة دي بتعتبر
+        // completed مقفول (فتخفي أوامر خلصت مراحلها ولسه متسلّمتش) ومش عارفة closed (فتعدّه مفتوح).
+        var openStatuses = AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses;
 
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !openStatuses.Contains(o.Status), cancellationToken);

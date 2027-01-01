@@ -275,7 +275,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
         var openOrders = await _db.ProductionOrders.AsNoTracking()
             .CountAsync(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing
-                             && o.Status != "delivered" && o.Status != "cancelled");
+                             && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status));
         if (openOrders > 0)
         {
             var confirmed = await Views.ConfirmDialog.AskAsync(null, "سعر قطعة على أوامر مفتوحة",
