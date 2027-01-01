@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using AllamErp.Wpf.Controls;
@@ -37,6 +38,29 @@ public sealed class FitTextTests
             text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1,
                 "الأرضية محسوبة من الحجم الأصلي 44، مش من الحجم الحالي");
         }
+    }
+
+    [Fact]
+    public void The_real_counter_sequence_of_24_steps_keeps_the_number_visible()
+    {
+        // نفس سيناريو TangibleMotion.CountUp بالحرف: ٢٤ خطوة، والنص بيتغيّر قبل ما الليّاوت
+        // يلحق العرض الجديد — ده اللي كان بيصفّر الخط. الرقم لازم يفضل مقروء بعدها.
+        var text = new TextBlock { FontSize = 44, Text = "0.00" };
+        FitText.SetOn(text, true);
+        Layout(text);
+
+        const double target = 45896.80;
+        for (var step = 1; step <= 24; step++)
+        {
+            var eased = 1 - Math.Pow(1 - step / 24d, 3);
+            text.Text = (target * eased).ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+            Layout(text);
+        }
+
+        text.FontSize.Should().BeGreaterThan(10,
+            "الخط كان بيوصل صفر بعد ٢٤ خطوة، والرقم بيختفي تمامًا");
+        text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1);
+        text.Text.Should().Be("45,896.80");
     }
 
     [Fact]
