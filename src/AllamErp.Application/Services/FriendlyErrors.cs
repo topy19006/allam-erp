@@ -110,6 +110,15 @@ public static class FriendlyErrors
                 reference, technical);
         }
 
+        // قاعدة عمل من طبقة الـDomain (زي «طول القماش بالمتر لازم يكون أكبر من صفر»): الرسالة
+        // عربية وجاهزة للمستخدم، وكانت بتقع في «حصل خطأ غير متوقع» برقم مرجعي كأنها عطل برمجي.
+        // شاشة أمر السبليميشن كانت بتفتح على البانر ده كل مرة (REF-20270101-061643-368E).
+        if (exception is AllamErp.Domain.Common.DomainException domain)
+        {
+            return new FriendlyError(domain.Message, "ظبط القيمة اللي الرسالة بتقول عليها وجرّب تاني",
+                reference, technical);
+        }
+
         if (exception is OperationCanceledException)
         {
             return new FriendlyError("العملية اتلغت", "تقدر تبدأها تاني من نفس الشاشة", reference, technical);
