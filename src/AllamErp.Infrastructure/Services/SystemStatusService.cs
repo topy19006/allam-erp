@@ -185,19 +185,7 @@ public sealed class SystemStatusService
 
     private static string Human(TimeSpan age, long bytes)
     {
-        if (bytes > 0)
-        {
-            string[] units = { "بايت", "كيلو", "ميجا", "جيجا" };
-            var value = (double)bytes;
-            var unit = 0;
-            while (value >= 1024 && unit < units.Length - 1)
-            {
-                value /= 1024;
-                unit++;
-            }
-
-            return $"{(value).ToString("N1", CultureInfo.InvariantCulture)} {units[unit]}";
-        }
+        if (bytes > 0) return AllamErp.Shared.ByteSizeFormat.Human(bytes);
 
         if (age.TotalMinutes < 60) return $"من {(int)age.TotalMinutes} دقيقة";
         if (age.TotalHours < 48) return $"من {(int)age.TotalHours} ساعة";

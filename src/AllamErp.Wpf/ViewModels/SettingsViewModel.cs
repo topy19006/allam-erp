@@ -507,10 +507,7 @@ internal static class SizeLabels
             catch { /* الملف مقفول أو مش موجود — بنرجع للصفر */ }
         }
 
-        return bytes <= 0
-            ? "—"
-            : bytes < 1024 * 1024
-                ? $"{bytes / 1024d:0} ك.ب"
-                : $"{bytes / 1024d / 1024d:0.0} م.ب";
+        // نفس الدالة اللي شاشة حالة النظام بتستخدمها — وحدة واحدة، وأرقام واحدة.
+        return AllamErp.Shared.ByteSizeFormat.Human(bytes);
     }
 }
