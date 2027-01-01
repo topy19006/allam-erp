@@ -148,6 +148,36 @@ public sealed class DemoDataService
             }
         }
 
+        // عمال: سجلات الإنتاج بتحتاج عامل — التقييم والمسير بيقروا منه. قبل كده مكانش فيه
+        // عمال، فأي سجل إنتاج كان هيبقى بلا صاحب والتقييم يقول «٧٩٫٠» للكل.
+        var employees = new List<Employee>();
+        if (!await _db.Employees.AnyAsync(cancellationToken))
+        {
+            for (var i = 1; i <= 8; i++)
+            {
+                employees.Add(new Employee
+                {
+                    Code = $"EMP-{i:000}",
+                    FullName = $"عامل تدريب {i}",
+                    Department = "sewing",
+                    JobTitle = "مشغل",
+                    PayType = "piece",
+                    BaseSalaryOrRate = 2.5m,
+                    HireDate = today.AddMonths(-6 - i),
+                    Status = "active",
+                    BadgeCode = $"BDG-{i:000}"
+                });
+            }
+
+            _db.Employees.AddRange(employees);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            employees = await _db.Employees.AsNoTracking().OrderBy(e => e.Id).Take(8)
+                .ToListAsync(cancellationToken);
+        }
+
         var stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder)
             .Select(s => s.Id).ToListAsync(cancellationToken);
         var orderCount = 0;
@@ -187,11 +217,74 @@ public sealed class DemoDataService
                 {
                     StageId = stageId,
                     Status = order.Status == "delivered" ? "done" : order.Status == "in_progress" ? "in_progress" : "pending",
-                    QtyCompleted = order.Status == "delivered" ? qty : 0
+                    // الكمية بتتحسب من سجلات الإنتاج تحت، مش بتتكتب هنا.
+                    QtyCompleted = 0
                 });
             }
 
             _db.ProductionOrders.Add(order);
+            // حفظ عشان السجلات تحتاج رقم الأمر.
+            await _db.SaveChangesAsync(cancellationToken);
+
+            // سجلات إنتاج حقيقية: هي مصدر QtyCompleted (ProductionService.cs:186) وأجور التشغيل
+            // (RollUpLabourCostAsync). قبل كده كان السيدر بيكتب QtyCompleted وActualCost بأرقام
+            // من عنده، فصفحة الأمر تقول «متبقي ٤٠٠» وشاشة التسجيل اليومي تقول «متبقي ٠».
+            var labourTotal = 0m;
+            var completedQty = 0;
+            if (order.Status is "delivered" or "in_progress" && employees.Count > 0)
+            {
+                const decimal pieceRate = 2.5m;
+                foreach (var progress in order.StageProgress)
+                {
+                    var doneQty = order.Status == "delivered" ? qty : (int)Math.Round(qty * 0.4);
+                    if (doneQty <= 0) continue;
+
+                    var wage = Math.Round(doneQty * pieceRate, 2);
+                    _db.ProductionLogs.Add(new ProductionLog
+                    {
+                        ProductionOrderId = order.Id,
+                        StageId = progress.StageId,
+                        EmployeeId = employees[(i + progress.StageId) % employees.Count].Id,
+                        WorkDate = order.OrderDate,
+                        QtyGood = doneQty,
+                        PieceRate = pieceRate,
+                        Wage = wage,
+                        CreatedAt = _clock.UtcNow
+                    });
+
+                    progress.QtyCompleted = doneQty;
+                    if (progress.QtyCompleted >= order.Qty) progress.Status = "completed";
+                    labourTotal += wage;
+                    completedQty += doneQty;
+                }
+            }
+
+            // التكلفة من بنودها: خامات + أجور التشغيل من السجلات، والمجاميع بتتجمّع من البنود —
+            // نفس اللي بيحصل في ProductionService.cs:240.
+            var materialEstimated = Math.Round(estimated * 0.8m, 2);
+            var materialActual = Math.Round(materialEstimated * (0.95m + (decimal)random.NextDouble() * 0.1m), 2);
+            order.CostLines.Add(new OrderCostLine
+            {
+                Category = "material", Description = "خامات", Qty = qty,
+                Estimated = materialEstimated, Actual = materialActual
+            });
+            if (labourTotal > 0m)
+            {
+                order.CostLines.Add(new OrderCostLine
+                {
+                    Category = "labour", Description = "أجور التشغيل من سجلات الإنتاج", Qty = completedQty,
+                    Estimated = labourTotal, Actual = labourTotal
+                });
+            }
+
+            order.EstimatedCost = order.CostLines.Sum(c => c.Estimated);
+            order.ActualCost = order.CostLines.Sum(c => c.Actual);
+            order.Profit = (order.SalePrice - order.ActualCost) * order.Qty;
+            order.MarginPct = order.SalePrice == 0 ? 0 : Math.Round(order.Profit / (order.SalePrice * order.Qty) * 100, 2);
+            order.Variance = order.ActualCost - order.EstimatedCost;
+            order.VariancePct = order.EstimatedCost == 0 ? 0 : Math.Round(order.Variance / order.EstimatedCost * 100, 2);
+
+            await _db.SaveChangesAsync(cancellationToken);
             orderCount++;
         }
 
