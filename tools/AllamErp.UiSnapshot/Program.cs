@@ -412,6 +412,10 @@ public static class Program
                 // ملف مش موجود أو موجود فاضي (تشغيل وقع في النص): الاتنين محتاجين schema.
                 if (!string.IsNullOrWhiteSpace(path) && (!File.Exists(path) || new FileInfo(path).Length == 0))
                 {
+                    // مهم: EnsureCreated على SQLite بيرجع false وبيعمل ولا حاجة لو الملف موجود،
+                    // حتى لو فاضي (EF بيشوف «القاعدة موجودة» بمجرد وجود الملف). والملف بيتعمل
+                    // لوحده أول ما أي حاجة تفتح الاتصال — فبنمسح الفاضي قبل الإنشاء.
+                    if (File.Exists(path) && new FileInfo(path).Length == 0) File.Delete(path);
                     using var scope = host.Services.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
                     db.Database.EnsureCreated();
