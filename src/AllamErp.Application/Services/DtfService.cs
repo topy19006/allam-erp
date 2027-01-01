@@ -51,7 +51,7 @@ public sealed record DtfOrderRow(
     decimal SellingPriceTotal,
     decimal EstimatedCostTotal,
     decimal CostPerPiece,
-    decimal MarginPct,
+    decimal? MarginPct,
     DateOnly? DueDate,
     bool IsLate,
     string QualityLabel,
@@ -871,7 +871,9 @@ public sealed partial class DtfService
             OperationModes.TitleAr(order.Mode), order.Stage, DtfStage.Label(order.Stage),
             order.Status, DtfStatus.Label(order.Status), order.QtyRequired, order.QtyProduced,
             order.DefectQty, order.SellingPriceTotal, order.EstimatedCostTotal, order.CostPerPiece,
-            order.MarginPct, order.DueDate, late, DtfQualityMode.Label(order.QualityMode),
+            MarginMath.MarginPct(order.SellingPriceTotal, order.EstimatedCostTotal,
+                costRecorded: order.EstimatedCostTotal > 0m),
+            order.DueDate, late, DtfQualityMode.Label(order.QualityMode),
             order.MachineOwned, order.Designs.Count, order.FilmLengthM);
     }
 }
