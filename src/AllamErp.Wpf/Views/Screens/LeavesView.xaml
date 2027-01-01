@@ -161,11 +161,12 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding TypeLabel}" Width="110" />
-                            <DataGridTextColumn Header="من" Binding="{Binding From}" Width="115"
+                            <DataGridTextColumn Header="من" Binding="{Binding From}" Width="115" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="115"
+                            <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="115" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="80"
+                            <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
+                            <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الحالة" Width="110">
@@ -270,34 +271,34 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الأرصدة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" MinWidth="130" />
-                            <DataGridTextColumn Header="سنوي مستحق" Binding="{Binding AnnualEntitled}" Width="100"
+                            <DataGridTextColumn Header="سنوي مستحق" Binding="{Binding AnnualEntitled}" Width="100" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مرحّل" Binding="{Binding AnnualCarried}" Width="80"
+                            <DataGridTextColumn Header="مرحّل" Binding="{Binding AnnualCarried}" Width="80" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مستخدم" Binding="{Binding AnnualUsed}" Width="85"
+                            <DataGridTextColumn Header="مستخدم" Binding="{Binding AnnualUsed}" Width="85" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="متاح" Binding="{Binding AnnualAvailable}" Width="80"
+                            <DataGridTextColumn Header="متاح" Binding="{Binding AnnualAvailable}" Width="80" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مرضية سقف" Binding="{Binding SickEntitlement}" Width="100"
+                            <DataGridTextColumn Header="مرضية سقف" Binding="{Binding SickEntitlement}" Width="100" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مرضية مستخدم" Binding="{Binding SickUsed}" Width="110"
+                            <DataGridTextColumn Header="مرضية مستخدم" Binding="{Binding SickUsed}" Width="110" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مرضية متاح" Binding="{Binding SickAvailable}" Width="100"
+                            <DataGridTextColumn Header="مرضية متاح" Binding="{Binding SickAvailable}" Width="100" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="بدون أجر" Binding="{Binding UnpaidUsed}" Width="90"
+                            <DataGridTextColumn Header="بدون أجر" Binding="{Binding UnpaidUsed}" Width="90" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عارضة" Binding="{Binding CasualUsed}" Width="80"
+                            <DataGridTextColumn Header="عارضة" Binding="{Binding CasualUsed}" Width="80" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="معلّق" Binding="{Binding PendingDays}" Width="75"
+                            <DataGridTextColumn Header="معلّق" Binding="{Binding PendingDays}" Width="75" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -458,6 +459,27 @@
                     </StackPanel>
                 </Border>
             </Grid>
+        </Border>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Grid.RowSpan="4" Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="4" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

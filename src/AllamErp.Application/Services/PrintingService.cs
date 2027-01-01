@@ -186,31 +186,6 @@ public sealed class PrintingService
         return new PrintingKpis(running, inPrep, printed, waste, RoundingPolicy.Money(collected));
     }
 
-    public async Task<Result> LogStageAsync(int jobId, string stage, DateOnly workDate, int qtyIn, int qtyOut,
-        int qtyDefect, int? employeeId, int minutesWorked, decimal pieceRate,
-        CancellationToken cancellationToken = default)
-    {
-        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
-        if (job is null) return Result.Failure(new Error("printing.job", "أمر الطباعة غير موجود"));
-        if (qtyOut > qtyIn) return Result.Failure(new Error("printing.qty", "الكمية الخارجية أكبر من الداخلة"));
-
-        var wage = WageCalculator.PieceWage(qtyOut, qtyDefect, pieceRate, deductDefects: false);
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-        {
-            JobId = jobId, Stage = stage, WorkDate = workDate, QtyIn = qtyIn, QtyOut = qtyOut,
-            QtyDefect = qtyDefect, EmployeeId = employeeId, MinutesWorked = minutesWorked,
-            PieceRate = pieceRate, Wage = wage, CreatedAt = _clock.UtcNow
-        });
-
-        if (qtyOut > job.QtyPrinted) job.QtyPrinted = qtyOut;
-        job.DefectQty += qtyDefect;
-
-        if (job.Status == PrintingJobStatus.Prep) job.Status = PrintingJobStatus.Printing;
-
-        await _db.SaveChangesAsync(cancellationToken);
-        return Result.Success();
-    }
-
     /// <summary>نوع التشغيل ومفتاح المكن والهالك على أمر الطباعة — الاختيار على كل أمر.</summary>
     public async Task<Result> SetOperationModeAsync(int jobId, OperationMode mode, bool machineOwned,
         decimal wastePercent, decimal machineDepreciationPerUnit, decimal machineOutsourcePerUnit,

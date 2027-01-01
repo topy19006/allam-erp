@@ -147,7 +147,55 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         UiTask.Fire(() => LoadAttemptsAsync(value), nameof(EtaInvoicingViewModel));
     }
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         var setup = await _service.LoadSetupAsync();
         Enabled = setup.Enabled;
@@ -187,10 +235,21 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
 
         await RefreshAsync();
         await LoadItemCodesAsync();
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         var rows = await _service.ListAsync();
         var selectedId = SelectedRow?.InvoiceId;
@@ -216,6 +275,13 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         StatusMessage = $"{Rows.Count} فاتورة — {valid} سليمة · " +
                         $"{rows.Count(r => r.Status is EtaDocumentStatus.Submitted or EtaDocumentStatus.Prepared)} مستنية · " +
                         $"{rejected} فيها مشكلة";
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>فلتر الحالة: معلقة = لسه ما اترفعتش أو مسودة أو ملغاة.</summary>

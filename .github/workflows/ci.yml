@@ -113,11 +113,12 @@ jobs:
           python scripts/arabic-format-audit.py 2>&1 | Tee-Object -FilePath arabic-format.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: SQL Server LocalDB availability
+      - name: SQL Server LocalDB availability (probe only, never blocks)
         shell: pwsh
         run: |
           sqllocaldb info 2>&1 | Tee-Object -FilePath localdb.log
           Get-Content localdb.log
+          exit 0
 
       - name: Tests
         shell: pwsh
