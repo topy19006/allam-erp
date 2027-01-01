@@ -1,0 +1,12 @@
+employees-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+employees-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+payroll-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+payroll-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+payrollrun-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+payrollrun-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+attendance-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+attendance-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+employeefile-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+employeefile-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+hrpayslips-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+hrpayslips-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
