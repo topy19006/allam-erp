@@ -195,7 +195,15 @@ public sealed partial class InventoryViewModel : ObservableObject
     }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
-    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "متاح", "منخفض", "منعدم" };
+    // نفس أسماء الحالات اللي الشاشة بتعرضها — من التعريف الواحد، مش قايمة مكتوبة هنا.
+    public ObservableCollection<string> StatusOptions { get; } = BuildStatusOptions();
+
+    private static ObservableCollection<string> BuildStatusOptions()
+    {
+        var options = new ObservableCollection<string> { "الكل" };
+        foreach (var label in ItemStockStatus.AllLabels) options.Add(label);
+        return options;
+    }
     public ObservableCollection<string> WarehouseOptions { get; } = new() { "كل المخازن" };
 
     /// <summary>معرّف المخزن لكل اسم في القائمة — الفلتر بيمشي على المعرّف مش على الاسم.</summary>
