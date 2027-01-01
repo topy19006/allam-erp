@@ -140,7 +140,11 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
             ClosingLabel = MoneyFormat.Amount(Math.Abs(statement.Closing));
             ClosingSide = statement.Closing > 0m ? "مدين" : statement.Closing < 0m ? "دائن" : string.Empty;
             AccountNature = statement.NormalSide == "debit" ? "طبيعة الحساب: مدين" : "طبيعة الحساب: دائن";
-            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {(statement.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة في {PeriodLabel}";
+            // الكروت فوق بتتحسب من كشف الحساب كامل — البحث بيضيّق الصفوف بس، فلازم يبان النطاق.
+            var ledgerScope = string.IsNullOrWhiteSpace(SearchText)
+                ? string.Empty
+                : $" · الأرقام فوق لكل حركات الحساب — الجدول بيعرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} حركة";
+            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {(statement.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة في {PeriodLabel}{ledgerScope}";
             IsEmpty = statement.Lines.Count == 0;
             MarkUpdated();
         }
@@ -444,9 +448,13 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             OverdueCountLabel = report.OverdueCount.ToString("N0", CultureInfo.InvariantCulture);
             // فواتير الموردين مالهاش دفعات بتاريخ، فأعمار الموردين بتتحسب بالرصيد الجاري — لازم تتسمى
             // «حتى الآن» مش «في تاريخ» عشان محدش يقراها ككشف تاريخي.
+            // الكروت بتتحسب من كل الأطراف — البحث بيضيّق الصفوف بس، فلازم يبان النطاق.
+            var agingScope = string.IsNullOrWhiteSpace(SearchText)
+                ? string.Empty
+                : $" · الأرقام فوق لكل {report.KindLabel} — الجدول بيعرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)}";
             Subtitle = ShowSuppliers
-                ? $"أرصدة {report.KindLabel} حتى الآن — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف"
-                : $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف";
+                ? $"أرصدة {report.KindLabel} حتى الآن — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف{agingScope}"
+                : $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف{agingScope}";
             IsEmpty = report.Rows.Count == 0;
             MarkUpdated();
         }
