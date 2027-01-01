@@ -12,32 +12,40 @@ namespace AllamErp.Wpf.Tests;
 /// العيب اللي الاختبار ده بيقفله: عدّاد الأرقام بيغيّر نص الـTextBlock ٢٤ مرة وهو بيعدّ،
 /// وكل تغيير كان بياخد الحجم الحالي كأقصى، فأرضية ٧٠٪ بتتنزّل معاه لحد ما الخط يوصل
 /// صفر والنص يختفي — كارت «إجمالي المبيعات» في ملف الطرف كان بيطلع فاضي تمامًا.
+/// كل الاختبارات على ثريد STA (عناصر WPF مابتتبنيش غير عليه).
 /// </summary>
 public sealed class FitTextTests
 {
-    private static void Layout(TextBlock text)
+    /// <summary>يحط النص على مضيف ثابت العرض ويخطّطه — عشان ActualWidth يبقى عرض النص زي الشاشة.</summary>
+    private static void Layout(TextBlock text, Border host)
     {
-        text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        text.Arrange(new Rect(new Point(0, 0), text.DesiredSize));
-        text.UpdateLayout();
+        if (ReferenceEquals(host.Child, text)) host.Child = null;
+        host.Child = text;
+        host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        host.Arrange(new Rect(new Point(0, 0), host.DesiredSize));
+        host.UpdateLayout();
     }
 
     [Fact]
     public void Growing_counter_text_never_shrinks_below_the_original_floor()
     {
-        var text = new TextBlock { FontSize = 44, Text = "0.00" };
-        FitText.SetOn(text, true);
-        Layout(text);
-
-        // نفس اللي بيحصل في العدّاد: نص أطول كل خطوة، والتصغير بيتحسب قبل ما الليّاوت يلحق.
-        foreach (var value in new[] { "5,507.62", "18,204.10", "31,004.55", "45,896.80" })
+        UiTestThread.Run(() =>
         {
-            text.Text = value;
-            Layout(text);
+            var host = new Border();
+            var text = new TextBlock { FontSize = 44, Text = "0.00" };
+            FitText.SetOn(text, true);
+            Layout(text, host);
 
-            text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1,
-                "الأرضية محسوبة من الحجم الأصلي 44، مش من الحجم الحالي");
-        }
+            // نفس اللي بيحصل في العدّاد: نص أطول كل خطوة، والتصغير بيتحسب قبل ما الليّاوت يلحق.
+            foreach (var value in new[] { "5,507.62", "18,204.10", "31,004.55", "45,896.80" })
+            {
+                text.Text = value;
+                Layout(text, host);
+
+                text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1,
+                    "الأرضية محسوبة من الحجم الأصلي 44، مش من الحجم الحالي");
+            }
+        });
     }
 
     [Fact]
@@ -45,37 +53,44 @@ public sealed class FitTextTests
     {
         // نفس سيناريو TangibleMotion.CountUp بالحرف: ٢٤ خطوة، والنص بيتغيّر قبل ما الليّاوت
         // يلحق العرض الجديد — ده اللي كان بيصفّر الخط. الرقم لازم يفضل مقروء بعدها.
-        var text = new TextBlock { FontSize = 44, Text = "0.00" };
-        FitText.SetOn(text, true);
-        Layout(text);
-
-        const double target = 45896.80;
-        for (var step = 1; step <= 24; step++)
+        UiTestThread.Run(() =>
         {
-            var eased = 1 - Math.Pow(1 - step / 24d, 3);
-            text.Text = (target * eased).ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
-            Layout(text);
-        }
+            var host = new Border();
+            var text = new TextBlock { FontSize = 44, Text = "0.00" };
+            FitText.SetOn(text, true);
+            Layout(text, host);
 
-        text.FontSize.Should().BeGreaterThan(10,
-            "الخط كان بيوصل صفر بعد ٢٤ خطوة، والرقم بيختفي تمامًا");
-        text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1);
-        text.Text.Should().Be("45,896.80");
+            const double target = 45896.80;
+            for (var step = 1; step <= 24; step++)
+            {
+                var eased = 1 - Math.Pow(1 - step / 24d, 3);
+                text.Text = (target * eased).ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+                Layout(text, host);
+            }
+
+            text.FontSize.Should().BeGreaterThan(10, "الخط كان بيوصل صفر بعد ٢٤ خطوة، والرقم بيختفي تمامًا");
+            text.FontSize.Should().BeGreaterThanOrEqualTo(44 * 0.7 - 0.1);
+            text.Text.Should().Be("45,896.80");
+        });
     }
 
     [Fact]
     public void Fitting_text_recovers_the_original_size_when_it_fits_again()
     {
-        var text = new TextBlock { FontSize = 44, Text = "45,896.80" };
-        FitText.SetOn(text, true);
-        Layout(text);
-        FitText.Fit(text);
+        UiTestThread.Run(() =>
+        {
+            var host = new Border();
+            var text = new TextBlock { FontSize = 44, Text = "45,896.80" };
+            FitText.SetOn(text, true);
+            Layout(text, host);
+            FitText.Fit(text);
 
-        // نص قصير في عرض واسع: الخط بيرجع لحجمه الأصلي، مش بيفضل على أصغر حجم وصله.
-        text.Text = "1";
-        Layout(text);
-        FitText.Fit(text);
+            // نص قصير في عرض واسع: الخط بيرجع لحجمه الأصلي، مش بيفضل على أصغر حجم وصله.
+            text.Text = "1";
+            Layout(text, host);
+            FitText.Fit(text);
 
-        text.FontSize.Should().BeApproximately(44, 0.2);
+            text.FontSize.Should().BeApproximately(44, 0.2);
+        });
     }
 }
