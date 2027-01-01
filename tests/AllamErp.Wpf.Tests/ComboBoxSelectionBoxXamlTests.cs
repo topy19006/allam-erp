@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using FluentAssertions;
+using Xunit;
+
+namespace AllamErp.Wpf.Tests;
+
+/// <summary>
+/// بوابة الصندوق المقفول في الكومبو: WPF مابيعملش SelectionBoxItemTemplate لما الكومبو
+/// معرّف بـDisplayMemberPath، فلو القالب رسم SelectionBoxItem على طول بيرسم ToString
+/// بتاع الكلاس (SublimationCustomerOption { Id = ... }) بدل النص اللي على الشاشة.
+/// </summary>
+public sealed class ComboBoxSelectionBoxXamlTests
+{
+    private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+
+    [Fact]
+    public void ClosedBox_RendersThroughDisplayMemberPathConverter()
+    {
+        var document = LoadTheme();
+
+        var presenter = document.Descendants(Presentation + "ContentPresenter")
+            .Single(element => element.Element(Presentation + "ContentPresenter.Content") is not null);
+
+        var content = presenter.Element(Presentation + "ContentPresenter.Content")!;
+        var multi = content.Element(Presentation + "MultiBinding");
+
+        multi.Should().NotBeNull("الصندوق المقفول لازم يترجم على DisplayMemberPath مش على القيمة الخام");
+        ((string?)multi!.Attribute("Converter")).Should().Be("{StaticResource SelectionBoxContent}");
+
+        var paths = multi.Elements(Presentation + "Binding")
+            .Select(binding => (string?)binding.Attribute("Path"))
+            .ToArray();
+
+        paths.Should().BeEquivalentTo(new[] { "SelectionBoxItem", "DisplayMemberPath" },
+            "الترجمة محتاجة القيمة ومسار العرض مع بعض");
+    }
+
+    [Fact]
+    public void NoPresenter_DrawsRawSelectionBoxItem()
+    {
+        var document = LoadTheme();
+
+        var raw = document.Descendants(Presentation + "ContentPresenter")
+            .Where(element => ((string?)element.Attribute("Content"))?
+                .Contains("SelectionBoxItem", StringComparison.Ordinal) == true)
+            .Select(element => (string?)element.Attribute("Content"))
+            .ToArray();
+
+        raw.Should().BeEmpty("الرسم الخام بيرجّع اسم الكلاس: " + string.Join(",", raw));
+    }
+
+    [Fact]
+    public void Screens_WithDisplayMemberPath_DoNotAlsoSetItemTemplate()
+    {
+        var conflicting = Directory
+            .EnumerateFiles(FindScreensDirectory(), "*.xaml", SearchOption.AllDirectories)
+            .SelectMany(file => XDocument.Load(file).Descendants(Presentation + "ComboBox"))
+            .Where(combo => combo.Attribute("DisplayMemberPath") is not null
+                            && combo.Attribute("ItemTemplate") is not null)
+            .Select(combo => (string?)combo.Attribute("DisplayMemberPath"))
+            .ToArray();
+
+        conflicting.Should().BeEmpty("الاتنين مع بعض بيتعارضوا: " + string.Join(",", conflicting));
+    }
+
+    private static XDocument LoadTheme() => XDocument.Parse(File.ReadAllText(FindSource("Theme", "Controls.xaml")));
+
+    private static string FindScreensDirectory() => Path.GetDirectoryName(FindSource("Views", "Screens", "ItemsView.xaml"))!;
+
+    private static string FindSource(params string[] parts)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var level = 0; level < 10 && directory is not null; level++, directory = directory.Parent)
+        {
+            var candidate = Path.Combine(new[] { directory.FullName, "src", "AllamErp.Wpf" }.Concat(parts).ToArray());
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        throw new FileNotFoundException("مش لاقي " + string.Join("/", parts) + " من " + AppContext.BaseDirectory);
+    }
+}
