@@ -145,10 +145,19 @@ public sealed class OrderProfitBaselineTests : IDisposable
         Db.PrintingCostLines.AddRange(
             new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m, IsFixed = false },
             new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = 5_550m, IsFixed = true });
-        Db.PrintingStageLogs.Add(new PrintingStageLog
+        // الأجر على سجل أمر الإنتاج المربوط (مصدر واحد) — نفس الرقم، ومرحلة الطباعة هي اللي
+        // بتنسبه للشغلانة (قاعدة PrintingJobLabour).
+        var printStage = await Db.ProductionStages.FirstOrDefaultAsync(x => x.Name == "طباعة");
+        if (printStage is null)
         {
-            JobId = job.Id, Stage = "print", WorkDate = today.AddDays(-10), QtyIn = JobQty, QtyOut = JobQty,
-            Wage = JobWages, CreatedAt = DateTime.UtcNow
+            printStage = new ProductionStage { Name = "طباعة", IsActive = true, SortOrder = 200 };
+            Db.ProductionStages.Add(printStage);
+            await Db.SaveChangesAsync();
+        }
+        Db.ProductionLogs.Add(new ProductionLog
+        {
+            ProductionOrderId = order.Id, StageId = printStage.Id, WorkDate = today.AddDays(-10),
+            QtyGood = JobQty, Wage = JobWages, CreatedAt = DateTime.UtcNow
         });
         await Db.SaveChangesAsync();
 
