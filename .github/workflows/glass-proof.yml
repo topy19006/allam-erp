@@ -30,6 +30,10 @@ on:
         description: 'شاشات لقياس زمن التحميل عبر دخول متكرر (مفصولة بفاصلة)'
         type: string
         default: ""
+      shots_branch:
+        description: 'فرع حفظ اللقطات — حطّ اسم فيه اسم شغلك عشان ماتلغيش لقطات وكيل تاني'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -222,7 +226,12 @@ jobs:
           # اللقطات بتروح على فرع لوحدها: الكوميت على فرع الـPR نفسه بيغيّر رأسه
           # ويلغي الـchecks اللي كانت شغالة عليه.
           # --force: الفرع ده بتاع اللقطات بس، وكل تشغيل بيعيد كتابته من جديد.
-          git push --force origin "HEAD:refs/heads/glass-shots-${{ steps.batch.outputs.name }}"
+          $target = '${{ inputs.shots_branch }}'
+          if (-not $target) { $target = "glass-shots-${{ steps.batch.outputs.name }}" }
+          Write-Host "shots branch: $target"
+          # --force: الفرع بتاع اللقطات بس. الاسم لازم يبقى خاص بالشغل،
+          # لأن القوة دي بتمسح أي لقطات تانية على نفس الفرع.
+          git push --force origin "HEAD:refs/heads/$target"
 
   reduce-motion-selfcheck:
     # بوابة القبول بتاعة «صفر فرق بكسل» لازم تثبت إنها شغالة: لو الفلاج مش بيأثر،
