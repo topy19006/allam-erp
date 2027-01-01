@@ -129,7 +129,7 @@ public sealed class DemoDataService
                     return Result.Failure<DemoSeedResult>(po.Error);
 
                 var poLines = await _db.PurchaseOrderLines.AsNoTracking()
-                    .Where(l => l.PurchaseOrderId == po.Value.Id).ToListAsync(cancellationToken);
+                    .Where(l => l.PoId == po.Value.Id).ToListAsync(cancellationToken);
                 var receiptLines = poLines
                     .Select(l => new PoReceiptLineRequest(l.Id, l.Qty, l.Qty, 0m, l.UnitPrice, null, null, null))
                     .ToList();
