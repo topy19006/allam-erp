@@ -32,7 +32,7 @@
                 <StackPanel Margin="0,0,12,0" VerticalAlignment="Bottom">
                     <TextBlock Text="مدة الرجوع المتوقعة (أيام)" Style="{StaticResource Label}" />
                     <TextBox Width="80" Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
-                             FlowDirection="LeftToRight" TextAlignment="Center"
+                             TextAlignment="Center"
                              AutomationProperties.Name="مدة الرجوع المتوقعة بالأيام"
                              Text="{Binding ExpectedDays, UpdateSourceTrigger=LostFocus}" ui:Input.NumericOnly="True" />
                 </StackPanel>
@@ -114,7 +114,7 @@
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" Style="{StaticResource Label}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="كمية العهدة"
                                      Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
@@ -146,7 +146,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="الكمية المرجعة أو المستهلكة"
                                  Text="{Binding MoveQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <Button Grid.Column="1" Content="ترجيع" Style="{StaticResource SecondaryButton}"

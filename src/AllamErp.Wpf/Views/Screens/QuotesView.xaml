@@ -173,11 +173,11 @@
                                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="بيان البند" />
                                 <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                         TextAlignment="Left"
                                          Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                          AutomationProperties.Name="كمية البند" />
                                 <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                         TextAlignment="Left"
                                          Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
                                          AutomationProperties.Name="سعر وحدة البند" />
                                 <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"

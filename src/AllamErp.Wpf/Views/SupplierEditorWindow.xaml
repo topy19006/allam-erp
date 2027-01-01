@@ -62,7 +62,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="مدة السداد (يوم)" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsDays, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsDays, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="شروط السداد" Style="{StaticResource Label}" Margin="0,0,0,8" />

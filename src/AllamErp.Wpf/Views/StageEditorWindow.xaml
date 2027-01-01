@@ -43,7 +43,7 @@
                     <StackPanel Margin="0,16,0,0">
                         <TextBlock Text="سعر القطعة الافتراضي (مرجعي — الأجر بيتحسب من سعر العامل)"
                                    Style="{StaticResource Label}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
 
                     <CheckBox Content="مرحلة مفعّلة" IsChecked="{Binding IsActive}" Margin="0,16,0,0" />

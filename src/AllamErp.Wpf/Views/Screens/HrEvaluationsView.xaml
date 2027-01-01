@@ -36,8 +36,8 @@
                 <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="32" Margin="0,0,8,0"
                          Text="{Binding BonusThreshold, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                 <TextBlock Text="قيمتها" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,0"
-                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32" Margin="0,0,8,0"
+                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                 <Button Content="اقترح مكافآت" Style="{StaticResource PrimaryButton}"
                         Command="{Binding SuggestBonusesCommand}" />
             </StackPanel>

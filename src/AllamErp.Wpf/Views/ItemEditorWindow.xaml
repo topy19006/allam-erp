@@ -87,7 +87,7 @@
                         <TextBlock Text="سعر البيع" Style="{StaticResource Label}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                  Text="{Binding SalePrice, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="سعر البيع" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
@@ -95,7 +95,7 @@
                         <TextBlock Text="حد الطلب" Style="{StaticResource Label}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                  Text="{Binding MinQty, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="حد الطلب" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
@@ -103,7 +103,7 @@
                         <TextBlock Text="متوسط التكلفة" Style="{StaticResource Label}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                  Text="{Binding AvgCost, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="متوسط التكلفة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                 </Grid>

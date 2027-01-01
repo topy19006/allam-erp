@@ -411,7 +411,7 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="السبب" Style="{StaticResource CardDescription}" />

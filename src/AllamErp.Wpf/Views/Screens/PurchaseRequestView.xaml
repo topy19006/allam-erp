@@ -148,7 +148,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}"
                                  TextAlignment="Right" Text="{Binding LineQty, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="الكمية" ui:Input.NumericOnly="True" />
                     </StackPanel>

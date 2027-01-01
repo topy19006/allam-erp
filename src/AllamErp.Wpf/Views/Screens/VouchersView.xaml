@@ -69,7 +69,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
                             <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="المبلغ" ui:Input.NumericOnly="True" />
                             <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource FieldHint}"
                                        TextWrapping="Wrap" />

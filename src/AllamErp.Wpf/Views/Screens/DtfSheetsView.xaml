@@ -177,14 +177,14 @@
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,12">
                                 <TextBlock Text="أمتار مطبوعة" Style="{StaticResource FieldCap}" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding MetersPrinted, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="أمتار مطبوعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="أمتار تالفة" Style="{StaticResource FieldCap}" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding MetersSpoiled, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="أمتار تالفة" ui:Input.NumericOnly="True" />
                             </StackPanel>

@@ -37,7 +37,7 @@
                           SelectedItem="{Binding SelectedReport}"
                           AutomationProperties.Name="التقرير المختار" />
                 <TextBox Width="90" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                         FlowDirection="LeftToRight" TextAlignment="Right"
+                         TextAlignment="Right"
                          AutomationProperties.Name="عدد الأيام"
                          Text="{Binding Days, UpdateSourceTrigger=PropertyChanged}" controls:Input.NumericOnly="True" />
                 <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

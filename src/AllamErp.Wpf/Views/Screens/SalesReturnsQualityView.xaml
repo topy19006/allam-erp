@@ -121,13 +121,13 @@
                             <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="الكمية" Style="{StaticResource Label}" Margin="0,0,0,4" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="كمية المرتجع" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="القيمة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                         Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                         Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="قيمة المرتجع" ui:Input.NumericOnly="True" />
                             </StackPanel>
                         </Grid>

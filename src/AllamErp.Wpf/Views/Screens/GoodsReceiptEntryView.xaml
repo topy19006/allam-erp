@@ -52,7 +52,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="تكلفة إضافية" Style="{StaticResource Label}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                  TextAlignment="Right" AutomationProperties.Name="تكلفة إضافية"
                                  Text="{Binding LandedCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
