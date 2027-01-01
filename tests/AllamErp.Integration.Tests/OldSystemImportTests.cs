@@ -44,6 +44,9 @@ public sealed class OldSystemImportTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.Database.EnsureCreated();
         scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync().GetAwaiter().GetResult();
+        // بيانات النظام القديم اللي التيست بيستوردها كلها بتاريخ ٢٠٢٦، والسيدر بيعمل سنة النهاردة بس.
+        // من غير سنة ٢٠٢٦ القيود المستوردة بترفض «لا توجد سنة مالية تغطي تاريخ القيد».
+        FiscalYearTestSeed.EnsureYearAsync(db, 2026).GetAwaiter().GetResult();
         scope.ServiceProvider.GetRequiredService<FirstRunSetupService>()
             .CompleteAsync("admin", AdminPassword, AdminPassword).GetAwaiter().GetResult();
         var login = scope.ServiceProvider.GetRequiredService<AuthService>()

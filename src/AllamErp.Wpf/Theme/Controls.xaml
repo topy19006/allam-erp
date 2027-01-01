@@ -842,6 +842,9 @@
                      (NumericCell بـVerticalAlignment=Center) كانوا بيقعدوا على بازلاينين مختلفين
                      في نفس الصف. التوسيط هنا بيوحّدهم لكل الجداول مرة واحدة. -->
                 <Setter Property="VerticalAlignment" Value="Center" />
+                <!-- النص اللي بيتقص فعلاً بياخد ToolTip بالقيمة الكاملة — من غير ما يتفعّل
+                     على كل خلية، الأداة بتقيس النص الأول وبتحطّه لو محتاج عرض أكبر من المتاح. -->
+                <Setter Property="controls:TrimmedTooltip.Enabled" Value="True" />
             </Style>
         </Style.Resources>
         <!-- الخلية الرقمية بتتعرض LTR: WPF بيتجاهل حروف الاتجاه وبيعتمد على اتجاه الفقرة،

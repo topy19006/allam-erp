@@ -10,6 +10,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -168,7 +169,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (FabricIsCustomerOwned) SelectedFabricItem = null;
     }
 
-    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => _ = LoadCustodyAsync();
+    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
 
     partial void OnMachineOwnedChanged(bool value)
     {
@@ -176,7 +177,55 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (!_loading) Preview();
     }
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _loading = true;
         try
@@ -209,6 +258,13 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         }
 
         Preview();
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>أمانة القماش المتاحة للعميل المختار — الرصيد بالمتر.</summary>

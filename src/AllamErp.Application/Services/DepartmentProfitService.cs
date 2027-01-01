@@ -361,7 +361,9 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             // والمصدر بيظهر على الشاشة عشان يبان الفرق بين تقديري وفعلي.
             var payrollAmount = payrollLabour.TryGetValue(key, out var payrollValue) ? payrollValue : 0m;
             var labourValue = payrollAmount > 0m ? RoundingPolicy.Money(payrollAmount) : RoundingPolicy.Money(ledgerRow.Labour);
-            var labourSource = payrollAmount > 0m ? "payroll" : ledgerRow.Labour > 0m ? "production" : string.Empty;
+            // "" كانت بتطلع «—» في الشاشة، والفرق بين «مفيش عمالة» و«عمالة مش مسجلة» ضايع.
+            // دلوقتي مفيش سجل = "missing" والشاشة تقول «مش مسجلة» — التكلفة ناقصة وبتقول إنها ناقصة.
+            var labourSource = payrollAmount > 0m ? "payroll" : ledgerRow.Labour > 0m ? "production" : "missing";
             var waste = RoundingPolicy.Money(ledgerRow.Waste);
             var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledgerRow.DirectExpenses);
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);

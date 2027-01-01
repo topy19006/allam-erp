@@ -41,6 +41,22 @@ public static class ShellTransition
         Finish();
 
         var slide = EnsureSlide(host);
+
+        // تقليل الحركة: مفيش انتقال خالص. الشاشة الجديدة بتظهر زي ما هي، والشبح بيتشال.
+        if (ShellMotionSpec.ReducedMotion)
+        {
+            host.Opacity = 1;
+            slide.Y = 0;
+            if (ghost is not null)
+            {
+                ghost.Visibility = Visibility.Collapsed;
+                ghost.Source = null;
+            }
+
+            _animated = 0;
+            Completed?.Invoke(0);
+            return;
+        }
         var spring = ShellMotionSpec.SpringEnabled;
         var exitMs = ShellMotionSpec.ExitMsFor(spring);
         var enterMs = ShellMotionSpec.EnterMsFor(spring);

@@ -14,6 +14,7 @@
         <Thickness x:Key="ChipPadding">12,4</Thickness>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -156,12 +157,12 @@
                           Margin="8,0,8,0" MaxHeight="400" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الفواتير الإلكترونية">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="180"
+                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="180" MinWidth="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="120"
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="الحالة" Width="170">
@@ -190,7 +191,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="المعرّف الفريد" Binding="{Binding Uuid}" Width="210"
+                        <DataGridTextColumn Header="المعرّف الفريد" Binding="{Binding Uuid}" Width="210" MinWidth="210"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="البيئة" Binding="{Binding Environment}" Width="150" />
@@ -244,13 +245,14 @@
 <DataGrid Grid.Row="1" ItemsSource="{Binding Attempts}" Margin="8,0,8,0" MaxHeight="280"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="سجل محاولات الإرسال">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130"
+                        <!-- وقت بصيغة س:د — العمود ضيق عن قصد -->
+                        <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
                         <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="70"
                                             ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="90" />
                         <DataGridTextColumn Header="التفاصيل" Binding="{Binding Note}" Width="*" />
                     </DataGrid.Columns>
@@ -462,15 +464,15 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أكواد أصناف الضريبة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="كود الصنف" Binding="{Binding Sku}" Width="110" IsReadOnly="True"
+                        <DataGridTextColumn Header="كود الصنف" Binding="{Binding Sku}" Width="128" MinWidth="128" IsReadOnly="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding ItemType}" Width="80" />
-                        <DataGridTextColumn Header="كود ETA" Binding="{Binding ItemCode}" Width="180"
+                        <DataGridTextColumn Header="كود ETA" Binding="{Binding ItemCode}" Width="180" MinWidth="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الوحدة" Binding="{Binding UnitType}" Width="80" />
-                        <DataGridTextColumn Header="الضريبة" Binding="{Binding TaxSubType}" Width="90"
+                        <DataGridTextColumn Header="الضريبة" Binding="{Binding TaxSubType}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="100" IsReadOnly="True" />
@@ -495,4 +497,26 @@
 
         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

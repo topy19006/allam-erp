@@ -446,6 +446,7 @@ public sealed partial class InventoryService
             }
 
             bill.JournalEntryId = posted.Value.Id;
+            bill.Variance = RoundingPolicy.Money(variance);
             supplier.Balance = RoundingPolicy.Money(supplier.Balance + variance);
         }
 

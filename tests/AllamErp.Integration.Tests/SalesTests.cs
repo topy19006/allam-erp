@@ -193,4 +193,43 @@ public class SalesTests
         var balanceAfter = (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == customer.Id)).Balance;
         (balanceBefore - balanceAfter).Should().Be(114m);
     }
+
+    [SkippableFact]
+    public async Task Dtf_order_issues_an_invoice_with_a_journal_entry_and_only_once()
+    {
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        // أمر DTF جاهز للفوترة: ٢٠٠ قطعة بإجمالي ٢٬٥٠٠ — يعني ١٢٫٥ للقطعة.
+        var order = new DtfOrder
+        {
+            OrderNumber = ("DTF-" + Guid.NewGuid().ToString("N"))[..16],
+            CustomerId = customer.Id,
+            JobName = "تيشيرتات",
+            QtyRequired = 200,
+            SellingPriceTotal = 2500m,
+            Status = DtfStatus.Delivered,
+            Stage = DtfStage.Pressed,
+            OrderDate = new DateOnly(2026, 8, 1),
+            CreatedAt = DateTime.UtcNow
+        };
+        db.DtfOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        var issued = await service.CreateInvoiceFromDtfAsync(order.Id, new DateOnly(2026, 8, 1));
+        issued.IsSuccess.Should().BeTrue(issued.IsFailure ? issued.Error.Message : string.Empty);
+
+        var invoice = issued.Value;
+        invoice.DtfOrderId.Should().Be(order.Id);
+        invoice.Subtotal.Should().Be(2500m, "٢٠٠ قطعة × ١٢٫٥ = سعر الأمر بالقرش");
+        invoice.JournalEntryId.Should().NotBeNull(
+            "فاتورة DTF لازم تسجّل قيد يومية — من غير القيد الإيراد بيفضل خارج الحسابات");
+
+        var again = await service.CreateInvoiceFromDtfAsync(order.Id, new DateOnly(2026, 8, 1));
+        again.IsFailure.Should().BeTrue("أمر DTF مايتفورش مرتين");
+        again.Error.Code.Should().Be("sales.dtfInvoiced");
+    }
 }

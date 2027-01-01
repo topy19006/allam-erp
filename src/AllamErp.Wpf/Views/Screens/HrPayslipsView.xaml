@@ -1,4 +1,5 @@
-<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.HrPayslipsView"
+<UserControl xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.HrPayslipsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -40,7 +41,7 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="340" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -49,11 +50,12 @@
                 <Grid>
                 <DataGrid ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRun}" AutoGenerateColumns="False"
                           IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="70" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="120" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
@@ -74,19 +76,19 @@
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="صافي المسير" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="التأمينات (الكل)" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -106,12 +108,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="100" />
-                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="100" />
-                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="100" />
-                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="100" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
+                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" />
                             <DataGridTemplateColumn Header="كشف الراتب" Width="140">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -143,5 +145,26 @@
                 </Border>
             </Grid>
         </Grid>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Grid.RowSpan="2" Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="2" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>

@@ -165,6 +165,7 @@ public class SupplierBill
     public string Status { get; set; } = "open";
     public string CurrencyCode { get; set; } = CurrencyCodes.Base;
     public decimal FxRate { get; set; } = 1m;
+    public decimal Variance { get; set; }
     public decimal BaseTotal { get; set; }
     public int? JournalEntryId { get; set; }
     public DateTime CreatedAt { get; set; }

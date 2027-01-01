@@ -59,6 +59,20 @@ public static class ShellMotionSpec
     /// الحركة الكاملة (سبرينج) بتشتغل لو الحركة مفعّلة والجهاز سريع.
     /// AnimationOverride=true بيفرضها (فحص الحركة)، و=false بيفرض الـfallback.
     /// </summary>
+    /// <summary>
+    /// «تقليل الحركة» من ويندوز (مش تجاوز الفحص): الانتقال بيتقفل خالص — مفيش تلاشي،
+    /// مفيش إزاحة، ومفيش لقطة شبح. المستخدم اللي بيتعب من الحركة مش المفروض يشوف انتقال
+    /// أبطأ؛ المفروض مايشوفش انتقال.
+    /// </summary>
+    public static bool? ReducedMotionOverride { get; set; }
+
+    /// <summary>قرار خالص (بيتست) — التجاوزات بتغلب إعدادات النظام.</summary>
+    public static bool TransitionsDisabled(bool? reducedMotionOverride, bool? animationOverride, bool animationsEnabled) =>
+        reducedMotionOverride ?? (animationOverride is null && !animationsEnabled);
+
+    public static bool ReducedMotion =>
+        TransitionsDisabled(ReducedMotionOverride, ThemeService.AnimationOverride, ThemeService.AnimationsEnabled);
+
     public static bool SpringEnabled => ThemeService.AnimationOverride switch
     {
         true => true,

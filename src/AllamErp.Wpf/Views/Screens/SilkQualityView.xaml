@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkQualityView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -24,6 +25,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- ١) الهيدر: العنوان يمين، الفترة والرجوع شمال -->
@@ -199,7 +201,7 @@
                                   Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="سجل مشاكل الجودة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="1.1*" MinWidth="100" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -272,13 +274,14 @@
                                   AutomationProperties.Name="أكتر المشاكل تكرارًا">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="*" />
-                                <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="60"
+                                <!-- عدد مرات (رقم صغير) — العمود ضيق عن قصد -->
+                                <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="60" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="90"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
@@ -292,4 +295,26 @@
             </Border>
         </Grid>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

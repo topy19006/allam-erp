@@ -27,7 +27,7 @@ public sealed class CountLineItem : ObservableObject
         Unit = unit;
         SystemQty = systemQty;
         AvgCost = avgCost;
-        _counted = systemQty.ToString("0.###", CultureInfo.InvariantCulture);
+        _counted = QtyFormat.Value(systemQty);
     }
 
     public int ItemId { get; }
@@ -102,6 +102,51 @@ public sealed partial class StockCountViewModel : ObservableObject
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     private readonly List<CountLineItem> _all = new();
 
     private readonly ICurrentUser _currentUser;
@@ -142,6 +187,10 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         _loading = true;
         try
         {
@@ -160,11 +209,17 @@ public sealed partial class StockCountViewModel : ObservableObject
         }
 
         await LoadLinesAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     partial void OnSelectedWarehouseChanged(CountWarehouseOption? value)
     {
-        if (!_loading && value is not null) _ = LoadLinesAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadLinesAsync, nameof(StockCountViewModel));
     }
 
     partial void OnSearchChanged(string value)
@@ -345,7 +400,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         if (QuickCount)
         {
             var next = line.CountedQty + 1m;
-            line.Counted = next.ToString("0.###", CultureInfo.InvariantCulture);
+            line.Counted = QtyFormat.Value(next);
             ScanFeedback = $"{line.Name} — العدّاد {QtyFormat.Value(next)}";
             try
             {
@@ -377,7 +432,7 @@ public sealed partial class StockCountViewModel : ObservableObject
     {
         foreach (var line in _all)
         {
-            line.Counted = IsBlind ? string.Empty : line.SystemQty.ToString("0.###", CultureInfo.InvariantCulture);
+            line.Counted = IsBlind ? string.Empty : QtyFormat.Value(line.SystemQty);
         }
 
         RecalculateTotals();
