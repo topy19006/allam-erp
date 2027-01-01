@@ -155,7 +155,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
                     sheet.UsedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.SpoiledLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.OrdersLabel,
-                    $"{(sheet.PressedGoodQty).ToString("N0", CultureInfo.InvariantCulture)} / {(sheet.PressedDefectQty).ToString("N0", CultureInfo.InvariantCulture)}",
+                    ArFormat.Isolate($"{(sheet.PressedGoodQty).ToString("N0", CultureInfo.InvariantCulture)} / {(sheet.PressedDefectQty).ToString("N0", CultureInfo.InvariantCulture)}"),
                     sheet.LastWorkDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
             }
             ApplySheetFilter();

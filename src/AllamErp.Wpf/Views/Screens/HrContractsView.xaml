@@ -92,7 +92,7 @@
                                 <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="Auto" MinWidth="95" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="Auto" MinWidth="115" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">

@@ -322,7 +322,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         ShortageWarning = HasShortage
             ? $"تحذير: {(shortages.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر شغال رصيد عميله مش كافي — " +
               string.Join(" · ", shortages.Take(3).Select(s =>
-                  $"{s.CustomerName} / {s.OrderNumber} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
+                  $"{ArFormat.Isolate($"{s.CustomerName} / {s.OrderNumber}")} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
             : null;
 
         await LoadPickersAsync();

@@ -586,7 +586,7 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                             }).ToList(),
                             new[]
                             {
-                                $"الإجمالي: افتتاحي {TrialOpeningDebitTotal} / {TrialOpeningCreditTotal} · حركة {TrialDebitTotal} / {TrialCreditTotal} · ختامي {TrialClosingDebitTotal} / {TrialClosingCreditTotal}",
+                                $"الإجمالي: افتتاحي مدين {TrialOpeningDebitTotal} · افتتاحي دائن {TrialOpeningCreditTotal} · حركة مدين {TrialDebitTotal} · حركة دائن {TrialCreditTotal} · ختامي مدين {TrialClosingDebitTotal} · ختامي دائن {TrialClosingCreditTotal}",
                                 TrialState
                             })
                     };

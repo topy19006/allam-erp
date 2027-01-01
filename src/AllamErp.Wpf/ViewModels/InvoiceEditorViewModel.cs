@@ -476,7 +476,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
                      .Where(j => !j.IsDeleted && j.CustomerId == SelectedCustomer.Id)
                      .OrderByDescending(j => j.Id).Take(100)
                      .Select(j => new { j.Id, j.JobNumber, j.QtyPrinted, j.QtyRequired }).ToListAsync())
-            Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} ({job.QtyPrinted}/{job.QtyRequired})"));
+            Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} ({ArFormat.Isolate($"{job.QtyPrinted}/{job.QtyRequired}")})"));
 
         await LoadCustomerInvoicesAsync();
 
