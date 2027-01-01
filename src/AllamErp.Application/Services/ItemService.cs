@@ -100,8 +100,9 @@ public sealed class ItemService
         if (RoundingPolicy.Money(draft.SalePrice) != item.SalePrice ||
             RoundingPolicy.Money(draft.AvgCost) != item.AvgCost)
         {
+            // مسار تعديل الصنف مالوش نافذة تأكيد — بنسيب السلوك زي ما هو (مسموح تحت التكلفة) لحد ما ياخد نفس حوار شاشة الأسعار.
             var prices = await _prices.UpdatePricesAsync(itemId, draft.SalePrice, draft.AvgCost,
-                draft.ChangeReason, cancellationToken);
+                draft.ChangeReason, allowBelowCost: true, cancellationToken: cancellationToken);
             if (prices.IsFailure) return Result.Failure<Item>(prices.Error);
             item = prices.Value;
         }
