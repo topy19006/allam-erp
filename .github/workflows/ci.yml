@@ -145,6 +145,16 @@ jobs:
           }
           if ($failed.Count -gt 0) { Write-Host "مشاريع فشلت: $($failed -join ', ')"; exit 1 }
 
+      # تست البصمة لوحده: أي migration بدون رفع CurrentVersion مش بتتطبق على قواعد العملاء،
+      # والتست ده هو اللي بيمسكها. الخطوة دي إشارة — تتحول لـrequired في branch protection بعد ما main يبقى أخضر.
+      - name: Schema fingerprint (migration needs a version bump)
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj `
+            -c Release --no-build --filter "FullyQualifiedName~Schema_fingerprint"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Tests (main - full solution)
         if: github.event_name != 'pull_request'
         shell: pwsh
