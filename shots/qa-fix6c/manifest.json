@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\qa-fix6c\\Collections-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Collections",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6c\\Collections-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
