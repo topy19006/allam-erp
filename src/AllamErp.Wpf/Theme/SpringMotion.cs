@@ -357,7 +357,7 @@ public static class SpringMotion
             var safety = new System.Windows.Threading.DispatcherTimer(
                 System.Windows.Threading.DispatcherPriority.Background)
             {
-                Interval = (duration.HasTime ? duration.TimeSpan : TimeSpan.Zero) +
+                Interval = (duration.HasTimeSpan ? duration.TimeSpan : TimeSpan.Zero) +
                            TimeSpan.FromMilliseconds(delayMs + 250)
             };
             safety.Tick += (_, _) =>
