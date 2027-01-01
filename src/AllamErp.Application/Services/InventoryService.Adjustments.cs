@@ -61,24 +61,7 @@ public sealed partial class InventoryService
 
         // رصيد المخزن قبل التسوية وبعدها — السجل لازم يوضّح الحركة نفسها مش الكمية بس.
         var qtyBefore = balance.Qty;
-        balance.Qty = RoundingPolicy.Quantity(balance.Qty + qty);
-        var qtyAfter = balance.Qty;
-        balance.UpdatedAt = _clock.UtcNow;
-
         var label = StockAdjustmentReason.Label(reasonCode);
-        _db.StockMovements.Add(new StockMovement
-        {
-            ItemId = itemId,
-            WarehouseId = warehouseId,
-            MovementType = "adjustment",
-            Qty = RoundingPolicy.Quantity(qty),
-            UnitCost = unitCost,
-            TotalCost = value,
-            ReferenceType = nameof(StockAdjustment),
-            Reason = string.IsNullOrWhiteSpace(notes) ? label : $"{label}: {notes}",
-            CreatedAt = _clock.UtcNow,
-            CreatedByUserId = _currentUser.UserId
-        });
 
         var adjustment = new StockAdjustment
         {
@@ -94,6 +77,10 @@ public sealed partial class InventoryService
             CreatedByUserId = _currentUser.UserId,
             CreatedAt = _clock.UtcNow
         };
+
+        // التسوية بتتحفظ قبل الترحيل عشان القيد ياخد رقمها كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.StockAdjustments.Add(adjustment);
+        await _db.SaveChangesAsync(cancellationToken);
 
         var expenseId = await _posting.ResolveAccountIdAsync(AccountKeys.OperatingExpenses, cancellationToken);
         var otherRevenueId = await _posting.ResolveAccountIdAsync(AccountKeys.OtherRevenue, cancellationToken);
@@ -118,15 +105,36 @@ public sealed partial class InventoryService
             };
 
         var posted = await _posting.PostAsync(new PostJournalRequest(_clock.Today, lines, "adjustment",
-            description, nameof(StockAdjustment)), cancellationToken);
+            description, nameof(StockAdjustment), adjustment.Id), cancellationToken);
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);
+            // الصف رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال عشان أول تسوية تانية
+            // في نفس الـcontext ما تقعش بتتبّع.
+            EntityTracker.Detach(_db, adjustment);
             return Result.Failure<StockAdjustment>(posted.Error);
         }
 
+        // الرصيد والحركة بعد الترحيل: لو القيد فشل مفيش مخزون اتحرك في الذاكرة.
+        balance.Qty = RoundingPolicy.Quantity(qtyBefore + qty);
+        var qtyAfter = balance.Qty;
+        balance.UpdatedAt = _clock.UtcNow;
+        _db.StockMovements.Add(new StockMovement
+        {
+            ItemId = itemId,
+            WarehouseId = warehouseId,
+            MovementType = "adjustment",
+            Qty = RoundingPolicy.Quantity(qty),
+            UnitCost = unitCost,
+            TotalCost = value,
+            ReferenceType = nameof(StockAdjustment),
+            ReferenceId = adjustment.Id,
+            Reason = string.IsNullOrWhiteSpace(notes) ? $"{label}" : $"{label}: {notes}",
+            CreatedAt = _clock.UtcNow,
+            CreatedByUserId = _currentUser.UserId
+        });
+
         adjustment.JournalEntryId = posted.Value.Id;
-        _db.StockAdjustments.Add(adjustment);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
