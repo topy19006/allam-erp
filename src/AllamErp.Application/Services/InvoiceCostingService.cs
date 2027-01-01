@@ -9,7 +9,11 @@ namespace AllamErp.Application.Services;
 public sealed record InvoiceProfitRow(int InvoiceId, string Number, DateOnly Date, string Customer, decimal NetSales,
     decimal Cogs, decimal GrossProfit)
 {
-    public decimal MarginPct => NetSales <= 0m ? 0m : RoundingPolicy.Percent(GrossProfit / NetSales * 100m);
+    /// <summary>
+    /// هامش الفاتورة. <c>null</c> لما مفيش مبيعات صافية — مش صفر: صفر معناها «بعت بلا ربح»،
+    /// ودي حاجة تانية خالص. العرض هو اللي يقرر يعرض «—» ولا لأ.
+    /// </summary>
+    public decimal? MarginPct => NetSales <= 0m ? null : RoundingPolicy.Percent(GrossProfit / NetSales * 100m);
 }
 
 /// <summary>
