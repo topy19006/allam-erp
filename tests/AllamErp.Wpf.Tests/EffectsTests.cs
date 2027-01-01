@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using System.Xml.Linq;
 using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.Theme;
@@ -86,6 +88,54 @@ public sealed class EffectsTests
 
                 for (var index = 0; index < 40; index++) Effects.Leave();
                 Effects.LiveAnimated.Should().Be(0);
+            }
+            finally
+            {
+                ThemeService.AnimationOverride = null;
+                Effects.SlowDeviceOverride = null;
+                Effects.ResetForTests();
+            }
+        });
+    }
+
+    [Fact]
+    public void Motion_budget_returns_to_zero_when_a_screen_is_left_mid_entrance()
+    {
+        UiTestThread.Run(() =>
+        {
+            Effects.ResetForTests();
+            ThemeService.AnimationOverride = true;
+            Effects.SlowDeviceOverride = false;
+            try
+            {
+                var panel = new StackPanel();
+                for (var index = 0; index < 3; index++)
+                {
+                    panel.Children.Add(new Border { Height = 20 });
+                }
+
+                var host = new Border { Child = panel, Width = 600, Height = 200 };
+                host.Measure(new Size(600, 200));
+                host.Arrange(new Rect(0, 0, 600, 200));
+
+                TangibleMotion.SetEntrance(host, true);
+                host.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                Effects.LiveAnimated.Should().Be(3, "تلات عناصر دخلوا الميزانية");
+
+                // «تنقّل»: الأنيميشن بيتلغى قبل ما يخلص، فـCompleted عمره ما بيتنادى.
+                // قبل الإصلاح المقاعد كانت بتفضل محجوزة، وبعد ٤٠ تنقّل الحركة تقف خالص.
+                foreach (var child in panel.Children.OfType<Border>())
+                {
+                    child.BeginAnimation(UIElement.OpacityProperty, null);
+                }
+
+                UiTestThread.PumpUntil(
+                    Dispatcher.CurrentDispatcher,
+                    Task.Delay(TimeSpan.FromMilliseconds(1500)));
+
+                Effects.LiveAnimated.Should().Be(
+                    0,
+                    "أي مسار دخل الميزانية لازم يخرج منها، حتى لو الأنيميشن اتلغى في نصه");
             }
             finally
             {

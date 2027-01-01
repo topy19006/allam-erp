@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -129,20 +130,32 @@ public static class TangibleMotion
                 FillBehavior = FillBehavior.HoldEnd
             };
 
-            // المقعد في الميزانية بيتسيب مرة واحدة، على آخر حركة بتبدأ (أطول تأخير + المدة).
+            // المقعد في الميزانية بيتسيب مرة واحدة: مع اكتمال الحركة، أو من مؤقت احتياطي لو
+            // الأنيميشن اتلغى (تنقّل جديد) فـCompleted عمره ما بيتنادى.
+            var budget = new MotionSeat();
+            var fallback = new DispatcherTimerShim(TimeSpan.FromMilliseconds(
+                delay.TotalMilliseconds + duration.TimeSpan.TotalMilliseconds + SeatGraceMs));
+            fallback.Tick(() =>
+            {
+                budget.Release();
+                fallback.Stop();
+            });
+            fallback.Start();
+
             var holder = target;
-            var seat = slide;
+            var liftTarget = slide;
             fade.Completed += (_, _) =>
             {
                 holder.BeginAnimation(UIElement.OpacityProperty, null);
                 holder.Opacity = 1;
-                if (seat is not null)
+                if (liftTarget is not null)
                 {
-                    seat.BeginAnimation(TranslateTransform.YProperty, null);
-                    seat.Y = 0;
+                    liftTarget.BeginAnimation(TranslateTransform.YProperty, null);
+                    liftTarget.Y = 0;
                 }
 
-                Effects.Leave();
+                budget.Release();
+                fallback.Stop();
             };
 
             target.Opacity = 0;
@@ -281,6 +294,16 @@ public static class TangibleMotion
 
         state.Animating = true;
 
+        // نفس قاعدة التتابع: المقعد بيتساب عند اكتمال العدّاد أو من المؤقت الاحتياطي.
+        var budget = new MotionSeat();
+        var fallback = new DispatcherTimerShim(TimeSpan.FromMilliseconds(Slow(CounterMs) + SeatGraceMs));
+        fallback.Tick(() =>
+        {
+            budget.Release();
+            fallback.Stop();
+        });
+        fallback.Start();
+
         const int steps = 24;
         var tick = 0;
         var timer = new DispatcherTimerShim(TimeSpan.FromMilliseconds(Slow(CounterMs) / steps));
@@ -300,7 +323,8 @@ public static class TangibleMotion
             // آخر فريم: النص الأصلي بالحرف — الرقم اللي الـViewModel طلعه، مش حساب جديد.
             text.SetCurrentValue(TextBlock.TextProperty, original);
             state.Animating = false;
-            Effects.Leave();
+            budget.Release();
+            fallback.Stop();
             timer.Stop();
         });
         timer.Start();
@@ -348,6 +372,25 @@ public static class TangibleMotion
     /// <summary>
     /// مؤقّت الفريمات: غلاف صغير حوالين DispatcherTimer عشان العدّاد مايحتاجش using إضافي في الشاشات.
     /// </summary>
+    /// <summary>
+    /// مقعد في ميزانية الحركة (Effects.TryEnter/Leave) بيتساب مرة واحدة بالظبط.
+    /// Completed مش مضمون: التنقّل بيستبدل الأنيميشن فبيتلغي قبل ما يخلص، والمقعد كان بيفضل
+    /// محجوز — وبعد ٤٠ تنقّل الحركة كانت تقف خالص لحد ما البرنامج يتقفل ويتفتح.
+    /// </summary>
+    private sealed class MotionSeat
+    {
+        private int _released;
+
+        public void Release()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 1) return;
+            Effects.Leave();
+        }
+    }
+
+    /// <summary>مهلة زيادة بعد آخر لحظة ممكن الحركة تخلص فيها، قبل ما المؤقت الاحتياطي يطلّق المقعد.</summary>
+    private const int SeatGraceMs = 400;
+
     private sealed class DispatcherTimerShim
     {
         private readonly System.Windows.Threading.DispatcherTimer _timer;
