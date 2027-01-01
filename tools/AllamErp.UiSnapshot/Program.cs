@@ -2772,6 +2772,9 @@ public static class Program
             "RM-045" => warehouseByKind.TryGetValue(WarehouseKinds.Dtf, out var dtf) ? dtf : warehouseId,
             _ => warehouseByKind.TryGetValue(WarehouseKinds.Garment, out var gar) ? gar : warehouseId
         };
+        // سعر بيع الصنف هو المصدر: الفواتير بتبيعه بالسعر ده، والهامش بيتحسب منه.
+        // قبل كده كان SalePrice = التكلفة × ١٫٦ (١٤٧٫٢ للتيشيرت) والفواتير بتبيعه ٢٣١ — رقمين لنفس الصنف.
+        const decimal demoUnitPrice = 231m;
         var items = new[]
         {
             ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
@@ -2792,10 +2795,26 @@ public static class Program
             var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
             if (item is null)
             {
-                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                // الأصناف التامة بتتباع بسعر الفواتير، والخامات بسعرها التجاري.
+                item = new Item
+                {
+                    Sku = sku,
+                    Name = name,
+                    AvgCost = cost,
+                    MinQty = minQty,
+                    BaseUnit = unit,
+                    SalePrice = sku.StartsWith("FG-", StringComparison.Ordinal) ? demoUnitPrice : Math.Round(cost * 1.6m, 2)
+                };
                 db.Items.Add(item);
                 await db.SaveChangesAsync();
             }
+            else if (sku.StartsWith("FG-", StringComparison.Ordinal) && item.SalePrice != demoUnitPrice)
+            {
+                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الفواتير.
+                item.SalePrice = demoUnitPrice;
+                await db.SaveChangesAsync();
+            }
+
             var targetWarehouseId = WarehouseFor(sku);
             if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
@@ -2829,7 +2848,6 @@ public static class Program
         // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
         // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
         var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
-        const decimal demoUnitPrice = 231m;
         var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
 
         foreach (var spec in invoiceSpecs)
