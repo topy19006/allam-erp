@@ -411,6 +411,8 @@ public partial class AppDbContext : DbContext, IAppDbContext
         ConfigureDocumentForeignKeys(modelBuilder);
         // القيود والأوامر (AppDbContext.LedgerForeignKeys.cs).
         ConfigureLedgerForeignKeys(modelBuilder);
+        // الفلوس بين المستندات (AppDbContext.CashForeignKeys.cs).
+        ConfigureCashForeignKeys(modelBuilder);
 
         // الحذف الناعم: أي كيان فيه IsDeleted بيتستثنى تلقائيًا من كل استعلام.
         // اللي محتاج يشوف المحذوف (حذف نهائي، سجل تدقيق، جلب اسم لفاتورة قديمة)
