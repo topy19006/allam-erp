@@ -1,0 +1,2 @@
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
