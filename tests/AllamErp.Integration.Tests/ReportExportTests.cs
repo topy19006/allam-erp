@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
@@ -33,6 +34,30 @@ public sealed class ReportExportTests : IDisposable
     }
 
     private AppDbContext Db() => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    /// <summary>النص من غير حروف العزل الاتجاهي — الشاشة بتحملها، والملفات المفروض لأ.</summary>
+    private static string Bare(string value) => value
+        .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty).Replace("\u202C", string.Empty)
+        .Replace("\u202D", string.Empty).Replace("\u202E", string.Empty)
+        .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
+        .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty)
+        .Trim();
+
+    /// <summary>صفين متساويين: نص بنص، أو رقم برقم لو الاتنين أرقام (الإكسل بيكتب رقم حقيقي).</summary>
+    private static bool SameRow(IReadOnlyList<string> expected, IReadOnlyList<string> actual)
+    {
+        if (expected.Count != actual.Count) return false;
+        for (var i = 0; i < expected.Count; i++)
+        {
+            if (expected[i] == actual[i]) continue;
+            if (decimal.TryParse(expected[i], NumberStyles.Number, CultureInfo.InvariantCulture, out var a)
+                && decimal.TryParse(actual[i], NumberStyles.Number, CultureInfo.InvariantCulture, out var b)
+                && a == b) continue;
+            return false;
+        }
+
+        return true;
+    }
 
     public void Dispose()
     {
@@ -84,11 +109,13 @@ public sealed class ReportExportTests : IDisposable
             .ToList();
 
         // كل صف على الشاشة لازم يكون موجود في الملف بنفس القيم وبنفس الترتيب.
+        // المقارنة بالقيمة مش بالنص: الشاشة بتحمل عزل اتجاه (U+202A…U+202C) للعرض،
+        // والإكسل بيكتب رقم حقيقي — فنقارن الرقم بالرقم، والنص بعد شيل العزل.
         foreach (var section in sections)
         foreach (var row in section.Rows)
         {
-            var expected = row.Select(v => v.Trim()).Where(v => v.Length > 0).ToList();
-            cells.Should().Contain(c => expected.SequenceEqual(c),
+            var expected = row.Select(Bare).Where(v => v.Length > 0).ToList();
+            cells.Should().Contain(c => SameRow(expected, c.Select(Bare).Where(v => v.Length > 0).ToList()),
                 $"صف «{string.Join(" | ", expected)}» من قسم «{section.Title}» لازم يكون في Excel");
         }
 
@@ -121,12 +148,14 @@ public sealed class ReportExportTests : IDisposable
         ReportExporter.Pdf("المبيعات والعملاء", "اختبار", sections, Header, file);
 
         using var document = PdfDocument.Open(file);
-        var text = string.Concat(document.GetPages().Select(p => p.Text));
+        // الـPDF نص مرسوم مش قيمة: ننضّف علامات العزل من الطرفين وبعدين نقارن نص بنص.
+        var text = Bare(string.Concat(document.GetPages().Select(p => p.Text)));
         text.Should().Contain("INV-PDF-9");
         // الرقم اللي على الشاشة بنفس الصيغة (N2) لازم يكون في الملف.
         var total = sections.SelectMany(s => s.Rows).SelectMany(r => r)
-            .First(v => v == "1,140.00");
+            .Select(Bare).First(v => v == "1,140.00");
         total.Should().Be("1,140.00");
+        text.Should().Contain("1,140.00", "الإجمالي لازم يكون مطبوع في الملف مش على الشاشة بس");
 
         File.Delete(file);
     }

@@ -153,7 +153,8 @@ public sealed class ReviewEtaEdgeTests : IDisposable
         built.Should().NotBeNull("الفاتورة موجودة — لازم يبني مستند ويرجّع أسبابه");
         built!.Outcome.Ok.Should().BeFalse(
             "عميل من غير رقم تسجيل ضريبي لازم يوقف المستند بسبب واضح، مش يطلع مستند ناقص");
-        built.Outcome.Problems.Should().Contain(x => x.Contains("رقم تسجيل ضريبي"),
+        // النص اتغيّر لـ«رقم التسجيل الضريبي (RIN)» — التست بيدوّر على السبب نفسه مش على صيغته القديمة.
+        built.Outcome.Problems.Should().Contain(x => x.Contains("رقم التسجيل الضريبي"),
             "السبب لازم يسمّي رقم التسجيل الضريبي للعميل، مش سبب عام");
 
         result.Ok.Should().BeFalse("التحضير بيقف كمان");
