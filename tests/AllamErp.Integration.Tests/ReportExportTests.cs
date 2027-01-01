@@ -42,6 +42,16 @@ public sealed class ReportExportTests : IDisposable
         try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
     }
 
+    /// <summary>
+    /// الشاشة بتلف الأرقام والتواريخ بعلامات اتجاه مخفية (U+202A…U+202C) عشان العربي يتعرض صح.
+    /// Excel وPDF مابيخزّنوش العلامات دي (Excel بيخزّن الرقم كرقم)، فمقارنة النص الخام بتفشل على
+    /// حرف مش بيترسم ومش جزء من الرقم. المقارنة بتتم على النص المنظّف من العلامات.
+    /// </summary>
+    private static string Display(string value) =>
+        value.Trim().Replace("\u200e", "").Replace("\u200f", "")
+            .Replace("\u202a", "").Replace("\u202b", "").Replace("\u202c", "")
+            .Replace("\u2066", "").Replace("\u2067", "").Replace("\u2069", "");
+
     private static readonly ExportHeader Header = new("مطبعة علام", "بلبيس - الشرقية", "123-456-789", "01000000000");
 
     [Fact]
@@ -79,15 +89,21 @@ public sealed class ReportExportTests : IDisposable
 
         using var workbook = new XLWorkbook(file);
         var sheet = workbook.Worksheets.First();
-        var cells = sheet.RowsUsed()
+        var raw = sheet.RowsUsed()
             .Select(r => r.CellsUsed().Select(c => c.GetFormattedString().Trim()).Where(v => v.Length > 0).ToList())
             .ToList();
+        var cells = raw.Select(r => r.Select(Display).ToList()).ToList();
+
+        // Excel ملف آلي: علامات الاتجاه (U+202A…U+202C) اللي الشاشة بتحطها للعرض ممنوعة هنا —
+        // بتخلي الخلية نص غريب على أي برنامج بيقرا الملف، وبتكسر البحث والمطابقة.
+        raw.SelectMany(r => r).Should().OnlyContain(v => Display(v) == v,
+            "ملف Excel ممنوع فيه علامات اتجاه مخفية — دي بتتكتب للعرض بس");
 
         // كل صف على الشاشة لازم يكون موجود في الملف بنفس القيم وبنفس الترتيب.
         foreach (var section in sections)
         foreach (var row in section.Rows)
         {
-            var expected = row.Select(v => v.Trim()).Where(v => v.Length > 0).ToList();
+            var expected = row.Select(Display).Where(v => v.Length > 0).ToList();
             cells.Should().Contain(c => expected.SequenceEqual(c),
                 $"صف «{string.Join(" | ", expected)}» من قسم «{section.Title}» لازم يكون في Excel");
         }
@@ -124,9 +140,11 @@ public sealed class ReportExportTests : IDisposable
         var text = string.Concat(document.GetPages().Select(p => p.Text));
         text.Should().Contain("INV-PDF-9");
         // الرقم اللي على الشاشة بنفس الصيغة (N2) لازم يكون في الملف.
-        var total = sections.SelectMany(s => s.Rows).SelectMany(r => r)
+        var total = sections.SelectMany(s => s.Rows).SelectMany(r => r).Select(Display)
             .First(v => v == "1,140.00");
         total.Should().Be("1,140.00");
+        // الرقم نفسه لازم يكون مطبوع في الملف، مش بس موجود في صفوف الشاشة.
+        Display(text).Should().Contain("1,140.00", "إجمالي الفاتورة على الشاشة لازم يكون مطبوع في PDF");
 
         File.Delete(file);
     }
