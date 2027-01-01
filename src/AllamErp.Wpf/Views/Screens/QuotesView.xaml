@@ -237,7 +237,7 @@
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="140">
+                        <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ValidityLabel}" Style="{StaticResource ValidityText}" />

@@ -28,6 +28,51 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public SupplierInvoiceViewModel(InventoryService inventory, IAppDbContext db)
     {
         _inventory = inventory;
@@ -44,8 +89,12 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string billValue = "0";
     [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-    [ObservableProperty] private string receivedValue = "—";
-    [ObservableProperty] private string varianceLabel = "—";
+    // الكروت دي بتقراها عين محمد عشان يعرف الفرق بكام، فبتبدأ برقم (٠٫٠٠) مش بشرطة:
+    // الشرطة الملوّنة كانت بتقول «فيه فرق» من غير ما تقول كام.
+    [ObservableProperty] private string receivedValue = MoneyFormat.Amount(0m);
+    [ObservableProperty] private string varianceLabel = MoneyFormat.Amount(0m);
+    /// <summary>الفرق مش صفر — بيتحكم في لون كارت «فرق المطابقة» لوحده.</summary>
+    [ObservableProperty] private bool hasVariance;
     [ObservableProperty] private string openBillsLabel = "—";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
@@ -59,6 +108,10 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         await _gate.WaitAsync();
         _loading = true;
@@ -81,6 +134,12 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             _loading = false;
             _gate.Release();
         }
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     partial void OnSelectedSupplierChanged(BillOption? value)
@@ -140,6 +199,10 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         _allBills.Clear();
         var rows = await (
             from bill in _db.SupplierBills.AsNoTracking()
@@ -166,6 +229,12 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         ApplyBillFilter();
 
         OpenBillsLabel = rows.Count(r => r.Status != "paid").ToString("N0", CultureInfo.InvariantCulture);
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>Matches the invoice against what was actually received before it is posted.</summary>
@@ -198,6 +267,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         ReceivedValue = MoneyFormat.Amount(receivedValue);
         // الفرق ممكن يبقى سالب (فاتورة أقل من الاستلام)، فبيمشي على MoneyFormat زي ReceivedValue.
         VarianceLabel = MoneyFormat.Amount(value - receivedValue);
+        HasVariance = Math.Round(value - receivedValue, 2, MidpointRounding.AwayFromZero) != 0m;
         HasMessage = true;
         Message = received.Count == 0
             ? "الأمر ده مفيش عليه استلام — سجّل الاستلام الأول."

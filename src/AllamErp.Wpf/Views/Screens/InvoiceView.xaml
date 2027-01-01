@@ -119,8 +119,8 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="الفاتورة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    Margin="0,0,8,0" />
-                        <!-- الإجمالي في اسم الفاتورة بيتقص بنقط عند ٢٨٠px، فالتلميح بيعرض الاسم كامل -->
-                        <ComboBox Width="280" Style="{StaticResource AppComboBox}"
+                        <!-- الاسم الكامل «رقم — عميل — إجمالي» مقيس ٣٤٩px بـAlexandria ١٢.٥pt، فالعرض ٣٨٠px مع سهم القائمة؛ التلميح بيفضل احتياط لو الاسم أطول -->
+                        <ComboBox Width="380" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding Invoices}"
                                   SelectedItem="{Binding SelectedInvoice}"
                                   DisplayMemberPath="Label"
