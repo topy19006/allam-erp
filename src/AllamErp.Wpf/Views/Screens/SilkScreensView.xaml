@@ -1,9 +1,11 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkScreensView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) عنوان الشاشة + الفعل الأساسي -->
@@ -177,10 +179,10 @@
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                             <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                             <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100"
                                                 ElementStyle="{StaticResource MoneyText}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="110"
@@ -212,4 +214,26 @@
         <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="4,0,4,4"
                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

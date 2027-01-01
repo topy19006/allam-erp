@@ -179,7 +179,55 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
     private bool _loading;
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var loadOk = false;
+        BeginLoadVisual();
+    try
     {
         _loading = true;
         try
@@ -190,6 +238,13 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         {
             _loading = false;
         }
+
+        loadOk = true;
+    }
+    finally
+    {
+        EndLoadVisual(loadOk);
+    }
     }
 
     private async Task LoadCoreAsync()
@@ -310,6 +365,10 @@ public sealed partial class PartyProfileViewModel : ObservableObject
 
     private async Task RefreshAsync()
     {
+        var loadOk = false;
+        BeginLoadVisual();
+    try
+    {
         await _gate.WaitAsync();
         try
         {
@@ -319,6 +378,13 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         {
             _gate.Release();
         }
+
+        loadOk = true;
+    }
+    finally
+    {
+        EndLoadVisual(loadOk);
+    }
     }
 
     private async Task RefreshAsyncCoreAsync()

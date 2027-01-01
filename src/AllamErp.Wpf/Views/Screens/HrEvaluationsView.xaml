@@ -3,7 +3,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls">
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -67,10 +68,10 @@
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.8*" MinWidth="130" />
-                                <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                                <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                                <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="90" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"

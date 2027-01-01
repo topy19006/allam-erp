@@ -171,16 +171,16 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="95" MinWidth="128"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="95" MinWidth="128"
+                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="85" MinWidth="128"
+                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="95" MinWidth="128"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- نسبة مئوية — العمود ضيق عن قصد -->

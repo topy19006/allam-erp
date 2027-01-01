@@ -70,7 +70,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="القرار" Binding="{Binding Action}" Width="110" />
-                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="120" MinWidth="128"
+                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
