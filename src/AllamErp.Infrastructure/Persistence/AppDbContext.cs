@@ -61,6 +61,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         EnforcePermissions();
         RefreshRowVersions();
         SyncMonthlySummaries();
+        CascadeOwnedChildren();
         for (var attempt = 1; ; attempt++)
         {
             try
@@ -70,6 +71,10 @@ public partial class AppDbContext : DbContext, IAppDbContext
             catch (DbUpdateConcurrencyException ex)
             {
                 throw ConcurrencyConflictException.For(FirstAffectedEntity(ex));
+            }
+            catch (DbUpdateException ex) when (IsBlockedDelete(ex))
+            {
+                throw BlockedDelete();
             }
             catch (DbUpdateException ex) when (IsTransientLock(ex) && attempt < LockRetries)
             {
@@ -87,6 +92,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         EnforcePermissions();
         RefreshRowVersions();
         SyncMonthlySummaries();
+        CascadeOwnedChildren();
         for (var attempt = 1; ; attempt++)
         {
             try
@@ -97,12 +103,89 @@ public partial class AppDbContext : DbContext, IAppDbContext
             {
                 throw ConcurrencyConflictException.For(FirstAffectedEntity(ex));
             }
+            catch (DbUpdateException ex) when (IsBlockedDelete(ex))
+            {
+                throw BlockedDelete();
+            }
             catch (DbUpdateException ex) when (IsTransientLock(ex) && attempt < LockRetries)
             {
                 await Task.Delay(Backoff(attempt), cancellationToken);
                 RefreshRowVersions();
             }
         }
+    }
+
+    /// <summary>
+    /// بند ٦٧: الحذف النهائي بيمشي على اللي الموديل بيقوله، مش على شروط مكتوبة في كل خدمة.
+    /// العلاقة اللي معرّفة Cascade (بنود التكلفة، الألوان، المقاسات، الأقمشة، سطور التوريد)
+    /// بنشيل ولادها قبل الأب — بـSQL على الجدول نفسه، لأن قواعد العملاء اتعملت بـRestrict
+    /// على مستوى الـDDL فـEF لوحده مش هيعرف يشيل ولد مش متتبَّع.
+    /// العلاقة اللي فاضلة Restrict القاعدة بترفض الحذف، والرفض بيتحوّل لرسالة عربية في الكاتش تحت
+    /// بدل «FOREIGN KEY constraint failed» اللي كان بيطلع بانر «حدث خطأ غير متوقع» برقم مرجعي.
+    /// </summary>
+    private void CascadeOwnedChildren()
+    {
+        var deleted = ChangeTracker.Entries().Where(e => e.State == EntityState.Deleted).ToList();
+        if (deleted.Count == 0) return;
+
+        foreach (var principal in deleted)
+        {
+            var primaryKey = principal.Metadata.FindPrimaryKey();
+            if (primaryKey is null || primaryKey.Properties.Count != 1) continue;
+            var key = principal.Property(primaryKey.Properties[0].Name).CurrentValue;
+            if (key is null) continue;
+
+            foreach (var fk in principal.Metadata.GetReferencingForeignKeys())
+            {
+                if (fk.DeleteBehavior != DeleteBehavior.Cascade || fk.Properties.Count != 1) continue;
+
+                var child = fk.DeclaringEntityType;
+                var childTable = child.GetTableName();
+                var childColumn = fk.Properties[0].GetColumnName();
+                var childKeyColumn = child.FindPrimaryKey()?.Properties.FirstOrDefault()?.GetColumnName();
+                if (childTable is null || childColumn is null) continue;
+                // الخدمة لو شايلة الولاد بنفسها، مانشيلهمش من تحت إيديها.
+                if (ChangeTracker.Entries().Any(e => e.State == EntityState.Deleted && e.Metadata == child)) continue;
+
+                // ولاد الولد الأول، وبعدين الولاد.
+                foreach (var grandChild in child.GetReferencingForeignKeys())
+                {
+                    if (grandChild.DeleteBehavior != DeleteBehavior.Cascade || grandChild.Properties.Count != 1) continue;
+                    var grandChildTable = grandChild.DeclaringEntityType.GetTableName();
+                    var grandChildColumn = grandChild.Properties[0].GetColumnName();
+                    if (grandChildTable is null || grandChildColumn is null || childKeyColumn is null) continue;
+                    Database.ExecuteSqlRaw(
+                        "DELETE FROM \"" + grandChildTable + "\" WHERE \"" + grandChildColumn + "\" IN (SELECT \"" +
+                        childKeyColumn + "\" FROM \"" + childTable + "\" WHERE \"" + childColumn + "\" = {0})", key);
+                }
+
+                Database.ExecuteSqlRaw(
+                    "DELETE FROM \"" + childTable + "\" WHERE \"" + childColumn + "\" = {0}", key);
+            }
+        }
+    }
+
+    /// <summary>الحذف اترفض من القاعدة لأن عليه سجلات تابعة (Restrict) — بنترجمها لرسالة مفهومة.</summary>
+    private bool IsBlockedDelete(DbUpdateException ex) =>
+        ChangeTracker.Entries().Any(e => e.State == EntityState.Deleted) && IsForeignKeyViolation(ex);
+
+    private static DomainException BlockedDelete() =>
+        new("مينفعش يتحذف نهائي: السجل ده عليه مستندات أو حركة في مكان تاني. " +
+            "الحذف النهائي للحاجات اللي اتسجلت بالغلط بس — اللي عليه حركة بيتشال بالحذف الناعم.");
+
+    /// <summary>خطأ مفتاح أجنبي من القاعدة: SQLite كود ١٩، وSQL Server رقم ٥٤٧.</summary>
+    private static bool IsForeignKeyViolation(DbUpdateException ex)
+    {
+        for (Exception? inner = ex; inner is not null; inner = inner.InnerException)
+        {
+            if (inner is Microsoft.Data.Sqlite.SqliteException sqlite
+                && sqlite.SqliteErrorCode == 19
+                && sqlite.Message.Contains("FOREIGN KEY", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (inner is Microsoft.Data.SqlClient.SqlException sql && sql.Number == 547) return true;
+        }
+
+        return false;
     }
 
     /// <summary>
