@@ -72,12 +72,21 @@ public static class ScreenshotMode
             Child = content
         };
 
-        host.Measure(new Size(window.Width, double.PositiveInfinity));
+        // عرض غير محدود (NaN) معناه إن النافذة بتحدد عرضها من محتواها: بنقيسه الأول.
+        var width = window.Width;
+        host.Measure(new Size(double.IsNaN(width) ? double.PositiveInfinity : width, double.PositiveInfinity));
+        if (double.IsNaN(width))
+        {
+            width = System.Math.Ceiling(host.DesiredSize.Width);
+            host.Width = width;
+            host.Measure(new Size(width, double.PositiveInfinity));
+        }
+
         var height = System.Math.Ceiling(host.DesiredSize.Height);
-        host.Arrange(new Rect(0, 0, window.Width, height));
+        host.Arrange(new Rect(0, 0, width, height));
         host.UpdateLayout();
 
-        var bmp = new RenderTargetBitmap((int)window.Width, (int)height, 96, 96, PixelFormats.Pbgra32);
+        var bmp = new RenderTargetBitmap((int)System.Math.Ceiling(width), (int)height, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(host);
 
         var encoder = new PngBitmapEncoder();
@@ -88,6 +97,15 @@ public static class ScreenshotMode
 
     private static void Capture(Window window, string path)
     {
+        // نافذة SizeToContent=Height بترجع window.Height = NaN، وMeasure بـNaN بيرمي
+        // "UIElement.Measure(availableSize) cannot be called with NaN size." — وضع اللقطات
+        // كان بيقع على شاشة التفعيل قبل أي صورة. بنقيس الارتفاع بدل ما نفترضه.
+        if (double.IsNaN(window.Width) || double.IsNaN(window.Height))
+        {
+            CaptureAutoHeight(window, path);
+            return;
+        }
+
         var content = (FrameworkElement)window.Content;
         window.Content = null;
 
