@@ -130,9 +130,9 @@
                                 <DataGridTextColumn Header="القناة" Binding="{Binding Channel}" Width="90" />
                                 <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="2*" MinWidth="232" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="80" />
-                                <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="120" MinWidth="128"
+                                <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="120" MinWidth="128"
+                                <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
                             </DataGrid.Columns>

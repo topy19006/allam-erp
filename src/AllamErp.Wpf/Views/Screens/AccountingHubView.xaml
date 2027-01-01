@@ -106,13 +106,15 @@
                     <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
                         <StackPanel>
                             <TextBlock Text="الأصول / الالتزامات" Style="{StaticResource CardTitle}" />
-                            <StackPanel Orientation="Horizontal">
+                            <!-- WrapPanel: الرقمين دول أطول من عرض الكارت على ١٢٨٠، فالثاني كان بيتقص.
+                                 الالتفاف بينزّل الالتزامات سطر تاني بدل ما يقصها. -->
+                            <WrapPanel>
                                 <TextBlock Text="{Binding AssetsLabel}" Style="{StaticResource Meta}"
                                            FlowDirection="LeftToRight" />
                                 <TextBlock Text=" / " Style="{StaticResource Meta}" />
                                 <TextBlock Text="{Binding LiabilitiesLabel}" Style="{StaticResource Meta}"
                                            FlowDirection="LeftToRight" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Text="أرصدة الميزانية لحد النهارده" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>

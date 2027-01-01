@@ -77,7 +77,7 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                             <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -165,13 +165,13 @@
                                   AutomationProperties.Name="سطور العرض الإنجليزي">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60" MinWidth="64"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="80" MinWidth="128"
-                                                    ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="80" MinWidth="128"
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
