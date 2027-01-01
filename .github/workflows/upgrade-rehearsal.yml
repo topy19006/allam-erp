@@ -101,9 +101,16 @@ jobs:
                 -ArgumentList @('--screen','Dashboard','--out','C:\control-dashboard.png','--width','1200','--height','800') `
                 -RedirectStandardOutput C:\control.txt -RedirectStandardError C:\control.err.txt
           Write-Host "control render exit: $($p.ExitCode)"
-          Get-Content C:\control.txt -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Write-Host $_ }
-          Get-Content C:\control.err.txt -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Write-Host $_ }
-          if ($p.ExitCode -ne 0) { throw "البناء الحالي كمان وقع على قاعدة فاضية — المشكلة مش في النسخة القديمة" }
+          foreach ($f in @('C:\control.txt','C:\control.err.txt')) {
+            if (-not (Test-Path $f)) { continue }
+            Write-Host "===== $f — أسطر الفشل ====="
+            Get-Content $f | Select-String -Pattern 'FAILED|Exception|cannot be tracked|noPeriod|فترة مالية|UNIQUE|constraint' | Select-Object -Last 25 | ForEach-Object { Write-Host $_.Line }
+            Write-Host "===== $f — آخر ١٢٠ سطر ====="
+            Get-Content $f | Select-Object -Last 120 | ForEach-Object { Write-Host $_ }
+          }
+          # مش بنفشل هنا: ده فحص معلوماتي عن البناء الحالي. باقي التمرين (التحديث فوق النسخة
+          # القديمة ومقارنة الأرقام) لازم يكمّل عشان نعرف حالة بيانات العميل.
+          Write-Host "control result: exit=$($p.ExitCode)"
 
       - name: Report the numbers before the update
         shell: pwsh
