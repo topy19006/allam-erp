@@ -25,7 +25,9 @@ public sealed record DepartmentProfitRow(
     decimal ProfitAfterDistribution,
     decimal MarginPct,
     bool IsLoss,
-    string LabourSource = "")
+    string LabourSource = "",
+    // التكلفة مسجّلة؟ لو لأ، الهامش مينفعش يظهر كرقم نهائي — الشاشة بتعرض «—».
+    bool CostComplete = true)
 {
     /// <summary>الإيراد بعد إضافة التحويلات الداخلية — الأساس اللي الهامش بيتحسب عليه.</summary>
     public decimal TotalRevenue => RoundingPolicy.Money(Revenue + TransferIn);
@@ -381,11 +383,15 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             var totalRevenue = RoundingPolicy.Money(revenue + inAmount);
             var afterDistribution = RoundingPolicy.Money(direct - share);
             var directMargin = totalRevenue > 0m ? RoundingPolicy.Percent(direct / totalRevenue * 100m) : 0m;
-            var margin = totalRevenue > 0m ? RoundingPolicy.Percent(afterDistribution / totalRevenue * 100m) : 0m;
+            // الهامش من مكان واحد (MarginMath): تكلفة ناقصة = مفيش رقم، مش ١٠٠٪.
+            var costComplete = MarginMath.CostRecorded(revenue, materials + labourValue + waste + expenses);
+            var figure = MarginMath.Figure(totalRevenue, materials + labourValue + waste + expenses, costComplete);
+            var margin = figure.Pct ?? 0m;
 
             rows.Add(new DepartmentProfitRow(key, Departments.TitleAr(key), ModeLabelOf(key),
                 revenue, materials, labourValue, waste, expenses, inAmount, outAmount,
-                direct, directMargin, share, afterDistribution, margin, afterDistribution < 0m, labourSource));
+                direct, directMargin, share, afterDistribution, margin, afterDistribution < 0m, labourSource,
+                costComplete));
         }
 
         var totalRevenueSum = RoundingPolicy.Money(rows.Sum(r => r.Revenue));

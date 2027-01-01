@@ -58,8 +58,10 @@ public sealed partial class ProductionService
         order.VariancePct = order.EstimatedCost > 0m
             ? RoundingPolicy.Percent(order.Variance / order.EstimatedCost * 100m)
             : 0m;
-        order.Profit = RoundingPolicy.Money(revenue - cost);
-        order.MarginPct = revenue > 0m ? RoundingPolicy.Percent(order.Profit / revenue * 100m) : 0m;
+        // الهامش من مكان واحد: أمر بيتقفل من غير أي تكلفة مسجّلة مابياخدش هامش ١٠٠٪.
+        var closingFigure = MarginMath.Figure(revenue, cost);
+        order.Profit = closingFigure.Profit;
+        order.MarginPct = closingFigure.Pct ?? 0m;
         order.Status = ClosedStatus;
         order.ClosedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);

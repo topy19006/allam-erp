@@ -87,7 +87,9 @@ public sealed record DtfKpis(
     decimal AverageMarginPct,
     int PressedPiecesToday,
     decimal MetersThisMonth,
-    int UnderThreshold);
+    int UnderThreshold,
+    // التكلفة مسجّلة؟ لو لأ الهامش مينفعش يظهر كرقم — اللوحة بتعرض «—».
+    bool CostComplete = true);
 
 public sealed record DtfBoard(
     IReadOnlyList<DtfStageBucket> Stages,
@@ -838,6 +840,8 @@ public sealed partial class DtfService
         var cost = openRows.Sum(r => r.EstimatedCostTotal);
         var profit = revenue - cost;
 
+        // الهامش من مكان واحد: لو مفيش أمر عليه تكلفة مسجّلة، مفيش رقم — مش ١٠٠٪.
+        var boardFigure = MarginMath.Figure(revenue, cost);
         var kpis = new DtfKpis(
             openRows.Count,
             openRows.Count(r => r.Status == DtfStatus.Draft),
@@ -845,8 +849,8 @@ public sealed partial class DtfService
             openRows.Count(r => r.Stage == DtfStage.PowderCured),
             openRows.Count(r => r.Stage == DtfStage.Pressed),
             revenue, cost, profit,
-            revenue > 0m ? Math.Round(profit / revenue * 100m, 2) : 0m,
-            pressedTodayTotal, metersThisMonth, underThreshold);
+            boardFigure.Pct ?? 0m,
+            pressedTodayTotal, metersThisMonth, underThreshold, boardFigure.CostComplete);
 
         return new DtfBoard(stages, machines, todo, kpis, settings);
     }

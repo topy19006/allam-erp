@@ -13,7 +13,13 @@ public sealed record InvoiceProfitRow(int InvoiceId, string Number, DateOnly Dat
     /// هامش الفاتورة. <c>null</c> لما مفيش مبيعات صافية — مش صفر: صفر معناها «بعت بلا ربح»،
     /// ودي حاجة تانية خالص. العرض هو اللي يقرر يعرض «—» ولا لأ.
     /// </summary>
-    public decimal? MarginPct => NetSales <= 0m ? null : RoundingPolicy.Percent(GrossProfit / NetSales * 100m);
+    /// <summary>
+    /// نفس شرط الهامش في كل النظام: مفيش مبيعات، أو التكلفة نفسها مش مسجّلة (صفر مع مبيعات)
+    /// → مفيش رقم. صفر معناها «بعت بلا ربح»، ومش مسجّلة حاجة تانية.
+    /// </summary>
+    public decimal? MarginPct => NetSales <= 0m || !MarginMath.CostRecorded(NetSales, Cogs)
+        ? null
+        : RoundingPolicy.Percent(GrossProfit / NetSales * 100m);
 }
 
 /// <summary>

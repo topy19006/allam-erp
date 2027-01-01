@@ -52,13 +52,18 @@ public sealed class DepartmentProfitRowItem
         DirectProfit = labourMissing
             ? "—"
             : MoneyFormat.Amount(row.DirectProfit) + (isTotal && anyLabourMissing ? " ⚠" : string.Empty);
-        DirectMargin = marginHidden || (isTotal && anyLabourMissing) ? "—" : Percent(row.DirectMarginPct);
+        // تكلفة القسم ناقصة = مفيش هامش يظهر. صفر رقم، و«—» هي الصح.
+        DirectMargin = marginHidden || !row.CostComplete || (isTotal && anyLabourMissing)
+            ? "—"
+            : Percent(row.DirectMarginPct);
         NetTransfer = MoneyFormat.OrDash(row.TransferIn - row.TransferOut);
         SharedShare = MoneyFormat.Amount(row.SharedShare);
         AfterDistribution = labourMissing
             ? "—"
             : MoneyFormat.Amount(row.ProfitAfterDistribution) + (isTotal && anyLabourMissing ? " ⚠" : string.Empty);
-        Margin = marginHidden || (isTotal && anyLabourMissing) ? "—" : Percent(row.MarginPct);
+        Margin = marginHidden || !row.CostComplete || (isTotal && anyLabourMissing)
+            ? "—"
+            : Percent(row.MarginPct);
         Status = isTotal ? "—" : row.IsLoss ? "خاسر" : "رابح";
         Tone = isTotal ? "neutral" : row.IsLoss ? "danger" : "success";
         IsTotal = isTotal;

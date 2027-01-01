@@ -71,8 +71,9 @@ public sealed class ProfitabilityService
         var totalCost = closed && order.ActualCost > 0m
             ? order.ActualCost
             : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
-        var profit = RoundingPolicy.Money(revenue - totalCost);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        var figure = MarginMath.Figure(revenue, totalCost);
+        var profit = figure.Profit;
+        var margin = figure.Pct ?? 0m;
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
             totalCost, profit, margin, sewing.Basis);
@@ -215,8 +216,9 @@ public sealed class ProfitabilityService
             var totalCost = closed && order.ActualCost > 0m
                 ? order.ActualCost
                 : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
-            var orderProfit = RoundingPolicy.Money(revenue - totalCost);
-            var margin = revenue > 0m ? RoundingPolicy.Percent(orderProfit / revenue * 100m) : 0m;
+            var orderFigure = MarginMath.Figure(revenue, totalCost);
+            var orderProfit = orderFigure.Profit;
+            var margin = orderFigure.Pct ?? 0m;
 
             orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
                 linkedPrintingCost, totalCost, orderProfit, margin, basis));
