@@ -288,6 +288,10 @@ public sealed class ReportsAnalyticsService
 
         // أوامر DTF: نفس تعريف OrderActualCostAsync — الصرف الفعلي لو موجود وإلا التقديري،
         // والعمالة والمصاريف المباشرة والهالك من بنود التكلفة.
+        // العمالة من نفس دالة أرباح الأقسام (DtfLabour): أجر مسجّل → الفعلي، مفيش → التقديري.
+        var dtfLabourFigures = await DtfLabour.ByOrderAsync(_db,
+            dtfOrders.Select(o => (o.Id, o.ProductionOrderId)).ToList(), start, end, cancellationToken);
+
         foreach (var order in dtfOrders)
         {
             var orderLines = dtfCostLines.Where(l => l.OrderId == order.Id).ToList();
@@ -300,7 +304,10 @@ public sealed class ReportsAnalyticsService
             var actualMaterials = SumOf(DtfCostCategory.MaterialIssue);
             var estimatedMaterials = SumOf(DtfCostCategory.Materials);
             var dtfMaterials = RoundingPolicy.Money(actualMaterials > 0m ? actualMaterials : estimatedMaterials);
-            var dtfLabor = RoundingPolicy.Money(SumOf(DtfCostCategory.Labour));
+            var labourFigure = dtfLabourFigures.TryGetValue(order.Id, out var figure)
+                ? figure
+                : new DtfLabourFigure(0m, DtfLabourFigure.None);
+            var dtfLabor = RoundingPolicy.Money(labourFigure.Amount);
             var dtfWaste = RoundingPolicy.Money(SumOf(DtfCostCategory.Waste));
             var dtfExpenses = RoundingPolicy.Money(SumOf(DtfCostCategory.Electricity, DtfCostCategory.Maintenance,
                 DtfCostCategory.Machine, DtfCostCategory.Rent));
@@ -313,7 +320,10 @@ public sealed class ReportsAnalyticsService
             // «تقديري» مش «فعلي»: الصرف التقديري بيتعلّم عشان الشاشة تنبّه زي أي تكلفة ناقصة.
             var dtfBasis = dtfRevenue > 0m && dtfCost == 0m
                 ? "unrecorded"
-                : actualMaterials <= 0m && estimatedMaterials > 0m ? "estimated" : "actual";
+                : actualMaterials <= 0m && estimatedMaterials > 0m
+                  || labourFigure.Source == DtfLabourFigure.Estimated
+                    ? "estimated"
+                    : "actual";
 
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var dtfCustomer) ? dtfCustomer : "عميل",
