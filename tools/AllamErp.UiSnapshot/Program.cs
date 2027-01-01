@@ -1018,6 +1018,23 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --wait-notifications: إشعارات الجلسة بتتحمّل async بعد فتح الشل، فاللقطة الثابتة
+        // بعد ٣٫٥ ثانية ممكن تسبقها وتطلع من غير كروت. بنستنى ظهورها (أو مهلة) عشان
+        // اللقطة تبقى دليل إن الإشعارات بتيجي من البيانات، مش من سيدر.
+        if (args.Contains("--wait-notifications"))
+        {
+            var notifications = FindByName<AllamErp.Wpf.Controls.NotificationCenter>(window, "Notifications");
+            var notificationWait = 0;
+            while (notifications is not null && notifications.Count == 0 && notificationWait < 12000)
+            {
+                Pump(200);
+                notificationWait += 200;
+            }
+
+            Log($"notifications visible: {notifications?.Count ?? -1} after {notificationWait} ms");
+            Console.WriteLine($"NOTIFICATIONS count={notifications?.Count ?? -1} waited={notificationWait}");
+        }
+
         // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
         // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
         // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
@@ -1029,7 +1046,12 @@ public static class Program
             // لقطة نسبة للنافذة نفسها، مش منطقة من الشاشة: إعادة فتح الشاشة بتعيد تمركز
             // النافذة، فمنطقة ثابتة على الشاشة بتصوّر النافذة في مكان مختلف والمقارنة تبقى
             // بتقيس موضع النافذة بدل أثر الحركة.
-            var motionOn = ScreenCapture.Capture(window, ChromeHeight, out _);
+            // مدة ثابتة مش كفاية: تحميل بيانات الديمو بياخد وقت متغيّر على الـrunner،
+            // فالثانية اللي بنصوّر فيها بتقع في لحظة مختلفة من التحميل في كل تمريرة.
+            // ده خلّى المقارنة تقيس **البيانات** مش الحركة (PeriodClose طلع ٢٤ فترة
+            // مقابل «مفيش فترات»، وVatReturn العكس). بنستنى لحد ما الشاشة تستقر فعلاً:
+            // بنصوّر، نستنى، نصوّر تاني، ونكمّل لحد ما لقطتين يتطابقوا.
+            var motionOn = CaptureWhenStable(window, "on");
             ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
@@ -1037,9 +1059,8 @@ public static class Program
             shell.ShowScreen("Dashboard");
             Pump(900);
             shell.ShowScreen(screen);
-            Pump(3500);
 
-            var motionOff = ScreenCapture.Capture(window, ChromeHeight, out _);
+            var motionOff = CaptureWhenStable(window, "off");
             ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
 
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
@@ -2088,6 +2109,32 @@ public static class Program
 
         BitmapSource Grab(out int contentPercent)
         {
+            // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+            // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+            // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+            System.Windows.Input.Keyboard.ClearFocus();
+            Pump(80);
+
+            // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
+            // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
+            if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
+            {
+                var scrollers = new List<System.Windows.Controls.ScrollViewer>();
+                for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                    if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
+                scrollers.AddRange(ScrollViewers(topRoot));
+
+                foreach (var scroller in scrollers.Distinct())
+                {
+                    scroller.ScrollToVerticalOffset(0);
+                    scroller.ScrollToHorizontalOffset(0);
+                }
+
+                (topRoot as FrameworkElement)?.UpdateLayout();
+                Pump(250);
+                Log($"scrolled to top ({scrollers.Count} scrollers)");
+            }
+
             if (exactRender && shellRoot is not null)
             {
                 // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
@@ -2148,32 +2195,6 @@ public static class Program
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
-        }
-
-        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
-        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
-        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
-        System.Windows.Input.Keyboard.ClearFocus();
-        Pump(80);
-
-        // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
-        // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
-        if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
-        {
-            var scrollers = new List<System.Windows.Controls.ScrollViewer>();
-            for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
-                if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
-            scrollers.AddRange(ScrollViewers(topRoot));
-
-            foreach (var scroller in scrollers.Distinct())
-            {
-                scroller.ScrollToVerticalOffset(0);
-                scroller.ScrollToHorizontalOffset(0);
-            }
-
-            (topRoot as FrameworkElement)?.UpdateLayout();
-            Pump(250);
-            Log($"scrolled to top ({scrollers.Count} scrollers)");
         }
 
         var shot = Grab(out var contentPercent);
@@ -2407,6 +2428,43 @@ public static class Program
         timer.Start();
         System.Windows.Threading.Dispatcher.PushFrame(frame);
         timer.Stop();
+    }
+
+    /// <summary>لقطة بعد ما الشاشة تستقر: لقطتين متتاليتين متطابقتين، بحد أقصى ٢٠ ثانية.</summary>
+    private static BitmapSource CaptureWhenStable(Window window, string tag)
+    {
+        const int settleMs = 300;
+        const int maxWaitMs = 20000;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var previous = ScreenCapture.Capture(window, ChromeHeight, out _);
+        while (watch.ElapsedMilliseconds < maxWaitMs)
+        {
+            Pump(settleMs);
+            var current = ScreenCapture.Capture(window, ChromeHeight, out _);
+            if (SamePixels(previous, current))
+            {
+                Log($"stable[{tag}]: settled after {watch.ElapsedMilliseconds}ms");
+                return current;
+            }
+
+            previous = current;
+        }
+
+        // شاشة فيها حركة مستمرة (نبض/لمعان) عمرها ما بتستقر؛ بناخد آخر لقطة وبنقولها في السجل
+        // بدل ما نعلّق التشغيل كله.
+        Log($"stable[{tag}]: لم تستقر خلال {maxWaitMs}ms — بناخد آخر لقطة");
+        return previous;
+    }
+
+    private static bool SamePixels(BitmapSource a, BitmapSource b)
+    {
+        if (a.PixelWidth != b.PixelWidth || a.PixelHeight != b.PixelHeight) return false;
+        var stride = a.PixelWidth * ((a.Format.BitsPerPixel + 7) / 8);
+        var left = new byte[stride * a.PixelHeight];
+        var right = new byte[stride * b.PixelHeight];
+        a.CopyPixels(left, stride, 0);
+        b.CopyPixels(right, stride, 0);
+        return left.AsSpan().SequenceEqual(right);
     }
 
     private static void Save(FrameworkElement element, string path)
