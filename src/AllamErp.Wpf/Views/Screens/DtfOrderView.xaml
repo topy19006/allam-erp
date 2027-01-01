@@ -85,6 +85,14 @@
                     <Button Content="المرحلة اللي بعدها" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
                             Command="{Binding AdvanceCommand}" AutomationProperties.Name="نقل الأمر للمرحلة اللي بعدها" />
+                    <ComboBox Width="180" Margin="0,0,8,0" Style="{StaticResource AppComboBox}"
+                              ItemsSource="{Binding StageWorkers}" SelectedItem="{Binding StageWorker}"
+                              DisplayMemberPath="Name"
+                              Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
+                              AutomationProperties.Name="العامل على المرحلة الجاية" />
+                    <Button Content="أنشئ فاتورة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding IssueInvoiceCommand}" AutomationProperties.Name="أنشئ فاتورة من أمر DTF" />
                     <Button Content="رجوع للوحة" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
                             Command="{Binding OpenBoardCommand}" AutomationProperties.Name="رجوع للوحة DTF" />
                     <Button Content="حفظ واعتماد التصميم" Style="{StaticResource PrimaryButton}"
