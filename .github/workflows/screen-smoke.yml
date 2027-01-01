@@ -53,7 +53,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path smoke | Out-Null
           # كل مفتاح هنا اتكسر قبل كده، أو بيستخدم مورد من App.xaml، أو فيه نصوص أرقام
           # (النِسَب وشرائح الأيام) اللي بوابات التنسيق بتشتغل عليها — القايمة بتكبر بالعيب مش بالرأي.
-          $screens = @('SilkJob', 'MarginLadder', 'DtfCalculator', 'SublimationCalculator', 'ReportIdleStock')
+          # SilkMaterials و SublimationOrder اتضافوا بعد ما فتحوا ببانر خطأ في جولة covB
+          # (REF-20270101-061326-2A00 و REF-20270101-061643-368E) والبوابة مكانتش بتشوفهم.
+          $screens = @('SilkJob', 'MarginLadder', 'DtfCalculator', 'SublimationCalculator', 'ReportIdleStock',
+                       'SilkMaterials', 'SublimationOrder')
           $failed = @()
           foreach ($key in $screens) {
             $png = "smoke/$key.png"
