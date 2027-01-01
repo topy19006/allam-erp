@@ -78,7 +78,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="3" ui:TangibleMotion.Entrance="True">
+                        <!-- مفيش Entrance هنا: TangibleMotion.Targets بيقرا أبناء Panel/ScrollViewer/ContentControl،
+                             وBorder هو Decorator — فالعلامة كانت بتعدي من غير أي حركة. -->
+                        <Border Background="{TemplateBinding Background}" CornerRadius="3">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </ControlTemplate>
