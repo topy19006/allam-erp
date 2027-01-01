@@ -1,9 +1,11 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesCreditView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر -->
@@ -118,16 +120,16 @@
                             </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                                         <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="100"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="100" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="حد الائتمان" Binding="{Binding Limit}" Width="100"
+                                        <DataGridTextColumn Header="حد الائتمان" Binding="{Binding Limit}" Width="100" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="100"
+                                        <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="100" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60"
+                                        <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
@@ -156,7 +158,7 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
                                             <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
-                                            <DataGridTextColumn Header="المتأخر" Binding="{Binding Overdue}" Width="100"
+                                            <DataGridTextColumn Header="المتأخر" Binding="{Binding Overdue}" Width="100" MinWidth="128"
                                                                 ElementStyle="{StaticResource NumericCell}"
                                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                                             <DataGridTextColumn Header="التذكير" Binding="{Binding Bucket}" Width="100" />
@@ -195,10 +197,10 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
                                         <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="100"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="100" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="فواتير مفتوحة" Binding="{Binding OpenInvoices}" Width="110"
+                                        <DataGridTextColumn Header="فواتير مفتوحة" Binding="{Binding OpenInvoices}" Width="110" MinWidth="96"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="آخر إرسال" Binding="{Binding LastSent}" Width="110" />
@@ -274,4 +276,25 @@
             </StackPanel>
         </Grid>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

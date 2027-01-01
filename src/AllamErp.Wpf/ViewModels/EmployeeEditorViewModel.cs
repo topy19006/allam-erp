@@ -5,6 +5,7 @@ using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -93,7 +94,7 @@ public sealed partial class EmployeeEditorViewModel : ObservableObject
     partial void OnSelectedEmployeeChanged(EmployeeEditorRow? value)
     {
         if (value is null) return;
-        _ = LoadEmployeeAsync(value.Id);
+        UiTask.Fire(() => LoadEmployeeAsync(value.Id), nameof(EmployeeEditorViewModel));
     }
 
     private async Task LoadEmployeeAsync(int employeeId)

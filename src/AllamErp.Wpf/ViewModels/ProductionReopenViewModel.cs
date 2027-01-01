@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -81,7 +82,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(ReopenOrderOption? value)
     {
-        if (!_loading && value is not null) _ = LoadStagesAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadStagesAsync, nameof(ProductionReopenViewModel));
     }
 
     private async Task LoadStagesAsync()

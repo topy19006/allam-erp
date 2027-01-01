@@ -843,7 +843,7 @@
                 <!-- كروت التحليل التفصيلي: خزنة، هدف، عمليات، خامات (المتأخرات نزلت الصف السفلي) -->
                 <StackPanel Grid.Row="3" Margin="0,16,0,0">
                 <!-- الخزنة -->
-                <Border Style="{StaticResource MotionCard}" Padding="16"
+                <Border x:Name="TreasuryCard" Style="{StaticResource MotionCard}" Padding="16"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[treasury].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -851,7 +851,8 @@
                             <ColumnDefinition Width="320" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
+                        <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" Padding="14" Margin="0,0,14,0">
+                <StackPanel Grid.Column="0">
                             <TextBlock Text="الخزنة" Style="{StaticResource CardTitle}" />
                             <UniformGrid Columns="3" Margin="0,8,0,0">
                                 <StackPanel>
@@ -861,8 +862,18 @@
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="خارج النهاردة" Style="{StaticResource CardDescription}" />
-                                    <TextBlock Text="{Binding TreasuryOut}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
-                                               Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
+                                    <TextBlock Text="{Binding TreasuryOut}" FontSize="{StaticResource FontLg}" FontWeight="Bold" FlowDirection="LeftToRight">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCashOut}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="رصيد الخزنة" Style="{StaticResource CardDescription}" />
@@ -871,6 +882,7 @@
                                 </StackPanel>
                             </UniformGrid>
                         </StackPanel>
+                </Border>
                         <DataGrid Grid.Column="1" ItemsSource="{Binding TreasuryMovements}" AutoGenerateColumns="False"
                                   IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
                                   Background="Transparent" BorderThickness="0" MinHeight="150" Margin="12,0,0,0" VerticalScrollBarVisibility="Disabled">
@@ -893,7 +905,7 @@
                 </Border>
 
                 <!-- هدف الشهر -->
-                <Border Style="{StaticResource MotionCard}" Padding="16"
+                <Border x:Name="GoalCard" Style="{StaticResource MotionCard}" Padding="16"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[goal].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -919,7 +931,8 @@
                             <TextBlock Text="{Binding GoalStatus}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
                                        Visibility="{Binding HasGoalStatus, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
-                        <UniformGrid Grid.Column="1" Columns="2" Width="360">
+                        <UniformGrid Grid.Column="1" Columns="2" Width="360"
+                                     Visibility="{Binding HasGoal, Converter={StaticResource BoolToVis}}">
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="المبيعات المتحققة" Style="{StaticResource CardDescription}" />
                                 <TextBlock Text="{Binding GoalSalesPct}" FontSize="{StaticResource FontXl}" FontWeight="Bold"
@@ -939,7 +952,7 @@
                 </Border>
 
                 <!-- آخر العمليات -->
-                <Border Style="{StaticResource MotionCard}" Padding="0"
+                <Border x:Name="OperationsCard" Style="{StaticResource MotionCard}" Padding="0"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[operations].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -971,7 +984,7 @@
                 </Border>
 
                 <!-- الخامات الحرجة -->
-                <Border Style="{StaticResource MotionCard}" Padding="0"
+                <Border x:Name="MaterialsCard" Style="{StaticResource MotionCard}" Padding="0"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[materials].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -1026,7 +1039,7 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}">
                     <StackPanel>
                         <TextBlock Text="تخصيص الكروت" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك."
+                        <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك. وينفع كمان تسحب القسم نفسه من على الرئيسية وتحطه في مكان تاني."
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,8" />
                         <!-- بند ٤٦: سحب وإفلات لترتيب الكروت + إظهار/إخفاء لكل كارت، والترتيب بيتحفظ لحسابك -->
                         <ItemsControl ItemsSource="{Binding CardPreferences}" AutomationProperties.Name="قائمة كروت الرئيسية">

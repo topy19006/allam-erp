@@ -125,25 +125,66 @@ public sealed class ShellMotionSpecTests
     [Fact]
     public void MotionV3_DurationsAreTheShortMotionTokens_NotLiteralNumbers()
     {
-        var dictionary = new ResourceDictionary
+        // pack://application بيحتاج Application.ResourceAssembly مسجّل، والـResourceDictionary
+        // محتاج ثريد STA. من غير الاتنين التست بيعدّي أو يفشل حسب ترتيب تشغيل الاختبارات —
+        // يعني بيدّي إشارة كاذبة. بنجهّز الاتنين هنا بدل ما نستنى تست تاني يعملها.
+        UiTestThread.Run(() =>
         {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/MotionV3.xaml")
+            WpfThemeResources.Ensure();
+
+            var dictionary = new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/AllamErp;component/Theme/MotionV3.xaml")
+            };
+
+            // MotionV3.xaml بيحط المدة كـMsDuration (MarkupExtension بياخد الرقم من MotionTokens)،
+        // مش Duration خام. القيمة اللي بتتحفظ في الـResourceDictionary هي الـMsDuration نفسه.
+        // الاختبار بيسأل عن **الرقم** مش عن طريقة التخزين: التوكن ممكن يكون MsDuration
+        // (MarkupExtension) أو Duration خام أو رقم، والقيمة اللي بتتحفظ هي اللي بتتقرا.
+        int Ms(string key) => dictionary[key] switch
+        {
+            MsDuration token => token.Value,
+            Duration duration => (int)duration.TimeSpan.TotalMilliseconds,
+            TimeSpan span => (int)span.TotalMilliseconds,
+            int ms => ms,
+            double ms => (int)ms,
+            var other => throw new InvalidOperationException(
+                $"مدة غير معروفة في MotionV3.xaml: {key} → {other?.GetType().Name ?? "null"}")
         };
 
-        int Ms(string key) => (int)((Duration)dictionary[key]).TimeSpan.TotalMilliseconds;
+            Ms("MotionQuick").Should().Be(MotionTokens.HoverMs);
+            Ms("MotionBase").Should().Be(MotionTokens.NavBaseMs);
+            Ms("MotionMove").Should().Be(MotionTokens.NavMoveMs);
+            Ms("MotionPanel").Should().Be(MotionTokens.NavPanelMs);
 
-        Ms("MotionQuick").Should().Be(MotionTokens.HoverMs);
-        Ms("MotionBase").Should().Be(MotionTokens.NavBaseMs);
-        Ms("MotionMove").Should().Be(MotionTokens.NavMoveMs);
-        Ms("MotionPanel").Should().Be(MotionTokens.NavPanelMs);
+            MotionTokens.HoverMs.Should().Be(150);
+            MotionTokens.NavBaseMs.Should().Be(180);
+            MotionTokens.NavMoveMs.Should().Be(200);
+            MotionTokens.NavPanelMs.Should().Be(250);
+        });
+    }
 
-        MotionTokens.HoverMs.Should().Be(150);
-        MotionTokens.NavBaseMs.Should().Be(180);
-        MotionTokens.NavMoveMs.Should().Be(200);
-        MotionTokens.NavPanelMs.Should().Be(250);
+    [Fact]
+    public void ReducedMotion_DisablesTheTransition_ButTheCheckOverrideDoesNot()
+    {
+        // تقليل الحركة من ويندوز: الانتقال بيتقفل خالص.
+        ShellMotionSpec.TransitionsDisabled(reducedMotionOverride: null, animationOverride: null, animationsEnabled: false)
+            .Should().BeTrue();
+
+        // تجاوز الفحص (AnimationOverride=false) بيفضل يشغّل الانتقال بمدد v6 — عشان الفحص يقيسه.
+        ShellMotionSpec.TransitionsDisabled(null, false, false).Should().BeFalse();
+        ShellMotionSpec.TransitionsDisabled(null, true, false).Should().BeFalse();
+
+        // الحركة شغالة عادي.
+        ShellMotionSpec.TransitionsDisabled(null, null, true).Should().BeFalse();
+
+        // تجاوز صريح للفحص بيغلب إعدادات النظام.
+        ShellMotionSpec.TransitionsDisabled(true, null, true).Should().BeTrue();
+        ShellMotionSpec.TransitionsDisabled(false, null, false).Should().BeFalse();
     }
 
     private static string FindSource(params string[] parts)
+
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         for (var level = 0; level < 10 && directory is not null; level++, directory = directory.Parent)

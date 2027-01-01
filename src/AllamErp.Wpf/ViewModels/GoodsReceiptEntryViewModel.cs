@@ -201,7 +201,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(ReceiptOption? value)
     {
-        if (!_loading) _ = LoadLinesAsync();
+        if (!_loading) UiTask.Fire(LoadLinesAsync, nameof(GoodsReceiptEntryViewModel));
     }
 
     private async Task LoadLinesAsync()

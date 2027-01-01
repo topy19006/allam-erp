@@ -50,7 +50,7 @@ public sealed partial class ExpensesViewModel : ObservableObject
     private readonly IClock _clock;
     private readonly AllamErp.Wpf.Services.AttachmentStore _attachments;
 
-    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private bool isLoading;
 
     /// <summary>
     /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
@@ -59,13 +59,45 @@ public sealed partial class ExpensesViewModel : ObservableObject
     private bool _hasLoadedOnce;
 
     /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
-    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
 
     /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
-    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    // ---------------- علامة التحميل متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة ----------------
+
+    /// <summary>
+    /// مدة التأخير البصري قبل ما الهيكل أو العلامة يظهروا: الشاشة اللي بتحمّل في أقل من كده
+    /// مش بتشوف ومضة خالص — والبطيئة بس هي اللي بتشوف العلامة.
+    /// </summary>
+    private const int VisualDelayMs = 180;
+
+    private bool _showLoadingVisual;
+    private int _visualToken;
 
     partial void OnIsLoadingChanged(bool value)
     {
+        if (value)
+        {
+            var token = ++_visualToken;
+            _ = ShowLoadingVisualAfterDelayAsync(token);
+            return;
+        }
+
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && IsLoading) SetLoadingVisual(true);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
         OnPropertyChanged(nameof(ShowSkeleton));
         OnPropertyChanged(nameof(ShowRefreshing));
     }

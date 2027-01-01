@@ -50,6 +50,33 @@ public static class UiTask
         }
     }
 
+    /// <summary>
+    /// تشغيل تحميل من جوه الـViewModel (تغيير فلتر، إعادة قراءة) بنفس معالجة الأخطاء —
+    /// من غير بوابة UiTask.Run العامة. قبل كده كان `_ = LoadAsync()` بيسيب أي استثناء
+    /// في Task محدش بيقراه، فالشاشة كانت تفضل فاضية والخطأ مايتقالش خالص.
+    /// </summary>
+    public static void Fire(Func<Task> work, string screen)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        _ = FireAsync(work, screen);
+
+        static async Task FireAsync(Func<Task> work, string screen)
+        {
+            try
+            {
+                await work();
+            }
+            catch (OperationCanceledException)
+            {
+                // المستخدم غيّر الفلتر أو قفل الشاشة — مفيش خطأ يستحق رسالة.
+            }
+            catch (Exception ex)
+            {
+                Report(ex, screen);
+            }
+        }
+    }
+
     /// <summary>نفس المعالجة بس متاحة لو الشاشة عايزة تمسك الخطأ بنفسها.</summary>
     public static void Report(Exception exception, string screen)
     {

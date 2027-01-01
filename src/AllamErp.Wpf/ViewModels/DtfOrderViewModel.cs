@@ -56,12 +56,14 @@ public sealed record DtfOption(int Id, string Label)
 public sealed partial class DtfOrderViewModel : ObservableObject
 {
     private readonly DtfService _dtf;
+    private readonly SalesService _sales;
     private int? _orderId;
     private int? _filmConsumableId;
 
-    public DtfOrderViewModel(DtfService dtf)
+    public DtfOrderViewModel(DtfService dtf, SalesService sales)
     {
         _dtf = dtf;
+        _sales = sales;
         ModeOptions = new ObservableCollection<DtfOption>(OperationModes.All
             .Select(m => new DtfOption((int)m, OperationModes.TitleAr(m))));
         QualityOptions = new ObservableCollection<DtfOption>(DtfQualityMode.All
@@ -113,7 +115,55 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [ObservableProperty] private string marginPct = "0.00";
     [ObservableProperty] private string marginTone = "neutral";
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         try
         {
@@ -171,6 +221,13 @@ public sealed partial class DtfOrderViewModel : ObservableObject
             Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     private async Task LoadExistingAsync(int orderId)
@@ -417,6 +474,42 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         {
             var next = await _dtf.AdvanceStageAsync(id);
             Message = $"اتنقل لمرحلة {DtfStage.Label(next)}.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
+            MessageTone = "danger";
+        }
+    }
+
+    /// <summary>
+    /// فاتورة من أمر DTF. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromDtfAsync) وبتسجّل
+    /// قيد اليومية (مدينين · إيراد · ضريبة مخرجات)، بس مكانش فيه زرار بيوصلها من الشاشة —
+    /// فالأمر كان بيتسلّم وميتفوترش، وإيراده مايدخلش الحسابات. الزرار ده هو الوصلة.
+    /// </summary>
+    [RelayCommand]
+    private async Task IssueInvoiceAsync()
+    {
+        if (_orderId is not { } id)
+        {
+            Message = "احفظ الأمر الأول، وبعدها اعمل الفاتورة.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var issued = await _sales.CreateInvoiceFromDtfAsync(id);
+            if (issued.IsFailure)
+            {
+                Message = issued.Error.Message;
+                MessageTone = "warning";
+                return;
+            }
+
+            Message = $"اتعملت فاتورة {issued.Value.InvoiceNumber} — والقيد اتسجل في اليومية.";
             MessageTone = "success";
             await LoadExistingAsync(id);
         }

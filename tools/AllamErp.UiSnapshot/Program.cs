@@ -488,6 +488,23 @@ public static class Program
             return result.Value.Ok ? 0 : 7;
         }
 
+        // فحص تجميع أرصدة الأطراف: «رصيد المورد = مشتريات − مدفوعات» و«رصيد العميل = فواتير − محصل».
+        // بيطبع الفروق بس (قراءة، من غير أي تعديل) — عشان نتأكد إن اللي على الشاشة بيتجمع صح.
+        if (args.Contains("--party-balances"))
+        {
+            using var balanceScope = host.Services.CreateScope();
+            var reconciliation = balanceScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Services.AccountingReconciliationService>();
+            var rows = reconciliation.PartyBalancesAsync().GetAwaiter().GetResult();
+            var mismatched = rows.Where(r => !r.IsMatched).ToList();
+            foreach (var row in rows)
+            {
+                Console.WriteLine($"PARTY {row.Kind} {row.Code} {row.Name}: opening={row.OpeningBalance} documents={row.Documents} computed={row.ComputedBalance} stored={row.BookBalance} diff={row.Difference}{(row.IsMatched ? "" : " MISMATCH")}");
+            }
+            Console.WriteLine($"party-balances rows={rows.Count} mismatched={mismatched.Count}");
+            return mismatched.Count == 0 ? 0 : 8;
+        }
+
         // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
         if (args.Contains("--counts"))
         {
@@ -990,8 +1007,68 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
+        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
+        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
+        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
+        if (args.Contains("--tangible-frames"))
+        {
+            return TangibleFrames.Run(window, shell, args);
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // --wait-notifications: إشعارات الجلسة بتتحمّل async بعد فتح الشل، فاللقطة الثابتة
+        // بعد ٣٫٥ ثانية ممكن تسبقها وتطلع من غير كروت. بنستنى ظهورها (أو مهلة) عشان
+        // اللقطة تبقى دليل إن الإشعارات بتيجي من البيانات، مش من سيدر.
+        if (args.Contains("--wait-notifications"))
+        {
+            var notifications = FindByName<AllamErp.Wpf.Controls.NotificationCenter>(window, "Notifications");
+            var notificationWait = 0;
+            while (notifications is not null && notifications.Count == 0 && notificationWait < 12000)
+            {
+                Pump(200);
+                notificationWait += 200;
+            }
+
+            Log($"notifications visible: {notifications?.Count ?? -1} after {notificationWait} ms");
+            Console.WriteLine($"NOTIFICATIONS count={notifications?.Count ?? -1} waited={notificationWait}");
+        }
+
+        // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
+        // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
+        // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
+        // هنا القاعدة والبيانات واحدة، فأي فرق بين اللقطتين هو أثر الحركة بس.
+        if (ValueOf(args, "--motion-ab") is { Length: > 0 } motionAbFolder)
+        {
+            Directory.CreateDirectory(motionAbFolder);
+
+            // لقطة نسبة للنافذة نفسها، مش منطقة من الشاشة: إعادة فتح الشاشة بتعيد تمركز
+            // النافذة، فمنطقة ثابتة على الشاشة بتصوّر النافذة في مكان مختلف والمقارنة تبقى
+            // بتقيس موضع النافذة بدل أثر الحركة.
+            // مدة ثابتة مش كفاية: تحميل بيانات الديمو بياخد وقت متغيّر على الـrunner،
+            // فالثانية اللي بنصوّر فيها بتقع في لحظة مختلفة من التحميل في كل تمريرة.
+            // ده خلّى المقارنة تقيس **البيانات** مش الحركة (PeriodClose طلع ٢٤ فترة
+            // مقابل «مفيش فترات»، وVatReturn العكس). بنستنى لحد ما الشاشة تستقر فعلاً:
+            // بنصوّر، نستنى، نصوّر تاني، ونكمّل لحد ما لقطتين يتطابقوا.
+            var motionOn = CaptureWhenStable(window, "on");
+            ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            shell.ShowScreen("Dashboard");
+            Pump(900);
+            shell.ShowScreen(screen);
+
+            var motionOff = CaptureWhenStable(window, "off");
+            ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
+            Console.WriteLine($"MOTION-AB|{screen}|{motionAbFolder}");
+            return 0;
+        }
 
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
@@ -1760,6 +1837,44 @@ public static class Program
             }
         }
 
+        // سحب أقسام الرئيسية برمجيًا (الأماكن الثابتة) للقطات:
+        // --drag-sections 0,3 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-sections") is { Length: > 0 } sectionSpec)
+        {
+            var sectionParts = sectionSpec.Split(',');
+            if (sectionParts.Length != 2) throw new InvalidOperationException("--drag-sections محتاج from,to");
+
+            var sectionFrom = int.Parse(sectionParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionTo = int.Parse(sectionParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedSectionProgress)
+                ? parsedSectionProgress
+                : 0.45;
+
+            if (shell.CurrentView is not AllamErp.Wpf.Views.Screens.DashboardView dashboardView)
+                throw new InvalidOperationException("الشاشة الحالية مش الرئيسية — السحب ده على أقسام الرئيسية بس");
+
+            if (!dashboardView.PreviewCardDrag(sectionFrom, sectionTo, sectionProgress))
+                throw new InvalidOperationException($"سحب الأقسام البرمجي مش اشتغل ({sectionFrom}->{sectionTo})");
+
+            Log($"section drag preview {sectionFrom}->{sectionTo} @ {sectionProgress:0.00} | {dashboardView.DescribeCardSlots()}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(600);
+                if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
+                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
+                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+                Log("sections drag committed");
+            }
+        }
+
+        // دليل في السجل: مين قاعد فين في الأماكن التسعة بعد التحميل (وبعد إعادة الفتح كمان).
+        if (shell.CurrentView is AllamErp.Wpf.Views.Screens.DashboardView dashboardSlots)
+            Log($"sections | {dashboardSlots.DescribeCardSlots()}");
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -1994,6 +2109,32 @@ public static class Program
 
         BitmapSource Grab(out int contentPercent)
         {
+            // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+            // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+            // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+            System.Windows.Input.Keyboard.ClearFocus();
+            Pump(80);
+
+            // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
+            // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
+            if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
+            {
+                var scrollers = new List<System.Windows.Controls.ScrollViewer>();
+                for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                    if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
+                scrollers.AddRange(ScrollViewers(topRoot));
+
+                foreach (var scroller in scrollers.Distinct())
+                {
+                    scroller.ScrollToVerticalOffset(0);
+                    scroller.ScrollToHorizontalOffset(0);
+                }
+
+                (topRoot as FrameworkElement)?.UpdateLayout();
+                Pump(250);
+                Log($"scrolled to top ({scrollers.Count} scrollers)");
+            }
+
             if (exactRender && shellRoot is not null)
             {
                 // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
@@ -2055,12 +2196,6 @@ public static class Program
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
         }
-
-        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
-        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
-        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
-        System.Windows.Input.Keyboard.ClearFocus();
-        Pump(80);
 
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
@@ -2295,6 +2430,43 @@ public static class Program
         timer.Stop();
     }
 
+    /// <summary>لقطة بعد ما الشاشة تستقر: لقطتين متتاليتين متطابقتين، بحد أقصى ٢٠ ثانية.</summary>
+    private static BitmapSource CaptureWhenStable(Window window, string tag)
+    {
+        const int settleMs = 300;
+        const int maxWaitMs = 20000;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var previous = ScreenCapture.Capture(window, ChromeHeight, out _);
+        while (watch.ElapsedMilliseconds < maxWaitMs)
+        {
+            Pump(settleMs);
+            var current = ScreenCapture.Capture(window, ChromeHeight, out _);
+            if (SamePixels(previous, current))
+            {
+                Log($"stable[{tag}]: settled after {watch.ElapsedMilliseconds}ms");
+                return current;
+            }
+
+            previous = current;
+        }
+
+        // شاشة فيها حركة مستمرة (نبض/لمعان) عمرها ما بتستقر؛ بناخد آخر لقطة وبنقولها في السجل
+        // بدل ما نعلّق التشغيل كله.
+        Log($"stable[{tag}]: لم تستقر خلال {maxWaitMs}ms — بناخد آخر لقطة");
+        return previous;
+    }
+
+    private static bool SamePixels(BitmapSource a, BitmapSource b)
+    {
+        if (a.PixelWidth != b.PixelWidth || a.PixelHeight != b.PixelHeight) return false;
+        var stride = a.PixelWidth * ((a.Format.BitsPerPixel + 7) / 8);
+        var left = new byte[stride * a.PixelHeight];
+        var right = new byte[stride * b.PixelHeight];
+        a.CopyPixels(left, stride, 0);
+        b.CopyPixels(right, stride, 0);
+        return left.AsSpan().SequenceEqual(right);
+    }
+
     private static void Save(FrameworkElement element, string path)
     {
         element.UpdateLayout();
@@ -2433,21 +2605,25 @@ public static class Program
 
         var demoPhones = new[] { "01001234567", "01123456789", "01234567890", "01555667788" };
         var demoAddresses = new[] { "طنطا - شارع البحر", "المحلة الكبرى - شبرا", "المنصورة - شارع الجيش", "الزقازيق - شارع المديرية" };
+        // صف صف بالكود: لو نص العملاء موجودين، الناقص بس هو اللي بيتضاف.
         var customers = new List<Customer>();
-        var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
-        customers.AddRange(existing);
-        for (var i = customers.Count; i < demoCustomers.Length; i++)
+        for (var i = 0; i < demoCustomers.Length; i++)
         {
-            var created = new Customer
+            var code = $"DEMO-{i + 1:000}";
+            var row = await db.Customers.FirstOrDefaultAsync(c => c.Code == code);
+            if (row is null)
             {
-                Code = $"DEMO-{i + 1:000}",
-                Name = demoCustomers[i],
-                Phone = demoPhones[i % demoPhones.Length],
-                Address = demoAddresses[i % demoAddresses.Length]
-            };
-            db.Customers.Add(created);
-            await db.SaveChangesAsync();
-            customers.Add(created);
+                row = new Customer
+                {
+                    Code = code,
+                    Name = demoCustomers[i],
+                    Phone = demoPhones[i % demoPhones.Length],
+                    Address = demoAddresses[i % demoAddresses.Length]
+                };
+                db.Customers.Add(row);
+                await db.SaveChangesAsync();
+            }
+            customers.Add(row);
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -2649,11 +2825,16 @@ public static class Program
         };
         foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
-            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
-            db.Items.Add(item);
-            await db.SaveChangesAsync();
+            var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
+            if (item is null)
+            {
+                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                db.Items.Add(item);
+                await db.SaveChangesAsync();
+            }
             var targetWarehouseId = WarehouseFor(sku);
-            if (targetWarehouseId > 0)
+            if (targetWarehouseId > 0 &&
+                !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
                 db.StockBalances.Add(new StockBalance
                 {
@@ -2683,6 +2864,7 @@ public static class Program
 
         foreach (var spec in invoiceSpecs)
         {
+            if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
@@ -2741,6 +2923,11 @@ public static class Program
                 await db.SaveChangesAsync();
             }
 
+            // الرصيد مشتق من المستندات: السيدر بيكتب فاتورة وسند قبض، فلازم يحرّك الرصيد
+            // بنفس المبلغ — وإلا الشاشة تقول رقم والمطابقة تحسب رقم تاني.
+            var invoiceCustomer = customers[spec.CustomerIndex % customers.Count];
+            invoiceCustomer.Balance = invoiceCustomer.Balance + lineTotal - paid;
+
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
@@ -2753,6 +2940,27 @@ public static class Program
             });
         }
 
+        // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
+        // العرض، فمحدش اتأكد إن جدولها بيرسم أصلاً. بيتعمل من المسار الحقيقي مش صف محقون،
+        // عشان ياخد رقمه من مولّد المستندات وميزرعش تصادم أرقام.
+        var creditInvoice = await db.Invoices.Where(i => !i.IsDeleted).OrderBy(i => i.Id).FirstOrDefaultAsync();
+        if (creditInvoice is not null)
+        {
+            var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+            var creditLine = await db.InvoiceLines.Where(l => l.InvoiceId == creditInvoice.Id)
+                .OrderBy(l => l.LineNo).FirstOrDefaultAsync();
+            var creditNote = await sales.CreateCreditNoteWithStockAsync(
+                creditInvoice.Id,
+                creditInvoice.InvoiceDate,
+                "مرتجع تجربة — بيانات عرض",
+                new List<CreditNoteLineRequest>
+                {
+                    new(creditLine?.ItemId, creditLine?.Description ?? "مرتجع", 1m, 120m)
+                });
+            if (!creditNote.IsSuccess)
+                Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
+        }
+
         var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
@@ -2760,9 +2968,11 @@ public static class Program
         var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
         for (var i = suppliers.Count; i < supplierNames.Length; i++)
         {
+            var supplierCode = $"SUP-{i + 1:000}";
+            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
             var supplier = new Supplier
             {
-                Code = $"SUP-{i + 1:000}",
+                Code = supplierCode,
                 Name = supplierNames[i],
                 Phone = supplierPhones[i % supplierPhones.Length],
                 Address = supplierAddresses[i % supplierAddresses.Length],
@@ -2770,6 +2980,39 @@ public static class Program
             };
             db.Suppliers.Add(supplier);
             await db.SaveChangesAsync();
+
+            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
+            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
+            var receiptValue = supplier.Balance;
+            if (receiptValue > 0m)
+            {
+                var seedReceipt = new GoodsReceipt
+                {
+                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
+                    SupplierId = supplier.Id,
+                    ReceiptDate = today.AddDays(-20 + i),
+                    LandedCostTotal = 0m,
+                    Status = "received",
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.GoodsReceipts.Add(seedReceipt);
+                await db.SaveChangesAsync();
+                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+                if (partyReceiptItemId > 0)
+                {
+                    db.GoodsReceiptLines.Add(new GoodsReceiptLine
+                    {
+                        ReceiptId = seedReceipt.Id,
+                        ItemId = partyReceiptItemId,
+                        ReceivedQty = 1m,
+                        AcceptedQty = 1m,
+                        RejectedQty = 0m,
+                        UnitPrice = receiptValue
+                    });
+                    await db.SaveChangesAsync();
+                }
+            }
+
             suppliers.Add(supplier);
         }
 
@@ -2792,6 +3035,7 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
+            if (await db.PurchaseOrders.AnyAsync(x => x.PoNumber == spec.Number)) continue;
             // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
             // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
             // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
@@ -3158,51 +3402,49 @@ public static class Program
 
         var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
-        var customer = new Customer
+        // الحراسة على الكود نفسه مش على جدول تاني: السيدر بيتنادى أكتر من مرة،
+        // والحراسة على أوامر الإنتاج كانت بتخلي العميل يتضاف مرتين → UNIQUE constraint failed.
+        var customer = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0001");
+        if (customer is null)
         {
-            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
-            Address = "المحلة الكبرى - شارع الجمهورية",
-            PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
-        };
-        var customer2 = new Customer
+            customer = new Customer
+            {
+                Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+                Address = "المحلة الكبرى - شارع الجمهورية",
+                PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer);
+        }
+
+        var customer2 = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0002");
+        if (customer2 is null)
         {
-            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
-            Address = "القاهرة - مدينة نصر",
-            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
-        };
-        db.Customers.AddRange(customer, customer2);
+            customer2 = new Customer
+            {
+                Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+                Address = "القاهرة - مدينة نصر",
+                PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer2);
+        }
+
         await db.SaveChangesAsync();
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
-            new[]
-            {
-                new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
-                new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
-            }, DiscountKind.None, 0m, 0m, null));
-
-        if (quote.IsSuccess)
+        // البيانات التجريبية (عملاء/فواتير/عروض) ملك SeedDemoAsync. هنا بنعمل بس عرض سعر
+        // واحد لو مفيش عروض خالص — من غير فواتير بالسيرفس: إنشاء فاتورة هنا كان بيوقع
+        // السيدر كله (store-generated value) لأن القاعدة لسه مش مكتملة الإعداد في اللحظة دي.
+        if (!await db.Quotes.AnyAsync())
         {
-            await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today.AddDays(-5), null,
-                Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
-                SourceQuoteId: quote.Value.Id));
+            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+                new[]
+                {
+                    new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
+                    new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
+                }, DiscountKind.None, 0m, 0m, null));
         }
-
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer2.Id, today.AddDays(-3), null,
-            new[]
-            {
-                new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
-                new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
-            }, DiscountKind.Percent, 5m, 100m, "شحن"));
-
-        // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
-        // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
-        // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
-            new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
-            DiscountKind.None, 0m, 0m, null));
     }
 
     /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>

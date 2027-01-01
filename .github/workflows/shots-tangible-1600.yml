@@ -41,6 +41,13 @@ jobs:
             Write-Host "1600 $screen exit=$LASTEXITCODE exists=$(Test-Path $out)"
           }
 
+      - name: Check party balances reconcile
+        shell: pwsh
+        run: |
+          $snap = "publish-snap\AllamErp.UiSnapshot.exe"
+          & $snap --party-balances 2>&1 | Tee-Object -FilePath shots/party-balances.log -Append | Out-Host
+          Write-Host "party-balances exit=$LASTEXITCODE"
+
       - name: Capture Purchases in dark at 1600x1000
         shell: pwsh
         run: |

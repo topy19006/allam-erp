@@ -217,7 +217,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="رقم القيد" Binding="{Binding Number}" Width="140" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
+                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" MinWidth="250" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
@@ -227,5 +227,26 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>

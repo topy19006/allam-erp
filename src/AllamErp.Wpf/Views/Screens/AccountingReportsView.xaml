@@ -67,7 +67,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding VatRows}" Margin="8,0,8,0" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق الضريبة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="المستند" Binding="{Binding DocType}" Width="130" />
+                                <DataGridTextColumn Header="المستند" Binding="{Binding DocType}" Width="Auto" MinWidth="116" />
                                 <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="160"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180"
@@ -169,7 +169,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="160"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" MinWidth="160"  ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="250" />
                                 <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -214,15 +214,15 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" MinWidth="160"  ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="100" />
-                                <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="120"
+                                <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="بعد" Binding="{Binding NewValue}" Width="120"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="136" />
+                                <DataGridTextColumn Header="بعد" Binding="{Binding NewValue}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="140"  ElementStyle="{StaticResource TableCell}" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="136" />
+                                <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="136" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding ChangedAt}" Width="180"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
@@ -264,7 +264,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180"  ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
@@ -278,5 +278,25 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+
     </Grid>
 </UserControl>

@@ -22,6 +22,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر -->
@@ -65,10 +66,16 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
+                    <!-- عمودين صريحين: النسبة كانت بتترسم فوق العنوان لأن الاتنين في نفس الخلية،
+                         و«HorizontalAlignment=Left» في RTL بيرجع لليمين فبيقعوا على بعض. -->
                     <Grid>
-                        <TextBlock Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
-                                   HorizontalAlignment="Left" FlowDirection="LeftToRight" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
+                                   FlowDirection="LeftToRight" Margin="8,0,0,0" />
                     </Grid>
                     <ProgressBar Height="10" Margin="0,8,0,0" Minimum="0" Maximum="100"
                                  Value="{Binding ProgressPct, Mode=OneWay}"
@@ -92,7 +99,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Text="العميل" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
@@ -130,7 +137,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left" MinWidth="130"
                                  AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -242,7 +249,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Allocations}" Margin="8,0,8,8" MaxHeight="360"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="توزيع التحصيل">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.4*" MinWidth="120" />
+                            <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="تاريخ الفاتورة" Binding="{Binding DateLabel}" Width="1.1*" MinWidth="110" />
                             <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
@@ -257,4 +264,25 @@
             </Border>
         </Grid>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>
