@@ -10,10 +10,21 @@ name: numeric-column-floor
 #  · على main بتفحص الشجرة كلها، عشان المخزون القديم (٣٠٢ عمود) يفضل ظاهر لحد ما يتصلح.
 # مفيش baseline: العمود المخالف بيفشل على طول، مش «مسموح مؤقتًا».
 on:
+  # مسارات مضيّقة: البوابة بتقرا ملفات XAML وسكربت الفحص بس. تعديل C# أو خدمة أو وركفلو
+  # تاني مش بيقدر يزوّد أو يشيل عمود، فمش لازم ياخد رانر. قبل كده كانت بتشتغل على كل PR
+  # وعلى كل push لـmain (٣٤٢ ران في يوم) وهي أكبر مصدر ضغط على الطابور.
   pull_request:
     branches: [main]
+    paths:
+      - "**/*.xaml"
+      - "scripts/numeric-column-floor-audit.py"
+      - ".github/workflows/numeric-column-floor.yml"
   push:
     branches: [main]
+    paths:
+      - "**/*.xaml"
+      - "scripts/numeric-column-floor-audit.py"
+      - ".github/workflows/numeric-column-floor.yml"
   workflow_dispatch:
 
 permissions:
