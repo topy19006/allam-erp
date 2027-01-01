@@ -875,7 +875,21 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
             ("PurchaseOrderLines", "ItemId"),
             ("GoodsReceiptLines", "ItemId"),
             ("SupplierBillLines", "ItemId"),
-            ("PayrollLines", "EmployeeId")
+            ("PayrollLines", "EmployeeId"),
+            // الدفعة التانية: مستندات المبيعات والمشتريات والمخزون والموظفين.
+            ("Invoices", "CustomerId"), ("Quotes", "CustomerId"), ("QuoteLines", "ItemId"),
+            ("CreditNotes", "CustomerId"), ("CreditNotes", "InvoiceId"), ("CreditNoteLines", "ItemId"),
+            ("DeliveryNotes", "ProductionOrderId"), ("InvoiceAttachments", "InvoiceId"),
+            ("PurchaseOrders", "SupplierId"), ("GoodsReceipts", "PoId"), ("GoodsReceipts", "SupplierId"),
+            ("SupplierBills", "SupplierId"), ("SupplierReturns", "SupplierId"), ("SupplierReturns", "ItemId"),
+            ("PurchaseRequestLines", "ItemId"), ("SupplierItems", "ItemId"),
+            ("SupplierItemPrices", "SupplierId"), ("SupplierItemPrices", "ItemId"),
+            ("ItemBatches", "ItemId"), ("ItemBatches", "WarehouseId"),
+            ("StockTransferLines", "ItemId"), ("StockCountLines", "ItemId"),
+            ("MaterialIssueLines", "ItemId"), ("MaterialIssues", "WarehouseId"),
+            ("WorkshopCustodyLines", "ItemId"),
+            ("EmployeeContracts", "EmployeeId"), ("LeaveRequests", "EmployeeId"), ("Loans", "EmployeeId"),
+            ("EmployeeAdjustments", "EmployeeId"), ("EmployeeStageRates", "EmployeeId")
         };
 
         // من الموديل نفسه: (الجدول، العمود) → الجدول الأصلي + هل العمود إلزامي.
