@@ -353,12 +353,20 @@ public static class PaperSamples
         "الصرف بموجب أمر الشغل المذكور.",
         Signatures, Footer, 4120.00m);
 
-    private static VoucherPaperModel Voucher(string title) => new(
-        Company, title, title == "قسيمة قبض" ? "RV-0912" : "PV-0744", new DateOnly(2026, 12, 24),
-        "ورشة النور للملابس", title == "قسيمة قبض" ? 5000m : 1250m,
-        title == "قسيمة قبض" ? "خمسة آلاف جنيهًا فقط" : "ألف ومائتان وخمسون جنيهًا فقط",
-        "تحويل بنكي", "الخزينة الرئيسية", "دفعة مقدمة من أمر 1460.",
-        Signatures, Footer);
+    /// <summary>
+    /// القسيمة بنفس مسار الشاشة: المبلغ بالحروف من Tafqeet نفسه (مش نص مكتوب في العيّنة)،
+    /// عشان اللي بيتشاف على الورق هو اللي المستخدم بيشوفه فعلًا.
+    /// </summary>
+    private static VoucherPaperModel Voucher(string title)
+    {
+        var amount = title == "قسيمة قبض" ? 5000m : 1250m;
+        return new(
+            Company, title, title == "قسيمة قبض" ? "RV-0912" : "PV-0744", new DateOnly(2026, 12, 24),
+            "ورشة النور للملابس", amount,
+            Tafqeet.Amount(amount),
+            "تحويل بنكي", "الخزينة الرئيسية", "دفعة مقدمة من أمر 1460.",
+            Signatures, Footer);
+    }
 
     private static SalesReportPaperModel Report()
     {
