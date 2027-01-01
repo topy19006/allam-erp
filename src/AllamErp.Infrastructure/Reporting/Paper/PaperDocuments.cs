@@ -104,20 +104,28 @@ public static class PaperDocuments
                         col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
                     });
 
-                    row.ConstantItem(200).Column(col =>
+                });
+
+                // السلّم تحت الإجمالي الكبير وعلى نفس المحاذاة اليمين: الإجمالي عنوانه والسلّم شرحه،
+                // فكتلة واحدة. قبل كده كان ملزوق في حد الصفحة الشمال والإجمالي في أقصى اليمين،
+                // والفراغ في وسط الصفحة هو اللي كان بيخلّي الورقة تبان مكسورة.
+                column.Item().PaddingTop(2).Row(row =>
+                {
+                    row.ConstantItem(150).Column(col =>
                     {
                         // سلّم المجاميع من فوق لتحت على أساس واحد: صافي → ضريبة → الإجمالي.
-                        // مع خصم، الأساس هو «بعد الخصم»، وتفصيل ما قبل الخصم بيتكتب في سطر صغير تحته
-                        // عشان العين متقراهوش كسطر رابع في المجموع.
                         foreach (var (label, value, bold) in TotalsRows(model))
                         {
                             TotalsLine(col, label, value, bold);
                         }
+                        // تفصيل ما قبل الخصم: ٧pt مش ٤٫٦ — الحراري بيطبع نفس المعلومة ٩pt،
+                        // والورق الأكبر مش المفروض يطبع أصغر.
                         if (DiscountCaption(model) is { } caption)
                         {
-                            col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, caption));
+                            col.Item().PaddingTop(2).Element(c => AllamPaperV2.Rtl(c, caption, 7f));
                         }
                     });
+                    row.RelativeItem();
                 });
 
                 // ===== ٠٣ السداد =====
@@ -252,8 +260,9 @@ public static class PaperDocuments
     {
         column.Item().PaddingTop(2).Row(row =>
         {
-            row.RelativeItem().Element(c => AllamPaperV2.Caption(c, label));
-            row.ConstantItem(90).AlignLeft().Element(c => AllamPaperV2.LtrText(c, value, bold ? 9.5f : 8.5f, bold));
+            // ٨pt مش Caption (٤٫٦): تسمية السلّم بتتقري على ورق بيتسلّم لعميل.
+            row.RelativeItem().Element(c => AllamPaperV2.Rtl(c, label, 8f));
+            row.ConstantItem(82).AlignLeft().Element(c => AllamPaperV2.LtrText(c, value, bold ? 9.5f : 8.5f, bold));
         });
     }
 
