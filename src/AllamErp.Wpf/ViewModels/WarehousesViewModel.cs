@@ -124,23 +124,14 @@ public sealed partial class WarehousesViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => RunLoadVisualAsync(LoadCoreAsync);
+
+    private async Task LoadCoreAsync()
     {
-        var completed = false;
-        BeginLoadVisual();
-        try
-        {
         await LoadTreeAsync();
         await LoadDepartmentsAsync();
         await LoadCustodyAsync();
         await LoadTransferPickersAsync();
-    
-            completed = true;
-        }
-        finally
-        {
-            EndLoadVisual(completed);
-        }
     }
 
     // ===== الشجرة =====
@@ -194,52 +185,6 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
     // ===== مخازن الأقسام =====
     private readonly List<WarehouseDepartmentRow> _allDepartmentRows = new();
-
-    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
-
-    private const int VisualDelayMs = 180;
-
-    private int _loadDepth;
-    private int _visualToken;
-    private bool _hasLoadedOnce;
-    private bool _showLoadingVisual;
-
-    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
-    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
-
-    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
-    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
-
-    private void BeginLoadVisual()
-    {
-        if (++_loadDepth != 1) return;
-        var token = ++_visualToken;
-        _ = ShowLoadingVisualAfterDelayAsync(token);
-    }
-
-    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
-    {
-        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
-        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
-    }
-
-    private void EndLoadVisual(bool success)
-    {
-        if (--_loadDepth > 0) return;
-        if (success) _hasLoadedOnce = true;
-        _visualToken++;
-        SetLoadingVisual(false);
-        OnPropertyChanged(nameof(ShowSkeleton));
-        OnPropertyChanged(nameof(ShowRefreshing));
-    }
-
-    private void SetLoadingVisual(bool value)
-    {
-        if (_showLoadingVisual == value) return;
-        _showLoadingVisual = value;
-        OnPropertyChanged(nameof(ShowSkeleton));
-        OnPropertyChanged(nameof(ShowRefreshing));
-    }
 
     [ObservableProperty] private string searchText = string.Empty;
 
@@ -322,7 +267,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         ShortageWarning = HasShortage
             ? $"تحذير: {(shortages.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر شغال رصيد عميله مش كافي — " +
               string.Join(" · ", shortages.Take(3).Select(s =>
-                  $"{s.CustomerName} / {s.OrderNumber} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
+                  $"{ArFormat.Isolate($"{s.CustomerName} / {s.OrderNumber}")} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
             : null;
 
         await LoadPickersAsync();
@@ -649,5 +594,55 @@ public sealed partial class WarehousesViewModel : ObservableObject
         IsDtf = false;
         IsSub = true;
         await LoadDepartmentsAsync();
+    }
+
+    // ===== هيكل التحميل: ١٨٠ms قبل ما يظهر، وأول تحميل بس =====
+    private const int VisualDelayMs = 180;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+    private int _loadDepth;
+    private int _visualToken;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    private async Task RunLoadVisualAsync(Func<Task> work)
+    {
+        BeginLoadVisual();
+        var ok = false;
+        try { await work(); ok = true; }
+        finally { EndLoadVisual(ok); }
     }
 }
