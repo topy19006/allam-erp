@@ -196,8 +196,11 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             var totalProfit = totalRevenue - totalCost;
             var unrecorded = _allRows.Count(r => r.CostUnrecorded);
             Revenue = MoneyFormat.Amount(totalRevenue);
-            Cost = MoneyFormat.Amount(totalCost);
-            Profit = MoneyFormat.Amount(totalProfit);
+            // تكلفة وربح ناقصين مايتعرضوش كأرقام نهائية: لو فيه أمر تكلفته غير مسجّلة،
+            // المجموع ده مش التكلفة — هو صفر/أقل من الحقيقة. «0.00» جنب نسبة «—» كان تناقض
+            // بيقرأ كأن الشغل كله مجاني. نفس قاعدة النسبة، بتتطبق على الرقمين اللي بيتبنوا عليها.
+            Cost = unrecorded > 0 ? "—" : MoneyFormat.Amount(totalCost);
+            Profit = unrecorded > 0 ? "—" : MoneyFormat.Amount(totalProfit);
             // مجموع ناقص مايطلعش نسبة نهائية: لو فيه أمر تكلفته غير مسجّلة النسبة بتتخفي.
             Margin = unrecorded > 0
                 ? "—"
