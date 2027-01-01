@@ -145,9 +145,11 @@ public sealed partial class EmployeesViewModel : ObservableObject
 
             _total = page.TotalCount;
             var s = page.Summary;
+            // الهيدر = مجموع عمود «الراتب» بالحرف. قبل كده كان بيعرض صافي المسير (بعد ضريبة
+            // وتأمينات ومن غير الموظف اللي في إجازة) تحت لابل «إجمالي رواتب الشهر» — رقم مالوش تفسير.
             Subtitle = $"{s.Total.ToString("N0", CultureInfo.InvariantCulture)} موظف · " +
-                       $"{s.Departments.ToString("N0", CultureInfo.InvariantCulture)} أقسام · إجمالي رواتب الشهر " +
-                       $"صافي مسير الشهر {s.PayrollNetThisMonth.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
+                       $"{s.Departments.ToString("N0", CultureInfo.InvariantCulture)} أقسام · إجمالي الرواتب " +
+                       $"{s.MonthlySalaries.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
 
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} موظفًا";
