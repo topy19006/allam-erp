@@ -203,8 +203,8 @@
                             <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70" controls:ColumnFloor.Ignore="True"
+                            <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
