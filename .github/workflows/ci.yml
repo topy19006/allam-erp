@@ -126,75 +126,33 @@ jobs:
           dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-
-      # البوابة اللي كانت ناقصة: `dotnet test` بيرجّع exit code، بس الران #5961 خلص
-      # success والـtrx جواه نتائج فاشلة — أي حاجة معتمدة على كود الخروج لحالها ممكن
-      # تضيّع الفشل. الخطوة دي بتقرا ملفات trx نفسها (VSTest بيكتبها لكل مشروع اختبار)
-      # وبتفشل لو أي نتيجة Failed. مستقلة عن exit code وعن ترتيب المشاريع.
-      - name: Test failures gate - any Failed result in the trx fails the job
+      # بوابة واحدة للاختبارات: قراءة واحدة لملفات trx، وقرار واحد.
+      # بتحل محل خطوتين: فحص الفشل (اللي كان معتمد على exit code لوحده) وفحص عدّ
+      # المجموعات الأساسية (scripts/test-counts.py). العدد والأسماء بيتطبعوا في
+      # الـsummary، فمش محتاج تقرا لوج طويل عشان تعرف إيه اللي وقع.
+      - name: Test gate - failures, counts and core groups from the trx
         if: always()
         shell: pwsh
         run: |
-          $trx = @(Get-ChildItem -Path . -Recurse -Filter *.trx -File -ErrorAction SilentlyContinue)
-          if ($trx.Count -eq 0) {
-            Write-Host "::error::مفيش ملف trx — خطوة الاختبارات ما اشتغلتش، فمفيش حكم على التستات"
-            exit 1
-          }
+          python scripts/test-gate.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
-          $failed = New-Object System.Collections.Generic.List[string]
-          $total = 0
-          foreach ($file in $trx) {
-            try {
-              [xml]$doc = Get-Content -LiteralPath $file.FullName -Encoding UTF8
-            } catch {
-              Write-Host "::error::ملف trx مش مقروء: $($file.FullName)"
-              exit 1
-            }
-
-            # local-name() مش prefix: trx فيه namespace، والقراءة بيه ما بتتكسرش لو الإصدار اتغيّر.
-            $results = @($doc.SelectNodes("//*[local-name()='UnitTestResult']"))
-            $total += $results.Count
-            foreach ($result in $results) {
-              if ($result.outcome -eq 'Failed') {
-                $failed.Add("$($file.Directory.Parent.Name) :: $($result.testName)")
-              }
-            }
-          }
-
-          Write-Host "trx files: $($trx.Count) · test results: $total · failed: $($failed.Count)"
-          "### Test failures" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "trx files: $($trx.Count) · results: $total · failed: $($failed.Count)" |
-            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-
-          if ($failed.Count -gt 0) {
-            $failed | Sort-Object | ForEach-Object { Write-Host "FAILED $_" }
-            $failed | Sort-Object | Select-Object -First 50 |
-              ForEach-Object { "- ``$_``" } |
-              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-            Write-Host "::error::$($failed.Count) تست فاشل — الران ممنوع يبقى أخضر"
-            exit 1
-          }
-
-      - name: Test counts gate - blocking, a core group with zero executed tests fails the job
-        if: always()
+      # نفس بوابة «مفيش تيستات ضايعة» اللي كانت workflow منفصل (test-count-gate):
+      # كانت بتاخد رانر لوحدها في كل push وتزحم الطابور، وهي فحص ثواني على نفس
+      # الـcheckout اللي موجود هنا أصلاً (fetch-depth: 0).
+      - name: No test removed in this pull request
+        if: github.event_name == 'pull_request'
         shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-removal') }}
         run: |
-          $output = python scripts/test-counts.py 2>&1
-          $code = $LASTEXITCODE
-          $output | ForEach-Object { Write-Host $_ }
-          "### Test counts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          $output | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          if ($code -ne 0) {
-            # رسالة الأنوتيشن لازم تفرّق بين الحالتين: البوابة بتفشل كمان لما الاختبارات
-            # ما اشتغلتش أصلاً (خطوة قبلها فشلت، فخطوة Tests اتخطّت ومفيش trx خالص).
-            $trx = @(Get-ChildItem -Recurse -Filter *.trx -File -ErrorAction SilentlyContinue)
-            if ($trx.Count -eq 0) {
-              Write-Host "::error::الاختبارات ما اشتغلتش على الرانر — مفيش ولا ملف trx، يعني خطوة قبل البوابة فشلت وخطوة Tests اتخطّت (شوف الخطوة الحمرا فوق)"
-            } else {
-              Write-Host "::error::مجموعة أساسية ما اتنفذتش على الرانر — البوابة مانعة الفشل"
-            }
-            exit 1
-          }
+          python scripts/test-count-gate.py --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/test-count-gate.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Publish desktop app
         shell: pwsh
         run: |
