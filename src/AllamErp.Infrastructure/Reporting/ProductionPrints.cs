@@ -272,9 +272,11 @@ public static class ProductionPrints
 }
 
 /// <summary>بيانات مخالصة نهاية الخدمة.</summary>
+/// <param name="Allowance">البدل الثابت — سطر مستقل، لأن «الأجر الأساسي» اللي فيه البدل مش أساسي.</param>
 public sealed record SettlementPrintModel(CompanyHeader Company, string EmployeeName, string HireDate,
-    DateOnly Date, string BaseSalary, string LeaveDays, string LeaveValue, string EndOfServiceAward,
-    string LoanRemaining, string Bonuses, string Penalties, string OtherDeduction, string Net);
+    DateOnly Date, string BaseSalary, string Allowance, string LeaveDays, string LeaveValue,
+    string EndOfServiceAward, string LoanRemaining, string Bonuses, string Penalties, string OtherDeduction,
+    string Net);
 
 /// <summary>بيانات عقد العمل اللي بتتطبع من شاشة عقود الموظفين.</summary>
 public sealed record ContractPrintModel(CompanyHeader Company, string EmployeeName, string ContractType,
@@ -408,6 +410,9 @@ public static class SettlementPrints
                     }
 
                     Row("الأجر الأساسي", model.BaseSalary);
+                    // البدل سطر مستقل: الورقة كانت بتقول «الأجر الأساسي» وتحط فيه الأساسي + البدل،
+                    // فالموظف بيوقّع على مستند بيسمّي الرقم باسم غير اسمه.
+                    Row("بدل ثابت", model.Allowance);
                     Row($"بدل إجازات ({model.LeaveDays} يوم)", model.LeaveValue);
                     // مكافأة نهاية الخدمة سطر مستقل — قبل كده كانت ناقصة من الورقة اللي الموظف بيوقّعها.
                     Row("مكافأة نهاية الخدمة", model.EndOfServiceAward);

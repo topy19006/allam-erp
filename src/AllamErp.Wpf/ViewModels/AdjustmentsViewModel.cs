@@ -271,6 +271,7 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
         "pending" => "معلّق",
         "approved" => "موافق عليه",
         "cancelled" => "ملغي",
+        "settled" => "محسوبة في مخالصة",
         _ => status
     };
 }

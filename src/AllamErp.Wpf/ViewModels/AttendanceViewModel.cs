@@ -160,6 +160,8 @@ public sealed partial class AttendanceViewModel : ObservableObject
     [ObservableProperty] private string absentCountLabel = "0";
     [ObservableProperty] private string lateCountLabel = "0";
     [ObservableProperty] private string earlyCountLabel = "0";
+    /// <summary>سطر شرح تحت كارت «غايب»: بيقول كام يوم بلا سجل، عشان الرقم ما يبانش غياب.</summary>
+    [ObservableProperty] private string noRecordHintLabel = "بيتخصم في المسير";
     [ObservableProperty] private string monthDeductionLabel = "0.00";
     [ObservableProperty] private string monthHintLabel = string.Empty;
 
@@ -436,6 +438,12 @@ public sealed partial class AttendanceViewModel : ObservableObject
             .ToString("N0", CultureInfo.InvariantCulture);
         LateCountLabel = Rows.Count(r => r.LateMinutes > 0).ToString("N0", CultureInfo.InvariantCulture);
         EarlyCountLabel = Rows.Count(r => r.EarlyMinutes > 0).ToString("N0", CultureInfo.InvariantCulture);
+
+        // «غايب» مسجّل بس. الأيام اللي ملهاش سجل بتتقال في سطر تحت الكارت — مش بتتحسب غياب.
+        var noRecord = Rows.Count(r => r.Status == AttendanceStatus.NoRecord);
+        NoRecordHintLabel = noRecord == 0
+            ? "بيتخصم في المسير"
+            : $"مسجّل — و{noRecord.ToString("N0", CultureInfo.InvariantCulture)} بلا سجل (مش بيتخصم)";
     }
 
     [RelayCommand]

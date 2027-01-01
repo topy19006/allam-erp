@@ -163,14 +163,19 @@ public sealed class SettlementService
 
         var leave = await _db.LeaveBalances.AsNoTracking()
             .FirstOrDefaultAsync(b => b.EmployeeId == employeeId && b.Year == date.Year, cancellationToken);
+        // مفيش صف رصيد للسنة ≠ رصيد صفر. الصف بيتعمل بالترحيل اليدوي (CarryForwardAsync)، فمخالصة
+        // في أول السنة كانت بتدفع صفر إجازات وهي شايفة «0» كأنه الحقيقة — والفرق فلوس الموظف.
+        var leaveBalanceMissing = leave is null;
         var leaveDays = leave?.AvailableDays ?? 0m;
         var dayRate = lastWage > 0m ? lastWage / 30m : 0m;
         var leaveValue = RoundingPolicy.Money(Math.Max(0m, leaveDays) * dayRate);
 
-        var yearStart = new DateOnly(date.Year, 1, 1);
+        // المكافآت والجزاءات المعتمدة اللي **لسه ما اتحسبتش في مخالصة**، أي تاريخ قبل يوم المخالصة.
+        // قبل كده كان فيه شرط «من أول يناير سنة المخالصة»، فمكافأة معتمدة في ديسمبر كانت تختفي من
+        // مخالصة يناير — والموظف يمشي من غير فلوسه. اللي اتحسب قبل كده بقى حالته «settled»
+        // (بيتعلّم في الاعتماد)، فمفيش دفع مزدوج.
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
-            .Where(a => a.EmployeeId == employeeId && a.Status == "approved"
-                        && a.EffectiveDate >= yearStart && a.EffectiveDate <= date)
+            .Where(a => a.EmployeeId == employeeId && a.Status == "approved" && a.EffectiveDate <= date)
             .ToListAsync(cancellationToken);
 
         var bonuses = RoundingPolicy.Money(adjustments.Where(a => a.Kind == "bonus").Sum(a => a.Amount));
@@ -193,7 +198,13 @@ public sealed class SettlementService
         var lines = new List<SettlementLine>
         {
             new("راتب آخر شهر", lastWage, true),
-            new($"بدل إجازات غير مستخدمة ({(leaveDays).ToString("N1", CultureInfo.InvariantCulture)} يوم)", leaveValue, true),
+            // سبب نقص الرصيد بيتكتب على **سطر الإجازات** نفسه. قبل كده كان بيحل محل سطر المكافآت
+            // ويصفّرها، فالموظف كان بيخسر مكافأة معتمدة لأن الإدارة ما رحّلتش الإجازات — خصم على
+            // غلطة حد تاني، والقيد اللي بيتحوّل للحسابات كان بيطلع ناقص بنفس المبلغ.
+            new(leaveBalanceMissing
+                    ? "بدل إجازات غير مستخدمة — رصيد السنة مش مرحّل، شغّل ترحيل الإجازات وأعد الحساب"
+                    : $"بدل إجازات غير مستخدمة ({(leaveDays).ToString("N1", CultureInfo.InvariantCulture)} يوم)",
+                leaveValue, true),
             new(hireDateRecorded
                     ? $"مكافأة نهاية الخدمة ({(years).ToString("N2", CultureInfo.InvariantCulture)} سنة)"
                     : "مكافأة نهاية الخدمة — تاريخ التعيين مش مسجّل، سجّله وأعد الحساب",
@@ -206,8 +217,12 @@ public sealed class SettlementService
 
         var net = RoundingPolicy.Money(lines.Sum(l => l.IsEarning ? l.Amount : -l.Amount));
 
+        // شهور الأجر اللي المكافأة اتحسبت عليها: (مكافأة ÷ أجر) = عدد الشهور. بتتعرض على الشاشة جنب المكافأة
+        // عشان القارئ يشوف المدة × الشهور بدل رقم كبير مالوش تفسير.
+        var awardMonths = hireDateRecorded && lastWage > 0m ? RoundingPolicy.Round(award / lastWage, 2) : 0m;
+
         return new SettlementResult(employeeId, employee.FullName, date, lastWage, years, leaveDays, leaveValue,
-            award, bonuses, penalties, loanRemaining, custodyValue, net, lines);
+            award, bonuses, penalties, loanRemaining, custodyValue, net, lines, awardMonths, leaveBalanceMissing);
     }
 
     /// <summary>
@@ -332,6 +347,13 @@ public sealed class SettlementService
         var contracts = await _db.EmployeeContracts
             .Where(c => c.EmployeeId == employeeId && c.Status == "active").ToListAsync(cancellationToken);
         foreach (var contract in contracts) contract.Status = "expired";
+
+        // نفس المكافآت/الجزاءات اللي دخلت المخالصة دي بتتعلّم «settled»: من غير العلامة دي،
+        // إعادة الاعتماد أو مخالصة تانية كانت هتدفعها تاني، والمسير كان هيفضل يخصم الجزاء بعد ما اتصفّى.
+        var settledAdjustments = await _db.EmployeeAdjustments
+            .Where(a => a.EmployeeId == employeeId && a.Status == "approved" && a.EffectiveDate <= date)
+            .ToListAsync(cancellationToken);
+        foreach (var adjustment in settledAdjustments) adjustment.Status = "settled";
 
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

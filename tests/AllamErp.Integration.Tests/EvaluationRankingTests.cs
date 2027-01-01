@@ -103,6 +103,76 @@ public sealed class EvaluationRankingTests : IDisposable
     }
 
     [Fact]
+    public async Task Efficiency_is_produced_over_planned_not_the_number_of_logs()
+    {
+        var (provider, scope, db) = BuildApp("efficiency");
+        using var _p = provider;
+
+        // أمر مخططه ٤٠٠ قطعة. موظف عمل ١٠٠ في سطر واحد، وموظف عمل ١٠٠ في ٥ سطور.
+        var customer = new Customer { Code = "C-EFF", Name = "عميل كفاءة", CreatedAt = DateTime.UtcNow };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+        var order = new ProductionOrder
+        {
+            OrderNumber = "PO-EFF", CustomerId = customer.Id, OrderDate = new DateOnly(2026, 6, 1),
+            DueDate = new DateOnly(2026, 6, 30), Qty = 400, SalePrice = 100m
+        };
+        db.ProductionOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        var oneLine = new Employee
+        {
+            Code = "E-ONE", FullName = "سطر واحد", Department = "الإنتاج", PayType = "monthly",
+            BaseSalaryOrRate = 9000m, HireDate = new DateOnly(2024, 1, 1), Status = "active",
+            CreatedAt = DateTime.UtcNow
+        };
+        var manyLines = new Employee
+        {
+            Code = "E-MANY", FullName = "خمس سطور", Department = "الإنتاج", PayType = "monthly",
+            BaseSalaryOrRate = 9000m, HireDate = new DateOnly(2024, 1, 1), Status = "active",
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Employees.AddRange(oneLine, manyLines);
+        await db.SaveChangesAsync();
+
+        foreach (var employee in new[] { oneLine, manyLines })
+        {
+            db.Attendance.Add(new Attendance
+            {
+                EmployeeId = employee.Id, WorkDate = new DateOnly(2026, 6, 10),
+                Status = AttendanceStatus.Present, Source = "manual"
+            });
+        }
+
+        db.ProductionLogs.Add(new ProductionLog
+        {
+            ProductionOrderId = order.Id, EmployeeId = oneLine.Id, WorkDate = new DateOnly(2026, 6, 10),
+            QtyGood = 100, CreatedAt = DateTime.UtcNow
+        });
+        for (var day = 1; day <= 5; day++)
+        {
+            db.ProductionLogs.Add(new ProductionLog
+            {
+                ProductionOrderId = order.Id, EmployeeId = manyLines.Id,
+                WorkDate = new DateOnly(2026, 6, day), QtyGood = 20, CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await db.SaveChangesAsync();
+
+        var result = await scope.ServiceProvider.GetRequiredService<EvaluationService>()
+            .EvaluateMonthAsync(Month);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var one = result.Value.Single(r => r.EmployeeId == oneLine.Id);
+        var many = result.Value.Single(r => r.EmployeeId == manyLines.Id);
+
+        // الاتنين عملوا ١٠٠ قطعة من أصل ٤٠٠ ⇒ كفاءة ٢٥ للاتنين، مهما اختلف عدد السطور.
+        one.Efficiency.Should().Be(25m, "١٠٠ ÷ ٤٠٠ — عدد السطور مش داخل في الحساب");
+        many.Efficiency.Should().Be(25m, "نفس الكمية بنفس الأمر = نفس الكفاءة، ولو في ٥ سطور");
+    }
+
+    [Fact]
     public async Task The_same_employee_never_appears_in_both_lists()
     {
         var (provider, scope, db) = BuildApp("both");
