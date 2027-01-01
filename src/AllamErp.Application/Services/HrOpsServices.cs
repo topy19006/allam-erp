@@ -17,7 +17,15 @@ public sealed record ContractRow(int Id, int EmployeeId, string EmployeeName, st
 /// بتتعرض «بدون بيانات» وبتتستبعد من ترتيب أفضل/أضعف.
 /// </summary>
 public sealed record EvaluationRow(int Id, int EmployeeId, string EmployeeName, string Period, decimal Efficiency,
-    decimal Punctuality, decimal Quality, decimal Total, string? Notes, bool HasData = true);
+    decimal Punctuality, decimal Quality, decimal Total, string? Notes, bool HasData = true,
+    bool EfficiencyEstimated = false, bool QualityEstimated = false, bool PunctualityEstimated = false)
+{
+    /// <summary>
+    /// كل مكوّناته مقاسة من بيانات الشهر. رقم مش متقاس مينفعش يترتب ضد رقم متقاس:
+    /// الترتيب ادعاء عن الجودة، والادعاء محتاج قياس.
+    /// </summary>
+    public bool Measured => !EfficiencyEstimated && !QualityEstimated && !PunctualityEstimated;
+}
 
 public sealed record DailyHrAlert(DateOnly Date, IReadOnlyList<string> Absent, IReadOnlyList<string> Late,
     IReadOnlyList<string> CustodyOverdue, IReadOnlyList<string> MissingCheckout, IReadOnlyList<string> ContractsExpiring);
@@ -240,6 +248,11 @@ public sealed class EvaluationService
             var punctuality = Math.Max(0m, 100m - lateCount * 5m - absences * 15m);
 
             var efficiency = ownLogs.Count == 0 ? 60m : Math.Min(100m, 50m + ownLogs.Count * 2m);
+            // المكوّن اللي جاي من افتراضي مش قياس — بيتعلّم عشان مايتعرضش كأنه أداء مقاس.
+            var efficiencyEstimated = ownLogs.Count == 0;
+            var qualityEstimated = good + defect == 0;
+            var punctualityEstimated = ownAttendance.Count == 0;
+            // الأوزان دي هي اللي بتولّد الإجمالي: ٣٠٪ كفاءة + ٤٠٪ التزام + ٣٠٪ جودة.
             var total = RoundingPolicy.Round(efficiency * 0.3m + punctuality * 0.4m + quality * 0.3m, 2);
             // موظف مالهوش سجل إنتاج ولا حضور: الأرقام دي افتراضات المعادلة مش أداء. الرقم مايتغيّرش
             // (ممكن يكون مربوط بحافز أو مسير)، بس الصف بيتعلّم إنه بدون بيانات.
@@ -260,7 +273,7 @@ public sealed class EvaluationService
 
             rows.Add(new EvaluationRow(existing.Id, employee.Id, employee.FullName, month,
                 existing.EfficiencyScore, existing.PunctualityScore, existing.QualityScore, existing.TotalScore,
-                existing.Notes, hasData));
+                existing.Notes, hasData, efficiencyEstimated, qualityEstimated, punctualityEstimated));
         }
 
         if (changeTracker is not null && autoDetect is not null)
@@ -273,7 +286,8 @@ public sealed class EvaluationService
     }
 
     /// <summary>أفضل وأضعف ١٠ عمال في شهر — قرار المكافأة على رقم.</summary>
-    public async Task<(IReadOnlyList<EvaluationRow> Top, IReadOnlyList<EvaluationRow> Bottom)> TopAndBottomAsync(
+    public async Task<(IReadOnlyList<EvaluationRow> Top, IReadOnlyList<EvaluationRow> Bottom,
+        IReadOnlyList<EvaluationRow> Insufficient)> TopAndBottomAsync(
         string month, int count = 10, CancellationToken cancellationToken = default)
     {
         var rows = await (
@@ -295,16 +309,21 @@ public sealed class EvaluationService
                 .Distinct()
                 .ToListAsync(cancellationToken))
             .ToHashSet();
-        foreach (var id in await _db.Attendance.AsNoTracking()
-                     .Where(a => a.WorkDate >= from && a.WorkDate <= to)
-                     .Select(a => a.EmployeeId)
-                     .Distinct()
-                     .ToListAsync(cancellationToken))
-            workedIds.Add(id);
+        var attendedIds = (await _db.Attendance.AsNoTracking()
+                .Where(a => a.WorkDate >= from && a.WorkDate <= to)
+                .Select(a => a.EmployeeId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
 
-        var ordered = rows.Where(r => r.HasData || workedIds.Contains(r.EmployeeId))
+        // «مقاس» = سجلات إنتاج (كفاءة وجودة) + حضور (التزام). موظف عنده حضور بس بياخد كفاءة ٦٠
+        // وجودة ٧٠ افتراضيين، فدرجته (٧٩) مش قياس — وماينفعش تترتب في «أفضل ١٠» ضد رقم مقاس.
+        var measuredIds = workedIds.Where(attendedIds.Contains).ToHashSet();
+        var measured = rows.Where(r => measuredIds.Contains(r.EmployeeId)).OrderByDescending(r => r.Total).ToList();
+        var insufficient = rows.Where(r => !measuredIds.Contains(r.EmployeeId))
             .OrderByDescending(r => r.Total).ToList();
-        return (ordered.Take(count).ToList(), ordered.AsEnumerable().Reverse().Take(count).ToList());
+        return (measured.Take(count).ToList(), measured.AsEnumerable().Reverse().Take(count).ToList(),
+            insufficient.Take(count).ToList());
     }
 
     /// <summary>ربط التقييم بالمكافأة: الموظف اللي عدّى الحد بيترشح لمكافأة (مقترح للمراجعة).</summary>
