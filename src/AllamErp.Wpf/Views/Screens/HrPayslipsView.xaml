@@ -97,7 +97,7 @@
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="80">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
