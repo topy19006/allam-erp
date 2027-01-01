@@ -1,4 +1,4 @@
-11:14:56.684 start
+13:49:10.019 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,22 +46,19 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 27)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
-      FROM "AppSettings" AS "a"
-      WHERE "a"."Key" = @key
-      LIMIT 1
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-11:14:58.509 DB-READY attempt=1 max=6
+13:49:11.208 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -128,7 +125,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -247,7 +244,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:14:58.892 resolving shell window
+13:49:11.613 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -356,7 +353,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 RAIL|nav SelectedNav visible=False spring=False
-11:14:59.416 shell resolved
+13:49:11.988 shell resolved
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
 RAIL|snap visible=True animate=False spring=False
@@ -438,7 +435,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "c"."Balance"
       FROM "CashBoxes" AS "c"
 RAIL|snap visible=True animate=False spring=False
-GATE|start|DashboardViewModel#38605747
+GATE|start|DashboardViewModel#19758242
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -684,7 +681,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -818,7 +815,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-GATE|end|DashboardViewModel#38605747
+GATE|end|DashboardViewModel#19758242
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -854,12 +851,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
       LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 53)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
-      FROM "AppSettings" AS "a"
-      WHERE "a"."Key" = @key
-      LIMIT 1
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 47)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -872,11 +866,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
       LIMIT 1
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-11:15:02.120 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:15:02.120 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 53)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p1='?' (Size = 53), @p0='?' (Size = 466)], CommandType='Text', CommandTimeout='5']
+      UPDATE "AppSettings" SET "Value" = @p0
+      WHERE "Key" = @p1
+      RETURNING 1;
+13:49:14.090 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:49:14.091 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -898,7 +900,7 @@ RAIL|snap visible=True animate=True spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-GATE|start|InventoryViewModel#34932121
+GATE|start|InventoryViewModel#31165269
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 39)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -912,7 +914,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("w"."IsDeleted")
       ORDER BY "w"."NameAr"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@minQty='?' (DbType = Int64), @maxQty='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "StockBalances" AS "s"
       INNER JOIN (
@@ -925,9 +927,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Warehouses" AS "w"
           WHERE NOT ("w"."IsDeleted")
       ) AS "w0" ON "s"."WarehouseId" = "w0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND "s"."Qty" - @minQty >= 0 AND "s"."Qty" - @maxQty <= 0
+      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@moneyScale='?' (DbType = Double), @minQty='?' (DbType = Int64), @maxQty='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@moneyScale='?' (DbType = Double)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM((CAST("s"."Qty" AS REAL) / @moneyScale) * (CAST(COALESCE("s"."AvgCost", "i0"."AvgCost") AS REAL) / @moneyScale)), 0.0)
       FROM "StockBalances" AS "s"
       INNER JOIN (
@@ -940,9 +942,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Warehouses" AS "w"
           WHERE NOT ("w"."IsDeleted")
       ) AS "w0" ON "s"."WarehouseId" = "w0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND "s"."Qty" - @minQty >= 0 AND "s"."Qty" - @maxQty <= 0
+      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@minQty='?' (DbType = Int64), @maxQty='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "StockBalances" AS "s"
       INNER JOIN (
@@ -955,9 +957,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Warehouses" AS "w"
           WHERE NOT ("w"."IsDeleted")
       ) AS "w0" ON "s"."WarehouseId" = "w0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND "s"."Qty" - @minQty >= 0 AND "s"."Qty" - @maxQty <= 0 AND ("s"."Qty" <= 0 OR ("i0"."MinQty" > 0 AND "s"."Qty" < "i0"."MinQty"))
+      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND ("s"."Qty" <= 0 OR ("i0"."MinQty" > 0 AND "s"."Qty" < "i0"."MinQty"))
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@minQty='?' (DbType = Int64), @maxQty='?' (DbType = Int64), @p3='?' (DbType = Int32), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p1='?' (DbType = Int32), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i0"."Id" AS "ItemId", "i0"."Sku", "i0"."Name", "w0"."NameAr" AS "Warehouse", "s"."WarehouseId", COALESCE("i0"."BaseUnit", 'قطعة') AS "Unit", "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty"
       FROM "StockBalances" AS "s"
       INNER JOIN (
@@ -970,29 +972,33 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Warehouses" AS "w"
           WHERE NOT ("w"."IsDeleted")
       ) AS "w0" ON "s"."WarehouseId" = "w0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND "s"."Qty" - @minQty >= 0 AND "s"."Qty" - @maxQty <= 0
+      WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted")
       ORDER BY "i0"."Sku"
-      LIMIT @p3 OFFSET @p
+      LIMIT @p1 OFFSET @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@minQty='?' (DbType = Int64), @maxQty='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT MAX("s"."CreatedAt")
       FROM "StockMovements" AS "s"
-      WHERE "s"."ItemId" IN (
-          SELECT "i0"."Id"
-          FROM "StockBalances" AS "s0"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT COUNT(*)
+      FROM (
+          SELECT DISTINCT "i0"."Id"
+          FROM "StockBalances" AS "s"
           INNER JOIN (
               SELECT "i"."Id", "i"."IsDeleted"
               FROM "Items" AS "i"
               WHERE NOT ("i"."IsDeleted")
-          ) AS "i0" ON "s0"."ItemId" = "i0"."Id"
+          ) AS "i0" ON "s"."ItemId" = "i0"."Id"
           INNER JOIN (
               SELECT "w"."Id", "w"."IsDeleted"
               FROM "Warehouses" AS "w"
               WHERE NOT ("w"."IsDeleted")
-          ) AS "w0" ON "s0"."WarehouseId" = "w0"."Id"
-          WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted") AND "s0"."Qty" - @minQty >= 0 AND "s0"."Qty" - @maxQty <= 0
-      )
-GATE|end|InventoryViewModel#34932121
+          ) AS "w0" ON "s"."WarehouseId" = "w0"."Id"
+          WHERE NOT ("i0"."IsDeleted") AND NOT ("w0"."IsDeleted")
+      ) AS "s0"
+GATE|end|InventoryViewModel#31165269
+RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -1003,22 +1009,28 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = @key
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 39), @p1='?' (Size = 6), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (Size = 830)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 39), @p1='?' (Size = 6), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (Size = 890)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AppSettings" ("Key", "DataType", "MaxValue", "MinValue", "Value")
       VALUES (@p0, @p1, @p2, @p3, @p4);
 DATACONTEXT Items view=ItemsView dc=InventoryViewModel binding-errors=0
-11:15:05.673 DATACONTEXT Items view=ItemsView dc=InventoryViewModel binding-errors=0
-11:15:05.675 window 1600x931 view ItemsView
+13:49:17.642 DATACONTEXT Items view=ItemsView dc=InventoryViewModel binding-errors=0
+13:49:17.644 window 1600x931 view ItemsView
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-11:15:06.338 title bar 39px — window 1600x939, content 900px requested
 RAIL|snap visible=True animate=False spring=False
-11:15:06.434 diag window=1600x939 ScreenHost=1288x435 page=1278x724
-11:15:06.436 diag window scroll[0] actual=15 viewport=15 extent=15 vbar=Collapsed
-11:15:06.437 diag window scroll[1] actual=260 viewport=394 extent=0 vbar=Collapsed
-11:15:06.489 captured 1600x900 content 96%
-11:15:06.522 rendered Items
-11:15:06.548 done 0
-11:15:06.550 process exit
+13:49:18.288 title bar 39px — window 1600x939, content 900px requested
+RAIL|snap visible=True animate=False spring=False
+13:49:18.380 diag window=1600x939 ScreenHost=1288x435 page=1278x782
+13:49:18.382 diag window scroll[0] actual=15 viewport=15 extent=15 vbar=Collapsed
+13:49:18.382 diag window scroll[1] actual=318 viewport=394 extent=282 vbar=Collapsed
+13:49:18.433 captured 1600x900 content 96%
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+13:49:18.490 rendered Items
+13:49:18.511 done 0
+13:49:18.513 process exit

@@ -1,0 +1,36 @@
+﻿# window: تفضيلات فصل التصميمات 720x640
+688,16	473.6	473.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	تفضيلات فصل التصميمات
+202,29	135.8	135.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	زوايا الشبكة والورق والعلامات
+671,85	291	122.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	زوايا الشبكة (CMYK)
+671,109	291	233.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	زاوية كل لون بالدرجات \u2014 الافتراضي 75 / 15 / 0 / 45.
+671,144	201	39.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سماوي
+671,182	201	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أرجواني
+671,220	201	26.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أصفر
+671,254	201	27	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أسود
+671,288	291	87.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تردد الشبكة (LPI)
+671,339	291	127	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	من 20 لـ100 \u2014 الافتراضي 45
+671,360	291	85.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	دقة الفيلم (DPI)
+671,411	291	127.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الافتراضي 720 زي المواصفة
+334,85	291	32.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الورق
+75,116	18	16.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	A4
+334,117	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+334,147	140.5	102.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عرض مخصص (مم)
+184,147	140.5	103.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ارتفاع مخصص (مم)
+334,206	291	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	علامة التسجيل
+103,238	45.8	41.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	علامة 1
+334,238	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+334,268	140.5	103.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مقاس العلامة (مم)
+184,268	140.5	88.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	بعد العلامة (مم)
+334,320	291	84.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الافتراضي 6.35 مم
+331,348	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+308,345	129	129	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اسم الطبقة على الفيلم
+334,378	291	125.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الواجهة والخصوصية
+334,402	291	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	حجم الواجهة
+88,427	30.6	30.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عادي
+334,427	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+331,465	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+308,463	116.9	116.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ الملفات الأخيرة
+252,500	127.1	127.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	امسح الملفات الأخيرة
+641,548	89.3	89.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إرجاع الافتراضي
+472,548	28.7	28.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إلغاء
+344,548	28.7	28.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ
