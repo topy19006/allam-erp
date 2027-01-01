@@ -1817,14 +1817,14 @@ public static class Program
                 // الحفظ وإعادة التوزيع غير متزامنين. بدل ما نستنى وقت ثابت (اللي طلع مش كفاية
                 // على runner مشغول، فاللقطة بتاخد الشاشة قبل ما تتوزّع)، بنستنى لحد ما التوزيع
                 // يتغيّر فعلًا — ونسجّل الوقت اللي خده، عشان يبان لو بقى بطيء في الاستخدام.
-                var waited = 0;
-                while (waited < 15000 && dashboardView.DescribeCardSlots() == beforeCommit)
+                var rearrangeWait = 0;
+                while (rearrangeWait < 15000 && dashboardView.DescribeCardSlots() == beforeCommit)
                 {
                     Pump(200);
-                    waited += 200;
+                    rearrangeWait += 200;
                 }
 
-                Log($"sections after commit ({waited}ms) | {dashboardView.DescribeCardSlots()}");
+                Log($"sections after commit ({rearrangeWait}ms) | {dashboardView.DescribeCardSlots()}");
                 Log("sections drag committed");
             }
         }
