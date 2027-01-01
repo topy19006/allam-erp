@@ -161,8 +161,17 @@ public sealed class SilkStageProgressTests : IDisposable
         await _db.SaveChangesAsync();
 
         _db.PrintingCostLines.Add(new PrintingCostLine { JobId = job.Id, Category = "حبر", Amount = 200m });
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-            { JobId = job.Id, Stage = "طباعة", WorkDate = today, Wage = 80m });
+        // مرحلة الطباعة: الأجر بيتنسب للشغلانة عن طريقها (قاعدة PrintingJobLabour).
+        var printStage = await _db.ProductionStages.FirstOrDefaultAsync(s => s.Name == "طباعة");
+        if (printStage is null)
+        {
+            printStage = new ProductionStage { Name = "طباعة", IsActive = true, SortOrder = 200 };
+            _db.ProductionStages.Add(printStage);
+            await _db.SaveChangesAsync();
+        }
+        // أجر المرحلة على سجل أمر الإنتاج المربوط (مرحلة الطباعة) — نفس الرقم ٨٠.
+        _db.ProductionLogs.Add(new ProductionLog
+            { ProductionOrderId = order.Id, StageId = printStage.Id, WorkDate = today, Wage = 80m });
         _db.ProductionLogs.Add(new ProductionLog { ProductionOrderId = order.Id, WorkDate = today, Wage = 300m });
         _db.WasteLogs.Add(new WasteLog { ProductionOrderId = order.Id, WorkDate = today, Qty = 2, CostValue = 25m });
         _db.DeliveryNotes.Add(new DeliveryNote
@@ -216,10 +225,17 @@ public sealed class SilkStageProgressTests : IDisposable
         _db.PrintingJobs.Add(job);
         await _db.SaveChangesAsync();
 
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
-        _db.ProductionLogs.Add(new ProductionLog
-            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 300m });
+        // مرحلة الطباعة: الأجر بيتنسب للشغلانة عن طريقها (قاعدة PrintingJobLabour).
+        var printStage = await _db.ProductionStages.FirstOrDefaultAsync(s => s.Name == "طباعة");
+        if (printStage is null)
+        {
+            printStage = new ProductionStage { Name = "طباعة", IsActive = true, SortOrder = 200 };
+            _db.ProductionStages.Add(printStage);
+            await _db.SaveChangesAsync();
+        }
+        _db.ProductionLogs.AddRange(
+            new ProductionLog { ProductionOrderId = order.Id, StageId = printStage.Id, WorkDate = _clock.Today, Wage = 500m },
+            new ProductionLog { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 300m });
         await _db.SaveChangesAsync();
 
         var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
@@ -255,10 +271,17 @@ public sealed class SilkStageProgressTests : IDisposable
         _db.PrintingCostLines.AddRange(
             new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m },
             new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = 5_550m });
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
-        _db.ProductionLogs.Add(new ProductionLog
-            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 4_000m });
+        // مرحلة الطباعة: الأجر بيتنسب للشغلانة عن طريقها (قاعدة PrintingJobLabour).
+        var printStage = await _db.ProductionStages.FirstOrDefaultAsync(s => s.Name == "طباعة");
+        if (printStage is null)
+        {
+            printStage = new ProductionStage { Name = "طباعة", IsActive = true, SortOrder = 200 };
+            _db.ProductionStages.Add(printStage);
+            await _db.SaveChangesAsync();
+        }
+        _db.ProductionLogs.AddRange(
+            new ProductionLog { ProductionOrderId = order.Id, StageId = printStage.Id, WorkDate = _clock.Today, Wage = 500m },
+            new ProductionLog { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 4_000m });
         await _db.SaveChangesAsync();
 
         var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
