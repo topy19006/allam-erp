@@ -1,4 +1,5 @@
 ﻿# window: الترخيص والتفعيل 1120x1015
+# notrendered: 0
 574,48	9.7	9.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	ع	onscreen
 542,42	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل	onscreen
 542,60	97.9	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP	onscreen

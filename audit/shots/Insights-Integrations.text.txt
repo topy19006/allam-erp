@@ -1,4 +1,5 @@
 ﻿# window: علام تكستايل — نظام إدارة مصانع الملابس 1600x939
+# notrendered: 0
 1566,22	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13		onscreen
 1537,14	169	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	علام تكستايل	offscreen
 1537,31	169	106.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	نظام إدارة مصانع الملابس	offscreen
@@ -112,7 +113,6 @@
 924,20	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 899,20	194.7	194.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ابحث عن صنف\u060C أمر تشغيل\u060C عميل...	onscreen
 724,21	27.8	27.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	Ctrl K	onscreen
-373,22	10.5	10.5	-	RightToLeft	Left	Segoe MDL2 Assets	10.5		onscreen
 402,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 349,20	38.1	38.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ جديد	onscreen
 272,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
@@ -121,13 +121,6 @@
 136,12	67.7	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مدير النظام	onscreen
 136,28	67.7	53.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مدير النظام	onscreen
 50,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-1303,89	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16		onscreen
-1277,92	1189.9	54.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	رقم المرجع: 	offscreen
-1277,104	12.2	12.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السجل الكامل: 	offscreen
-60,89	84.2	84.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إعادة المحاولة	onscreen
-20,89	32.8	32.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إغلاق	onscreen
-1303,161	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16		onscreen
-15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام	onscreen
 1312,74	1151	486.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	التكامل مع الأنظمة الخارجية	offscreen
 1312,114	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل قناة بتقول الناقص فيها \u2014 واللي مفيهاش مفتاح مقفولة بحالة واضحة	offscreen
 143,105	91	91	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ الإعدادات	onscreen
@@ -191,63 +184,63 @@
 1127,1283	53.5	53.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Recipient	offscreen
 1053,1283	35.7	35.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Status	offscreen
 998,1283	33	33	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Detail	offscreen
-690,1354	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		offscreen
-748,1400	150.3	150.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش بيانات معروضة	offscreen
-879,1424	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	لو الجدول فاضي يبقى مفيش سجلات مطابقة \u2014 جرّب تغيّر الفلتر أو تضيف سجل جديد.	offscreen
-1297,1532	54.7	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الرسائل	offscreen
-1225,1531	9.7	9.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0	offscreen
-1295,1597	1199.2	68.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مفاتيح API	offscreen
-1295,1617	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المفتاح بيتعرض مرة واحدة \u2014 اللي بيتخزن هو الهاش بس.	offscreen
-43,1610	44.8	44.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مفاتيح: 0	offscreen
-1177,1649	68.6	68.6	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اسم المفتاح	offscreen
-1005,1649	29.8	29.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قراءة	offscreen
-1081,1649	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
-932,1649	58.8	58.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ولّد مفتاح	offscreen
-1293,1703	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Id	offscreen
-1262,1703	33.2	33.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Name	offscreen
-1209,1703	32.5	32.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Prefix	offscreen
-1156,1703	34.1	34.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Scope	offscreen
-1102,1703	43.7	43.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	IsActive	offscreen
-1039,1703	50.7	50.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	LastUsed	offscreen
-690,1771	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		offscreen
-748,1817	150.3	150.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش بيانات معروضة	offscreen
-879,1840	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	لو الجدول فاضي يبقى مفيش سجلات مطابقة \u2014 جرّب تغيّر الفلتر أو تضيف سجل جديد.	offscreen
-1297,1948	61.1	61.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد المفاتيح	offscreen
-1218,1947	9.7	9.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0	offscreen
-1291,2013	1236	55.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	التنبيهات	offscreen
-1291,2033	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	لكل تنبيه قناة ومستلم \u2014 والتفعيل بمفتاحه	offscreen
-1277,2075	170	76	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فاتورة صدرت	offscreen
-1081,2075	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
-971,2075	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
-1033,2076	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
-239,2075	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
-118,2075	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
-1277,2145	170	74.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شيك استحق	offscreen
-1081,2145	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
-971,2145	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
-1033,2146	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
-239,2145	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
-118,2145	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
-1277,2215	170	42.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر تأخر	offscreen
-1081,2215	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
-971,2215	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
-1033,2216	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
-239,2215	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
-118,2215	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
-750,2274	153.3	153.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شغّل التنبيهات المستحقة	offscreen
+690,1311	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		offscreen
+748,1357	150.3	150.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش بيانات معروضة	offscreen
+879,1380	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	لو الجدول فاضي يبقى مفيش سجلات مطابقة \u2014 جرّب تغيّر الفلتر أو تضيف سجل جديد.	offscreen
+1297,1445	54.7	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الرسائل	offscreen
+1225,1443	9.7	9.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0	offscreen
+1295,1509	1199.2	68.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مفاتيح API	offscreen
+1295,1529	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المفتاح بيتعرض مرة واحدة \u2014 اللي بيتخزن هو الهاش بس.	offscreen
+43,1523	44.8	44.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مفاتيح: 0	offscreen
+1177,1562	68.6	68.6	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اسم المفتاح	offscreen
+1005,1562	29.8	29.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قراءة	offscreen
+1081,1562	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
+932,1562	58.8	58.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ولّد مفتاح	offscreen
+1293,1611	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Id	offscreen
+1262,1611	33.2	33.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Name	offscreen
+1209,1611	32.5	32.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Prefix	offscreen
+1156,1611	34.1	34.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	Scope	offscreen
+1102,1611	43.7	43.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	IsActive	offscreen
+1039,1611	50.7	50.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	LastUsed	offscreen
+690,1639	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		offscreen
+748,1685	150.3	150.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش بيانات معروضة	offscreen
+879,1708	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	لو الجدول فاضي يبقى مفيش سجلات مطابقة \u2014 جرّب تغيّر الفلتر أو تضيف سجل جديد.	offscreen
+1297,1773	61.1	61.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد المفاتيح	offscreen
+1218,1772	9.7	9.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0	offscreen
+1291,1838	1236	55.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	التنبيهات	offscreen
+1291,1858	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	لكل تنبيه قناة ومستلم \u2014 والتفعيل بمفتاحه	offscreen
+1277,1900	170	76	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فاتورة صدرت	offscreen
+1081,1900	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
+971,1900	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
+1033,1900	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
+239,1900	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
+118,1900	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
+1277,1970	170	74.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شيك استحق	offscreen
+1081,1970	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
+971,1970	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
+1033,1970	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
+239,1970	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
+118,1970	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
+1277,2040	170	42.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر تأخر	offscreen
+1081,2040	36.2	36.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفعّل	offscreen
+971,2040	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيميل	offscreen
+1033,2040	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		offscreen
+239,2040	76.5	76.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مستلم التنبيه	offscreen
+118,2040	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ	offscreen
+750,2099	153.3	153.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شغّل التنبيهات المستحقة	offscreen
 298,546	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
-298,562	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20	onscreen
+298,562	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بنطلون جينز أزرق \u2014 باقي 96 والحد الأدنى 120	onscreen
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
 80,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 50,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 298,668	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
-298,683	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6	onscreen
-162,717	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
+298,683	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20	onscreen
+162,732	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
 80,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 50,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-298,774	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر إنتاج متأخر	onscreen
-298,789	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس \u2014 متأخر 3 يوم\u060C 500 قطعة	onscreen
-151,839	54.9	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح الإنتاج	onscreen
-80,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-50,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
+298,789	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
+298,804	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6	onscreen
+162,839	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
+80,794	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
+50,794	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 110,61	85.2	85.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	▲ فيه تنبيهات فوق	onscreen

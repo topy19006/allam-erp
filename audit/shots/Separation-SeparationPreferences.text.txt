@@ -1,4 +1,5 @@
 ﻿# window: تفضيلات فصل التصميمات 720x640
+# notrendered: 0
 688,16	473.6	473.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	تفضيلات فصل التصميمات	offscreen
 202,29	135.8	135.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	زوايا الشبكة والورق والعلامات	onscreen
 671,85	291	122.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	زوايا الشبكة (CMYK)	offscreen

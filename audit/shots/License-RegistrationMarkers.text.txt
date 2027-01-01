@@ -1,4 +1,5 @@
 ﻿# window: علامات التسجيل 740x540
+# notrendered: 0
 708,16	692	282.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	علامات التسجيل	offscreen
 708,60	692	273.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	علامات طباعة بتتحط على الورقة لضبط التسجيل بين الألوان	offscreen
 691,100	322	45.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المكتبة	offscreen

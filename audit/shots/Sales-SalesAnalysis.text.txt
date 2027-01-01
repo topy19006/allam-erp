@@ -1,4 +1,5 @@
 ﻿# window: علام تكستايل — نظام إدارة مصانع الملابس 1600x939
+# notrendered: 0
 1566,22	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13		onscreen
 1537,14	169	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	علام تكستايل	offscreen
 1537,31	169	106.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	نظام إدارة مصانع الملابس	offscreen
@@ -108,7 +109,6 @@
 924,20	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 899,20	194.7	194.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ابحث عن صنف\u060C أمر تشغيل\u060C عميل...	onscreen
 724,21	27.8	27.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	Ctrl K	onscreen
-373,22	10.5	10.5	-	RightToLeft	Left	Segoe MDL2 Assets	10.5		onscreen
 402,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 349,20	38.1	38.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ جديد	onscreen
 272,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
@@ -117,23 +117,16 @@
 136,12	67.7	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مدير النظام	onscreen
 136,28	67.7	53.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مدير النظام	onscreen
 50,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-1303,89	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16		onscreen
-1277,92	1189.9	54.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	رقم المرجع: 	offscreen
-1277,104	12.2	12.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السجل الكامل: 	offscreen
-60,89	84.2	84.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إعادة المحاولة	onscreen
-20,89	32.8	32.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إغلاق	onscreen
-1303,161	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16		onscreen
-15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام	onscreen
 1312,81	520.1	520.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	مبيعات حسب الصنف والعميل	onscreen
-776,94	217.4	217.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأصناف: 1 · العملاء: 4 · مقارنة بـ 30/10 \u2014 30/11	onscreen
-423,93	185.8	185.8	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في أسماء الأصناف والعملاء	onscreen
+776,94	219.8	219.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأصناف: 4 · العملاء: 4 · مقارنة بـ 30/10 \u2014 30/11	onscreen
+421,93	185.8	185.8	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في أسماء الأصناف والعملاء	onscreen
 79,93	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع	onscreen
 1291,169	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	من	onscreen
 1073,169	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إلى	onscreen
 839,168	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث	onscreen
-1291,251	1169.6	80.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حسب الصنف	offscreen
-1291,275	1169.6	197.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الكمية والإيراد والربح مقارنة بالفترة السابقة	offscreen
-67,264	42.4	42.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أصناف: 1	onscreen
+1291,251	1167.4	80.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حسب الصنف	offscreen
+1291,275	1167.4	197.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الكمية والإيراد والربح مقارنة بالفترة السابقة	offscreen
+67,264	44.6	44.6	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أصناف: 4	onscreen
 1293,317	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف	onscreen
 843,317	34.2	34.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية	onscreen
 715,317	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإيراد	onscreen
@@ -142,73 +135,88 @@
 257,317	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح	onscreen
 129,317	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسبة	onscreen
 1291,356	425.7	118.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تيشيرت قطن \u2014 أبيض	onscreen
-745,356	88	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	2,670	onscreen
-617,356	88	65.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A616,770.00\u202C	onscreen
-489,356	88	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014	onscreen
+735,356	108	23.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	594	onscreen
+607,356	108	62.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A137,214.00\u202C	onscreen
+479,356	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014	onscreen
 356,356	24	24	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	جديد	onscreen
-159,356	88	63.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A371,130.00\u202C	onscreen
-63,356	56	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
-690,375	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		onscreen
-738,421	130.3	130.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش تحليل للفترة	onscreen
-782,444	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار فترة فيها فواتير\u060C أو غيّر الصنف من الفلتر.	onscreen
-1291,402	60.4	60.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الأصناف	onscreen
-1218,402	4.8	4.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	1	onscreen
-1291,463	1170.5	83	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حسب العميل	offscreen
-1291,487	1170.5	171.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الإيراد والمحصّل والمتبقي لكل عميل	offscreen
-67,476	41.5	41.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عملاء: 4	onscreen
-1293,529	37.9	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العميل	onscreen
-715,529	45.1	45.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التصنيف	onscreen
-635,529	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإيراد	onscreen
-507,529	37.3	37.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	محصّل	onscreen
-379,529	34.7	34.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متبقي	onscreen
-251,529	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح	onscreen
-123,529	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسبة	onscreen
-1291,568	554	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس	onscreen
-713,568	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
-537,568	88	67.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A277,893.00\u202C	onscreen
-409,568	88	67.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	160,083.00	onscreen
-281,568	88	59.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	117,810.00	onscreen
-153,568	88	60.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A167,217.00\u202C	onscreen
-63,568	50	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
-1291,615	554	129.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الشروق للملابس	onscreen
-713,615	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
-537,615	88	64.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A161,700.00\u202C	onscreen
-409,615	88	62.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	43,562.00	onscreen
-281,615	88	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	118,138.00	onscreen
-153,615	88	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A97,300.00\u202C	onscreen
-63,615	50	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
-1291,662	554	113.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الدلتا للطباعة	onscreen
-713,662	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
-537,662	88	65	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A131,208.00\u202C	onscreen
-409,662	88	59.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	15,000.00	onscreen
-281,662	88	64.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	116,208.00	onscreen
-153,662	88	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A78,952.00\u202C	onscreen
-63,662	50	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
-1291,709	554	126.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مؤسسة الرياض للتجارة	onscreen
+149,356	108	61.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A82,566.00\u202C	onscreen
+53,356	76	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
+1291,403	425.7	116.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تيشيرت قطن \u2014 أسود	onscreen
+735,403	108	20.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	291	onscreen
+607,403	108	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A73,332.00\u202C	onscreen
+479,403	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014	onscreen
+356,403	24	24	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	جديد	onscreen
+149,403	108	62.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A46,560.00\u202C	onscreen
+53,403	76	39	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A63.5%\u200E\u202C	onscreen
+1291,450	425.7	119.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	هودي قطن \u2014 رمادي	onscreen
+735,450	108	21.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	143	onscreen
+607,450	108	57.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A67,210.00\u202C	onscreen
+479,450	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014	onscreen
+356,450	24	24	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	جديد	onscreen
+149,450	108	61.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A26,455.00\u202C	onscreen
+53,450	76	39.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A39.4%\u200E\u202C	onscreen
+1291,497	425.7	91	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بنطلون جينز أزرق	onscreen
+735,497	108	15.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	56	onscreen
+607,497	108	62.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A40,320.00\u202C	onscreen
+479,497	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014	onscreen
+356,497	24	24	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	جديد	onscreen
+149,497	108	57.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A17,360.00\u202C	onscreen
+53,497	76	36.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A43.1%\u200E\u202C	onscreen
+1291,543	60.4	60.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الأصناف	onscreen
+1215,543	7.3	7.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	4	onscreen
+1291,604	1170.5	83	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حسب العميل	offscreen
+1291,628	1170.5	171.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الإيراد والمحصّل والمتبقي لكل عميل	offscreen
+67,617	41.5	41.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عملاء: 4	onscreen
+1293,670	37.9	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العميل	onscreen
+715,670	45.1	45.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التصنيف	onscreen
+635,670	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإيراد	onscreen
+507,670	37.3	37.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	محصّل	onscreen
+379,670	34.7	34.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متبقي	onscreen
+251,670	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح	onscreen
+123,670	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسبة	onscreen
+1291,709	554	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس	onscreen
 713,709	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
-537,709	88	62	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A45,969.00\u202C	onscreen
-409,709	88	62	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	45,969.00	onscreen
-281,709	88	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00	onscreen
-153,709	88	57.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A27,661.00\u202C	onscreen
-63,709	50	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A60.2%\u200E\u202C	onscreen
-690,587	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34		onscreen
-751,633	156.3	156.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش عملاء في الفترة	onscreen
-822,656	13.4	13.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار فترة فيها فواتير \u2014 الترتيب بيتحسب من الإيرادات المسجّلة.	onscreen
-1291,755	57.6	57.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد العملاء	onscreen
-1218,755	7.3	7.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	4	onscreen
+527,709	108	67.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A143,590.00\u202C	onscreen
+399,709	108	62	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	82,606.00	onscreen
+271,709	108	62.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	60,984.00	onscreen
+143,709	108	61.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A85,266.00\u202C	onscreen
+53,709	70	39.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A59.4%\u200E\u202C	onscreen
+1291,756	554	129.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الشروق للملابس	onscreen
+713,756	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
+527,756	108	61.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A83,506.00\u202C	onscreen
+399,756	108	62.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	32,240.00	onscreen
+271,756	108	59.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	51,266.00	onscreen
+143,756	108	55.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A41,105.00\u202C	onscreen
+53,756	70	39.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A49.2%\u200E\u202C	onscreen
+1291,803	554	113.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الدلتا للطباعة	onscreen
+713,803	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
+527,803	108	60.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A67,400.00\u202C	onscreen
+399,803	108	59.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	15,000.00	onscreen
+271,803	108	62.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	52,400.00	onscreen
+143,803	108	61	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A33,070.00\u202C	onscreen
+53,803	70	36	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A49.1%\u200E\u202C	onscreen
+1291,850	554	126.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مؤسسة الرياض للتجارة	onscreen
+713,850	56	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع	onscreen
+527,850	108	61.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A23,580.00\u202C	onscreen
+399,850	108	61.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	23,580.00	onscreen
+271,850	108	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00	onscreen
+143,850	108	59.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A13,500.00\u202C	onscreen
+53,850	70	36.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A57.3%\u200E\u202C	onscreen
+1291,896	57.6	57.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد العملاء	onscreen
+1218,896	7.3	7.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	4	onscreen
 298,546	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
-298,562	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20	onscreen
+298,562	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بنطلون جينز أزرق \u2014 باقي 96 والحد الأدنى 120	onscreen
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
 80,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 50,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 298,668	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
-298,683	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6	onscreen
-162,717	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
+298,683	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20	onscreen
+162,732	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
 80,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 50,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-298,774	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر إنتاج متأخر	onscreen
-298,789	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس \u2014 متأخر 3 يوم\u060C 500 قطعة	onscreen
-151,839	54.9	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح الإنتاج	onscreen
-80,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
-50,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
+298,789	15.2	15.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى	onscreen
+298,804	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6	onscreen
+162,839	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون	onscreen
+80,794	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
+50,794	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15		onscreen
 110,61	85.2	85.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	▲ فيه تنبيهات فوق	onscreen
