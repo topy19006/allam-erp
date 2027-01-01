@@ -60,15 +60,15 @@ public static class PaperSeparation
 
     /// <summary>
     /// سطر ترتيب الألوان على البرس: «01 Underbase → 02 Red → 03 Black».
-    /// بيتلف في علامات LTR (U+202A … U+202C) لأن الصفحة RTL — من غيرها الرقم اللي في أول
+    /// الخانة اللي بيتطبع فيها بتتظبط LTR من `AllamPaperV2.Section(..., hintLtr: true)` —
+    /// علامات التضمين المخفية (U+202A … U+202C) مش بتتحترم في محرك الـPDF، والرقم اللي في أول
     /// كل لون بيقفز لآخر السطر، فالمطبوع بيقول «Underbase → 02 Red → 03 Black 01»
     /// والبرس بيقرا الترتيب غلط. الاختبار بيقفل ده.
     /// </summary>
     public static string PressOrderLine(IEnumerable<SeparationSheetChannel> channels)
     {
         var ordered = channels.OrderBy(c => c.PressOrder).ToList();
-        var text = string.Join("  →  ", ordered.Select(c => $"{c.PressOrder:00} {c.Name}"));
-        return text.Length == 0 ? text : AllamPaper.Ltr(text);
+        return string.Join("  →  ", ordered.Select(c => $"{c.PressOrder:00} {c.Name}"));
     }
 
     public static IDocument TechnicianSheet(SeparationSheetModel model)
@@ -97,7 +97,7 @@ public static class PaperSeparation
                         ("عدد الشبلونات", channels.Count.ToString(CultureInfo.InvariantCulture))));
 
                     column.Item().Element(c => AllamPaperV2.Section(c, "01", "ترتيب الألوان على البرس",
-                        order.Length > 0 ? order : "مفيش شبلونات"));
+                        order.Length > 0 ? order : "مفيش شبلونات", hintLtr: true));
 
                     column.Item().PaddingTop(2).Table(table =>
                     {
