@@ -264,6 +264,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
                         && j.CreatedAt >= utcRange1
                         && j.CreatedAt <= utcRange2)
             .Select(j => new { j.Id, j.JobNumber, j.CustomerId, j.QtyRequired, j.QtyPrinted, j.SalePricePerPiece,
+                j.CostPerPiece,
                 j.Mode, j.Status, j.MachineOwned, j.MachineDepreciationPerUnit, j.MachineOutsourcePerUnit,
                 j.WastePercent })
             .ToListAsync(cancellationToken);
@@ -278,7 +279,19 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
             var waste = RoundingPolicy.Money(activity.WasteByJob.TryGetValue(job.Id, out var w) ? w : 0m);
             var machineRate = job.MachineOwned ? job.MachineDepreciationPerUnit : job.MachineOutsourcePerUnit;
             var machine = RoundingPolicy.Money(machineRate * job.QtyRequired);
-            var cost = RoundingPolicy.Money(materials + labour + waste + machine);
+            var actual = RoundingPolicy.Money(materials + labour + waste + machine);
+
+            // نفس قاعدة أوامر الإنتاج بالحرف: الفعلي لو فيه حركة، والتقديري معلّم لو مفيش حركة،
+            // وغير كده «مش مسجّلة». قبل كده أمر طباعة من غير حركة كان بيطلع ربح = الإيراد.
+            var hasActivity = materials > 0m || labour > 0m || waste > 0m;
+            var cost = actual;
+            var basis = "actual";
+            if (!hasActivity && job.CostPerPiece > 0m)
+            {
+                cost = RoundingPolicy.Money(job.CostPerPiece * job.QtyRequired);
+                basis = "estimated";
+            }
+
             // نفس قاعدة باقي الأقسام: تكلفة صفر مع إيراد = تكلفة مش مسجّلة، مش ربح ١٠٠٪.
             var costMissing = revenue > 0m && cost == 0m;
             var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
@@ -289,7 +302,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
                 revenue, cost, profit, !costMissing && revenue > 0m
                     ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 job.Status, null, job.MachineOwned, job.WastePercent,
-                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : "actual",
+                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : basis,
                 QtyBilled: billedQty, CostMissing: costMissing));
         }
 
