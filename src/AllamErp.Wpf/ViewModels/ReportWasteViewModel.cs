@@ -18,7 +18,7 @@ public sealed class WasteStageItem
     public WasteStageItem(WasteStageRow row)
     {
         Stage = row.Stage;
-        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         Value = MoneyFormat.Amount(row.Value);
     }
 
@@ -33,7 +33,7 @@ public sealed class WasteReasonItem
     {
         Reason = row.Reason;
         Stage = row.Stage;
-        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         Value = MoneyFormat.Amount(row.Value);
         Share = ArFormat.Percent(row.Share, "0.0");
     }
@@ -51,8 +51,8 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private WasteReport? _report;
 
-    [ObservableProperty] private string totalQty = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
-    [ObservableProperty] private string totalValue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalQty = "0";
+    [ObservableProperty] private string totalValue = "0.00";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string topReason = "—";
 
@@ -86,7 +86,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
             Reasons.Clear();
             foreach (var row in _report.Reasons) Reasons.Add(new WasteReasonItem(row));
 
-            TotalQty = AllamErp.Wpf.Formatting.QtyFormat.Value(_report.TotalQty);
+            TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
             TotalValue = MoneyFormat.Amount(_report.TotalValue);
             BuildSlices();
             await LoadTrendAsync();
@@ -137,9 +137,10 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
                 ? $"آخر {(points.Count).ToString("N0", CultureInfo.InvariantCulture)} شهور — إجمالي {ArFormat.Number((points.Sum(p => p.Value)), "N2")} ج.م"
                 : "مفيش بيانات كفاية للاتجاه";
         }
-        catch
+        catch (Exception ex)
         {
-            TrendNote = "اتجاه الهالك مش متاح دلوقتي";
+            // «مش متاح دلوقتي» من غير سبب مش بتقول للمستخدم يعمل إيه.
+            TrendNote = $"اتجاه الهالك مش متاح: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 
