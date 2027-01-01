@@ -147,7 +147,7 @@ public static class AllamPaperV2
     }
 
     /// <summary>عنوان قسم مرقّم: خانة رقم بإطار رفيع، عنوان 7.8pt، وسطر توضيحي على اليسار.</summary>
-    public static void Section(IContainer container, string number, string title, string? hint = null)
+    public static void Section(IContainer container, string number, string title, string? hint = null, bool hintLtr = false)
     {
         container.PaddingTop(2.4f, Unit.Millimetre).PaddingBottom(1f, Unit.Millimetre).Row(row =>
         {
@@ -166,8 +166,14 @@ public static class AllamPaperV2
             if (!string.IsNullOrWhiteSpace(hint))
                 row.RelativeItem().AlignMiddle().AlignLeft().Text(text =>
                 {
-                    text.DefaultTextStyle(s => s.FontFamily(ArabicFonts.Family).FontSize(5.4f)
-                        .FontColor(Colors.Black));
+                    // hintLtr: الخانة دي نصها لاتيني وأرقام (زي ترتيب الألوان على البرس)،
+                    // فاتجاه الفقرة نفسه بيتثبت LTR — علامات التضمين المخفية (U+202A) مش بتتحترم
+                    // في محرك الـPDF، والرقم اللي في أول السطر بيقفز لآخره.
+                    text.DefaultTextStyle(s =>
+                    {
+                        var style = s.FontFamily(ArabicFonts.Family).FontSize(5.4f).FontColor(Colors.Black);
+                        return hintLtr ? style.DirectionFromLeftToRight() : style;
+                    });
                     text.Span(hint!);
                 });
             else
