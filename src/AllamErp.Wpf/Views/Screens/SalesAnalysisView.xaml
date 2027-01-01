@@ -96,7 +96,7 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" Margin="8,0,8,0" MaxHeight="430"
+                    <DataGrid ui:TableFit.Enabled="True" Grid.Row="1" ItemsSource="{Binding Items}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
@@ -185,7 +185,7 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
+                    <DataGrid ui:TableFit.Enabled="True" Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
@@ -203,8 +203,8 @@
                             <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="90"
+                            <!-- نسبة مئوية — العمود ضيق عن قصد -->
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
