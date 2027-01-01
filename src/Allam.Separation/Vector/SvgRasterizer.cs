@@ -21,6 +21,12 @@ public sealed record SvgRenderOptions(double WidthMm, double Dpi)
     /// </summary>
     public long MaxPixels { get; init; } = 150_000_000;
 
+    /// <summary>
+    /// ارتفاع شريحة الرسم بالصف. الافتراضي ١٠٢٤؛ الرقم ده بيتغيّر في قياس الذاكرة بس
+    /// (شريحة = ارتفاع الشكل كله بتحاكي الرسم مرة واحدة قبل الشرايح).
+    /// </summary>
+    public int BandRows { get; init; } = 1024;
+
     /// <summary>سلّم الدقة اللي بيتنزل عليه لما المقاس يعدّي الميزانية.</summary>
     public static readonly double[] DpiLadder = { 720, 600, 480, 360 };
 }
@@ -321,14 +327,14 @@ public static class SvgRasterizer
         if (state.HasFill && state.Fill is { } fill)
         {
             path.FillType = state.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-            painted += PaintShape(path, matrix, fill, null, 0, state, image);
+            painted += PaintShape(path, matrix, fill, null, 0, state, image, options);
         }
 
         if (state.Stroke is { } stroke && state.StrokeWidth > 0)
         {
             // خط أرفع من بكسل واحد بيتحوّل لبكسل واحد: العتبة اللي بعد الرسم كانت بتاكله.
             var deviceWidth = Math.Max(1.0, state.StrokeWidth * shapeScale);
-            painted += PaintShape(path, matrix, stroke, stroke, deviceWidth, state, image);
+            painted += PaintShape(path, matrix, stroke, stroke, deviceWidth, state, image, options);
         }
 
         return painted > 0 ? 1 : 0;
@@ -340,7 +346,7 @@ public static class SvgRasterizer
     /// من إنها تبقى أحبار زيادة في الفصل.
     /// </summary>
     private static int PaintShape(SKPath userPath, Affine matrix, Rgb color, Rgb? strokeColor,
-        double strokeWidth, Paint state, PixelBuffer image)
+        double strokeWidth, Paint state, PixelBuffer image, SvgRenderOptions options)
     {
         using var devicePath = new SKPath(userPath);
         devicePath.Transform(matrix.ToSkia());
@@ -366,38 +372,46 @@ public static class SvgRasterizer
         var width = right - left;
         var height = bottom - top;
 
-        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
-        using (var canvas = new SKCanvas(bitmap))
+        // الرسم على شرايح أفقية: شكل بيغطي الورقة كلها (خلفية أو إطار) لو اترسم مرة واحدة
+        // على ٧٢٠ دي بي آي بيحجز مئات الميجابايت. الشريحة بتخلي الذاكرة ثابتة مهما كان المقاس.
+        var bandHeight = Math.Max(1, options.BandRows);
+        var covered = 0;
+        for (var bandTop = 0; bandTop < height; bandTop += bandHeight)
         {
-            canvas.Clear(SKColors.Transparent);
-            canvas.Translate(-left, -top);
-            using var paint = new SKPaint
+            var rows = Math.Min(bandHeight, height - bandTop);
+            using var bitmap = new SKBitmap(new SKImageInfo(width, rows, SKColorType.Bgra8888, SKAlphaType.Premul));
+            using (var canvas = new SKCanvas(bitmap))
             {
-                Color = SKColors.White,
-                IsAntialias = true,
-                Style = strokeColor is null ? SKPaintStyle.Fill : SKPaintStyle.Stroke,
-            };
-            if (strokeColor is not null)
-            {
-                paint.StrokeWidth = (float)strokeWidth;
-                paint.StrokeJoin = state.Join;
-                paint.StrokeCap = state.Cap;
-                paint.StrokeMiter = (float)state.MiterLimit;
+                canvas.Clear(SKColors.Transparent);
+                canvas.Translate(-left, -(top + bandTop));
+                using var paint = new SKPaint
+                {
+                    Color = SKColors.White,
+                    IsAntialias = true,
+                    Style = strokeColor is null ? SKPaintStyle.Fill : SKPaintStyle.Stroke,
+                };
+                if (strokeColor is not null)
+                {
+                    paint.StrokeWidth = (float)strokeWidth;
+                    paint.StrokeJoin = state.Join;
+                    paint.StrokeCap = state.Cap;
+                    paint.StrokeMiter = (float)state.MiterLimit;
+                }
+
+                canvas.DrawPath(devicePath, paint);
             }
 
-            canvas.DrawPath(devicePath, paint);
-        }
-
-        var pixels = bitmap.Pixels;
-        var covered = 0;
-        for (var y = 0; y < height; y++)
-        {
-            var row = y * width;
-            for (var x = 0; x < width; x++)
+            var pixels = bitmap.Pixels;
+            for (var y = 0; y < rows; y++)
             {
-                if (pixels[row + x].Alpha < CoverThreshold) continue;
-                image.SetRgb(left + x, top + y, color);
-                covered++;
+                var row = y * width;
+                var targetRow = top + bandTop + y;
+                for (var x = 0; x < width; x++)
+                {
+                    if (pixels[row + x].Alpha < CoverThreshold) continue;
+                    image.SetRgb(left + x, targetRow, color);
+                    covered++;
+                }
             }
         }
 
