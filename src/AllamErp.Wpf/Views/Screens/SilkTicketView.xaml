@@ -124,12 +124,12 @@
                     <StackPanel Grid.Column="1">
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,10,0">
-                                <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" />
+                                <TextBlock Text="تذكرة" Style="{StaticResource MetaLabel}" />
                                 <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="ORDER REF" Style="{StaticResource MetaLabel}" />
+                                <TextBlock Text="رقم الطلب" Style="{StaticResource MetaLabel}" />
                                 <TextBlock Text="{Binding OrderRef}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>

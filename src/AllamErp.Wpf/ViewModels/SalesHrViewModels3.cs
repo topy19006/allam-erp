@@ -568,7 +568,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
         foreach (var row in reconciliation.Rows)
         {
             _allRows.Add(new FieldCollectionUiRow(row.Id, row.ReceiptNumber, row.Customer, Money(row.Amount),
-                row.Method, row.Status == "deposited" ? "موَرَّد" : "في العهدة",
+                AllamErp.Wpf.Converters.StatusToArabicConverter.Translate(row.Method), row.Status == "deposited" ? "موَرَّد" : "في العهدة",
                 row.DepositedAt?.ToString(AppDate.DisplayFormatWithTime) ?? "—"));
         }
 
