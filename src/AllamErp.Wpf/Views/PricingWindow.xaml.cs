@@ -8,6 +8,7 @@ public partial class PricingWindow : Window
     public PricingWindow(PricingViewModel viewModel)
     {
         InitializeComponent();
+        this.CloseOnEscape();
         DataContext = viewModel;
     }
 }
