@@ -41,7 +41,7 @@
                                   AutomationProperties.Name="شهر التقرير" />
                         <TextBlock Text="السنة" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,6,0" />
                         <TextBox Width="90" Height="{StaticResource ControlHeight}" Style="{StaticResource AppTextBox}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  Text="{Binding Year, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="سنة التقرير" />
                     </StackPanel>
