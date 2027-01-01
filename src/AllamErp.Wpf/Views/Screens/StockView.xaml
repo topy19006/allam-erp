@@ -41,6 +41,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -204,7 +205,7 @@
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.8*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTemplateColumn Header="الرصيد" Width="1*">
+                            <DataGridTemplateColumn Header="الرصيد" Width="1*" MinWidth="95">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Qty}" HorizontalAlignment="Center"
@@ -230,10 +231,10 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="المتوسط" controls:CostGate.Enabled="True" Binding="{Binding AvgCost}"
-                                                Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
+                                                Width="Auto" MinWidth="106" ElementStyle="{StaticResource NumericCell}" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="Auto" MinWidth="128"
+                            <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="1*">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -457,7 +458,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*"
                                                 ElementStyle="{StaticResource TableCell}" />
@@ -510,4 +511,25 @@
             </Grid>
         </Border>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

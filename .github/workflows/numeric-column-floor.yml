@@ -1,0 +1,27 @@
+name: numeric-column-floor
+
+# بوابة أعمدة الأرقام: كل عمود رقمي (ستايل الخلية NumericCell) عرضه ثابت أو Auto
+# لازم يكون له MinWidth مقيس أو ColumnFloor.Ignore="True" صريح.
+# من غير MinWidth العمود بيتضغط تحت محتواه ويقص أول رقم — وده اللي المستخدم شافه.
+# مفيش baseline: العمود المخالف بيفشل هنا لحد ما صاحب الشاشة يصلحها.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # اسم الشغل بيبان كاسم التشييك — مختلف عن gate بتاع test-count-gate عشان يبان مين فشل.
+  floor-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: فحص البوابة نفسها
+        run: python3 scripts/numeric-column-floor-audit.py --selftest
+
+      - name: مفيش عمود رقمي من غير أرضية
+        run: python3 scripts/numeric-column-floor-audit.py
