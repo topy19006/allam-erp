@@ -39,13 +39,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
 
       - name: Fresh database for this run
-      shell: pwsh
-      run: |
-        # قاعدة مشتركة بين التشغيلات = أي بذر ناقص بيسيب أرضية مسمومة للتشغيل اللي بعده
-        # (UNIQUE constraint failed: Customers.Code). بنمسح أي ملف قديم وبنستخدم مسار فريد للـrun.
-        Get-ChildItem -Path ${{ github.workspace }} -Filter 'smoke*.db*' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+        shell: pwsh
+        run: |
+          # قاعدة مشتركة بين التشغيلات = أي بذر ناقص بيسيب أرضية مسمومة للتشغيل اللي بعده
+          # (UNIQUE constraint failed: Customers.Code). بنمسح أي ملف قديم وبنستخدم مسار فريد للـrun.
+          Get-ChildItem -Path ${{ github.workspace }} -Filter 'smoke*.db*' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
-    - name: Open the screens that must load
+      - name: Open the screens that must load
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
