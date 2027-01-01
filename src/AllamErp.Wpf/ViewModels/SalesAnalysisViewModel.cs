@@ -126,6 +126,10 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     public ObservableCollection<SalesItemRowItem> Items { get; } = new();
     public ObservableCollection<SalesCustomerRowItem> Customers { get; } = new();
 
+    /// <summary>ملاحظة السقف: العدّاد بيعرض المعروض، والسطر ده بيقول إن فيه غيره.</summary>
+    [ObservableProperty] private string customersCapNote = string.Empty;
+    [ObservableProperty] private bool hasCustomersCap;
+
     private readonly List<SalesItemRowItem> _allItems = new();
     private readonly List<SalesCustomerRowItem> _allCustomers = new();
 
@@ -223,6 +227,12 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         }
 
         ApplySearch();
+
+        // السقف ٥٠ في الاستعلام — لو وصلناه يبقى فيه عملاء تانيين مش معروضين، والعدّاد لازم يقولها.
+        CustomersCapNote = _allCustomers.Count >= 50
+            ? "أعلى 50 عميل بالإيراد — فيه عملاء تانيين بره العرض"
+            : string.Empty;
+        HasCustomersCap = CustomersCapNote.Length > 0;
 
         Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
                  $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";

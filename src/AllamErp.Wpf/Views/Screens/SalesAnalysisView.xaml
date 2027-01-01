@@ -177,6 +177,9 @@
                             <TextBlock Text="حسب العميل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الإيراد والمحصّل والمتبقي لكل عميل" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding CustomersCapNote}" Style="{StaticResource Caption}"
+                                       Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasCustomersCap, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
@@ -185,7 +188,9 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
+                    <!-- سقف الارتفاع هنا كان بيقص الصف الأخير من غير ما يبان شريط تمرير: العدّاد
+                         بيقول ٤ والجدول بيرسم ٣. الجدول بيسيب طوله للمحتوى، والصفحة هي اللي بتتمرّر. -->
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0"
                               VerticalScrollBarVisibility="Auto"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
