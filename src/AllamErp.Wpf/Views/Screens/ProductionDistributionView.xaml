@@ -108,16 +108,18 @@
                                             AutomationProperties.Name="{Binding Name, StringFormat=عامل {0}}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <ph:AvatarTile Grid.Column="0" PersonName="{Binding Name}" TileSize="30"
-                                                           Margin="8,0,0,0" />
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding LoadLabel}" Style="{StaticResource Caption}" />
-                                            </StackPanel>
+                                            <DockPanel LastChildFill="True" FlowDirection="RightToLeft">
+                                                <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Name}" TileSize="30"
+                                                               Margin="8,0,0,0" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding LoadLabel}" Style="{StaticResource Caption}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

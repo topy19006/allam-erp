@@ -148,12 +148,17 @@
                             <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="200">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <ph:AvatarTile PersonName="{Binding Name}" TileSize="28" Margin="0,0,8,0" />
+                                        <!-- نفس سبب مسير الرواتب: الأفاتار في DockPanel عشان الاسم الطويل
+                                             ما يعدّيش تحته، والاسم بيتقص بنقط بدل ما يتغطى. -->
+                                        <DockPanel VerticalAlignment="Center" LastChildFill="True"
+                                                   FlowDirection="RightToLeft">
+                                            <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Name}"
+                                                           TileSize="28" Margin="8,0,0,0" />
                                             <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontBase}"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
                                                        Foreground="{DynamicResource InkBrush}" />
-                                        </StackPanel>
+                                        </DockPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
