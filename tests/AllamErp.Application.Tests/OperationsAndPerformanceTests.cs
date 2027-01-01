@@ -218,7 +218,10 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         domain.Message.Should().Be("طول القماش بالمتر لازم يكون أكبر من صفر");
         domain.Message.Should().NotContain("غير متوقع");
         domain.Action.Should().NotBeNullOrWhiteSpace();
-        domain.Reference.Should().StartWith("REF-");
+        domain.Reference.Should().StartWith("REF-");   // الرقم لسه بيتولّد للسجل
+        domain.IsBusinessRule.Should().BeTrue();
+        domain.Display.Should().NotContain("رقم مرجعي");  // بس مابيتعرضش للمستخدم
+        concurrency.Display.Should().Contain("رقم مرجعي"); // العطل الحقيقي بيفضل بيه
     }
 
     // ===== بند ١٨٣: الفروع =====
