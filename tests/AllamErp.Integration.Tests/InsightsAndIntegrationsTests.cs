@@ -426,7 +426,7 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
 
         // سطر مش مربوط بصنف: إيراده كان بيختفي من التقرير خالص، فالإجمالي كان بيطلع صفر
         // على فاتورة موجودة. لازم يظهر في بند واضح والإجمالي يطابق الفاتورة.
-        report.Rows.Should().ContainSingle(r => r.Name.Contains("بدون صنف") && r.Revenue == 48720m);
+        report.Rows.Should().ContainSingle(r => r.Name.Contains("من غير صنف") && r.Revenue == 48720m);
         report.TotalRevenue.Should().Be(48720m);
     }
 
