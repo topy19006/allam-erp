@@ -333,7 +333,7 @@ public static class Program
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
         var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
+            ?? DefaultSnapshotConnection();
 
         // ===== أدوات فحص الترقية (بند ٦٣ + بند ٩) — مش جزء من التطبيق المشحون =====
         // كلمة سر القاعدة بتتضاف لنص الاتصال زي ما التطبيق بيعمل بالظبط.
@@ -1025,6 +1025,69 @@ public static class Program
         if (args.Contains("--tangible-frames"))
         {
             return TangibleFrames.Run(window, shell, args);
+        }
+
+        // ===== قياس الدخول المتكرر (--perf-entries N) =====
+        // نفس الشاشة N مرات في نفس التشغيل، وبين كل دخول واللي بعده شاشة تانية — زي المستخدم
+        // اللي بيتنقّل ويرجع. لكل دخول بنسجّل: الزمن لحد ما الشاشة تبقى جاهزة، وهل فضلت
+        // مشغولة لحد السقف، وحالة بوابة التحميل — عشان يتفرّق «بطء» عن «تعليق».
+        if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
+        {
+            var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه (زي مسار التقارير تحت): من غيره الـawait
+            // جوه الـViewModel بيرجع على ثريد من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد
+            // الواجهة والتحميل بيقف في نصّه — والأداة كانت بتقيس العطل اللي هي سببته.
+            var perfPreviousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            var perfMonitor = host.Services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
+                as AllamErp.Application.Abstractions.IPerformanceMonitor;
+            try
+            {
+                Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
+            for (var entry = 1; entry <= perfEntries; entry++)
+            {
+                var perfWatch = System.Diagnostics.Stopwatch.StartNew();
+                shell.ShowScreen(screen);
+                // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
+                // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
+                var perfSawBusy = false;
+                while (perfWatch.ElapsedMilliseconds < 3000)
+                {
+                    if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
+                    Pump(50);
+                }
+                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
+                var perfBusy = IsScreenBusy(shell);
+                var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
+                    + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
+                    + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
+                Console.WriteLine(perfLine);
+                Log(perfLine);
+
+                // التنقّل بين الدخولين لازم: ShowScreen بيرجع فورًا على نفس المفتاح،
+                // فمن غير شاشة تانية الدخول التاني بيبقى الأول.
+                shell.ShowScreen("Dashboard");
+                WaitUntilScreenReady(shell, 30000);
+                Pump(600);
+            }
+
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(perfPreviousContext);
+            }
+
+            if (perfMonitor is not null)
+            {
+                var perfSnapshot = perfMonitor.Snapshot(40);
+                foreach (var slow in perfSnapshot.SlowestScreens)
+                    Console.WriteLine($"PERF-SCREEN|{slow.Screen}|{slow.Milliseconds}ms|queries={slow.Queries}");
+                Console.WriteLine($"PERF-TOTAL|loads={perfSnapshot.ScreenLoads}|queries={perfSnapshot.Queries}");
+            }
+
+            return 0;
         }
 
         shell.ShowScreen(screen);
@@ -3698,6 +3761,20 @@ public static class Program
         }
 
         Log("demo data seeded");
+    }
+
+    /// <summary>
+    /// القاعدة الافتراضية للأداة لما ALLAM_ERP_CONNECTION مش متحدد: **SQLite**، زي البرنامج المشحون.
+    /// قبل كده كانت SQL Server LocalDB، والـrunner اللي مش لاقيها كل استعلام فيه كان بيستنى في بول
+    /// الاتصالات لحد ٤٥ ثانية — فالقياس كان بيقيس فشل اتصال مش تحميل شاشة، والأرقام تطلع «بطء».
+    /// </summary>
+    private static string DefaultSnapshotConnection()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "allam-snapshot");
+        System.IO.Directory.CreateDirectory(folder);
+        var path = System.IO.Path.Combine(folder, "AllamErpSnapshot.db");
+        Console.WriteLine($"DB-ENGINE|sqlite|{path}");
+        return $"Data Source={path}";
     }
 
     private static string? ValueOf(string[] args, string name)

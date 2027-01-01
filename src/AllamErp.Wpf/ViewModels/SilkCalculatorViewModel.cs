@@ -137,7 +137,17 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
                      .ToListAsync())
             Customers.Add(new CalcCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
 
-        SelectedCustomer ??= Customers.FirstOrDefault();
+        // الاختيار الافتراضي من غير ما يشغّل تحميل تاني من المعالج (LoadLastPriceAsync)
+        // جوه التحميل الشغّال على نفس الـDbContext.
+        _suppressCustomerReload = true;
+        try
+        {
+            SelectedCustomer ??= Customers.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressCustomerReload = false;
+        }
 
         completed = true;
     }
@@ -241,7 +251,14 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     /// آخر سعر اتباع بيه للعميل: أول ما تختار العميل، سعر البيع بيتعبّى من آخر أمر طباعة ليه
     /// وانت تقدر تعدّله (بند ٩٨).
     /// </summary>
-    partial void OnSelectedCustomerChanged(CalcCustomerOption? value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLastPriceAsync);
+    /// <summary>الاختيار الافتراضي جوه LoadAsync — آخر سعر بيتحمّل لما المستخدم يختار.</summary>
+    private bool _suppressCustomerReload;
+
+    partial void OnSelectedCustomerChanged(CalcCustomerOption? value)
+    {
+        if (_suppressCustomerReload) return;
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLastPriceAsync);
+    }
 
     private async Task LoadLastPriceAsync()
     {

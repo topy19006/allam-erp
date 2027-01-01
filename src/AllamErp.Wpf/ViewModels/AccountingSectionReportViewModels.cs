@@ -105,7 +105,16 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
             if (Accounts.Count == 0)
             {
                 foreach (var account in await _section.PostableAccountsAsync()) Accounts.Add(account);
-                SelectedAccount ??= Accounts.FirstOrDefault(a => a.Code == "1210") ?? Accounts.FirstOrDefault();
+
+                // الحقل مباشرةً، مش الخاصية: `SelectedAccount` ليها OnSelectedAccountChanged اللي
+                // بيشغّل تحميل جديد — والتحميل ده كان بيبدأ **جوه** التحميل الشغّال، على نفس
+                // الـDbContext، فالاتنين بيتصادموا («A second operation was started on this context»)
+                // والشاشة كانت بتحمّل الدفتر مرتين كل فتحة. الإشعار لسه بيتبعت للواجهة.
+                if (SelectedAccount is null)
+                {
+                    selectedAccount = Accounts.FirstOrDefault(a => a.Code == "1210") ?? Accounts.FirstOrDefault();
+                    OnPropertyChanged(nameof(SelectedAccount));
+                }
             }
 
             if (SelectedAccount is null)
@@ -143,7 +152,9 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
 
     partial void OnSelectedAccountChanged(AccountRef? value)
     {
-        if (value is not null) UiTask.Fire(LoadAsync, nameof(GeneralLedgerViewModel));
+        // تغيير المستخدم للحساب: بيتبعت على بوابة الشاشة (مش UiTask.Fire) عشان يترتب ورا
+        // أي تحميل شغّال على نفس الـViewModel بدل ما يشتغل معاه في نفس اللحظة على نفس الـDbContext.
+        if (value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
@@ -226,7 +237,10 @@ public sealed partial class VatReturnViewModel : ReportPageViewModel
         _section = new AccountingSectionService(db, accounting, posting, audit, user, clock);
         _clock = clock;
         for (var year = clock.Today.Year; year >= clock.Today.Year - 4; year--) Years.Add(year);
-        SelectedYear = Years[0];
+
+        // الحقل مباشرةً: الخاصية `SelectedYear` ليها OnSelectedYearChanged اللي بيبعت تحميل
+        // (EnqueueAsync). وقت الإنشاء ده بيبقى تحميل تاني قبل ما الشاشة تتوصل بالشجرة أصلاً.
+        selectedYear = Years[0];
     }
 
     public override string ReportKey => "vat-return";
