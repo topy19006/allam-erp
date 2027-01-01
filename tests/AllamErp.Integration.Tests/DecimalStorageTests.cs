@@ -132,8 +132,10 @@ public sealed class DecimalStorageTests : IDisposable
             SalePrice = 1234.5678m, AvgCost = 0.0001m, MinQty = 0m, IsActive = true, CreatedAt = DateTime.UtcNow
         };
         db.Items.Add(item);
+        var warehouse = new Warehouse { Code = "W-DEC", NameAr = "مخزن كسور" };
+        db.Warehouses.Add(warehouse);
         await db.SaveChangesAsync();
-        db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = 1, Qty = 3.3333m, AvgCost = 987654.4321m, UpdatedAt = DateTime.UtcNow });
+        db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouse.Id, Qty = 3.3333m, AvgCost = 987654.4321m, UpdatedAt = DateTime.UtcNow });
         await db.SaveChangesAsync();
 
         var back = await db.Items.AsNoTracking().FirstAsync(x => x.Sku == "SKU-DEC");
@@ -152,6 +154,14 @@ public sealed class DecimalStorageTests : IDisposable
         var (_, db) = BuildApp("sums");
         var item = new Item { Sku = "SKU-SUM", Name = "صنف مجموع", BaseUnit = "قطعة", SalePrice = 1m, AvgCost = 1m, IsActive = true, CreatedAt = DateTime.UtcNow };
         db.Items.Add(item);
+        // رصيد المخزن مفتاحه (الصنف، المخزن)، فكل صف محتاج مخزنه — بنزرع ٥٠٠ مخزن مرة واحدة.
+        var sumWarehouses = new List<Warehouse>();
+        for (var i = 1; i <= 500; i++)
+        {
+            var w = new Warehouse { Code = $"W-SUM-{i:D3}", NameAr = "مخزن مجموع" };
+            db.Warehouses.Add(w);
+            sumWarehouses.Add(w);
+        }
         await db.SaveChangesAsync();
 
         // أرقام مش «نضيفة»: كسور متكررة وأرقام كبيرة، والحساب المرجعي في C# بالـdecimal.
@@ -162,7 +172,7 @@ public sealed class DecimalStorageTests : IDisposable
             var qty = RoundingPolicy.Quantity((decimal)(rnd.NextDouble() * 1000 + 0.0001));
             var cost = RoundingPolicy.Money((decimal)(rnd.NextDouble() * 5000 + 0.0001));
             rows.Add((qty, cost));
-            db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = i + 1, Qty = qty, AvgCost = cost, UpdatedAt = DateTime.UtcNow });
+            db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = sumWarehouses[i].Id, Qty = qty, AvgCost = cost, UpdatedAt = DateTime.UtcNow });
         }
         await db.SaveChangesAsync();
 

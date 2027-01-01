@@ -34,6 +34,13 @@ public class SalesRangeFilterTests
             Permissions = new Dictionary<string, ModulePermission> { [Modules.Sales] = new(true, true, true, true) }
         });
 
+        db.Customers.Add(new Customer
+        {
+            Code = "C001", Name = "عميل نقدي", Phone = "01000000000", OpeningBalance = 0m,
+            CreditLimit = 50000m, CreatedAt = new DateTime(2026, 1, 1)
+        });
+        await db.SaveChangesAsync();
+
         db.Invoices.Add(new Invoice
         {
             InvoiceNumber = "INV-900", CustomerId = 1, InvoiceDate = new DateOnly(2026, 12, 1),

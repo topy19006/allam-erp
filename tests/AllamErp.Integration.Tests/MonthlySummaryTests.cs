@@ -47,6 +47,12 @@ public sealed class MonthlySummaryTests : IDisposable
         await db.Database.EnsureCreatedAsync();
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
 
+        // العميل والصنف والمخزن اللي الصفوف تحت بتشاور عليهم.
+        db.Customers.Add(new Customer { Code = "C001", Name = "عميل تجميع", Phone = "01000000000", OpeningBalance = 0m, CreditLimit = 50000m, CreatedAt = clock.UtcNow });
+        db.Items.Add(new Item { Sku = "ITM-SUM", Name = "صنف تجميع", BaseUnit = "قطعة", SalePrice = 20m, AvgCost = 5m, IsActive = true, CreatedAt = clock.UtcNow });
+        db.Warehouses.Add(new Warehouse { Code = "W-SUM", NameAr = "مخزن تجميع" });
+        await db.SaveChangesAsync();
+
         db.ProductionOrders.AddRange(
             new ProductionOrder
             {

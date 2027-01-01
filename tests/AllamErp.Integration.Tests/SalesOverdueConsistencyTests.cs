@@ -43,6 +43,17 @@ public class SalesOverdueConsistencyTests
         new(db, new JournalPostingService(db, new DocumentSequenceService(db), clock), new DocumentSequenceService(db),
             new SettingsService(db), new AuditWriter(db, user, clock), user, clock);
 
+    /// <summary>العميل اللي الفواتير بتشاور عليه (Invoice() بتكتب CustomerId = 1) — لازم يكون موجود.</summary>
+    private static async Task SeedCustomerAsync(AppDbContext db)
+    {
+        db.Customers.Add(new Customer
+        {
+            Code = "C-OVERDUE", Name = "عميل متأخرات", Phone = "01000000000", OpeningBalance = 0m,
+            CreditLimit = 50000m, CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+    }
+
     private static Invoice Invoice(string number, decimal total, decimal paid, DateOnly dueDate) => new()
     {
         InvoiceNumber = number,
@@ -68,6 +79,7 @@ public class SalesOverdueConsistencyTests
         await connection.OpenAsync();
         await using var db = NewSqliteContext(connection);
 
+        await SeedCustomerAsync(db);
         var clock = new FixedClock(new DateOnly(2026, 12, 30));
         var user = User();
 
@@ -101,6 +113,7 @@ public class SalesOverdueConsistencyTests
         await connection.OpenAsync();
         await using var db = NewSqliteContext(connection);
 
+        await SeedCustomerAsync(db);
         var clock = new FixedClock(new DateOnly(2026, 12, 30));
         db.Invoices.Add(Invoice("INV-A", 900m, 1000m, new DateOnly(2026, 11, 1)));   // مدفوعة زيادة
         db.Invoices.Add(Invoice("INV-B", 1000m, 900m, new DateOnly(2026, 11, 1)));   // عليها متبقي

@@ -112,10 +112,19 @@ public sealed class ReviewPaperCenterTests : IDisposable
     [Fact]
     public async Task A_work_order_for_a_customer_that_is_missing_still_builds()
     {
+        // «عميل مش موجود» في الواقع معناه صف متعلّم إنه محذوف (Customer.IsDeleted)، مش CustomerId = 0.
+        var deletedCustomer = new Customer
+        {
+            Code = "C-DEL", Name = "عميل محذوف", IsDeleted = true, DeletedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        DbContext.Customers.Add(deletedCustomer);
+        await DbContext.SaveChangesAsync();
+
         var order = new ProductionOrder
         {
             OrderNumber = "WO-NOCUST-1",
-            CustomerId = 0,
+            CustomerId = deletedCustomer.Id,
             OrderDate = DateOnly.FromDateTime(DateTime.Today),
             Qty = 50,
             ProductName = "تيشيرت",

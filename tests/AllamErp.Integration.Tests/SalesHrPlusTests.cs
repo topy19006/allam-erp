@@ -835,9 +835,21 @@ public sealed class SalesHrPlusTests : IDisposable
         db.Employees.Add(employee);
         await db.SaveChangesAsync();
 
+        // سجل الإنتاج لازم يكون على أمر إنتاج موجود — التطبيق نفسه مابيكتبش سجل بلا أمر.
+        var hrCustomer = new Customer { Code = "C-HR", Name = "عميل أجور", CreatedAt = DateTime.UtcNow };
+        db.Customers.Add(hrCustomer);
+        await db.SaveChangesAsync();
+        var hrOrder = new ProductionOrder
+        {
+            OrderNumber = "PO-HR-1", CustomerId = hrCustomer.Id, OrderDate = monthStart,
+            Qty = 100, ProductName = "تيشيرت", Status = "in_production", CreatedAt = DateTime.UtcNow
+        };
+        db.ProductionOrders.Add(hrOrder);
+        await db.SaveChangesAsync();
+
         db.ProductionLogs.Add(new ProductionLog
         {
-            EmployeeId = employee.Id, WorkDate = monthStart,
+            ProductionOrderId = hrOrder.Id, EmployeeId = employee.Id, WorkDate = monthStart,
             QtyGood = 100, MinutesWorked = 600, Wage = 300m
         });
         await db.SaveChangesAsync();

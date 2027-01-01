@@ -143,6 +143,19 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
             }
         }
 
+        // الموظفون اللي سطور المرتبات بتشاور عليهم — من غيرهم الربط الجديد بيمنع الحفظ.
+        for (var i = 1; i <= 5; i++)
+        {
+            Db.Employees.Add(new Employee
+            {
+                Code = $"E{i:D3}", FullName = $"موظف {i}", Department = "خياطة", PayType = "monthly",
+                BaseSalaryOrRate = 5000m + i, HireDate = new DateOnly(2025, 1, 1), Status = "active",
+                CreatedAt = new DateTime(2026, 1, 1)
+            });
+        }
+
+        await Db.SaveChangesAsync();
+
         var run = new PayrollRun { Month = "2026-03", Status = "approved", CreatedAt = new DateTime(2026, 3, 31) };
         Db.PayrollRuns.Add(run);
         await Db.SaveChangesAsync();
