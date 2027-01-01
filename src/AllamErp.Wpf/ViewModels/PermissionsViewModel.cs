@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -197,7 +198,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
 
     partial void OnSelectedRoleChanged(OptionItem? value)
     {
-        if (!_suppressReload) _ = LoadMatrixAsync();
+        if (!_suppressReload) UiTask.Fire(LoadMatrixAsync, nameof(PermissionsViewModel));
     }
 
     [RelayCommand]

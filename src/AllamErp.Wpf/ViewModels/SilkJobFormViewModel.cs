@@ -9,6 +9,7 @@ using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -142,7 +143,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         _parties = parties;
         _designs = designs;
         Recalculate();
-        _ = LoadLibraryAsync();
+        UiTask.Fire(LoadLibraryAsync, nameof(SilkJobFormViewModel));
     }
 
     private readonly AllamErp.Infrastructure.Services.DesignLibraryService _designs;

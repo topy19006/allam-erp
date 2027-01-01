@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -84,7 +85,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
     partial void OnSelectedSupplierChanged(BillOption? value)
     {
-        if (!_loading) _ = LoadOrdersAsync();
+        if (!_loading) UiTask.Fire(LoadOrdersAsync, nameof(SupplierInvoiceViewModel));
     }
 
     private async Task LoadOrdersAsync()

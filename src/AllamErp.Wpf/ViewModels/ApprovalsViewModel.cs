@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -119,7 +120,7 @@ public sealed partial class ApprovalsViewModel : ObservableObject
         var token = _searchCts.Token;
         _ = Task.Delay(200, token).ContinueWith(task =>
         {
-            if (!task.IsCanceled) _ = LoadAsync();
+            if (!task.IsCanceled) UiTask.Fire(LoadAsync, nameof(ApprovalsViewModel));
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
             TaskScheduler.FromCurrentSynchronizationContext());
     }
