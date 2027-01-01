@@ -58,11 +58,24 @@ public static class PaperSeparation
         return $"مفعّل — طُلب {Mm2(model.UnderlapMm)} مم واتطبّق {Mm2(applied)} مم (أقل من بكسل على الدقة دي)";
     }
 
+    /// <summary>
+    /// سطر ترتيب الألوان على البرس: «01 Underbase → 02 Red → 03 Black».
+    /// بيتلف في علامات LTR (U+202A … U+202C) لأن الصفحة RTL — من غيرها الرقم اللي في أول
+    /// كل لون بيقفز لآخر السطر، فالمطبوع بيقول «Underbase → 02 Red → 03 Black 01»
+    /// والبرس بيقرا الترتيب غلط. الاختبار بيقفل ده.
+    /// </summary>
+    public static string PressOrderLine(IEnumerable<SeparationSheetChannel> channels)
+    {
+        var ordered = channels.OrderBy(c => c.PressOrder).ToList();
+        var text = string.Join("  →  ", ordered.Select(c => $"{c.PressOrder:00} {c.Name}"));
+        return text.Length == 0 ? text : AllamPaper.Ltr(text);
+    }
+
     public static IDocument TechnicianSheet(SeparationSheetModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         var channels = model.Channels.OrderBy(c => c.PressOrder).ToList();
-        var order = string.Join("  →  ", channels.Select(c => $"{c.PressOrder:00} {c.Name}"));
+        var order = PressOrderLine(channels);
 
         return Document.Create(container =>
         {
