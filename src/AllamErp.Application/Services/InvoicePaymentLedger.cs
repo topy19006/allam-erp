@@ -90,10 +90,14 @@ public static class InvoicePaymentLedger
     /// بيقرا اللقطة دي مرة ويحسب منها التواريخ كلها في الذاكرة.
     /// </summary>
     public static async Task<IReadOnlyList<DatedPayment>> RowsUpToAsync(IAppDbContext db, DateOnly invoiceDateUpTo,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, DateOnly? dueBefore = null)
     {
         var invoiceScope = db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= invoiceDateUpTo);
+        // نفس فلتر «متأخر بس» اللي في OpenInvoicesAsync: من غيره بنقرا دفعات فواتير
+        // مش داخلة في التقرير أصلًا.
+        if (dueBefore is { } limit)
+            invoiceScope = invoiceScope.Where(i => i.DueDate != null ? i.DueDate < limit : i.InvoiceDate < limit);
 
         var vouchers = await (from allocation in db.VoucherAllocations.AsNoTracking()
                               join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
@@ -183,6 +187,25 @@ public static class InvoicePaymentLedger
     public static async Task<IReadOnlyList<OpenInvoice>> OpenInvoicesAsync(IAppDbContext db, DateOnly asOf,
         CancellationToken cancellationToken = default, DateOnly? dueBefore = null)
     {
+        var (_, rows) = await ComputeOpenAsync(db, asOf, cancellationToken, dueBefore, countOnly: false);
+        return rows;
+    }
+
+    /// <summary>
+    /// عدد الفواتير المفتوحة في تاريخ — **نفس حساب <see cref="OpenInvoicesAsync"/> بالحرف**،
+    /// بس من غير بناء صفوف. الرئيسية بتعرض عدد المتأخرات بس، وكانت بتبني ١٥٠ ألف كائن
+    /// (٣٦٥ms من ٨٦٢ms على قاعدة ١٥٠ ألف فاتورة) عشان تعدّهم.
+    /// </summary>
+    public static async Task<int> CountOpenInvoicesAsync(IAppDbContext db, DateOnly asOf,
+        CancellationToken cancellationToken = default, DateOnly? dueBefore = null)
+    {
+        var (count, _) = await ComputeOpenAsync(db, asOf, cancellationToken, dueBefore, countOnly: true);
+        return count;
+    }
+
+    private static async Task<(int Count, IReadOnlyList<OpenInvoice> Rows)> ComputeOpenAsync(IAppDbContext db, DateOnly asOf,
+        CancellationToken cancellationToken, DateOnly? dueBefore, bool countOnly)
+    {
         var query = db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf);
 
@@ -196,14 +219,15 @@ public static class InvoicePaymentLedger
         var invoices = await query
             .Select(i => new { i.Id, i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
-        if (invoices.Count == 0) return Array.Empty<OpenInvoice>();
+        if (invoices.Count == 0) return (0, Array.Empty<OpenInvoice>());
 
         var terms = await db.Customers.AsNoTracking()
             .Select(c => new { c.Id, c.PaymentTermsDays })
             .ToDictionaryAsync(c => c.Id, c => c.PaymentTermsDays, cancellationToken);
 
         // دفعات مؤرخة (فواتير + سندات قبض) بقراءتين على مستوى القاعدة، مش دفعة لكل ٥٠٠ فاتورة.
-        var payments = await RowsUpToAsync(db, asOf, cancellationToken);
+        // بنقراها على **نفس نطاق الفواتير المطلوب** (dueBefore) بدل كل الفواتير لحد التاريخ.
+        var payments = await RowsUpToAsync(db, asOf, cancellationToken, dueBefore);
         var paid = new Dictionary<int, decimal>();
         var hasPayments = new HashSet<int>();
         foreach (var payment in payments)
@@ -219,7 +243,8 @@ public static class InvoicePaymentLedger
             .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
             .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
 
-        var rows = new List<OpenInvoice>(invoices.Count);
+        var rows = countOnly ? null : new List<OpenInvoice>(invoices.Count);
+        var openCount = 0;
         foreach (var invoice in invoices)
         {
             // العملة الأساسية: الفاتورة بسعر صرف يوم الفاتورة، والدفعة بسعر يوم التحصيل،
@@ -239,11 +264,12 @@ public static class InvoicePaymentLedger
             var dueDate = invoice.DueDate
                           ?? invoice.InvoiceDate.AddDays(terms.GetValueOrDefault(invoice.CustomerId));
             if (dueBefore is { } cutoff && dueDate >= cutoff) continue;
-            rows.Add(new OpenInvoice(invoice.Id, invoice.InvoiceNumber, invoice.CustomerId,
+            openCount++;
+            rows?.Add(new OpenInvoice(invoice.Id, invoice.InvoiceNumber, invoice.CustomerId,
                 invoice.InvoiceDate, dueDate, remaining));
         }
 
-        return rows;
+        return (openCount, (IReadOnlyList<OpenInvoice>?)rows ?? Array.Empty<OpenInvoice>());
     }
 
     /// <summary>

@@ -155,9 +155,10 @@ public sealed class DashboardService
         // المتأخرات بنفس مصدر باقي الشاشات (`InvoicePaymentLedger`): المتبقي بعد الدفعات
         // وسندات القبض والإشعارات الدائنة. قبل كده كانت الرئيسية بتعدّ `Total - PaidAmount`،
         // فكانت بتعدّ فواتير مسددة بسند قبض أو بإشعار دائن على إنها متأخرة.
-        var overdueInvoices = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken,
+        // عدد بس — الرئيسية مش بتعرض الفواتير، فمش محتاجة يتبني لها ١٥٠ ألف كائن.
+        var overdueCount = await InvoicePaymentLedger.CountOpenInvoicesAsync(_db, today, cancellationToken,
             dueBefore: today);
-        var attentionTotal = lateOrders + belowMinimum + overdueInvoices.Count;
+        var attentionTotal = lateOrders + belowMinimum + overdueCount;
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, salesSpark, ordersSpark);
