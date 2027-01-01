@@ -201,7 +201,13 @@ if (orderId > 0)
     var subTitle = Departments.TitleAr(Departments.Sub);
     Console.WriteLine("أقسام مش داخلة التقرير: " + (prof.Missing.Count == 0 ? "(مفيش)" : string.Join(" · ", prof.Missing)));
     Check("١٠) قسم DTF مش في «أقسام مش داخلة التقرير»", "مش ناقص", prof.Missing.Contains(dtfTitle) ? "ناقص" : "مش ناقص", null);
-    Check("١٠) القسم الناقص (السبليميشن) مكتوب بالاسم", "آه", prof.Missing.Contains(subTitle) ? "آه" : "لأ", null);
+    // السبليميشن مالوش أوامر في الدورة دي، فالسطر لازم يقوله بالاسم. دخول صفوفه للتقرير
+    // متغطي بتست Sublimation_order_shows_up_in_the_profitability_report.
+    Check("١٠) السبليميشن (مالوش أوامر هنا) مكتوب بالاسم", "آه", prof.Missing.Contains(subTitle) ? "آه" : "لأ", null);
+    // الخياطة والسلك مفيش لهم أوامر في الدورة دي — لازم يتكتبوا بالاسم بدل ما التقرير يسكت عنهم.
+    Check("١٠) الأقسام اللي مالهاش أوامر مكتوبة بالاسم", "آه",
+        prof.Missing.Contains(Departments.TitleAr(Departments.Sewing))
+        && prof.Missing.Contains(Departments.TitleAr(Departments.Silk)) ? "آه" : "لأ", null);
 
     // ١١) أرباح الأقسام: قسم DTF بيقدّم أرقامه من جداوله — لازم يطابق اللي على أمر DTF.
     var dtfLedger = (await new DtfDepartmentLedgerSource(db).ReadAsync(today, today))
