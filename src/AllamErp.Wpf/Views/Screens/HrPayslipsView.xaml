@@ -60,7 +60,7 @@
                 </DataGrid>
                 <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                Title="مفيش مسير رواتب متحسب"
-                               Hint="القسايم بتتولد من مسير الرواتب — احسب الشهر من «تشغيل الرواتب» الأول، وبعدها ارجع هنا واضغط «تحديث»."
+                               Hint="القسايم بتتولد من مسير الرواتب — احسب الشهر من «تشغيل الرواتب» الأول، وبعدها ارجع هنا واضغط «تحديث المسيرات»."
                                Visibility="{Binding Runs.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>
