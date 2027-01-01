@@ -97,7 +97,7 @@
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True"
+                        <DataGrid controls:NumericColumns.FitWidths="True" ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True"
                                   MaxHeight="520" VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
                                   AutomationProperties.Name="جدول نتائج التقرير" />
