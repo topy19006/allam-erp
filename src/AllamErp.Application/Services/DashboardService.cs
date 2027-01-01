@@ -49,7 +49,7 @@ public sealed class DashboardService
             join item in _db.Items on balance.ItemId equals item.Id
             select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, item.MinQty, item.Name }).ToListAsync(cancellationToken);
 
-        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
+        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost > 0m ? r.WarehouseAvgCost.Value : r.ItemAvgCost)));
         var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
 
         // «مبيعات الشهر» بنفس قاعدة القيد اللي بيرحّل الفاتورة: الأساس + الإضافات قبل الضريبة،

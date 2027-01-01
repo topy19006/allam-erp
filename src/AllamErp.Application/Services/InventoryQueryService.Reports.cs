@@ -163,7 +163,7 @@ public sealed partial class InventoryQueryService
         return balances.Select(row =>
         {
             // نفس مصدر قيمة المخزون في كل الشاشات: تكلفة المخزن أولًا وإلا متوسط الصنف.
-            var unitCost = row.WarehouseAvgCost ?? row.ItemAvgCost;
+            var unitCost = row.WarehouseAvgCost > 0m ? row.WarehouseAvgCost.Value : row.ItemAvgCost;
             var last = purchases.FirstOrDefault(p => p.ItemId == row.Id)?.UnitPrice;
             var difference = last is null ? (decimal?)null : RoundingPolicy.Money(last.Value - unitCost);
             var percent = last is null || unitCost <= 0m

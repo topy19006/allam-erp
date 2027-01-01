@@ -160,6 +160,39 @@ public sealed class InventoryQueryServiceTests : IDisposable
         okRows.Rows.Should().ContainSingle().Which.Sku.Should().Be("ITM-OK");
     }
 
+    /// <summary>
+    /// متوسط تكلفة صفر على سطر فيه رصيد مش قيمة — ده حقل ناقص. القيمة الدفترية بترجع لمتوسط
+    /// الصنف زي كارت الصنف، وإلا شاشتين يقولوا رقمين لنفس المخزون.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_ZeroWarehouseCostFallsBackToItemAverage()
+    {
+        var (central, _) = SeedWarehouses();
+        var item = SeedItem("FG-101", "تيشيرت قطن – أبيض", minQty: 0m, avgCost: 92m);
+        SeedBalance(item, central, 820m, avgCost: 0m);
+
+        var page = await _service.LoadAsync(new InventoryFilter(null, null, null, 1, 20));
+
+        page.Summary.TotalValue.Should().Be(75_440m, "٨٢٠ × ٩٢ — صفر على سطر المخزن مش تكلفة");
+        page.Rows.Single().AvgCost.Should().Be(92m);
+        page.Rows.Single().Value.Should().Be(75_440m);
+        page.Summary.UnpricedRows.Should().Be(0);
+    }
+
+    /// <summary>ولو الصنف نفسه من غير تكلفة، القيمة مش صفر — دي مش معروفة، والشاشة بتقول كده.</summary>
+    [Fact]
+    public async Task LoadAsync_RowWithNoCostAnywhereIsReportedAsUnpriced()
+    {
+        var (central, _) = SeedWarehouses();
+        var item = SeedItem("FG-102", "تيشيرت من غير تكلفة", minQty: 0m, avgCost: 0m);
+        SeedBalance(item, central, 50m, avgCost: 0m);
+
+        var page = await _service.LoadAsync(new InventoryFilter(null, null, null, 1, 20));
+
+        page.Summary.UnpricedRows.Should().Be(1, "الرصيد موجود والتكلفة مش معروفة");
+        page.Summary.TotalValue.Should().Be(0m);
+    }
+
     [Fact]
     public async Task LoadAsync_SearchMatchesSkuOrName_AndSummaryUsesFilteredRows()
     {

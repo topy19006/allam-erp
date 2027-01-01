@@ -8,7 +8,9 @@ namespace AllamErp.Application.Services;
 public sealed record InventoryRow(int ItemId, string Sku, string Name, string Warehouse, string Unit,
     decimal Qty, decimal AvgCost, decimal Value, decimal MinQty, string Status);
 
-public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate);
+public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate,
+    // صفوف فيها رصيد ومن غير تكلفة (مخزن صفر والصنف صفر): قيمتها مش صفر — دي مش معروفة.
+    int UnpricedRows = 0);
 
 public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCount, InventorySummary Summary);
 
@@ -104,11 +106,16 @@ public sealed partial class InventoryQueryService
         var totalValue = withSummary
             ? RoundingPolicy.Money((decimal)await query
                 .Select(x => ((double)x.Qty / moneyScale) *
-                             ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / moneyScale))
+                             ((double)(x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost) / moneyScale))
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary
             ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken)
+            : 0;
+        // صف عنده رصيد ومتوسط تكلفته (مخزن وصنف) صفر: قيمته مش معروفة، مش صفر.
+        var unpriced = withSummary
+            ? await query.CountAsync(x => x.Qty > 0m
+                && (x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost) <= 0m, cancellationToken)
             : 0;
 
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
@@ -122,7 +129,7 @@ public sealed partial class InventoryQueryService
         var mapped = pageRows.Select(x =>
         {
             // صف قديم من غير متوسط مخزن بيرجع لمتوسط الصنف — نفس قيمة ما قبل التغيير.
-            var rowCost = x.WarehouseAvgCost ?? x.ItemAvgCost;
+            var rowCost = x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost;
             return new InventoryRow(x.ItemId, x.Sku, x.Name, x.Warehouse, x.Unit,
                 x.Qty, rowCost, RoundingPolicy.Money(x.Qty * rowCost), x.MinQty, StatusOf(x.Qty, x.MinQty));
         }).ToList();
@@ -167,7 +174,7 @@ public sealed partial class InventoryQueryService
             : mapped.Select(r => r.ItemId).Distinct().Count();
 
         var summary = new InventorySummary(distinctItems,
-            RoundingPolicy.Money(totalValue), notAvailable, lastMovement);
+            RoundingPolicy.Money(totalValue), notAvailable, lastMovement, unpriced);
 
         return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);
     }

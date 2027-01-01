@@ -62,7 +62,7 @@ public sealed class NegativeAssetRepairService
             select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost })
             .ToListAsync(cancellationToken);
 
-        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost > 0m ? r.WarehouseAvgCost.Value : r.ItemAvgCost)));
     }
 
     /// <summary>الأصول السالبة في تاريخ، ومعاها القيمة المقترحة لقيد الافتتاح.</summary>

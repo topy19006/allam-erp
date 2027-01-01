@@ -133,7 +133,7 @@ public sealed class BranchService
                 .Join(_db.Items.AsNoTracking(), b => b.ItemId, i => i.Id,
                     (b, i) => new { b.Qty, ItemAvgCost = i.AvgCost, WarehouseAvgCost = b.AvgCost })
                 .SumAsync(x => ((double)x.Qty / moneyScale) *
-                               ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / moneyScale),
+                               ((double)(x.WarehouseAvgCost > 0m ? x.WarehouseAvgCost.Value : x.ItemAvgCost) / moneyScale),
                     cancellationToken));
 
         var cash = await cashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
