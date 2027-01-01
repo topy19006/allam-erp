@@ -150,3 +150,36 @@ public static class FriendlyErrors
         string.Create(CultureInfo.InvariantCulture,
             $"{error.Reference} | {userName ?? "—"} | {error.Technical}");
 }
+
+
+/// <summary>
+/// بديل <c>catch { }</c> الفاضي: الفشل غير الحرج بيتسجل بدل ما يختفي.
+/// </summary>
+public static class Swallow
+{
+    /// <summary>
+    /// الوجهة الحقيقية (Serilog) بتتحقن وقت التشغيل. من غيرها بنكتب في <see cref="System.Diagnostics.Trace"/>
+    /// عشان الفشل يفضل ظاهر في Release كمان.
+    /// </summary>
+    public static Action<Exception, string>? Sink { get; set; }
+
+    public static void Note(Exception ex, string context)
+    {
+        try
+        {
+            var sink = Sink;
+            if (sink is not null)
+            {
+                sink(ex, context);
+                return;
+            }
+
+            System.Diagnostics.Trace.TraceWarning($"Swallow[{context}]: {ex.GetType().Name}: {ex.Message}");
+        }
+        catch (Exception loggingFailure)
+        {
+            // التسجيل نفسه مش حرج — بس لازم يبان إنه فشل، مش catch فاضي.
+            System.Diagnostics.Trace.TraceWarning($"Swallow: تسجيل الفشل نفسه فشل: {loggingFailure.Message}");
+        }
+    }
+}
