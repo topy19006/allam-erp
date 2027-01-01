@@ -826,6 +826,15 @@
 
     <Style TargetType="DataGrid">
         <Setter Property="controls:TableKeyboard.Enabled" Value="True" />
+        <!--
+            Tab: الجدول بيتاخد كوقف واحد — أول Tab بيدخل عليه، والتاني بيخرج منه، والأسهم
+            للتنقل جوه. من غير كده WPF بيمشي على كل خلية واحدة واحدة (توثيق مايكروسوفت:
+            TAB = «الخلية اللي بعدها… وآخر خلية في الجدول تنقل التركيز للكنترول اللي بعده»)،
+            فجدول ١٢ عمود = ١٢ ضغطة Tab قبل ما المستخدم يخرج.
+            الجداول القابلة للتحرير (وخلية الشيك بوكس في الصلاحيات) بتحدد Continue بنفسها
+            عشان الإدخال خلية-بخلية يفضل شغال.
+        -->
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
         <!-- ترتيب أعمدة الجداول وعرضها بيتحفظوا لكل مستخدم — behavior واحد بيغطي كل الجداول -->
         <Setter Property="controls:GridLayout.Enabled" Value="True" />
         <!-- أرضية عرض لأي عمود * من غير MinWidth — الأداة مش بتلمس عمود محدّدله أرضية -->

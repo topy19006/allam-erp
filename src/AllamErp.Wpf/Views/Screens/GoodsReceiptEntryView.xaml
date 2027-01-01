@@ -144,6 +144,7 @@
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                     <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}"
                               IsReadOnly="False" MaxHeight="400" VerticalScrollBarVisibility="Auto"
+                              KeyboardNavigation.TabNavigation="Continue"
                               AutomationProperties.Name="سطور الاستلام">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الكود" Width="100">
