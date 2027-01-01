@@ -91,7 +91,7 @@
                             <DataGridTextColumn Header="الهامش" Binding="{Binding Margin}" Width="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- عدد فواتير (رقم صغير) — العمود ضيق عن قصد -->
+                            <!-- عدد فواتير — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

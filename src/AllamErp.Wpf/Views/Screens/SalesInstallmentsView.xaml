@@ -92,7 +92,7 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأقساط القريبة">
                                     <DataGrid.Columns>
-                                        <!-- رقم القسط (١–٦٠) — العمود ضيق عن قصد -->
+                                        <!-- رقم القسط — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -100,7 +100,7 @@
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <!-- عدد أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
+                                        <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -124,7 +124,7 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="180" />
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
-                                        <!-- رقم القسط (١–٦٠) — العمود ضيق عن قصد -->
+                                        <!-- رقم القسط — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -132,7 +132,7 @@
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <!-- عدد أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
+                                        <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -154,7 +154,7 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول أقساط الفاتورة المختارة">
                                     <DataGrid.Columns>
-                                        <!-- رقم القسط (١–٦٠) — العمود ضيق عن قصد -->
+                                        <!-- رقم القسط — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

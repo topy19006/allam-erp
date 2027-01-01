@@ -306,8 +306,7 @@
                                     <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="120" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <!-- نسبة ضريبية — العمود ضيق عن قصد -->
-                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="90" controls:ColumnFloor.Ignore="True"
+                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="90" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTemplateColumn Header="" Width="70">
