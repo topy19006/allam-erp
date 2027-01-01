@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,12 @@ public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer,
 }
 
 public sealed record ProfitabilityReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitRow> Rows,
-    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct)
+    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct,
+    // أقسام مربحة موجودة في البرنامج ومش داخلة التقرير — الرقم مايدّعيش الكمال وهو ناقص قسم.
+    IReadOnlyList<string>? MissingDepartments = null)
 {
+    /// <summary>أقسام مش داخلة التقرير — فاضية يعني كل الأقسام داخلة، والشاشة بتسكت ساعتها.</summary>
+    public IReadOnlyList<string> Missing => MissingDepartments ?? Array.Empty<string>();
     /// <summary>الصفوف اللي تكلفتها فيها جزء تقديري — الأرقام دي مش نهائية.</summary>
     public IReadOnlyList<ProfitRow> EstimatedCostRows => Rows.Where(r => r.CostIncomplete).ToList();
 }
@@ -55,8 +60,18 @@ public sealed record FastItemRow(string Sku, string Name, decimal QtyOut, decima
 /// <summary>نقطة في اتجاه الهالك الشهري.</summary>
 public sealed record WasteTrendPoint(string MonthLabel, decimal Value, int Qty);
 
+/// <summary>
+/// تقرير المخزون الراكد. الحقول الأخيرة حقائق عن الحركة نفسها، مش أرقام تقرير:
+/// من غيرها الشاشتين الفاضيتين بيقولوا سببين متناقضين في نفس اللحظة.
+/// </summary>
 public sealed record IdleStockReport(DateOnly Today, IReadOnlyList<IdleItemRow> Idle60, IReadOnlyList<IdleItemRow> Idle90,
-    decimal IdleValue, IReadOnlyList<FastItemRow> Fast);
+    decimal IdleValue, IReadOnlyList<FastItemRow> Fast,
+    int ItemsWithStock = 0, DateOnly? LastMovement = null, DateOnly? LastOutMovement = null)
+{
+    /// <summary>آخر حركة على أي صنف كانت قبل ٣٠ يوم — يعني «مفيش سريع» مش معناه «مفيش حركة».</summary>
+    public bool NoMovementInLast30Days =>
+        LastMovement is null || Today.DayNumber - LastMovement.Value.DayNumber > 30;
+}
 
 /// <summary>سطر مقارنة فترتين على نفس البند.</summary>
 public sealed record ComparisonRow(string Label, decimal First, decimal Second, decimal Diff, decimal DiffPct);
@@ -126,7 +141,8 @@ public sealed class ReportsAnalyticsService
         var end = to;
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
-            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status })
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status,
+                o.Department })
             .ToListAsync(cancellationToken);
 
         // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
@@ -173,13 +189,64 @@ public sealed class ReportsAnalyticsService
             .Select(j => new
             {
                 j.Id, j.JobNumber, j.DesignName, j.CustomerId, j.QtyRequired, j.QtyPrinted,
-                j.SalePricePerPiece, j.ProductionOrderId, j.Status
+                j.SalePricePerPiece, j.ProductionOrderId, j.Status, j.Department
             })
             .ToListAsync(cancellationToken);
 
         // التعريف الواحد للتكلفة — نفس اللي شاشة ربحية الأمر وتقرير ربحية السلك بيقراوا منه.
         var jobCosts = await new PrintingJobCostService(_db)
             .ComputeAsync(printingJobs.Select(j => j.Id).ToList(), cancellationToken);
+
+        // أوامر DTF في جدولها المستقل — مالهاش أمر إنتاج ولا PrintingJob، فكانت غايبة عن التقرير
+        // بالكامل: إيرادها وتكلفتها الاتنين. الرقم كان بيدّعي إنه ربح الفترة وهو ناقص قسم.
+        var dtfOrders = await _db.DtfOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+                        && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.JobName, o.QtyRequired, o.QtyProduced,
+                o.SellingPriceTotal, o.Status, o.ProductionOrderId
+            })
+            .ToListAsync(cancellationToken);
+
+        // أمر DTF بيبقى له أمر إنتاج مربوط لما الأجر بيتسجل (DtfProductionOrderLinker). أمر الإنتاج
+        // ده بيظهر لوحده في التقرير من ProductionOrders بإيراد = سعر الأمر — فلو صف أمر DTF اتضاف
+        // من غير ما نستبعد المربوط، إيراد DTF وتكلفته بيتحسبوا مرتين. صف أمر DTF هو المصدر الوحيد.
+        var dtfLinkedOrderIds = dtfOrders.Where(o => o.ProductionOrderId is not null)
+            .Select(o => o.ProductionOrderId!.Value)
+            .Distinct()
+            .ToList();
+        if (dtfLinkedOrderIds.Count > 0)
+            orders = orders.Where(o => !dtfLinkedOrderIds.Contains(o.Id)).ToList();
+
+        // السبليميشن نفس الحكاية: جدول مستقل، ونفس خطر الحساب المزدوج لو الأمر اتعمله أمر إنتاج مربوط.
+        var subOrders = await _db.SublimationOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+                        && o.Status != SublimationStatus.Cancelled && o.Status != SublimationStatus.Draft)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.DesignName, o.FabricMetres, o.Revenue,
+                o.MaterialsCost, o.LabourCost, o.WasteCost, o.ExpensesCost, o.Status, o.ProductionOrderId
+            })
+            .ToListAsync(cancellationToken);
+
+        var subLinkedOrderIds = subOrders.Where(o => o.ProductionOrderId is not null)
+            .Select(o => o.ProductionOrderId!.Value)
+            .Distinct()
+            .ToList();
+        if (subLinkedOrderIds.Count > 0)
+            orders = orders.Where(o => !subLinkedOrderIds.Contains(o.Id)).ToList();
+
+        var dtfCostLines = await (from line in _db.DtfOrderCostLines
+                                  join o in _db.DtfOrders on line.OrderId equals o.Id
+                                  where !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+                                        && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft
+                                  select new { line.OrderId, line.Category, line.Amount })
+            .ToListAsync(cancellationToken);
+
+        // الأقسام اللي التقرير شافها فعلًا — اللي مش هنا بيتكتب على الشاشة بدل ما الرقم يدّعي الكمال.
+        var coveredDepartments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var order in orders) coveredDepartments.Add(Departments.Normalize(order.Department));
 
         var rows = new List<ProfitRow>(orders.Count);
         foreach (var order in orders)
@@ -219,6 +286,68 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis));
         }
 
+        // أوامر DTF: نفس تعريف OrderActualCostAsync — الصرف الفعلي لو موجود وإلا التقديري،
+        // والعمالة والمصاريف المباشرة والهالك من بنود التكلفة.
+        foreach (var order in dtfOrders)
+        {
+            var orderLines = dtfCostLines.Where(l => l.OrderId == order.Id).ToList();
+            decimal SumOf(params string[] categories)
+            {
+                var set = categories.ToHashSet(StringComparer.Ordinal);
+                return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount);
+            }
+
+            var actualMaterials = SumOf(DtfCostCategory.MaterialIssue);
+            var estimatedMaterials = SumOf(DtfCostCategory.Materials);
+            var dtfMaterials = RoundingPolicy.Money(actualMaterials > 0m ? actualMaterials : estimatedMaterials);
+            var dtfLabor = RoundingPolicy.Money(SumOf(DtfCostCategory.Labour));
+            var dtfWaste = RoundingPolicy.Money(SumOf(DtfCostCategory.Waste));
+            var dtfExpenses = RoundingPolicy.Money(SumOf(DtfCostCategory.Electricity, DtfCostCategory.Maintenance,
+                DtfCostCategory.Machine, DtfCostCategory.Rent));
+            var dtfCost = RoundingPolicy.Money(dtfMaterials + dtfLabor + dtfWaste + dtfExpenses);
+            var dtfQty = order.QtyProduced > 0 ? order.QtyProduced : order.QtyRequired;
+            var dtfRevenue = RoundingPolicy.Money(order.SellingPriceTotal);
+            var dtfProfit = RoundingPolicy.Money(dtfRevenue - dtfCost);
+            var dtfMargin = dtfRevenue > 0m ? RoundingPolicy.Percent(dtfProfit / dtfRevenue * 100m) : 0m;
+            var dtfPieces = Math.Max(1, dtfQty);
+            // «تقديري» مش «فعلي»: الصرف التقديري بيتعلّم عشان الشاشة تنبّه زي أي تكلفة ناقصة.
+            var dtfBasis = dtfRevenue > 0m && dtfCost == 0m
+                ? "unrecorded"
+                : actualMaterials <= 0m && estimatedMaterials > 0m ? "estimated" : "actual";
+
+            rows.Add(new ProfitRow(order.Id, order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var dtfCustomer) ? dtfCustomer : "عميل",
+                string.IsNullOrWhiteSpace(order.JobName) ? "DTF" : order.JobName!,
+                dtfQty, dtfRevenue, dtfMaterials, dtfLabor, dtfWaste, dtfCost, dtfProfit, dtfMargin,
+                RoundingPolicy.Money(dtfProfit / dtfPieces), RoundingPolicy.Money(dtfCost / dtfPieces),
+                order.Status, dtfBasis));
+            coveredDepartments.Add(Departments.Dtf);
+        }
+
+        // أوامر السبليميشن: الأرقام من الأمر نفسه (مواد/عمالة/هالك/مصاريف محفوظة عليه).
+        foreach (var order in subOrders)
+        {
+            var subMaterials = RoundingPolicy.Money(order.MaterialsCost);
+            var subLabour = RoundingPolicy.Money(order.LabourCost);
+            var subWaste = RoundingPolicy.Money(order.WasteCost);
+            var subExpenses = RoundingPolicy.Money(order.ExpensesCost);
+            var subCost = RoundingPolicy.Money(subMaterials + subLabour + subWaste + subExpenses);
+            var subRevenue = RoundingPolicy.Money(order.Revenue);
+            var subProfit = RoundingPolicy.Money(subRevenue - subCost);
+            var subMargin = subRevenue > 0m ? RoundingPolicy.Percent(subProfit / subRevenue * 100m) : 0m;
+            // الوحدة في السبليميشن متر مش قطعة — بنعرض الأمتار زي ما الشاشة بتعمل.
+            var subMetres = Math.Max(1m, order.FabricMetres);
+            var subBasis = subRevenue > 0m && subCost == 0m ? "unrecorded" : "actual";
+
+            rows.Add(new ProfitRow(order.Id, order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var subCustomer) ? subCustomer : "عميل",
+                string.IsNullOrWhiteSpace(order.DesignName) ? "سبليميشن" : order.DesignName!,
+                (int)Math.Round(subMetres), subRevenue, subMaterials, subLabour, subWaste, subCost, subProfit,
+                subMargin, RoundingPolicy.Money(subProfit / subMetres), RoundingPolicy.Money(subCost / subMetres),
+                order.Status, subBasis));
+            coveredDepartments.Add(Departments.Sub);
+        }
+
         // أوامر الطباعة المستقلة (مالهاش أمر إنتاج) بقت صفوف لوحدها — كانت مش ظاهرة في التقرير خالص.
         foreach (var job in printingJobs.Where(j => j.ProductionOrderId is null))
         {
@@ -241,8 +370,18 @@ public sealed class ReportsAnalyticsService
         var totalRevenue = RoundingPolicy.Money(rows.Sum(r => r.Revenue));
         var totalCost = RoundingPolicy.Money(rows.Sum(r => r.Cost));
         var totalProfit = RoundingPolicy.Money(totalRevenue - totalCost);
+        foreach (var job in printingJobs) coveredDepartments.Add(Departments.Normalize(job.Department));
+
+        // الأقسام اللي مالهاش ولا صف في التقرير — بتتكتب على الشاشة، وبتختفي لوحدها لما كل
+        // الأقسام تدخل. صف بيقول «مفيش ناقص» للأبد بيبقى ضوضاء والناس بتتعلم تتجاهله.
+        var missingDepartments = Departments.ProfitCenters
+            .Where(d => !coveredDepartments.Contains(d))
+            .Select(Departments.TitleAr)
+            .ToList();
+
         return new ProfitabilityReport(from, to, rows.OrderBy(r => r.MarginPct).ToList(), totalRevenue, totalCost,
-            totalProfit, totalRevenue > 0m ? RoundingPolicy.Percent(totalProfit / totalRevenue * 100m) : 0m);
+            totalProfit, totalRevenue > 0m ? RoundingPolicy.Percent(totalProfit / totalRevenue * 100m) : 0m,
+            missingDepartments);
     }
 
     /// <summary>إنتاجية الورشة: قطعة في اليوم لكل مرحلة وعامل، والمقارنة بالفترة اللي قبلها.</summary>
@@ -455,7 +594,11 @@ public sealed class ReportsAnalyticsService
             .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
             .ToDictionaryAsync(x => x.ItemId, x => x.Qty, cancellationToken);
 
+        // «راكد» = مفيش **صرف** (حركة بكمية سالبة). التعريف ده هو نفسه اللي في StockAgingAsync
+        // و DeadAndFastAsync — قبل كده كل واحد كان بيقيس حاجة تانية، فطلعت ٣ إجابات
+        // لنفس السؤال على نفس اليوم: 930,037.50 / 0 / 0. استلام مخزون مش حركة صنف.
         var lastMovement = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m)
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, Last = g.Max(x => x.CreatedAt) })
             .ToDictionaryAsync(x => x.ItemId, x => x.Last, cancellationToken);
@@ -479,7 +622,7 @@ public sealed class ReportsAnalyticsService
             var daysIdle = lastDate is null ? 999 : today.DayNumber - lastDate.Value.DayNumber;
             var value = RoundingPolicy.Money(qty * item.AvgCost);
             var row = new IdleItemRow(item.Sku, item.Name, qty, item.AvgCost, value,
-                lastDate is null ? "مفيش حركة" : lastDate.Value.ToString("dd/MM/yyyy"), daysIdle);
+                lastDate is null ? "ماصرفش" : lastDate.Value.ToString("dd/MM/yyyy"), daysIdle);
 
             if (daysIdle >= 90) idle90.Add(row);
             else if (daysIdle >= 60) idle60.Add(row);
@@ -487,7 +630,8 @@ public sealed class ReportsAnalyticsService
 
         var since = LocalDayRange.StartUtc(today.AddDays(-30));
         var fastRows = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.MovementType == "out" && m.CreatedAt >= since)
+            // نفس تعريف الصرف المستخدم في StockAging و StockReports: كمية سالبة، مش نص النوع.
+            .Where(m => m.Qty < 0m && m.CreatedAt >= since)
             .GroupBy(m => m.ItemId)
             .Select(g => new
             {
@@ -508,11 +652,23 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(row.Value), row.Count);
         }).ToList();
 
+        // حقائق الحركة: الشاشتين الفاضيتين محتاجين يعرفوا الفرق بين «مفيش أصناف راكدة» و«مفيش حركة خالص».
+        var lastMovementDate = lastMovement.Count == 0
+            ? (DateOnly?)null
+            : DateOnly.FromDateTime(lastMovement.Values.Max());
+        var lastOutUtc = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m)
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => (DateTime?)m.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        var lastOutDate = lastOutUtc is { } lastOut ? DateOnly.FromDateTime(lastOut) : (DateOnly?)null;
+        var itemsWithStock = balances.Count(b => b.Value > 0m);
+
         return new IdleStockReport(today,
             idle60.OrderByDescending(r => r.Value).ToList(),
             idle90.OrderByDescending(r => r.Value).ToList(),
             RoundingPolicy.Money(idle60.Sum(r => r.Value) + idle90.Sum(r => r.Value)),
-            fast);
+            fast, itemsWithStock, lastMovementDate, lastOutDate);
     }
 
     /// <summary>مقارنة فترتين على نفس البنود: قسم، عميل، أو صنف.</summary>

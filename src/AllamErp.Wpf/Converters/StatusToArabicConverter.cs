@@ -80,14 +80,25 @@ public sealed class StatusToArabicConverter : IValueConverter
         ["folder"] = "مجلد",
         ["shelf"] = "رف",
         ["carton"] = "كرتونة",
-        ["screen"] = "شبلونة"
+        ["screen"] = "شبلونة",
+        // أنواع مستندات ملف الموظف — كانت بتظهر contract / id_card / certificate / other
+        ["contract"] = "عقد",
+        ["id_card"] = "صورة بطاقة",
+        ["certificate"] = "شهادة",
+        ["other"] = "أخرى"
     };
 
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Translate(value?.ToString());
+
+    /// <summary>
+    /// مفتاح داخلي → نص عرض. المفتاح اللي مالوش ترجمة بيرجع زي ما هو (مش بينكسر)،
+    /// ودي نفس الترجمة اللي الشاشات بتستخدمها في الجداول بدل ما كل شاشة تكتب خريطتها.
+    /// </summary>
+    public static string Translate(string? key)
     {
-        var text = value?.ToString();
-        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
-        return Map.TryGetValue(text, out var arabic) ? arabic : text;
+        if (string.IsNullOrWhiteSpace(key)) return string.Empty;
+        return Map.TryGetValue(key, out var arabic) ? arabic : key;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

@@ -37,6 +37,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // التكبير (DPI) لازم يتعرف قبل أي نافذة: WPF بيشتغل بالـDIP وSetWindowPos بالبكسل
+        // الفيزيائي، وعلى runner بتكبير ١٢٠٪ كان الطلب ١٩٢٠ بينفّذ ١٩٢٠ بكسل = ١٦٠٠ DIP،
+        // فاللقطة بتطلع أصغر من اللي مكتوب عليها وكل حكم بصري بيتبني على مقاس غلط.
+        TryEnablePerMonitorDpiAwareness();
+
         // السجل بيتقرأ في CI وفي المراجعة، والعربي لازم يطلع عربي مش علامات استفهام.
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -731,7 +736,6 @@ public static class Program
             Log($"license imported for machine {license.MachineId}, expires {stored?.ExpiresAt:yyyy-MM-dd}");
         }
 
-        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
 
         // --reduce-motion: بيقفل الحركة من المحرك نفسه (نفس مسار «تقليل الحركة» في ويندوز)
@@ -744,38 +748,25 @@ public static class Program
             // البوابة لازم تثبت إنها شغالة: السطر ده بيتقرأ في اللوج وبيتأكد إن المحرك فعلاً قافل.
             Console.WriteLine($"REDUCE-MOTION|override=false|animationsEnabled={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
         }
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        // أداة اللقطات كانت بتعيد بناء موارد App.xaml بإيدها (ديكشنري ورا ديكشنري وكونفرتر ورا كونفرتر)،
+        // وكل مرة يتضاف مفتاح جديد في App.xaml بينسى هنا — فالشاشة بتقع في الجرد بس وتبان سليمة في التطبيق.
+        // بنقرا App.xaml بدل التكرار اليدوي: نفس الموارد، من غير بناء Application تاني جوه أداة قياس
+        // (البناء كان بيعلّق الجرد — smoke قعد ٨٧ دقيقة).
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+
+        foreach (var themeFile in AppXamlThemeDictionaries())
         {
-            Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
-        });
-        // سلّم الخطوط لازم يتدمج زي App.xaml بالظبط: من غيره أي شاشة بتستخدم PageTitle/KpiNumber/Meta…
-        // بتقع بـXamlParseException «Cannot find resource named 'PageTitle'» واللقطة بتطلع فاضية.
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Typography.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
-        });
-        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
-        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
-        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
-        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
-        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
-        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
-        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
-        // Percent كان ناقص من القايمة دي، فشاشتين (SilkJobFormView و MarginLadderView) كانوا
-        // بيفشلوا بـXamlParseException «Cannot find resource named 'Percent'» في الجرد.
-        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
-        // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
-        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
-        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
-        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
+            var source = darkTheme && themeFile.EndsWith("Tokens.xaml", StringComparison.Ordinal)
+                ? "Theme/TokensDark.xaml"
+                : themeFile;
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/AllamErp;component/{source}")
+            });
+        }
+
+        RegisterAppXamlResources(app);
+        Console.WriteLine($"APPXAML|dictionaries={app.Resources.MergedDictionaries.Count}|resources={app.Resources.Count}|dark={darkTheme}");
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
@@ -1029,11 +1020,18 @@ public static class Program
         // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
         // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var dpiScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+        var chromeDip = MeasureChrome(window);
         // المقاس المطلوب هو مقاس **المحتوى** (زي ما المستخدم شايفه)، والنافذة بتحمل شريط عنوان
         // فوقه. من غير التعويض ده كانت اللقطة بتطلع أقل من المطلوب بـChromeHeight (١٠٤٩ بدل ١٠٨٠)
         // والباقي بيتقص من تحت. بنزوّد ارتفاع النافذة بقدر الشريط عشان المحتوى يبقى بالمقاس بالظبط.
-        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height + ChromeHeight, 0x0004 | 0x0010);
+        // SetWindowPos بياخد بيكسل فيزيائي، والمقاسات اللي فوق بالـDIP — بنحوّل صريح.
+        var physicalWidth = (int)Math.Round(width * dpiScale);
+        var physicalHeight = (int)Math.Round((height + chromeDip) * dpiScale);
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, physicalWidth, physicalHeight, 0x0004 | 0x0010);
         Pump(500);
+        Log($"DPI|scale={dpiScale:0.###}|requested={width}x{height}|chrome={chromeDip}|"
+            + $"actual_client={(int)Math.Round(window.ActualWidth)}x{(int)Math.Round(window.ActualHeight)}");
         Log($"window forced to {width}x{height + ChromeHeight} (client {width}x{height}), "
             + $"actual {window.ActualWidth}x{window.ActualHeight}");
 
@@ -1104,6 +1102,8 @@ public static class Program
         if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
         {
             var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+            // --perf-settle: يقيس لحد ما الصفوف توصل الشاشة وتستقر، مش لحد ما IsLoading يرجع false.
+            var perfSettle = args.Contains("--perf-settle");
 
             // نفس سياق الواجهة اللي التطبيق بيشتغل جواه (زي مسار التقارير تحت): من غيره الـawait
             // جوه الـViewModel بيرجع على ثريد من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد
@@ -1135,6 +1135,32 @@ public static class Program
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);
+
+                // ===== القياس اللي بيمنع «الشاشة سريعة» الكذّابة (--perf-settle) =====
+                // ready بتقف لما IsLoading يرجع false، وده مش معناه إن الصفوف وصلت الشاشة.
+                // هنا بنكمل لحد ما الشاشة تبقى مش مشغولة **و** فيها صفوف **و** عدد الصفوف
+                // يفضل ثابت ٣٠٠ مللي — يعني اللي المستخدم هيشوفه موجود فعلًا.
+                if (perfSettle)
+                {
+                    var stableFor = 0;
+                    var lastRows = -1;
+                    var rowsNow = 0;
+                    while (perfWatch.ElapsedMilliseconds < perfCapMs)
+                    {
+                        rowsNow = CountBoundRows(shell);
+                        if (!IsScreenBusy(shell) && rowsNow == lastRows) stableFor += 50;
+                        else stableFor = 0;
+                        lastRows = rowsNow;
+                        // شاشة فيها صفوف: بنقف أول ما العدد يثبت. شاشة فاضية فعلًا: بنستنى
+                        // ٣ ثواني قبل ما نقول «فاضية» — عشان ما نغلطش ونقول «خلصت» وهي لسه بتبدأ.
+                        if (stableFor >= 300 && (rowsNow > 0 || perfWatch.ElapsedMilliseconds > 3000)) break;
+                        Pump(50);
+                    }
+                    var settleLine = $"PERF-SETTLE|{screen}|entry={entry}|settled={perfWatch.ElapsedMilliseconds}ms"
+                        + $"|rows={rowsNow}|busy={(IsScreenBusy(shell) ? "yes" : "no")}";
+                    Console.WriteLine(settleLine);
+                    Log(settleLine);
+                }
 
                 // التنقّل بين الدخولين لازم: ShowScreen بيرجع فورًا على نفس المفتاح،
                 // فمن غير شاشة تانية الدخول التاني بيبقى الأول.
@@ -2272,7 +2298,10 @@ public static class Program
                 if (Math.Abs(window.ActualHeight - (height + chrome)) > 1)
                 {
                     var forceHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0, width, height + chrome, 0x0004 | 0x0010);
+                    var forceScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0,
+                        (int)Math.Round(width * forceScale), (int)Math.Round((height + chrome) * forceScale),
+                        0x0004 | 0x0010);
                     Pump(300);
                 }
             }
@@ -2348,6 +2377,17 @@ public static class Program
                 var host = exactHost;
                 host.Measure(new Size(width, height));
                 host.Arrange(new Rect(0, 0, width, height));
+
+                var actualW = (int)Math.Round(host.ActualWidth);
+                var actualH = (int)Math.Round(host.ActualHeight);
+                Log($"SIZE|exact|requested={width}x{height}|actual={actualW}x{actualH}|dpi={VisualTreeHelper.GetDpi(host).DpiScaleX:0.###}");
+                if (Math.Abs(actualW - width) > 2 || Math.Abs(actualH - height) > 2)
+                {
+                    // الران يفشل بدل ما يطلع لقطة مضلّلة — الحكم على مقاس غلط أسوأ من مفيش لقطة.
+                    throw new InvalidOperationException(
+                        $"SIZE|mismatch|requested={width}x{height}|actual={actualW}x{actualH} — "
+                        + "اللقطة مش بالمقاس المطلوب، فالحكم البصري عليها مش موثوق");
+                }
                 host.UpdateLayout();
                 Pump(200);
 
@@ -2690,6 +2730,39 @@ public static class Program
         }
 
         return $"dc={dataContext.GetType().Name} view={view?.GetType().Name} {string.Join(' ', values)}";
+    }
+
+    /// <summary>
+    /// عدد الصفوف المربوطة فعليًا في الشاشة الحالية: بيلف على خصائص الـDataContext اللي نوعها
+    /// IEnumerable (غير string) ويجمع Count. ده اللي بيقول إن الجدول اتملى — مش IsLoading.
+    /// </summary>
+    private static int CountBoundRows(ShellViewModel shell)
+    {
+        var dataContext = shell.CurrentView switch
+        {
+            FrameworkElement element => element.DataContext,
+            null => null,
+            var view => view
+        };
+        if (dataContext is null) return 0;
+
+        var total = 0;
+        foreach (var property in dataContext.GetType().GetProperties(
+                     System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (!property.CanRead || property.GetIndexParameters().Length > 0) continue;
+            if (property.PropertyType == typeof(string)) continue;
+            if (!typeof(System.Collections.IEnumerable).IsAssignableFrom(property.PropertyType)) continue;
+            try
+            {
+                if (property.GetValue(dataContext) is System.Collections.ICollection collection) total += collection.Count;
+            }
+            catch
+            {
+                // خاصية بترمي أثناء التحميل مش سبب لوقف القياس
+            }
+        }
+        return total;
     }
 
     private static bool IsScreenBusy(ShellViewModel shell)
@@ -3208,7 +3281,17 @@ public static class Program
             }
 
             var targetWarehouseId = WarehouseFor(sku);
-            if (targetWarehouseId > 0 &&
+            if (qty <= 0m)
+            {
+                // سطر بكمية صفر بيرجّع فشل للترحيل كله (الحارس بيرفض الكمية)، فكان الرصيد
+                // الافتتاحي ما بيتزرعش خالص: مفيش مخزون، مفيش قيد، والقيمة الدفترية تطلع ٠.
+                // الصنف اللي كميته صفر بطبيعته (تحت الحد) ميتحطش في الدفعة، ويبان في السجل.
+                // قاعدة عامة (مش حالة خاصة): PostOpeningStockAsync بيترحّل الدفعة كلها أو ولا حاجة،
+                // فأي بيانات مستخدم (استيراد ملف، زرع عرض) لازم تتحقق صف بصف قبلها: السليم يترحّل،
+                // والمرفوض يرجع في تقرير بأسبابه — صف غلط ميرفضش باقي الصفوف.
+                Log($"[ERR] opening stock: {sku} اتخطّى — كميته {qty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}، لازم أكبر من صفر");
+            }
+            else if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
                 openingLines.Add(new OpeningStockLine(item.Id, targetWarehouseId, qty, cost));
@@ -3222,7 +3305,7 @@ public static class Program
             var inventory = scope.ServiceProvider.GetRequiredService<InventoryService>();
             var posted = await inventory.PostOpeningStockAsync(today, openingLines);
             if (posted.IsFailure)
-                Log($"opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
+                Log($"[ERR] opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
             else
                 Log($"opening stock posted: {posted.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} on {openingLines.Count} lines");
         }
@@ -3341,7 +3424,14 @@ public static class Program
         // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
         // العرض، فمحدش اتأكد إن جدولها بيرسم أصلاً. بيتعمل من المسار الحقيقي مش صف محقون،
         // عشان ياخد رقمه من مولّد المستندات وميزرعش تصادم أرقام.
-        var creditInvoice = await db.Invoices.Where(i => !i.IsDeleted).OrderBy(i => i.Id).FirstOrDefaultAsync();
+        // الإشعار لازم يتزرع على فاتورة لسه فيها متاح. قبل كده كان بياخد أول فاتورة في
+        // الجدول — وهي مدفوعة بالكامل، فالمتاح ٠ والإشعار يفشل والشاشة تفضل فاضية.
+        var creditInvoice = await db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.Total - i.PaidAmount > 120m)
+            .OrderByDescending(i => i.Total - i.PaidAmount).ThenBy(i => i.Id)
+            .FirstOrDefaultAsync();
+        if (creditInvoice is null)
+            Log("[ERR] CREDITNOTE-SEED-FAILED: مفيش فاتورة فيها متاح يتعمل عليها إشعار دائن");
         if (creditInvoice is not null)
         {
             var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
@@ -3356,7 +3446,7 @@ public static class Program
                     new(creditLine?.ItemId, creditLine?.Description ?? "مرتجع", 1m, 120m)
                 });
             if (!creditNote.IsSuccess)
-                Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
+                Log($"[ERR] CREDITNOTE-SEED-FAILED: {creditNote.Error?.Code} {creditNote.Error?.Message}");
         }
 
         // الرصيد نتيجة مش مصدر: بنعمل استلامات ببنود حقيقية (صنف × كمية × سعر الوحدة)،
@@ -3366,6 +3456,8 @@ public static class Program
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
         var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
         var suppliers = new List<Supplier>();
+        // رصيد كل مورد كما طلع من الاستلامات — فواتير العرض بتتطابق معاه بالقرش.
+        var supplierBalances = new List<decimal>();
         var supplyItems = await db.Items.Where(x => x.Sku == "RM-001" || x.Sku == "RM-022" || x.Sku == "RM-080" || x.Sku == "RM-058")
             .OrderBy(x => x.Id).Select(x => new { x.Id, x.AvgCost }).ToListAsync();
         var supplierReceiptTargets = new[] { 41800m, 12650m, 7320m, 2400m };
@@ -3396,7 +3488,10 @@ public static class Program
                     var receiptNumber = $"GR-DEMO-{i + 1:000}-{part + 1}";
                     if (await db.GoodsReceipts.AnyAsync(x => x.ReceiptNumber == receiptNumber)) continue;
                     var item = supplyItems[(i + part) % supplyItems.Count];
-                    var partValue = Math.Round(target * (part == 0 ? 0.6m : 0.4m), 2);
+                    // الجزء التاني = باقي المبلغ، مش تقريب مستقل: ٦٠٪ + ٤٠٪ مقرّبة كل واحدة لوحدها
+                    // كانت بتسيب قروش (١٢٬٦٥٠٫٠٠ كانت بتطلع ١٢٬٦٥٠٫٠٢ على الشاشة).
+                    var firstPartValue = Math.Round(target * 0.6m, 2);
+                    var partValue = part == 0 ? firstPartValue : Math.Round(target - firstPartValue, 2);
                     var unitPrice = item.AvgCost > 0m ? item.AvgCost : 1m;
                     var qty = Math.Round(partValue / unitPrice, 3);
                     if (qty <= 0m) continue;
@@ -3433,6 +3528,7 @@ public static class Program
                     .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
+            supplierBalances.Add(supplier.Balance);
         }
 
         // فواتير موردين بتواريخ استحقاق مختلفة: من غيرها كل رصيد المورد بيقع في خانة
@@ -3448,19 +3544,25 @@ public static class Program
         {
             if (await db.SupplierBills.AnyAsync(x => x.BillNumber == spec.Number)) continue;
             var billSupplier = suppliers[spec.SupplierIndex % suppliers.Count];
+            // الفاتورة = الرصيد الفعلي اللي الاستلامات طلّعته (لو قريب من المبلغ المستهدف)،
+            // عشان الشاشة ماتوريش ١٢٬٦٥٠٫٠٢ في مكان و١٢٬٦٥٠٫٠٠ في مكان تاني.
+            var balanceForSupplier = supplierBalances[spec.SupplierIndex % supplierBalances.Count];
+            var billTotal = balanceForSupplier > 0m && Math.Abs(balanceForSupplier - spec.Total) < 1m
+                ? balanceForSupplier
+                : spec.Total;
             db.SupplierBills.Add(new SupplierBill
             {
                 BillNumber = spec.Number,
                 SupplierId = billSupplier.Id,
                 BillDate = today.AddDays(-spec.BillOffset),
                 DueDate = today.AddDays(-spec.DueOffset),
-                Subtotal = spec.Total,
+                Subtotal = billTotal,
                 VatAmount = 0m,
                 VatTreatment = "none",
-                Total = spec.Total,
-                BaseTotal = spec.Total,
+                Total = billTotal,
+                BaseTotal = billTotal,
                 PaidAmount = spec.Paid,
-                Status = spec.Paid >= spec.Total ? "paid" : "open",
+                Status = spec.Paid >= billTotal ? "paid" : "open",
                 CreatedAt = DateTime.UtcNow
             });
         }
@@ -4350,6 +4452,170 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
+
+    /// <summary>
+    /// بيسجّل التطبيق Per-Monitor DPI Aware V2. من غيره ويندوز بيكبّر النافذة بنفسه،
+    /// والمقاسات اللي بنحسبها بالـDIP مش بتطابق البكسل اللي بيتصور.
+    /// </summary>
+    private static void TryEnablePerMonitorDpiAwareness()
+    {
+        try
+        {
+            // -4 = DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+        }
+        catch (Exception ex) { Log("DPI|awareness failed|" + ex.Message); }
+
+        try { SetProcessDPIAware(); }
+        catch (Exception ex) { Log("DPI|system awareness failed|" + ex.Message); }
+    }
+
+    /// <summary>شريط العنوان بالسنتيمتر الحقيقي — الثابت ٣١ كان مقاس جهاز واحد بتكبير ١٠٠٪.</summary>
+    private static int MeasureChrome(Window window)
+    {
+        if (window.Content is FrameworkElement content && content.ActualHeight > 0 && window.ActualHeight > 0)
+        {
+            var measured = (int)Math.Round(window.ActualHeight - content.ActualHeight);
+            if (measured is > 0 and < 200) return measured;
+        }
+
+        return ChromeHeight;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetProcessDPIAware();
+    /// <summary>ديكشنريّات الثيم اللي App.xaml بيدمجها — بتتقري من الملف نفسه مش من قايمة مكتوبة بإيد.</summary>
+    private static List<string> AppXamlThemeDictionaries()
+    {
+        var fallback = new List<string>
+        {
+            "Theme/Tokens.xaml", "Theme/Controls.xaml", "Theme/Typography.xaml",
+            "Theme/Motion.xaml", "Theme/ShellMotion.xaml"
+        };
+
+        var doc = AppXamlDocument();
+        if (doc is null) return fallback;
+
+        var list = doc.Descendants()
+            .Where(e => e.Name.LocalName == "ResourceDictionary")
+            .Select(e => (string?)e.Attribute("Source"))
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v!)
+            .ToList();
+
+        return list.Count > 0 ? list : fallback;
+    }
+
+    /// <summary>
+    /// كل مورد معرّف في App.xaml بيتسجل هنا بالانعكاس — أي كونفرتر جديد يدخل الأداة تلقائيًا
+    /// من غير ما حد يفتكر يضيفه.
+    /// </summary>
+    private static void RegisterAppXamlResources(System.Windows.Application app)
+    {
+        var doc = AppXamlDocument();
+        if (doc is null)
+        {
+            // شبكة أمان: لو App.xaml مش متاح كـresource (بيتحوّل BAML وقت البناء)، بنرجع للقايمة
+            // الصريحة بدل ما الشاشات تقع كلها. القراءة من الملف هي المسار الأساسي.
+            Console.WriteLine("APPXAML|error=App.xaml not readable|using fallback list");
+            RegisterFallbackConverters(app);
+            return;
+        }
+
+        System.Xml.Linq.XNamespace xamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var assembly = typeof(AllamErp.Wpf.Converters.ItemLabelConverter).Assembly;
+
+        foreach (var element in doc.Descendants())
+        {
+            var key = (string?)element.Attribute(xamlNs + "Key");
+            if (string.IsNullOrWhiteSpace(key)) continue;
+
+            var localName = element.Name.LocalName;
+            Type? type = element.Name.NamespaceName.Contains("AllamErp.Wpf.Converters", StringComparison.Ordinal)
+                ? assembly.GetType("AllamErp.Wpf.Converters." + localName)
+                : localName switch
+                {
+                    "BooleanToVisibilityConverter" => typeof(System.Windows.Controls.BooleanToVisibilityConverter),
+                    _ => null
+                };
+
+            if (type is null)
+            {
+                Console.WriteLine($"APPXAML|skip={localName}");
+                continue;
+            }
+
+            object? instance;
+            try { instance = Activator.CreateInstance(type); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"APPXAML|fail={localName}|{ex.Message}");
+                continue;
+            }
+
+            if (instance is null) continue;
+
+            foreach (var attribute in element.Attributes())
+            {
+                if (attribute.IsNamespaceDeclaration) continue;
+                if (attribute.Name.NamespaceName == xamlNs.NamespaceName) continue;
+
+                var property = type.GetProperty(attribute.Name.LocalName);
+                if (property is null || !property.CanWrite) continue;
+
+                try
+                {
+                    var value = property.PropertyType == typeof(bool)
+                        ? bool.Parse(attribute.Value)
+                        : Convert.ChangeType(attribute.Value, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture);
+                    property.SetValue(instance, value);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"APPXAML|attr={localName}.{attribute.Name.LocalName}|{ex.Message}");
+                }
+            }
+
+            app.Resources[key] = instance;
+        }
+    }
+
+    /// <summary>القايمة الاحتياطية — بتشتغل بس لو App.xaml مش مقروء كـresource.</summary>
+    private static void RegisterFallbackConverters(System.Windows.Application app)
+    {
+        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
+        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
+        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
+        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
+        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
+        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
+        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
+        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
+        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
+        app.Resources["ItemLabel"] = new AllamErp.Wpf.Converters.ItemLabelConverter();
+    }
+
+    private static System.Xml.Linq.XDocument? AppXamlDocument()
+    {
+        try
+        {
+            var info = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/AllamErp;component/App.xaml"));
+            if (info is null) return null;
+            using var reader = new StreamReader(info.Stream);
+            return System.Xml.Linq.XDocument.Load(reader);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("APPXAML|error=" + ex.Message);
+            return null;
+        }
+    }
+
 }
 
 /// <summary>
@@ -4371,4 +4637,5 @@ internal sealed class BindingErrorListener : TraceListener
         if (string.IsNullOrWhiteSpace(message)) return;
         if (_messages.Count < 200) _messages.Add(message.Trim());
     }
+
 }

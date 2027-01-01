@@ -19,7 +19,7 @@ public sealed class QualityIssueItem
         Customer = row.Customer;
         Design = row.Design;
         IssueType = row.IssueType;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Cost = MoneyFormat.Amount(row.Cost);
         Reason = row.Reason;
     }
@@ -39,7 +39,7 @@ public sealed class QualityCustomerItem
     {
         Customer = row.Customer;
         Issues = row.Issues.ToString("N0", CultureInfo.InvariantCulture);
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Cost = MoneyFormat.Amount(row.Cost);
         Invoiced = row.Invoiced.ToString("N2", CultureInfo.InvariantCulture);
         Returned = row.Returned.ToString("N2", CultureInfo.InvariantCulture);
@@ -127,7 +127,7 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
             TotalCost = MoneyFormat.Amount(_report.TotalCost);
             DefectsPer1000 = _report.DefectsPer1000.ToString("0.0", CultureInfo.InvariantCulture);
-            ProducedQty = _report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture);
+            ProducedQty = ArFormat.Isolate(_report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture));
             Subtitle = $"{PeriodLabel} · معدل التكرار = المرتجعات ÷ المفوتر لكل عميل";
             MarkUpdated();
             SetStatus(string.Empty);

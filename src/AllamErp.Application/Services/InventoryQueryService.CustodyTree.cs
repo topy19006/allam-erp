@@ -9,7 +9,8 @@ namespace AllamErp.Application.Services;
 /// و٢ للسطر التابع (أمانة العملاء تحت السبليميشن).
 /// </summary>
 public sealed record WarehouseTreeRow(int? WarehouseId, string Code, string Name, string KindLabel, int Depth,
-    int ItemCount, decimal Qty, decimal Value, string? Note, bool IsCustodyLine);
+    int ItemCount, decimal Qty, decimal Value, string? Note, bool IsCustodyLine,
+    string Role = WarehouseTreeRoles.Branch);
 
 /// <summary>
 /// شجرة المخازن: المركزي فوق، وتحته مخازن الأقسام. مجموع الفروع = المركزي في الأصناف والقيمة،
@@ -21,6 +22,25 @@ public sealed record WarehouseTree(IReadOnlyList<WarehouseTreeRow> Rows, int Cen
 {
     /// <summary>الفرق بين المركزي ومجموع الفروع — صفر لما كل حاجة متوزعة.</summary>
     public decimal GapValue => RoundingPolicy.Money(CentralValue - BranchValue);
+}
+
+/// <summary>دور السطر في الشجرة — الشاشات بتقراه بدل ما تقارن نصوص أكواد مخازن ثابتة.</summary>
+public static class WarehouseTreeRoles
+{
+    /// <summary>سطر الجذر: إجمالي المخزون كله، مش مخزن بعينه.</summary>
+    public const string Total = "total";
+
+    /// <summary>مخزن قسم (خياطة · سلك سكرين · DTF · سبليميشن).</summary>
+    public const string Branch = "branch";
+
+    /// <summary>مخزن تابع للمركزي (تام · هالك) أو رصيد المركزي نفسه.</summary>
+    public const string CentralOwned = "centralOwned";
+
+    /// <summary>سطر أمانة العملاء — قماش العميل، جرد منفصل ومش في القيمة.</summary>
+    public const string Custody = "custody";
+
+    /// <summary>مخزن نوعه مش متحدد.</summary>
+    public const string Unclassified = "unclassified";
 }
 
 /// <summary>شجرة المخازن + سطر أمانة العملاء اللي تحت فرع السبليميشن.</summary>
@@ -95,11 +115,16 @@ public sealed partial class InventoryQueryService
             .ToListAsync(cancellationToken);
         var custodyMetres = RoundingPolicy.Quantity(custodyBalances.Sum());
 
+        // كل سطر في الشجرة بقى مخزن متسجل في جدول المخازن بمعرّفه: مفيش سطر مركّب ولا سطر
+        // ثابت في الكود. اللي بيتجمع في سطر الجذر هو الإجمالي بس (سطر عرض، مش مخزن).
+        var custodyWarehouse = warehouses.FirstOrDefault(w => WarehouseKinds.IsCustody(w.Kind));
+        var centralWarehouse = explicitCentral.FirstOrDefault();
+
         var rows = new List<WarehouseTreeRow>
         {
-            new(null, "CENTER", "المخزن المركزي", "المركزي", 0,
+            new(null, "CENTER", centralWarehouse?.NameAr ?? "المخزن المركزي", "المركزي", 0,
                 centralItems, RoundingPolicy.Quantity(warehouses.Sum(w => perWarehouse[w.Id].Qty)), centralValue,
-                centralNote, false)
+                centralNote, false, WarehouseTreeRoles.Total)
         };
 
         var custodyLineAdded = false;
@@ -110,42 +135,80 @@ public sealed partial class InventoryQueryService
             var numbers = perWarehouse[branch.Id];
             var department = DepartmentOf(branch.Kind);
             rows.Add(new WarehouseTreeRow(branch.Id, branch.Code, branch.NameAr,
-                Departments.TitleAr(department), 1, numbers.Items, numbers.Qty, numbers.Value, null, false));
+                Departments.TitleAr(department), 1, numbers.Items, numbers.Qty, numbers.Value, null, false,
+                WarehouseTreeRoles.Branch));
 
             // أمانة العملاء بتظهر مرة واحدة تحت أول فرع سبليميشن: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
-            if (department == SubDepartment && !custodyLineAdded)
+            if (department == SubDepartment && !custodyLineAdded && custodyWarehouse is not null)
             {
                 custodyLineAdded = true;
-                rows.Add(new WarehouseTreeRow(null, "CUSTODY", "أمانة عملاء",
-                    "جرد منفصل", 2, 0, custodyMetres, 0m,
-                    $"+ {custodyMetres.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} م أمانة عملاء " +
-                    "— جرد منفصل · مش في القيمة", true));
+                rows.Add(CustodyRow(custodyWarehouse.Id, custodyWarehouse.Code, custodyWarehouse.NameAr, custodyMetres, 2));
             }
         }
 
-        var centralOwnItems = central.Sum(c => perWarehouse[c.Id].Items);
-        var centralOwnValue = RoundingPolicy.Money(central.Sum(c => perWarehouse[c.Id].Value));
-        if (centralOwnItems > 0 || centralOwnValue != 0m)
+        // لو مفيش فرع سبليميشن خالص، سطر الأمانة بيتحط تحت المركزي — أمتار العميل ماتختفيش من الشجرة.
+        if (!custodyLineAdded && custodyWarehouse is not null)
         {
-            rows.Add(new WarehouseTreeRow(central.FirstOrDefault()?.Id, "CENTER-OWN",
-                "متبقي في المركزي (تام/هالك أو مش موزّع على قسم)", "المركزي", 1, centralOwnItems,
-                RoundingPolicy.Quantity(central.Sum(c => perWarehouse[c.Id].Qty)), centralOwnValue,
-                "الرصيد اللي لسه في المخزن المركزي نفسه (تام الصنع والهالك) — بيتحول لقسم بنقل مخزني", false));
+            rows.Add(CustodyRow(custodyWarehouse.Id, custodyWarehouse.Code, custodyWarehouse.NameAr, custodyMetres, 1));
         }
 
-        if (explicitCentral.Count > 0 && unclassified.Count > 0)
+        // التام والهالك: كل مخزن بسطر وبمعرّفه. قبل كده كانوا بيتجمعوا في سطر «متبقي في المركزي»،
+        // فمخزن ليه رصيد مسجّل ماكانش ليه سطر في الشجرة أصلاً.
+        foreach (var warehouse in centralOwned
+                     .Where(w => !WarehouseKinds.IsCustody(w.Kind))
+                     .OrderBy(w => w.Code, StringComparer.Ordinal))
         {
-            rows.Add(new WarehouseTreeRow(null, "UNCLASSIFIED", "مخازن غير مصنفة",
-                "غير مصنف", 1, unclassified.Sum(u => perWarehouse[u.Id].Items),
-                RoundingPolicy.Quantity(unclassified.Sum(u => perWarehouse[u.Id].Qty)),
-                RoundingPolicy.Money(unclassified.Sum(u => perWarehouse[u.Id].Value)),
-                "نوعها مش متحدد (مش قسم ومش central) — اضبطها من «ضبط شجرة المخازن»", false));
+            var numbers = perWarehouse[warehouse.Id];
+            rows.Add(new WarehouseTreeRow(warehouse.Id, warehouse.Code, warehouse.NameAr,
+                WarehouseTreeService.KindLabel(warehouse.Kind), 1, numbers.Items, numbers.Qty, numbers.Value,
+                null, false, WarehouseTreeRoles.CentralOwned));
         }
+
+        // رصيد المخزن المركزي نفسه (لو فيه) بسطر منفصل، لأن سطر الجذر بيعرض الإجمالي مش رصيده هو.
+        foreach (var warehouse in explicitCentral.OrderBy(w => w.Code, StringComparer.Ordinal))
+        {
+            var numbers = perWarehouse[warehouse.Id];
+            if (numbers.Items == 0 && numbers.Qty == 0m && numbers.Value == 0m) continue;
+
+            rows.Add(new WarehouseTreeRow(warehouse.Id, warehouse.Code, warehouse.NameAr + " — رصيده المباشر",
+                "المركزي", 1, numbers.Items, numbers.Qty, numbers.Value,
+                "الرصيد اللي لسه في المخزن المركزي نفسه — بيتحول لقسم بنقل مخزني", false,
+                WarehouseTreeRoles.CentralOwned));
+        }
+
+        // أي مخزن نوعه مش متحدد: بسطر وبمعرّفه كمان، عشان مايفضلش رصيد من غير سطر.
+        foreach (var warehouse in unclassified.OrderBy(w => w.Code, StringComparer.Ordinal))
+        {
+            var numbers = perWarehouse[warehouse.Id];
+            if (numbers.Items == 0 && numbers.Qty == 0m && numbers.Value == 0m) continue;
+
+            rows.Add(new WarehouseTreeRow(warehouse.Id, warehouse.Code, warehouse.NameAr,
+                WarehouseTreeService.KindLabel(warehouse.Kind), 1, numbers.Items, numbers.Qty, numbers.Value,
+                explicitCentral.Count > 0
+                    ? "نوعه مش متحدد (مش قسم ومش مركزي) — اضبطه من «ضبط شجرة المخازن»"
+                    : "نوعه مش متحدد — بيتحسب مع المركزي لحد ما يضبط نوعه من «ضبط شجرة المخازن»",
+                false, WarehouseTreeRoles.Unclassified));
+        }
+
+        // رصيد «المركزي نفسه» = سطور المخزن المركزي المتسجل + التام والهالك (بيتحسبوا عليه في المعادلة).
+        var centralOwnItems = central.Sum(c => perWarehouse[c.Id].Items);
+        var centralOwnValue = RoundingPolicy.Money(central.Sum(c => perWarehouse[c.Id].Value));
 
         var balanced = branchItems == centralItems && branchValue == centralValue;
         return new WarehouseTree(rows, centralItems, centralValue, branchItems, branchValue,
             centralOwnItems, centralOwnValue, custodyMetres, balanced);
     }
+
+    /// <summary>
+    /// سطر أمانة العملاء من سجل المخزن نفسه: الكود والاسم من جدول المخازن، والأمتار من كشف
+    /// الأمانة. القيمة صفر لأن القماش ملك العميل ومش داخل في قيمة المخزون.
+    /// </summary>
+    private static WarehouseTreeRow CustodyRow(int custodyWarehouseId, string code, string name,
+        decimal custodyMetres, int depth) =>
+        new(custodyWarehouseId, code, name, "جرد منفصل", depth, 0,
+            custodyMetres, 0m,
+            $"+ {custodyMetres.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} م أمانة عملاء " +
+            "— جرد منفصل · مش في القيمة", true, WarehouseTreeRoles.Custody);
 
     /// <summary>ترتيب الأقسام تحت المركزي: الخياطة، السلك سكرين، DTF، السبليميشن.</summary>
     private static int DepartmentOrder(string department) => department switch

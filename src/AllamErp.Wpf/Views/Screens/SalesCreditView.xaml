@@ -110,7 +110,7 @@
                                           BorderThickness="0" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الائتمان والمتأخرات">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="الكود" Width="90">
+                                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"

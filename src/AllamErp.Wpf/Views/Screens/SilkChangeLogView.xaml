@@ -163,7 +163,7 @@
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="Auto" MinWidth="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                         <DataGridTextColumn Header="المعتمد" Binding="{Binding ApprovedByName}" Width="Auto" MinWidth="140">
                             <DataGridTextColumn.ElementStyle>

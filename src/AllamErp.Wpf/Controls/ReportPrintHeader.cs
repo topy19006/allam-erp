@@ -69,7 +69,13 @@ public sealed class ReportPrintHeader : Border
 
     /// <summary>سطر الفوتر الموحّد: رقم الصفحة وتاريخ الطباعة.</summary>
     public static string Footer(int page, int pages, DateTime printedAt) =>
-        $"صفحة {page} من {pages} · اطبع {printedAt:dd/MM/yyyy HH:mm}";
+        $"صفحة {page} من {pages} · اطبع {AllamErp.Wpf.Formatting.ArFormat.Isolate(printedAt.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture))}";
+
+    /// <summary>
+    /// تضمين LTR بمحرك العزل الموحّد (ArFormat.Isolate = U+202A…U+202C) — مش حروف العزل
+    /// U+2066/U+2069 اللي كانت هنا: محرك نصوص WPF بيتجاهلها، فالتاريخ والوقت كانوا
+    /// بيترتّبوا «05:25 28/12/2026» (الوقت قبل التاريخ) في هيدر الطباعة.
+    /// </summary>
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         (d as ReportPrintHeader)?.Refresh();
@@ -83,7 +89,7 @@ public sealed class ReportPrintHeader : Border
         // التاريخ ثم الوقت، والاتنين معزولين LTR جوه سطر عربي: من غير العزل الـbidi
         // بيرتّبهم «05:25 28/12/2026» — الوقت قبل التاريخ — على الورق.
         var stamp = DateTime.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        parts.Add("تاريخ الطباعة " + "\u2066" + stamp + "\u2069");
+        parts.Add("تاريخ الطباعة " + AllamErp.Wpf.Formatting.ArFormat.Isolate(stamp));
         if (!string.IsNullOrWhiteSpace(PrintedBy)) parts.Add("بواسطة " + PrintedBy);
         _meta.Text = string.Join(" · ", parts);
     }

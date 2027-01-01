@@ -40,7 +40,10 @@ public sealed class PrintingMaterialItem : ObservableObject
     public string QtyLabel => QtyFormat.Value(Qty);
     public string MinLabel => QtyFormat.Value(MinQty);
     public string ValueLabel => (Qty * AvgCost).ToString("N2", CultureInfo.InvariantCulture);
-    public bool IsLow => MinQty > 0m && Qty < MinQty;
+    public bool IsLow => ItemStockStatus.NeedsAttention(ItemStockStatus.Of(Qty, MinQty));
+
+    /// <summary>حالة الصنف من التعريف الواحد — نفس الاسم اللي في شاشة المخزون.</summary>
+    public string StatusLabel => ItemStockStatus.Label(Qty, MinQty);
 
     public MaterialKindOption Kind
     {
@@ -240,7 +243,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             r.Sku, r.Name, Kinds.FirstOrDefault(k => k.Key == r.Kind)?.Label ?? r.Kind,
             r.Qty.ToString("N2", CultureInfo.InvariantCulture), r.MinQty.ToString("N2", CultureInfo.InvariantCulture),
             (r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture),
-            r.MinQty > 0m && r.Qty - r.MinQty < 0m ? "تحت الحد" : "متاح"
+            ItemStockStatus.Label(r.Qty, r.MinQty)
         }).ToList();
 
         var columns = new[]

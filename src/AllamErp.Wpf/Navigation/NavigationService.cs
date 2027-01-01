@@ -314,21 +314,64 @@ public sealed class NavigationService
         return null;
     }
 
+    /// <summary>
+    /// هل نرفض الشاشة بسبب فشل تحديث الصلاحيات؟
+    /// فشل + مفيش مستخدم داخل = مسار إقلاع، والصلاحيات بتتحمّل أول ما يدخل — مش رفض.
+    /// (ده فصل بين مسارين، مش حماية من حالة مستحيلة: الشرط اللي بيحدد «مستخدم داخل» ممكن يتغيّر.)
+    /// فشل + مستخدم داخل = صلاحيات قديمة محتملة، والرفض أأمن من «مسموح» وهو مش مسموح.
+    /// </summary>
+    internal static bool BlocksBecausePermissionsStale(bool refreshFailed, bool signedIn) =>
+        refreshFailed && signedIn;
+
+    private void RefreshPermissions()
+    {
+        using var refreshScope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        (refreshScope.ServiceProvider.GetService(typeof(AllamErp.Application.Security.IPermissionEnforcer))
+            as AllamErp.Application.Security.IPermissionEnforcer)?.Refresh();
+    }
+
     public FrameworkElement? Create(string key)
     {
         if (!Screens.TryGetValue(key, out var type)) return null;
 
         // الصلاحيات بتتحدّث مع كل تنقّل: المدير اللي شال صلاحية من مستخدم شغّال بتتطبق
         // على أول شاشة يفتحها، مش بعد ما يخرج ويدخل.
+        var permissionsFresh = true;
         try
         {
-            using var refreshScope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
-            (refreshScope.ServiceProvider.GetService(typeof(AllamErp.Application.Security.IPermissionEnforcer))
-                as AllamErp.Application.Security.IPermissionEnforcer)?.Refresh();
+            RefreshPermissions();
         }
         catch (Exception)
         {
-            // تحديث الصلاحيات مش حرج لفتح الشاشة
+            // أغلب فشل القراءة عارض (قفل لحظي على القاعدة) — محاولة تانية واحدة بتغطيه.
+            // من غير تأخير: التنقل على الـUI thread، وأي انتظار هنا بيتحسّ كأن البرنامج بيتلخبط.
+            try
+            {
+                RefreshPermissions();
+            }
+            catch (Exception second)
+            {
+                var signedIn = (_services.GetService(typeof(ICurrentUser)) as ICurrentUser)?.UserId is not null;
+                // فشل التحديث ومفيش مستخدم داخل = مسار إقلاع: الصلاحيات بتتحمّل أول ما يدخل،
+                // مش «صلاحيات قديمة». الحالتين دول مش حاجة واحدة ومينفعش يتعاملوا بنفس الرد.
+                if (!BlocksBecausePermissionsStale(refreshFailed: true, signedIn))
+                {
+                    Serilog.Log.Warning(second, "NavigationService: تحديث الصلاحيات فشل قبل الدخول — الشاشة {Key} هتتفتح", key);
+                }
+                else
+                {
+                    permissionsFresh = false;
+                    Serilog.Log.Warning(second, "NavigationService: تحديث الصلاحيات فشل بعد محاولتين — الشاشة {Key} اترفضت", key);
+                }
+
+            }
+        }
+
+        if (!permissionsFresh)
+        {
+            LogScreenOpen(key, null, allowed: false);
+            return new AllamErp.Wpf.Views.Screens.NotAllowedView(
+                "تعذّر تحديث صلاحياتك دلوقتي، فمش هنفتح الشاشة بصلاحيات قديمة. الأفضل تقفل البرنامج وتفتحه تاني.");
         }
 
         // الصلاحية بتتفحص قبل ما الشاشة تتعمل — الشاشة الممنوعة بتفتح شاشة توضيح مش فاضية.

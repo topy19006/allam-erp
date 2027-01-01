@@ -120,7 +120,10 @@
                     </Border>
                     <Border Grid.Row="1" Grid.Column="3" Style="{StaticResource MotionCard}">
                         <StackPanel>
-                            <TextBlock Text="ميزان المراجعة" Style="{StaticResource CardTitle}" />
+                            <!-- الاسم بيقول أي ميزان: الرقم ده تراكمي من أول التاريخ لحد النهاردة،
+                                 ومش هو ميزان الفترة اللي في شاشة المحاسبة. -->
+                            <TextBlock Text="ميزان مراجعة تراكمي" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="من البداية لحد النهاردة" Style="{StaticResource Caption}" />
                             <TextBlock Text="{Binding TrialLabel}" Style="{StaticResource Meta}" />
                             <TextBlock Text="{Binding TrialDetail}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                         </StackPanel>

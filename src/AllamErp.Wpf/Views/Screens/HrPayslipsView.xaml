@@ -87,8 +87,10 @@
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="التأمينات (حصة الموظف + الشركة)" Style="{StaticResource KpiLabel}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding TotalInsuranceNote}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -99,7 +101,7 @@
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="80">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"

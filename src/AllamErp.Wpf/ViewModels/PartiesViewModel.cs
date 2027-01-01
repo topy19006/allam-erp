@@ -170,9 +170,9 @@ public sealed partial class PartiesViewModel : ObservableObject
             _total = page.TotalCount;
             Title = Kind == "supplier" ? "الموردون" : "العملاء";
             NewPartyLabel = Kind == "supplier" ? "مورد جديد" : "عميل جديد";
-            TotalLabel = page.Summary.Total.ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = MoneyFormat.Plain(page.Summary.Total);
             WithBalanceLabel = page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture);
-            BalanceLabel = page.Summary.TotalBalance.ToString("N0", CultureInfo.InvariantCulture);
+            BalanceLabel = MoneyFormat.Plain(page.Summary.TotalBalance);
             Subtitle = $"{TotalLabel} {Title} · {WithBalanceLabel} عليهم مستحقات · إجمالي {BalanceLabel} ج.م";
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));

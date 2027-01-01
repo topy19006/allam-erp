@@ -591,7 +591,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
         HasCashOut = overview.Treasury.TodayOut > 0m;
         HasGoal = overview.Goal.HasGoal;
-        HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
+        HeroCashBalance = MoneyFormat.Plain(overview.Treasury.Balance);
         SalesSparkPoints.Clear();
         foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);
         HasHeroSpark = SalesSparkPoints.Count > 1;
@@ -627,8 +627,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         foreach (var shortage in snapshot.Shortages.Take(2))
         {
             Decisions.Add(new DecisionItem(shortage.Item, shortage.Detail,
-                shortage.Level == "حد" ? "منعدم" : "منخفض", shortage.Level == "حد" ? "danger" : "warning",
-                shortage.Level == "حد" ? "0" : "—"));
+                shortage.Status, shortage.Tone, shortage.Coverage));
         }
 
         // العدّاد ده لازم يطابق بادج «تنبيه معلّق» فوق، وإلا الشاشة بتقول رقمين مختلفين
@@ -645,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
         TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
         TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
+        TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {MoneyFormat.Plain(totals.Value)}";
 
         ProductionSeries.Clear();
         ProductionLabels.Clear();
@@ -692,8 +691,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         GoalProductionTarget = goal.ProductionTarget > 0m ? goal.ProductionTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
         GoalSalesPct = ArFormat.Percent(goal.SalesPct, "0.#");
         GoalProductionPct = ArFormat.Percent(goal.ProductionPct, "0.#");
-        GoalSalesRemaining = goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture);
-        GoalProductionRemaining = goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture);
+        GoalSalesRemaining = ArFormat.Isolate(goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture));
+        GoalProductionRemaining = ArFormat.Isolate(goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture));
         GoalDaysLeft = goal.HasGoal
             ? $"باقي {(goal.DaysLeft).ToString("N0", CultureInfo.InvariantCulture)} يوم من {(goal.DaysInMonth).ToString("N0", CultureInfo.InvariantCulture)}"
             : "مفيش هدف متسجل للشهر ده — حدد الهدف";
@@ -1004,7 +1003,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     public async Task LoadTodayPlanAsync()
     {
         var plan = await _insights.LoadTodayPlanAsync();
-        TodayPlanDate = plan.DateLabel;
+        TodayPlanDate = ArFormat.Isolate(plan.DateLabel);
         TodayOrders.Clear();
         foreach (var row in plan.Orders) TodayOrders.Add(row);
         TodayStages.Clear();

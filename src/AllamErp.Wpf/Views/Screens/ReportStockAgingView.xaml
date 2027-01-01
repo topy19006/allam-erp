@@ -79,7 +79,7 @@
                             <DataGrid ItemsSource="{Binding Aging}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أعمار المخزون">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الكود" Width="1*">
+                                    <DataGridTemplateColumn Header="الكود" Width="1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
@@ -87,8 +87,14 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
-                                                        ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360" MinWidth="240">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellStrong}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Name}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
                                                         ElementStyle="{StaticResource TableCell}" MinWidth="140" />
                                     <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
@@ -138,7 +144,7 @@
                             <DataGrid ItemsSource="{Binding Cover}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول تغطية الأصناف">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الكود" Width="1*">
+                                    <DataGridTemplateColumn Header="الكود" Width="1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
@@ -146,8 +152,14 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
-                                                        ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360" MinWidth="240">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellStrong}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Name}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />

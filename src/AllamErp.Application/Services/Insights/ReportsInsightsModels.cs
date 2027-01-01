@@ -63,10 +63,13 @@ public sealed record CashForecast(DateOnly Today, decimal OpeningBalance, IReadO
 // ===== بند ١٥٧: أعمار ديون الموردين =====
 
 public sealed record SupplierAgingRow(int SupplierId, string Supplier, string? Phone, decimal Current, decimal DueSoon,
-    decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int OldestDays, string Plan);
+    decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int? OldestDays, string Plan,
+    // رصيد المورد المخزّن (اللي الأستاذ بيعرفه) ناقص مجموع مستنداته: استلام من غير فاتورة أو
+    // فرق سعر أو سداد مش مسجّل على فاتورة. بيتعرض صريح بدل ما يختفي في فرق بين شاشتين.
+    decimal Undocumented = 0m);
 
 public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierAgingRow> Rows, decimal Total,
-    decimal TotalLate, decimal TotalDueSoon, decimal OpeningOnlyTotal = 0m);
+    decimal TotalLate, decimal TotalDueSoon, decimal OpeningOnlyTotal = 0m, decimal UndocumentedTotal = 0m);
 
 // ===== بند ١٥٨: تكلفة القطعة الفعلية لكل أمر =====
 
@@ -155,8 +158,12 @@ public sealed record DepartmentsReport(DateOnly From, DateOnly To, IReadOnlyList
 
 // ===== بند ١٦٣: الأصناف الأكثر ربحًا =====
 
+/// <summary>
+/// صنف في تقرير الأكثر ربحًا. <see cref="CostMissing"/> = التكلفة مش مسجّلة خالص (متوسط تكلفة الصنف صفر)،
+/// فالربح المعروض = الإيراد بالحرف مش ربح ناقص. الشاشة بتعرض «—» مش صفر.
+/// </summary>
 public sealed record ProfitableItemRow(string Sku, string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
-    decimal MarginPct, bool SellsWellLowMargin);
+    decimal MarginPct, bool SellsWellLowMargin, bool CostMissing = false);
 
 public sealed record ProfitableItemsReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitableItemRow> Rows,
     decimal TotalRevenue, decimal TotalProfit);

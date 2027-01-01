@@ -134,6 +134,23 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
                 || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
                 Rows.Add(row);
         }
+
+        UpdateTotalsScope();
+    }
+
+    /// <summary>
+    /// الإجماليات فوق بتتحسب من كل الصفوف مش من المفلتر — نطاقها بيتكتب جنبها، وإلا المستخدم
+    /// بيفلتر ل٥ صفوف وبيشوف إجمالي الشهر كله ويحسبه على المعروض.
+    /// </summary>
+    private void UpdateTotalsScope()
+    {
+        var all = _allRows.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
+        var period = $"{FromText} — {ToText}";
+        PeriodLabel = Rows.Count == _allRows.Count
+            ? $"{period} · كل الصفوف ({_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)})"
+            : $"{period} · كل الصفوف: {all} — المعروض: "
+              + $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف بإجمالي "
+              + $"{Rows.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     [ObservableProperty] private DuesEmployeeOption? selectedEmployee;

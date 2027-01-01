@@ -117,7 +117,10 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <!-- Auto مش *: الصف ده جوّه صفحة بتتمرّر، و* بيخلي الجدول ياخد
+                             المساحة المتاحة ويعمل سكرول جوّه سكرول. Auto = الجدول بطوله
+                             الكامل والصفحة هي اللي بتتمرّر. -->
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
@@ -168,8 +171,11 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <!-- ارتفاع أدنى: الصف اللي جوّه كارت بياخد المساحة المتاحة، والكارت نفسه
+                         في صفحة بتتمرّر — فكان بيقف على صفين والـ١٢ سجل بيتخفوا في سكرول جوّه
+                         سكرول. ٣٢٠ = ٧ صفوف × ٤٤ + الرأس. -->
                     <DataGrid Grid.Row="2" ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}"
-                              Margin="12,0,12,0" VerticalScrollBarVisibility="Auto"
+                              Margin="12,0,12,0" MinHeight="320" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding HasRecords, Converter={StaticResource BoolToVis}}"
                               AutomationProperties.Name="سجلات جاهزة للطباعة">
                         <DataGrid.Columns>

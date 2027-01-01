@@ -28,7 +28,11 @@ public sealed class ReportTopItemsViewModel : InsightTableViewModel
         _data = await _service.TopItemsAsync(From, To);
         var rows = _data.Rows.Select(r => new[]
         {
-            r.Sku, r.Name, Quantity(r.Qty), Money(r.Revenue), Money(r.Cost), Money(r.Profit), Percent(r.MarginPct),
+            r.Sku, r.Name, Quantity(r.Qty), Money(r.Revenue),
+            // تكلفة مش مسجّلة خالص = مفيش رقم. «0.00» هنا كانت بتطلع ربح = الإيراد وهامش ١٠٠٪.
+            r.CostMissing ? "—" : Money(r.Cost),
+            r.CostMissing ? "—" : Money(r.Profit),
+            r.CostMissing || r.Revenue == 0m ? "—" : Percent(r.MarginPct),
             r.SellsWellLowMargin ? "بيبيع كتير وبيكسب قليل" : ""
         }).ToList();
         return (new[]
@@ -41,10 +45,16 @@ public sealed class ReportTopItemsViewModel : InsightTableViewModel
     {
         _data ??= await _service.TopItemsAsync(From, To);
         var weak = _data.Rows.Count(r => r.SellsWellLowMargin);
+        // التقرير بيعرض أعلى ٥٠ صنف بس، فالكارت ده ربحهم هم — مش ربح الشهر. الاسم القديم
+        // «إجمالي الربح» كان بيوعد برقم الفترة كلها.
+        var known = _data.Rows.Count(r => !r.CostMissing);
+        var knownNote = known < _data.Rows.Count
+            ? $"من {Number(known)} صنف بتكلفة مسجّلة — الباقي تكلفته مش مسجّلة"
+            : null;
         return new[]
         {
-            new KpiCard("إجمالي الإيراد", Money(_data.TotalRevenue)),
-            new KpiCard("إجمالي الربح", Money(_data.TotalProfit), "good"),
+            new KpiCard("إيراد أعلى 50 صنف", Money(_data.TotalRevenue)),
+            new KpiCard("ربح أعلى 50 صنف", Money(_data.TotalProfit), "good", knownNote),
             new KpiCard("أصناف بتبيع وب تكسب قليل", Number(weak), weak > 0 ? "warning" : "good"),
             new KpiCard("أصناف في التقرير", Number(_data.Rows.Count))
         };

@@ -61,6 +61,14 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
     [ObservableProperty] private string idle60Value = "0.00";
     [ObservableProperty] private string idle90Value = "0.00";
     [ObservableProperty] private string subtitle = string.Empty;
+
+    /// <summary>
+    /// نصوص الحالة الفاضية بتتولّد من البيانات. قبل كده كانت ثابتة: «كل الأصناف اتحركت»
+    /// جنب «مفيش أصناف سريعة» في نفس اللحظة — رسالتين متناقضتين على شاشة واحدة.
+    /// </summary>
+    [ObservableProperty] private string idle60EmptyHint = string.Empty;
+    [ObservableProperty] private string idle90EmptyHint = string.Empty;
+    [ObservableProperty] private string fastEmptyHint = string.Empty;
     [ObservableProperty] private string idle60Count = "0";
     [ObservableProperty] private string idle90Count = "0";
 
@@ -133,13 +141,27 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
             ApplyFilter();
 
             IdleValue = MoneyFormat.Amount(_report.IdleValue);
-            Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
-            Idle90Value = _report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
+            Idle60Value = ArFormat.Isolate(_report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture));
+            Idle90Value = ArFormat.Isolate(_report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture));
             Idle60QtyTotal = QtyFormat.Value(_report.Idle60.Sum(r => r.Qty));
             Idle90QtyTotal = QtyFormat.Value(_report.Idle90.Sum(r => r.Qty));
             Idle60Count = _report.Idle60.Count.ToString("N0", CultureInfo.InvariantCulture);
             Idle90Count = _report.Idle90.Count.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"حتى {_report.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
+            var stockItems = _report.ItemsWithStock.ToString("N0", CultureInfo.InvariantCulture);
+            Idle60EmptyHint = _report.ItemsWithStock == 0
+                ? "مفيش أصناف ليها رصيد في المخزن أصلًا — مفيش صنف يتحسب عليه ركود."
+                : _report.LastOutMovement is null
+                    ? $"فيه {stockItems} صنف ليه رصيد ومفيش أي صرف مسجّل خالص — الركود مش مقاس، مفيش بيانات صرف."
+                    : $"مفيش صنف آخر صرف له بين 60 و90 يوم. آخر صرف مسجّل: {_report.LastOutMovement.Value:dd/MM/yyyy}.";
+            Idle90EmptyHint = _report.ItemsWithStock == 0
+                ? "مفيش أصناف ليها رصيد في المخزن أصلًا — مفيش صنف يتحسب عليه ركود."
+                : _report.LastOutMovement is null
+                    ? $"مفيش أي صرف مسجّل على أي صنف، فمفيش صنف يقدر يعدّي 90 يوم من غير صرف — {stockItems} صنف ليهم رصيد ومفيش صرف."
+                    : $"مفيش صنف مرّ عليه 90 يوم من آخر صرف. آخر صرف مسجّل: {_report.LastOutMovement.Value:dd/MM/yyyy}.";
+            FastEmptyHint = _report.LastOutMovement is null
+                ? "مفيش أي صرف مسجّل على أي صنف — مش إن المخزن مالهوش حركة، مفيش صرف خالص."
+                : $"مفيش صرف في آخر 30 يوم. آخر صرف مسجّل: {_report.LastOutMovement.Value:dd/MM/yyyy} — وده مش معناه إن الأصناف راكدة، الحركة الأخيرة كانت {(_report.LastMovement is { } last ? last.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "غير مسجّلة")}.";
             MarkUpdated();
             SetStatus(string.Empty);
         }

@@ -31,12 +31,15 @@ public sealed class ReportSupplierAgingViewModel : InsightTableViewModel
         var rows = _data.Rows.Select(r => new[]
         {
             r.Supplier, r.Phone ?? "—", Money(r.Current), Money(r.DueSoon), Money(r.Late), Money(r.Older),
-            Money(r.Total), Number(r.OldestDays), Money(r.SuggestedWeekly), r.Plan
+            Money(r.Undocumented), Money(r.Total), r.OldestDays is int days ? Number(days) : "—",
+            Money(r.SuggestedWeekly), r.Plan
         }).ToList();
         return (new[]
         {
-            "المورد", "الهاتف", "غير مستحق", "مستحق قريب", "متأخر", "متأخر أكتر من 90", "الإجمالي",
-            "أقدم تأخير (يوم)", "سداد أسبوعي مقترح", "خطة السداد"
+            // «مستحق قريب» كانت تسمية غلط لخانة Days1To30 — دي أيام فاتت من الاستحقاق مش أيام جاية.
+            // «بدون مستند» = رصيد المورد المخزّن ناقص مستنداته، عشان التقرير يقفل على الأستاذ.
+            "المورد", "الهاتف", "غير مستحق", "متأخر 1–30", "متأخر 31–90", "متأخر أكتر من 90", "بدون مستند",
+            "الإجمالي", "أقدم فاتورة مفتوحة (يوم)", "سداد أسبوعي مقترح", "خطة السداد"
         }, rows);
     }
 
@@ -46,16 +49,23 @@ public sealed class ReportSupplierAgingViewModel : InsightTableViewModel
         // الخانات لازم تقفل على الإجمالي: غير مستحق + قريب + متأخر + أقدم من ٩٠ = الإجمالي.
         // قبل كده كان في كروت للمتأخر والقريب بس، فمورد برصيد افتتاحي (كله في خانة «غير مستحق»)
         // كان الإجمالي بتاعه يبان كأنه مش في أي خانة.
-        var notYetDue = _data.Rows.Sum(r => r.Current + r.DueSoon);
+        // اللي لسه مااستحقش = الإجمالي ناقص المتأخر كله ناقص «بدون مستند» (اللي مالوش تاريخ).
+        // قبل كده كان بيضم خانة ١–٣٠ يوم (متأخرة فعلًا) للكارت ده، والمتأخر الحقيقي كان بيطلع صفر.
+        var notYetDue = _data.Total - _data.TotalLate - _data.UndocumentedTotal;
         var openingNote = _data.OpeningOnlyTotal > 0m
             ? $"منه {Money(_data.OpeningOnlyTotal)} رصيد افتتاحي غير مرتبط بفواتير"
             : null;
-        return new[]
+        var cards = new List<KpiCard>
         {
             new KpiCard("إجمالي المستحق للموردين", Money(_data.Total), "danger"),
             new KpiCard("منه متأخر", Money(_data.TotalLate), "danger"),
-            new KpiCard("غير مستحق بعد", Money(notYetDue), "good", openingNote),
+            new KpiCard("غير مستحق بعد — حالي + قريب", Money(notYetDue), "good", openingNote),
             new KpiCard("عدد الموردين", Number(_data.Rows.Count))
         };
+        // رصيد المورد اللي مش وراه مستند (استلام بلا فاتورة أو فرق سعر أو سداد مش مسجّل):
+        // بيتعرض لوحده عشان إجمالي التقرير يساوي رصيد الموردين في الأستاذ.
+        if (_data.UndocumentedTotal != 0m)
+            cards.Add(new KpiCard("بدون مستند (استلام/حركة بلا فاتورة)", Money(_data.UndocumentedTotal), "warn"));
+        return cards;
     }
 }

@@ -73,6 +73,23 @@ public sealed class DbSeeder
             await _db.SaveChangesAsync(cancellationToken);
         }
 
+        // مخزن أمانة العملاء: قماش العميل بيتجرد لوحده ومش في قيمة المخزون. وجوده متسجل
+        // هنا مرة واحدة، عشان شاشة ضبط الشجرة وشاشة المخازن وفلاتر المخزن كلهم يقرأوا
+        // نفس السجل — قبل كده كان سطر ثابت في كود الشجرة، فماكانش بيتعرّف ولا بيتفلتر.
+        var custody = await _db.Warehouses.FirstOrDefaultAsync(
+            w => !w.IsDeleted && w.Kind == WarehouseKinds.Custody, cancellationToken);
+        if (custody is null)
+        {
+            _db.Warehouses.Add(new Warehouse
+            {
+                Code = "CUSTODY",
+                NameAr = "أمانة عملاء",
+                Kind = WarehouseKinds.Custody,
+                ParentWarehouseId = central.Id
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         var orphans = await _db.Warehouses
             .Where(w => !w.IsDeleted && w.ParentWarehouseId == null && w.Id != central.Id)
             .ToListAsync(cancellationToken);

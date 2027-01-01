@@ -147,7 +147,7 @@
                               KeyboardNavigation.TabNavigation="Continue"
                               AutomationProperties.Name="سطور الاستلام">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="100">
+                            <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"

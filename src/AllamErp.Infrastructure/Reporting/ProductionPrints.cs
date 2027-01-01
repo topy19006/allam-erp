@@ -41,13 +41,14 @@ public static class ProductionPrints
     }
 
     /// <summary>عزل LTR لقيمة لاتينية جوه سطر عربي — الأرقام والتواريخ وأرقام المستندات.</summary>
-    private static string Iso(string value) => "\u2066" + value + "\u2069";
+    internal static string Iso(string value) => "\u202A" + value + "\u202C";
 
     /// <summary>
-    /// «لابل: قيمة» كوحدة واحدة معزولة RTL (RLI…PDI): العزل حول الوحدة كلها بيمنع الـbidi
+    /// «لابل: قيمة» كوحدة واحدة معزولة RTL (RLE…PDF): العزل حول الوحدة كلها بيمنع الـbidi
     /// من إنه يقدّم القيمة على اللابل أو يقلب النقطتين — وده اللي كان بيطلع «28/12/2026 :التاريخ».
+    /// الحروف هنا تضمين (U+202B…U+202C) مش عزل (U+2067…U+2069) لأن WPF بيتجاهل حروف العزل.
     /// </summary>
-    private static string Segment(string label, string value) => "\u2067" + label + ": " + value + "\u2069";
+    private static string Segment(string label, string value) => "\u202B" + label + ": " + value + "\u202C";
 
     public static IDocument DeliveryNote(DeliveryNotePrintModel model) => Document.Create(container =>
     {
@@ -152,7 +153,7 @@ public static class ProductionPrints
                     text.Span($"{model.Company.Name} — لوحة توزيع العمل").FontSize(16).SemiBold()
                         .DirectionFromRightToLeft());
                 column.Item().Text(text =>
-                    text.Span($"الأمر: {model.OrderNumber} · التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9)
+                    text.Span($"الأمر: {Iso(model.OrderNumber)} · التاريخ: {Iso(model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}").FontSize(9)
                         .DirectionFromRightToLeft().FontColor(Colors.Grey.Darken2));
 
                 column.Item().PaddingTop(10).Table(table =>
@@ -214,7 +215,7 @@ public static class ProductionPrints
 
                 column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
                 column.Item().PaddingTop(8).Text(text =>
-                    text.Span($"العامل: {model.EmployeeName} · من {model.From:dd/MM/yyyy} إلى {model.To:dd/MM/yyyy}")
+                    text.Span($"العامل: {model.EmployeeName} · من {Iso(model.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))} إلى {Iso(model.To.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}")
                         .DirectionFromRightToLeft().SemiBold());
 
                 column.Item().PaddingTop(8).Table(table =>
@@ -256,7 +257,7 @@ public static class ProductionPrints
                 });
 
                 column.Item().PaddingTop(10).AlignRight().Text(text =>
-                    text.Span($"الإجمالي: {(model.Total).ToString("N2", CultureInfo.InvariantCulture)}").FontSize(12).Bold().DirectionFromRightToLeft());
+                    text.Span($"الإجمالي: {Iso(model.Total.ToString("N2", CultureInfo.InvariantCulture))}").FontSize(12).Bold().DirectionFromRightToLeft());
 
                 column.Item().PaddingTop(24).Row(row =>
                 {
@@ -476,7 +477,7 @@ public static class WorkSheetPrints
                         col.Item().AlignLeft().Text("ورقة تشغيل").FontSize(15).Bold();
                         col.Item().AlignLeft().Text(model.OrderNumber).FontSize(11).SemiBold()
                             .FontColor(Colors.Black);
-                        col.Item().AlignLeft().Text($"طُبعت {model.PrintedOn:dd/MM/yyyy}").FontSize(9)
+                        col.Item().AlignLeft().Text($"طُبعت {ProductionPrints.Iso(model.PrintedOn.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}").FontSize(9)
                             .FontColor(Colors.Grey.Darken2);
                     });
                 });
@@ -517,13 +518,13 @@ public static class WorkSheetPrints
                 column.Item().PaddingTop(10).Row(row =>
                 {
                     row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
-                        .Text($"الكمية: {model.Qty}").FontSize(12).Bold();
+                        .Text($"الكمية: {ProductionPrints.Iso(model.Qty.ToString(CultureInfo.InvariantCulture))}").FontSize(12).Bold();
                     row.ConstantItem(6);
                     row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
-                        .Text($"اتسلّم: {model.Delivered}").FontSize(12).Bold();
+                        .Text($"اتسلّم: {ProductionPrints.Iso(model.Delivered.ToString(CultureInfo.InvariantCulture))}").FontSize(12).Bold();
                     row.ConstantItem(6);
                     row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
-                        .Text($"المتبقي: {model.Remaining}").FontSize(12).Bold().FontColor(Colors.Black);
+                        .Text($"المتبقي: {ProductionPrints.Iso(model.Remaining.ToString(CultureInfo.InvariantCulture))}").FontSize(12).Bold().FontColor(Colors.Black);
                 });
 
                 column.Item().PaddingTop(14).Table(table =>

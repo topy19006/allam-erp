@@ -186,6 +186,44 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Supplier_aging_shows_the_undocumented_balance_and_ages_only_open_bills()
+    {
+        var db = await SeedAsync();
+        // رصيد المورد المخزّن (اللي الأستاذ بيعرفه) ٧٠٠، ومستنداته ٤٠٠ — الفرق ٣٠٠ استلام بلا فاتورة.
+        var supplier = new Supplier { Code = "S-7", Name = "مورد بفرق", Balance = 700m };
+        db.Suppliers.Add(supplier);
+        await db.SaveChangesAsync();
+        db.SupplierBills.Add(new SupplierBill
+        {
+            BillNumber = "SB-7", SupplierId = supplier.Id, BillDate = _today.AddDays(-10),
+            DueDate = _today.AddDays(20), Subtotal = 400m, Total = 400m, Status = "open"
+        });
+
+        // مورد فاتورته اتسددت بالكامل: مفيش عليه مبلغ، فعمود «أقدم فاتورة مفتوحة» يبقى فاضي مش رقم.
+        var settled = new Supplier { Code = "S-8", Name = "مورد مسدّد" };
+        db.Suppliers.Add(settled);
+        await db.SaveChangesAsync();
+        db.SupplierBills.Add(new SupplierBill
+        {
+            BillNumber = "SB-8", SupplierId = settled.Id, BillDate = _today.AddDays(-90),
+            DueDate = _today.AddDays(-60), Subtotal = 500m, Total = 500m, PaidAmount = 500m, Status = "paid"
+        });
+        await db.SaveChangesAsync();
+
+        var aging = await Insights().SupplierAgingAsync();
+
+        var row = aging.Rows.Single(r => r.Supplier == "مورد بفرق");
+        row.Undocumented.Should().Be(300m, "الفرق بين رصيد المورد ومستنداته لازم يبان مش يختفي");
+        row.Total.Should().Be(700m, "إجمالي التقرير بيقفل على رصيد المورد مش على المستندات");
+        aging.UndocumentedTotal.Should().Be(300m);
+        (row.Current + row.DueSoon + row.Late + row.Older + row.Undocumented).Should().Be(row.Total,
+            "الخانات + بدون مستند = الإجمالي");
+
+        aging.Rows.Should().NotContain(r => r.Supplier == "مورد مسدّد",
+            "مورد فاتورته مسددة مالوش رصيد — مش داخل التقرير");
+    }
+
+    [Fact]
     public async Task Order_actual_cost_divides_materials_labour_and_waste_by_delivered_pieces()
     {
         var db = await SeedAsync();

@@ -79,6 +79,7 @@ jobs:
             @("CreditNotes", "app-shots/ui-34-credit-notes.png", @()),
             @("Silk", "app-shots/ui-36-silk-board.png", @()),
             @("Stock", "app-shots/ui-37-stock.png", @()),
+            @("StockCount", "app-shots/ui-52-stock-count.png", @()),
             @("PriceChange", "app-shots/ui-50-price-change.png", @()),
             @("ItemCard", "app-shots/ui-51-item-card.png", @()),
             @("SeparationWorkspace", "app-shots/ui-38-separation-workspace.png", @()),

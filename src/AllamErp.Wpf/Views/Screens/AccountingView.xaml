@@ -114,9 +114,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="ميزان المراجعة" Style="{StaticResource SectionTitle}" />
+                                <!-- «ميزان المراجعة» لوحده كان بيلبس على الرقم التراكمي في الهَب.
+                                     الاسم هنا بيقول الفترة بالتاريخ. -->
+                                <TextBlock Text="{Binding TrialTitle}" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0">
-                                    <Run Text="من بداية الشهر حتى اليوم · " />
+                                    <Run Text="حركة الفترة · " />
                                     <Run Text="{Binding AccountCountLabel, Mode=OneWay}" />
                                     <Run Text=" حساب" />
                                 </TextBlock>
@@ -202,7 +204,7 @@
                             <DataGrid Grid.Row="1" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}" MaxHeight="520"
                                       Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"

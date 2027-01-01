@@ -104,7 +104,7 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول عمولات الشهر">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="الكود" Width="80">
+                                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
@@ -113,8 +113,8 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
-                                        <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
+                                        <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="90"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- عدد فواتير — العمود ضيق عن قصد -->
@@ -149,7 +149,7 @@
                                           BorderThickness="0" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول المندوبين">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="الكود" Width="90">
+                                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
@@ -166,8 +166,8 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
+                                        <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="Auto" MinWidth="90"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90">

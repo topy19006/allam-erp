@@ -184,7 +184,9 @@ public sealed partial class InventoryQueryService
 
         // آخر حركة لكل صنف: تجميع في القاعدة. قبل كده كان بيسحب ٤٠٠ ألف حركة للذاكرة
         // ويدوّر على كل صنف فيهم بلفة كاملة (١٥ ألف صنف × ٤٠٠ ألف حركة).
+        // نفس تعريف الركود في StockAgingAsync و IdleStockAsync: آخر **صرف** (كمية سالبة).
         var lastMovements = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m)
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) })
             .ToListAsync(cancellationToken);

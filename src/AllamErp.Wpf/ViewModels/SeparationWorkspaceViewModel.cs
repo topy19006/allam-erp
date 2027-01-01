@@ -1313,7 +1313,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Status = "بيقرا التصميم...";
             IsBusy = true;
             ProgressText = "1/3 قراءة التصميم";
-            Channels.Clear();
+            // الشريط مش بيتمسح هنا: لو الإلغاء جه في النص، أفلام الفني القديمة تفضل مكانها.
             Notes.Clear();
             OnPropertyChanged(nameof(HasFilms));
         });
@@ -1397,6 +1397,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
+        // لقطة قبل التوليد: من غيرها، اللي بيتلاقي بعد الكراش هو آخر توليد *نجح* مش الشغل الجاري.
+        SaveRecoverySnapshot("توليد شغال — الأفلام لسه ما خلصتش");
         OnUi(() => ProgressText = $"2/3 فصل الألوان — {ArFormat.Isolate($"{SelectedProcess} / {PaperLabel} / {Lpi}")} LPI");
         var pipeline = new SeparationPipeline();
         IReadOnlyList<SeparationPipeline.FilmFile> files;
@@ -1411,7 +1413,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 var f = pipeline.RunToFiles(image, _options,
                     ch => Path.Combine(outDir, $"{ch.Name}.png"), out var n,
                     SeparationPipeline.FilmOutputFormat.Png,
-                    ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
+                    ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"), token);
                 token.ThrowIfCancellationRequested();
                 // معاينة قبل/بعد بنفس المقاس: صورة القناة قبل التنضيف وصورتها بعده.
                 var preview = new Dictionary<string, (string? Before, string? After)>();
@@ -1430,12 +1432,20 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            // اللي اتكتب فعلًا بيتعدّ قبل المسح، والرسالة بتقول الرقم والحقيقة.
+            var written = 0;
+            try { written = Directory.Exists(outDir) ? Directory.GetFiles(outDir).Length : 0; } catch { }
+            try { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); } catch { }
             OnUi(() =>
             {
                 IsBusy = false;
                 ProgressText = string.Empty;
-                Status = "اتلغى التوليد — مفيش أفلام اتكتبت";
-                ShowToast("اتلغى التوليد — التصميم زي ما هو");
+                Status = written == 0
+                    ? "اتلغى التوليد — مفيش ملفات اتكتبت"
+                    : $"اتلغى التوليد — كان اتكتب {written} ملف ناقص في {outDir}، واتمسحوا";
+                ShowToast(written == 0
+                    ? "اتلغى التوليد قبل ما يبدأ"
+                    : $"اتلغى التوليد — اتمسح {written} ملف ناقص");
             });
             return;
         }
@@ -1446,6 +1456,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
+            // النجاح بس هو اللي بيستبدل الشريط — مش بداية التوليد.
+            Channels.Clear();
             foreach (var file in result.Files)
             {
                 result.Previews.TryGetValue(file.Channel.Name, out var preview);
@@ -1615,7 +1627,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     /// نسخة استرداد بعد كل توليد: التصميم والعملية والورق والعرض والشوك والأحبار.
     /// لو الجهاز قفل بعد كده، شاشة الاسترداد بتلاقي النسخة دي وترجّع الشغل.
     /// </summary>
-    private void SaveRecoverySnapshot()
+    private void SaveRecoverySnapshot(string note = "")
     {
         if (string.IsNullOrWhiteSpace(DesignPath)) return;
         _recovery.Save(new RecoverySnapshot(
@@ -1629,7 +1641,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Dpi,
             ChokeMm,
             Channels.Select(c => c.Name).ToList(),
-            FilmWarning));
+            string.IsNullOrWhiteSpace(note) ? FilmWarning : note));
         Settings.LastDesignPath = DesignPath;
         try { Settings.Save(); } catch (Exception) { }
     }

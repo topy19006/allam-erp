@@ -1,0 +1,186 @@
+﻿# window: علام تكستايل — نظام إدارة مصانع الملابس 1600x939
+1566,22	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13	
+1537,14	169	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	علام تكستايل
+1537,31	169	106.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	نظام إدارة مصانع الملابس
+1361,23	10.5	10.5	-	RightToLeft	Left	Segoe MDL2 Assets	10.5	
+1556,70	13.3	13.3	-	RightToLeft	Left	Segoe MDL2 Assets	13	
+1537,70	28.8	28.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	فاتورة
+1488,70	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13	
+1470,70	38.3	38.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	أمر جديد
+1410,70	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13	
+1392,70	26.5	26.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	عميل
+1562,114	13	13	-	RightToLeft	Left	Segoe MDL2 Assets	13	
+1464,120	72.3	72.3	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	10	بحث في البرنامج
+1387,115	23.8	23.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	Ctrl K
+1570,160	52	52	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	المختصرات
+1505,161	5.3	5.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	5
+1371,161	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,190	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,189	188	49.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الرئيسية
+1572,228	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,227	188	53.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	التنبيهات
+1572,266	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,265	188	74.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مركز الطباعة
+1572,304	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,303	188	71	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	لوحة المالك
+1572,342	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,341	188	69.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تقرير الربحية
+1570,382	65.9	65.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	العمل اليومي
+1491,383	5.3	5.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	5
+1371,383	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,412	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,411	164	54	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المبيعات
+1357,414	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,450	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,449	164	60.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المشتريات
+1357,452	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,488	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,487	164	53	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الحسابات
+1357,490	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,526	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,525	164	48.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المخزون
+1357,528	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,564	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,563	164	110.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	العملاء والموردون
+1357,566	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1570,604	37.5	37.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الأقسام
+1520,605	5.6	5.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	6
+1371,605	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,634	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,633	164	45.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الخياطة
+1357,636	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,672	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,671	164	82.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	أوامر التشغيل
+1357,674	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,710	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,709	164	84	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	السلك سكرين
+1368,712	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1528,748	170	100.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	أوامر السلك سكرين
+1528,772	170	70.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	لوحة الطباعة
+1528,796	170	69.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	أوامر الطباعة
+1528,820	170	84.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	كارت تشغيل A4
+1528,844	170	70.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	إيصال استلام
+1528,868	170	78	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	حاسبة الطباعة
+1528,892	170	69.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	الورقة الفنية
+1528,916	170	78.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	خامات الطباعة
+1528,940	170	35.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	الجودة
+1528,964	170	88	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	الربحية والإنتاجية
+1528,988	170	82.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	سجل الشبلونات
+1528,1012	170	94.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	فصل التصميمات
+1528,1036	170	77.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	سجل التغييرات
+1528,1060	170	79.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	مكتبة الرسمات
+1572,1096	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1095	164	25.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	DTF
+1357,1098	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1134	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1133	164	74.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	السبليميشن
+1357,1136	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1172	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1171	164	86.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الورق المطبوع
+1357,1174	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1570,1212	30.5	30.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	النظام
+1527,1213	5.8	5.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	4
+1371,1213	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1242	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1241	164	64	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الموظفون
+1357,1244	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1280	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1279	164	38.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	التقارير
+1357,1282	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1318	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1317	164	86.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تحليلات المالك
+1357,1320	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1572,1356	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1541,1355	164	55.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الإعدادات
+1357,1358	11	11	-	RightToLeft	Left	Segoe MDL2 Assets	11	
+1562,849	27.1	27.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	متصل
+1531,849	2	2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	·
+1525,849	98.4	98.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	آخر نسخة احتياطية: اليوم
+1564,873	6.6	6.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	م
+1543,871	65	65	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	مدير النظام
+1472,873	46.1	46.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	9	مدير النظام
+1372,873	23.8	23.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	9	v2.0.1
+1312,12	91.1	77.2	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	السلك سكرين
+1312,30	91.1	91.1	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الجمعة 1 يناير 2027
+924,20	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+899,20	194.7	194.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ابحث عن صنف\u060C أمر تشغيل\u060C عميل...
+724,21	27.8	27.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	Ctrl K
+373,22	10.5	10.5	-	RightToLeft	Left	Segoe MDL2 Assets	10.5	
+402,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+349,20	38.1	38.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ جديد
+272,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+230,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+169,21	15.4	15.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مع
+136,12	67.7	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مدير النظام
+136,28	67.7	53.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مدير النظام
+50,20	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1303,89	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16	
+1277,92	1189.9	54.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	رقم المرجع: 
+1277,104	1189.9	66.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السجل الكامل: 
+60,89	84.2	84.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إعادة المحاولة
+20,89	32.8	32.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إغلاق
+1303,161	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16	
+15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام
+1312,80	373.7	373.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	مواصفات أمر الطباعة
+926,93	328.7	328.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	PRINT-20270101-132542-2 · جيب صغير \u2014 لونين · شركة النيل للملابس
+1294,141	99.2	99.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ المواصفات
+1152,141	61.1	61.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	معاينة A4
+1049,141	98.4	98.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصفوفة الألوان
+908,141	27.5	27.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحرير
+839,141	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
+1295,201	58.4	58.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر الطباعة
+1184,200	301.8	277.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542-2 \u2014 جيب صغير \u2014 لونين
+1229,201	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+1295,267	1244	137.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تعديل الأمر بعد الحفظ
+1295,291	1244	230.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	لازم سبب وموافقة\u060C وكل تغيير بيتسجل في السجل
+1295,318	82	34.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية
+1205,318	92	66.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر القطعة
+1105,318	388.4	75.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ملاحظات فنية
+813,345	81.4	81.4	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ملاحظات فنية
+709,318	388.4	68.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سبب التعديل
+409,345	73.3	73.3	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	سبب التعديل
+312,318	142	69.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	اسم المعتمد
+260,345	74.6	74.6	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اسم المعتمد
+145,345	77.2	77.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ التعديل
+1295,411	466	81.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	جدول الخلطة
+1295,435	466	148.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل لون وشبلونته وترتيب طباعته
+780,425	37.3	37.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ألوان: 0
+743,423	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ لون
+1012,527	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
+1074,573	158.8	158.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش ألوان في الخلطة
+1160,596	331.3	331.3	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اضغط «+ لون» وتكتب اللون ونوع الحبر ورقم الشبلونة وترتيب الطباعة.
+1295,691	52	52	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الألوان
+1227,692	8.4	8.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	0
+652,411	431.7	187.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	جدول السقوط للمقاسات (سم)
+652,435	431.7	168.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الكمية وسقوط الرقبة والكم والعرض
+154,425	54.3	54.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مقاسات: 0
+117,423	49	49	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ مقاس
+369,527	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
+466,573	229.2	229.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش مقاسات في جدول السقوط
+528,596	352.4	352.4	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اضغط «+ مقاس» وتكتب الكمية وسقوط الرقبة والكم والعرض بالسنتيمتر.
+652,691	67.3	67.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد المقاسات
+568,692	8.4	8.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	0
+1295,744	1029.6	145.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مصفوفة ألوان القماش
+1295,768	1029.6	181.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل لون قماش والألوان المطبوعة عليه
+180,758	73.5	73.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ألوان قماش: 0
+143,756	74.9	74.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ لون قماش
+690,860	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
+755,906	163.2	163.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش ألوان قماش لسه
+835,929	324.3	324.3	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اضغط «+ لون قماش» وتكتب لون القماش والألوان المطبوعة عليه.
+1295,1024	84.9	84.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد ألوان القماش
+1194,1025	8.4	8.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	0
+298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
+298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
+162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون
+80,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+50,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+298,668	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
+298,683	200	193.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6
+162,717	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون
+80,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+50,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+298,774	200	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر إنتاج متأخر
+298,789	200	219.5	20	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس \u2014 متأخر 3 يوم\u060C 500 قطعة
+151,839	54.9	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح الإنتاج
+80,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
+50,779	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	

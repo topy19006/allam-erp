@@ -109,9 +109,9 @@ public static class SalesHrDocuments
 
                     foreach (var line in model.Lines)
                     {
-                        table.Cell().Padding(5).Text(line.LineNo.ToString()).FontSize(9);
+                        table.Cell().Padding(5).Text(line.LineNo.ToString(CultureInfo.InvariantCulture)).FontSize(9);
                         table.Cell().Padding(5).Text(line.Description).FontSize(9);
-                        table.Cell().Padding(5).Text(line.Qty.ToString("0.###")).FontSize(9);
+                        table.Cell().Padding(5).Text(line.Qty.ToString("0.###", CultureInfo.InvariantCulture)).FontSize(9);
                         table.Cell().Padding(5).Text(line.UnitPrice.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
                         table.Cell().Padding(5).Text(line.Discount.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
                         table.Cell().Padding(5).Text(line.Net.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);

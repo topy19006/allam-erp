@@ -72,8 +72,16 @@ public partial class FilmPrintWindow : Window
         if (paths.Count == 0) return;
         try
         {
-            var printed = Services.FilmPrintService.Print(paths, Paper);
+            var printed = Services.FilmPrintService.Print(paths, Paper, out var warnings);
             if (printed == 0) return;
+            if (warnings.Count > 0)
+            {
+                // الفيلم اتبعت، بس فيه حاجة لازم الفني يشوفها — الديالوج بيفضل مفتوح.
+                PrintMessage.Text = string.Join(Environment.NewLine, warnings);
+                PrintMessage.Visibility = Visibility.Visible;
+                return;
+            }
+
             DialogResult = true;
         }
         catch (Exception ex)

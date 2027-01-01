@@ -110,7 +110,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="480"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول خامات الطباعة">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="الكود" Width="110">
+                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"

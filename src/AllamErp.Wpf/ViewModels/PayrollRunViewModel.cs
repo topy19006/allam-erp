@@ -9,6 +9,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -90,7 +91,8 @@ public sealed class PayrollRunLineItem
     public string AttendanceTooltip =>
         $"حضور {PresentLabel} · غياب {AbsentLabel} · إجازات {LeaveLabel}";
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    // عزل في المصدر: ضريبة كشف الراتب بتدخل جوه «ضريبة {0}» في سطر عربي.
+    private static string Money(decimal value) => ArFormat.Isolate(value.ToString("N2", CultureInfo.InvariantCulture));
 }
 
 /// <summary>سطر قسم في كشف رواتب الشهر — الأرقام من PayrollService.DepartmentSheetAsync جاهزة.</summary>
@@ -172,6 +174,10 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         _print = print;
         _settings = settings;
 
+        var today = DateTime.Today;
+        foreach (var option in MonthOptions.Around(today.Year, today.Month)) MonthChoices.Add(option);
+        SelectedMonthChoice = MonthChoices.FirstOrDefault(o => o.Value == Month) ?? MonthChoices[0];
+
         foreach (var basis in PayrollPolicy.All) Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
         NoRecordOptions.Add(new NoRecordOption(PayrollService.NoRecordLeave, "بدون خصم (الأيام دي مش غياب)"));
         NoRecordOptions.Add(new NoRecordOption(PayrollService.NoRecordAbsent, "تخصمها كغياب"));
@@ -229,6 +235,31 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     }
 
     [ObservableProperty] private string month = DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    /// <summary>كومبو الشهر: اللي المستخدم بيشوفه عربي («يناير 2027»)، والقيمة ISO «yyyy-MM».</summary>
+    public ObservableCollection<MonthOption> MonthChoices { get; } = new();
+
+    [ObservableProperty] private MonthOption? selectedMonthChoice;
+
+    partial void OnSelectedMonthChoiceChanged(MonthOption? value)
+    {
+        // القيمة اللي بتوصل للخدمة والمقارنات وأسماء الملفات هي الـISO نفسها — مفيش تمثيل تاني.
+        if (value is not null) Month = value.Value;
+    }
+
+    partial void OnMonthChanged(string value)
+    {
+        var match = MonthChoices.FirstOrDefault(o => o.Value == value);
+        if (match is null)
+        {
+            // شهر بره نافذة الكومبو (مسير قديم): بنضيفه عشان الكومبو يعرض اللي الكود شغال عليه.
+            match = MonthOptions.FromIso(value);
+            if (match is null) return;
+            MonthChoices.Insert(0, match);
+        }
+
+        if (!ReferenceEquals(match, SelectedMonthChoice)) SelectedMonthChoice = match;
+    }
     [ObservableProperty] private PayrollBasisOption? selectedBasis;
     [ObservableProperty] private NoRecordOption? selectedNoRecord;
     [ObservableProperty] private string statusLabel = "لا يوجد مسير";

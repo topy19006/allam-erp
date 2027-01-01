@@ -49,7 +49,12 @@ public sealed class ReportMaterialUseViewModel : InsightTableViewModel
             new KpiCard("قيمة الخامات المصروفة", Money(_data.TotalValue), "danger"),
             new KpiCard("أعلى خامة استهلاكًا", top is null ? "—" : top.ItemName),
             new KpiCard("أوامر اتصرف لها خامات", Number(_data.Orders.Count)),
-            new KpiCard("قيمة الخامات للقطعة", Money(_data.Orders.Sum(o => o.ValuePerPiece)))
+            // كان بيجمع «قيمة القطعة» لكل أمر — جمع معدلات مش مبالغ: تلات أوامر بـ5 و7 و9
+            // كانت تطلع «21.00 للقطعة». الصح متوسط موزون: إجمالي المصروف ÷ إجمالي القطع.
+            new KpiCard("متوسط قيمة الخامات للقطعة",
+                _data.Orders.Sum(o => o.Qty) <= 0
+                    ? "—"
+                    : Money(_data.Orders.Sum(o => o.IssuedValue) / _data.Orders.Sum(o => o.Qty)))
         };
     }
 }

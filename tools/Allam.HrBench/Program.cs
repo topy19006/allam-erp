@@ -154,8 +154,8 @@ public static class Program
         });
         await Run("evaluations.topBottom", async sp =>
         {
-            var (top, bottom) = await sp.GetRequiredService<EvaluationService>().TopAndBottomAsync(Month);
-            return top.Count + bottom.Count;
+            var (top, bottom, insufficient) = await sp.GetRequiredService<EvaluationService>().TopAndBottomAsync(Month);
+            return top.Count + bottom.Count + insufficient.Count;
         });
         await Run("alerts.daily", async sp =>
         {

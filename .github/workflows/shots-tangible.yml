@@ -27,6 +27,10 @@ on:
         description: "الوضعات المطلوبة (light,dark)"
         required: false
         default: "light,dark"
+      ref:
+        description: "الفرع اللي بيتصوّر. الافتراضي main — الفرع استثناء مقصود"
+        required: false
+        default: "main"
 
 permissions:
   contents: write
@@ -34,9 +38,15 @@ permissions:
 jobs:
   shots:
     runs-on: windows-latest
-    timeout-minutes: 45
+    # ٤٥ دقيقة مكانت كفاية لـ٦ شاشات بس. القايمة الكاملة ١٧٤ شاشة × ~١٢ث ≈ ٣٥ دقيقة تصوير
+    # + ~٤ دقايق setup/publish + الرفع والنشر — فالـ٤٥ كانت بتقطع الران قبل ما ينشر.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          # الافتراضي main صراحةً مش github.ref: الران العادي لازم يقيس النظام،
+          # وتصوير فرع يبقى استثناء مكتوب في الديسباتش نفسه.
+          ref: ${{ inputs.ref || 'main' }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -123,6 +133,9 @@ jobs:
           $md.Add("# لقطات «ملموس» — $label")
           $md.Add('')
           $md.Add("المقاس: ${layoutW}×${layoutH} · الوضعات: $themes · تشغيل $env:GITHUB_RUN_ID")
+          # أي لقطة لازم تحمل من أي كوميت اتصوّرت — من غير السطر ده بنحتاج نرجّع للـAPI
+          # كل مرة نتأكد، وأي حد بيشوف الصور مش عارف تاريخها.
+          $md.Add("اتصوّرت من: ``$env:GITHUB_SHA`` على ``$env:GITHUB_REF_NAME``")
           $md.Add('')
           $md.Add('| الشاشة | الوضع | الملف | الحالة |')
           $md.Add('|---|---|---|---|')

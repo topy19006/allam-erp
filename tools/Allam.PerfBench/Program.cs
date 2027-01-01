@@ -929,11 +929,26 @@ public static class Program
             var paid = columns.FindIndex(c => c.Name == "PaidAmount");
             if (subtotal >= 0 && total >= 0)
             {
-                expressions[subtotal] = "((i % 900000) + 500)";
+                // إجمالي فاتورة بحجم مطبعة: ٢٠٠–٥٬٠٠٠ جنيه (الأعمدة المالية بوحدة ١٠^-٤).
+                // قبل كده كان ٠٫٠٥–٩٠ جنيه، فكل شاشة كانت بتعرض أرقام عبثية.
+                expressions[subtotal] = "(((i * 37) % 48000000) + 2000000)";
+                // تواريخ الفواتير موزّعة على سنتين، والاستحقاق بعدها ٣٠ يوم — فالأعمار
+                // بتطلع من ٠ لأكتر من ١٢٠ يوم بدل ما تكون كلها متأخرة بنفس المقدار.
                 if (addition >= 0) expressions[addition] = "0";
                 if (vat >= 0) expressions[vat] = "0";
                 expressions[total] = expressions[subtotal];
-                if (paid >= 0) expressions[paid] = "CASE WHEN i % 3 = 0 THEN " + expressions[subtotal] + " ELSE 0 END";
+                // ١٥٪ بس مفتوحة — مصنع حقيقي مش ٨٥٪ من فواتيره متأخرة. الباقي مدفوع.
+                if (paid >= 0) expressions[paid] = "CASE WHEN i % 20 < 17 THEN " + expressions[subtotal] + " ELSE 0 END";
+
+                // تاريخ استحقاق حقيقي (فاتورة + ٣٠ يوم) بدل ما يكون نفس تاريخ الفاتورة.
+                // العملة الأساسية: سعر صرف ١٫٠ — القيمة العشوائية في العمود ده كانت بتخلي
+                // قيمة الفاتورة بالعملة الأساسية رقم فلكي، فكل الفواتير تطلع «مفتوحة».
+                var fx = columns.FindIndex(c => c.Name == "FxRate");
+                if (fx >= 0) expressions[fx] = "10000";
+                var currency = columns.FindIndex(c => c.Name == "CurrencyCode");
+                if (currency >= 0) expressions[currency] = "'EGP'";
+                var due = columns.FindIndex(c => c.Name == "DueDate");
+                if (due >= 0) expressions[due] = "date('now', '-' || (i % 730) || ' days', '+30 days')";
             }
         }
 
@@ -943,6 +958,47 @@ public static class Program
 
         await db.Database.ExecuteSqlRawAsync(sql);
         db.ChangeTracker.Clear();
+
+        if (table == "Invoices")
+        {
+            // دفعات على الفواتير: كل فاتورة ثالثة مدفوعة بالكامل، وكل خامسة مدفوعة ٤٠٪.
+            // من غير السطور دي مسار الدفعات في محرك الأعمار (InvoicePaymentLedger) بيتقاس
+            // على قاعدة مفيهاش ولا دفعة — وده مش حال أي مطبعة.
+            var paymentColumns = db.Model.GetEntityTypes()
+                .FirstOrDefault(e => e.GetTableName() == "InvoicePayments")?
+                .GetProperties()
+                .Where(p => !(p.IsPrimaryKey() && p.ValueGenerated == ValueGenerated.OnAdd))
+                .Where(p => p.GetColumnName() is not null)
+                .ToList();
+            if (paymentColumns is { Count: > 0 })
+            {
+                string Pay(string name, string sqlText, string fallback)
+                {
+                    var column = paymentColumns.FirstOrDefault(c => c.Name == name);
+                    return column is null ? fallback : sqlText;
+                }
+                var invoiceTotal = "(((i * 37) % 48000000) + 2000000)";
+                var paymentValues = paymentColumns.Select(c => c.Name switch
+                {
+                    "InvoiceId" => "i",
+                    "PaymentDate" => "date('now', '-' || (i % 700) || ' days')",
+                    "Amount" => $"CASE WHEN i % 20 < 17 THEN {invoiceTotal} ELSE CAST({invoiceTotal} * 0.4 AS INTEGER) END",
+                    "BaseAmount" => $"CASE WHEN i % 20 < 17 THEN {invoiceTotal} ELSE CAST({invoiceTotal} * 0.4 AS INTEGER) END",
+                    "FxRate" => "10000",
+                    "Method" => "'cash'",
+                    "CurrencyCode" => "'EGP'",
+                    "CreatedAt" => "datetime('now')",
+                    _ => ExprFor(c, fkByProperty, ranges)
+                }).ToList();
+                var paymentColumnList = string.Join(", ", paymentColumns.Select(c => Quote(c.GetColumnName()!)));
+                var paymentSql = $"WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM seq WHERE i < {rows}) " +
+                                 $"INSERT INTO {Quote("InvoicePayments")} ({paymentColumnList}) " +
+                                 $"SELECT {string.Join(", ", paymentValues)} FROM seq WHERE i % 20 < 17 OR i % 5 = 0";
+                await db.Database.ExecuteSqlRawAsync(paymentSql);
+                db.ChangeTracker.Clear();
+            }
+        }
+
         return rows;
     }
 

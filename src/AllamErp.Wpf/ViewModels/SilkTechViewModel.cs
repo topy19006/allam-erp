@@ -5,6 +5,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AllamErp.Wpf.Services;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -231,7 +232,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
                 ColorNo = line.ColorNo.ToString(CultureInfo.InvariantCulture),
                 ColorName = line.ColorName,
                 InkType = line.InkType ?? string.Empty,
-                ScreenNo = line.ScreenNo ?? string.Empty,
+                ScreenNo = ArFormat.Isolate(line.ScreenNo ?? string.Empty),
                 PrintOrder = line.PrintOrder.ToString(CultureInfo.InvariantCulture)
             });
         foreach (var size in sheet.Sizes)

@@ -217,7 +217,7 @@
                                                         Width="Auto" MinWidth="80" ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="Auto" MinWidth="120"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="Auto" MinWidth="60"
+                                    <DataGridTextColumn Header="الرقم السري" Binding="{Binding Pin}" Width="Auto" MinWidth="60"
                                                         ElementStyle="{StaticResource MoneyText}" />
                                     <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="Auto" MinWidth="120"
                                                         ElementStyle="{StaticResource TableCell}" />

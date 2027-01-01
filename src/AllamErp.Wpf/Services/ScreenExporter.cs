@@ -110,6 +110,7 @@ public static class ScreenExporter
     public static ScreenExportResult ExportExcel(string title, IReadOnlyList<ExportColumn> columns,
         IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary = null)
     {
+        // الإكسل بيتقرا آليًا: العزل جوه الخلية بيخليها نص مش رقم. هنا بس بننزع.
         rows = CleanRows(rows);
         summary = CleanSummary(summary);
 
@@ -164,8 +165,8 @@ public static class ScreenExporter
         IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary, string label,
         Func<string, string, ExportSection, string> write)
     {
-        rows = CleanRows(rows);
-        summary = CleanSummary(summary);
+        // PDF وWord بيتقروا بالعين، فبياخدوا النص زي ما هو من الشاشة — بالعزل بتاعه.
+        // نزع العزل هنا بيرجّع «%55.8-» و«05:25 28/12/2026» في المطبوع.
         var denial = DenialReason();
         if (denial is not null) return new ScreenExportResult(false, denial, null);
 

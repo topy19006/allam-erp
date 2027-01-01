@@ -122,6 +122,33 @@ public sealed class InventoryQueryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Aging_And_DeadStock_Agree_WhenItemWasReceivedButNeverIssued()
+    {
+        // نفس الحالة اللي كسرت التلات شاشات: صنف اتستلم امبارح وماصرفش ولا مرة.
+        // «آخر حركة» بتقول نشط (استلام)، و«آخر صرف» بتقول راكد. التعريف المعتمد هو الصرف،
+        // فلازم StockAging و DeadStock يقولوا نفس الرقم — قبل الإصلاح واحد قال 930 ألف والتاني صفر.
+        var (central, _) = SeedWarehouses();
+        var item = SeedItem("ITM-RECV", "صنف مستلم وماصرفش", minQty: 5m, avgCost: 100m);
+        SeedBalance(item, central, 100m);
+        SeedMovement(item, central, 100m, DateTime.UtcNow.AddDays(-1));
+
+        var aging = await _service.StockAgingAsync();
+        var deadValue = await _service.DeadStockValueAsync(90);
+        var (dead, fast) = await _service.DeadAndFastAsync(90);
+
+        var row = aging.Should().ContainSingle(r => r.Sku == "ITM-RECV").Subject;
+        row.DaysSinceLastIssue.Should().Be(999, "مفيش صرف مسجّل — مش صفر يوم");
+        row.Bucket.Should().Be("ماصرفش");
+
+        deadValue.Should().ContainSingle(d => d.Warehouse == central.NameAr);
+        deadValue[0].Value.Should().Be(row.Value, "نفس الصنف لازم يطلع بنفس القيمة في الشاشتين");
+        deadValue[0].Items.Should().Be(1);
+
+        dead.Should().Contain(r => r.Sku == "ITM-RECV", "الاستلام مش صرف، فالصنف راكد");
+        fast.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task LoadAsync_PagesInDatabase_AndReportsTotalCount()
     {
         var (central, _) = SeedWarehouses();

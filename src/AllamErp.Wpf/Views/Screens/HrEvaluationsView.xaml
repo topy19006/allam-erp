@@ -60,6 +60,8 @@
                         <StackPanel>
                             <TextBlock Text="تقييم الموظفين" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="كفاءة والتزام وجودة وإجمالي من بيانات الشهر الفعلية" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding WeightsNote}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,8">
@@ -137,6 +139,32 @@
                                         <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="{StaticResource FontSmall}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    Foreground="{DynamicResource DangerBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12"
+                        Visibility="{Binding HasInsufficient, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="بدون بيانات كافية" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="مش متقاسين الشهر ده — مش داخلين الترتيب"
+                                   Style="{StaticResource Caption}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Insufficient}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding EmployeeName}" FontSize="{StaticResource FontSmall}"
+                                                   Foreground="{DynamicResource InkBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="{StaticResource FontSmall}"
+                                                   TextAlignment="Right" FlowDirection="LeftToRight"
+                                                   Foreground="{DynamicResource MutedBrush}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

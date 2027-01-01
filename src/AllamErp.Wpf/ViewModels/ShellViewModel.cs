@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -804,12 +805,18 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (licenseService.ReadOnlyReason is { } readOnlyReason) parts.Add(readOnlyReason);
             }
 
+            // قيود القاعدة: لو الـPRAGMA فشلت، الحذف والتعديل بيعدّوا من غير تحقق من المفاتيح
+            // الأجنبية — دي حاجة المستخدم لازم يشوفها، مش سطر في اللوج.
+            if (AllamErp.Infrastructure.Persistence.SqlitePragmaInterceptor.LastFailure is { } pragmaFailure)
+                parts.Add($"تحذير: قيود القاعدة مش مفعّلة ({pragmaFailure}) — كلّم الدعم");
+
             _ = license;
             OnUi(() => HealthLabel = string.Join(" · ", parts));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // فحص الصحة مايوقفش البرنامج
+            // فحص الصحة مايوقفش البرنامج — بس الشريط بيفضل فاضي من غير ما نعرف ليه.
+            Serilog.Log.Warning(ex, "ShellViewModel: فحص الصحة فشل — شريط الحالة مش محدَّث");
         }
     }
 
@@ -1118,12 +1125,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public void ShowError(string message, Action? retry = null, string? reference = null, string? logPath = null)
     {
-        ErrorLogPath = logPath ?? ErrorLogPath;
+        ErrorLogPath = ArFormat.Isolate(logPath ?? ErrorLogPath);
         RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
         // نفس الرقم اللي في السجل — مش رقم تاني بيتولد في الشاشة، عشان الدعم يلاقي السطر.
-        ErrorReference = string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference;
+        ErrorReference = ArFormat.Isolate(string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference);
         HasError = true;
     }
 

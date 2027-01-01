@@ -12,7 +12,12 @@ public sealed record AttentionRow(string Document, string Party, string Issue, s
 
 public sealed record ProductionDay(string Day, int Qty, string DateLabel);
 
-public sealed record ShortageRow(string Item, string Detail, string Level);
+/// <summary>
+/// صنف تحت الحد الأدنى في لوحة الرئيسية. <paramref name="Status"/> اسم الحالة من
+/// <see cref="ItemStockStatus"/> نفسه (مش كلمة تانية للشاشة دي)، و<paramref name="Coverage"/>
+/// نسبة الرصيد من الحد الأدنى — رقم، مش كلمة حالة.
+/// </summary>
+public sealed record ShortageRow(string Item, string Detail, string Status, string Tone, string Coverage);
 
 public sealed record ActiveOrderRow(string Document, string Customer, string Product, int Qty, string Stage,
     string Due, string Status, string Tone);
@@ -149,15 +154,20 @@ public sealed class DashboardService
             .Take(5)
             .Select(r => new ShortageRow(r.Name,
                 $"متاح {r.Qty:0.##} — الحد الأدنى {r.MinQty:0.##}",
-                r.Qty <= 0 ? "حد" : r.Qty < r.MinQty / 2 ? "منخفض" : "متوسط"))
+                // الحالة من التعريف الواحد، ومستوى التنبيه من الحالة نفسها — مش كلمة حالة
+                // تانية للرسم البياني، عشان الكارت والشاشة مايقولوش حاجتين مختلفين.
+                ItemStockStatus.Label(r.Qty, r.MinQty),
+                ItemStockStatus.Of(r.Qty, r.MinQty) == ItemStockState.OutOfStock ? "danger" : "warning",
+                $"{Math.Round(r.Qty / r.MinQty * 100m, MidpointRounding.AwayFromZero):0}% من الحد الأدنى"))
             .ToList();
 
         // المتأخرات بنفس مصدر باقي الشاشات (`InvoicePaymentLedger`): المتبقي بعد الدفعات
         // وسندات القبض والإشعارات الدائنة. قبل كده كانت الرئيسية بتعدّ `Total - PaidAmount`،
         // فكانت بتعدّ فواتير مسددة بسند قبض أو بإشعار دائن على إنها متأخرة.
-        var overdueInvoices = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken,
+        // عدد بس — الرئيسية مش بتعرض الفواتير، فمش محتاجة يتبني لها ١٥٠ ألف كائن.
+        var overdueCount = await InvoicePaymentLedger.CountOpenInvoicesAsync(_db, today, cancellationToken,
             dueBefore: today);
-        var attentionTotal = lateOrders + belowMinimum + overdueInvoices.Count;
+        var attentionTotal = lateOrders + belowMinimum + overdueCount;
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, salesSpark, ordersSpark);

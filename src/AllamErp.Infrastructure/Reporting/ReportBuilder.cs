@@ -3,6 +3,7 @@ using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting.Paper;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,18 +32,22 @@ public sealed partial class ReportBuilder
         _analytics = new ReportsAnalyticsService(db, clock);
     }
 
-    private static string Money(decimal value) => value.ToString("N2", Culture);
-    private static string Qty(decimal value) => value.ToString("N2", Culture);
-    private static string Count(int value) => value.ToString("N0", Culture);
-    private static string Count(long value) => value.ToString("N0", Culture);
-    private static string Date(DateOnly value) => value.ToString("dd/MM/yyyy", Culture);
-    private static string Date(DateTime value) => value.ToString("dd/MM/yyyy", Culture);
+    // عزل اتجاه (LRE…PDF) حوالين الرقم قبل ما يدخل جملة عربية: العلامات المحايدة
+    // (السالب، النسبة، الشرطة، الشرطة المائلة في التاريخ) بتتقفّل في مكان غلط من غير عزل —
+    // «-55.8%» تظهر «%55.8-» و«12/03/2027» تنقلب. نفس المعزّل المستخدم في ReportExporter
+    // وAllamPaper عشان السلوك يبقى واحد في PDF وExcel والورق.
+    internal static string Money(decimal value) => AllamPaper.Ltr(value.ToString("N2", Culture));
+    internal static string Qty(decimal value) => AllamPaper.Ltr(value.ToString("N2", Culture));
+    internal static string Count(int value) => AllamPaper.Ltr(value.ToString("N0", Culture));
+    internal static string Count(long value) => AllamPaper.Ltr(value.ToString("N0", Culture));
+    internal static string Date(DateOnly value) => AllamPaper.Ltr(value.ToString("dd/MM/yyyy", Culture));
+    internal static string Date(DateTime value) => AllamPaper.Ltr(value.ToString("dd/MM/yyyy", Culture));
     /// <summary>
     /// نسبة مئوية للعرض. القسمة على تكلفة ≈ صفر بتطلع أرقام زي −29,289.1٪ و−25,538.9٪ —
     /// رقم مستحيل بيضرب مصداقية التقرير قدام العميل، فبيكتب مكانه «—».
     /// </summary>
-    private static string Pct(decimal value) =>
-        Math.Abs(value) > 999m ? "—" : value.ToString("0.0", Culture) + "٪";
+    internal static string Pct(decimal value) =>
+        Math.Abs(value) > 999m ? "—" : AllamPaper.Ltr(value.ToString("0.0", Culture) + "٪");
 
     /// <summary>أقسام التقرير كاملة — للتصدير والطباعة.</summary>
     public Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,

@@ -8,8 +8,9 @@
         <StackPanel x:Name="ContentRoot" Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: العنوان والإجماليات يمين، الأزرار شمال -->
-            <!-- TabIndex ٩٩: أزرار الهيدر آخر الشاشة في ترتيب الـTab (شوف FocusFlow) -->
-            <Grid Margin="0,0,0,20" KeyboardNavigation.TabIndex="99">
+            <!-- ترتيب الـTab: حقول السند واخدة TabIndex صريح (٠…)، وأزرار الهيدر والتنفيذ سايبة
+                 على الافتراضي (Int32.MaxValue) فبتيجي بعدهم كلهم. -->
+            <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -56,19 +57,19 @@
 
                         <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,10">
                             <TextBlock Text="الخزينة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Boxes}"
+                            <ComboBox KeyboardNavigation.TabIndex="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Boxes}"
                                       DisplayMemberPath="Title" SelectedItem="{Binding SelectedBox}"
                                       AutomationProperties.Name="الخزينة" />
                         </StackPanel>
                         <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,10">
                             <TextBlock Text="الطرف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Parties}"
+                            <ComboBox KeyboardNavigation.TabIndex="1" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Parties}"
                                       DisplayMemberPath="Title" SelectedItem="{Binding SelectedParty}"
                                       AutomationProperties.Name="الطرف" />
                         </StackPanel>
                         <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
                             <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox KeyboardNavigation.TabIndex="2" Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
                                      TextAlignment="Right"
                                      AutomationProperties.Name="المبلغ" ui:Input.NumericOnly="True" />
                             <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource FieldHint}"
@@ -77,12 +78,12 @@
 
                         <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,10">
                             <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox KeyboardNavigation.TabIndex="3" Style="{StaticResource AppTextBox}" Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}"
                                      TextAlignment="Right" AutomationProperties.Name="التاريخ" />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10">
                             <TextBlock Text="البيان" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox KeyboardNavigation.TabIndex="4" Style="{StaticResource AppTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="البيان" />
                         </StackPanel>
 
@@ -184,7 +185,7 @@
                                        Margin="0,4,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBox Width="220" Margin="0,0,8,0" VerticalAlignment="Center"
+                            <TextBox KeyboardNavigation.TabIndex="5" Width="220" Margin="0,0,8,0" VerticalAlignment="Center"
                                      Style="{StaticResource AppTextBox}"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="بحث في السندات"
