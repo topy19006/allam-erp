@@ -52,9 +52,14 @@ public sealed class DashboardService
         var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
         var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
 
-        var monthSales = await _db.Invoices
+        // «مبيعات الشهر» بنفس قاعدة القيد اللي بيرحّل الفاتورة: الأساس + الإضافات قبل الضريبة،
+        // وبالعملة الأساسية (× سعر الصرف). قبل كده كان بيجمع `Total`، فكان بيشمل الضريبة
+        // وفواتير العملة الأجنبية كانت بتتحسب بعملتها هي — يعني رقم الرئيسية غير رقم إيراد الدفتر.
+        var monthInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var monthSales = monthInvoices.Sum(i => RevenueBase(i.Subtotal, i.AdditionAmount, i.FxRate));
 
         var openStatuses = new[] { "completed", "delivered", "cancelled" };
 
@@ -106,11 +111,18 @@ public sealed class DashboardService
             .Select(g => new { Day = g.Key, Qty = g.Sum(x => x.QtyGood) })
             .ToListAsync(cancellationToken);
 
-        var salesByDay = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= weekStart && i.InvoiceDate <= today)
+        var salesByDay = (await _db.Invoices
+                .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= weekStart
+                            && i.InvoiceDate <= today)
+                .Select(i => new { i.InvoiceDate, i.Subtotal, i.AdditionAmount, i.FxRate })
+                .ToListAsync(cancellationToken))
             .GroupBy(i => i.InvoiceDate)
-            .Select(g => new { Day = g.Key, Total = g.Sum(x => x.Total) })
-            .ToListAsync(cancellationToken);
+            .Select(g => new
+            {
+                Day = g.Key,
+                Total = g.Sum(x => RevenueBase(x.Subtotal, x.AdditionAmount, x.FxRate))
+            })
+            .ToList();
 
         var createdByDay = await _db.ProductionOrders
             .Where(o => !o.IsDeleted && o.OrderDate >= weekStart && o.OrderDate <= today)
@@ -140,15 +152,12 @@ public sealed class DashboardService
                 r.Qty <= 0 ? "حد" : r.Qty < r.MinQty / 2 ? "منخفض" : "متوسط"))
             .ToList();
 
-        var attentionTotal = lateOrders + belowMinimum
-            + await _db.Invoices
-                .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m && i.Status != "cancelled")
-.GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
-                .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
-                {
-                    DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
-                })
-                .CountAsync(x => x.DueDate < today, cancellationToken);
+        // المتأخرات بنفس مصدر باقي الشاشات (`InvoicePaymentLedger`): المتبقي بعد الدفعات
+        // وسندات القبض والإشعارات الدائنة. قبل كده كانت الرئيسية بتعدّ `Total - PaidAmount`،
+        // فكانت بتعدّ فواتير مسددة بسند قبض أو بإشعار دائن على إنها متأخرة.
+        var overdueInvoices = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken,
+            dueBefore: today);
+        var attentionTotal = lateOrders + belowMinimum + overdueInvoices.Count;
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, salesSpark, ordersSpark);
@@ -188,9 +197,10 @@ public sealed class DashboardService
             var tone = key switch
             {
                 "draft" => "neutral",
+                "issued" => "info",
                 "partially_paid" => "warning",
                 "paid" => "success",
-                _ => (x.DueDate ?? x.InvoiceDate) < today ? "danger" : "success"
+                _ => (x.DueDate ?? x.InvoiceDate) < today ? "danger" : "info"
             };
             return new RecentInvoiceRow(x.InvoiceNumber,
                 string.IsNullOrWhiteSpace(x.Customer) ? "—" : x.Customer!,
@@ -200,5 +210,12 @@ public sealed class DashboardService
 
         return new DashboardSnapshot(kpis, orders, totals, productionWeek, shortages, attentionTotal,
             recentInvoices, invoiceCount, RoundingPolicy.Money(recentInvoiceSource.Sum(x => x.Total)));
+    }
+
+    /// <summary>إيراد الفاتورة بالعملة الأساسية: (الأساس + الإضافات) × سعر الصرف — نفس حساب القيد.</summary>
+    private static decimal RevenueBase(decimal subtotal, decimal addition, decimal fxRate)
+    {
+        var fx = fxRate <= 0m ? 1m : fxRate;
+        return RoundingPolicy.Money((subtotal + addition) * fx);
     }
 }

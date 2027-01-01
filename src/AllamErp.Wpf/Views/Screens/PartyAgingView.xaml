@@ -219,7 +219,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.8*" MinWidth="140" />
                             <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="1*" MinWidth="110" />
-                            <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="Auto" MinWidth="100"
+                            <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="حالي" Width="0.9*" MinWidth="90">
@@ -257,7 +257,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="80"
+                            <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="أسوأ خانة" Width="1.1*" MinWidth="110">
@@ -290,6 +290,13 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
                             <TextBlock Text="إجمالي المديونية" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding TotalLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock Text="رصيد افتتاحي غير مرتبط بفواتير" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding OpeningOnlyLabel}" Margin="8,0,0,0" FontWeight="Bold"
                                        Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
                         </StackPanel>

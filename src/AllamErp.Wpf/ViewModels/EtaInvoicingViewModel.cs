@@ -9,6 +9,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -143,7 +144,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
     partial void OnSelectedRowChanged(EtaInvoiceGridRow? value)
     {
         OnPropertyChanged(nameof(SelectedTitle));
-        _ = LoadAttemptsAsync(value);
+        UiTask.Fire(() => LoadAttemptsAsync(value), nameof(EtaInvoicingViewModel));
     }
 
     public async Task LoadAsync()

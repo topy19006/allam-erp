@@ -1,0 +1,95 @@
+name: sidebar-indicator-shots
+
+# دليل بصري لمؤشر التنقل الواحد في القائمة الجانبية:
+#  • فرامات حقيقية أثناء سفر الخلفية بين بندين (سبرينج ~٢٦٠ms) — ١٢ فرامة كل ٤٠ms.
+#  • لقطتين للبند النشط: قسم مفتوح، وفرع جوه قسم (لايت ودارك).
+#  • بوابة نصية: لازم السجل يوري RAIL|show وRAIL|move، وإلا الشغل يفشل.
+# بيتنشر على فرع shots/ui تحت shots/sidebar-indicator.
+
+on:
+  workflow_dispatch:
+  # نفس نمط shell-motion-shots: الفرع بياخد لقطاته لوحده أول ما يتدفع.
+  push:
+    branches:
+      - 'feat/sidebar-indicator*'
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build snapshot tool (also compiles the WPF app)
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Frames of the pill travelling (offscreen, real tree)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path indicator | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard --width 900 --height 700 --out indicator\base.png --indicator-frames indicator --demo-license 2>&1 |
+            Tee-Object -FilePath indicator\frames.log | Out-Null
+          Get-Content indicator\frames.log | Select-String -Pattern 'INDICATOR\|' | ForEach-Object { Write-Host $_.Line.Trim() }
+          $frames = @(Get-ChildItem 'indicator\indicator-*.png' -ErrorAction SilentlyContinue)
+          Write-Host "indicator frames=$($frames.Count)"
+          if ($frames.Count -lt 6) { throw "فرامات المؤشر ناقصة ($($frames.Count))" }
+          $moves = @(Select-String -Path 'indicator\frames.log' -Pattern 'RAIL\|move' -ErrorAction SilentlyContinue)
+          Write-Host "pill moves=$($moves.Count)"
+          $moves | Select-Object -First 8 | ForEach-Object { Write-Host $_.Line.Trim() }
+          if ($moves.Count -lt 1) { throw 'مفيش ولا سفر اتسجل للمؤشر (مفيش RAIL|move)' }
+
+      - name: Stills — active section and active child (light + dark)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $jobs = @(
+            @('Dashboard', 'indicator\pill-section-light.png', @()),
+            @('Stock',     'indicator\pill-child-light.png',   @()),
+            @('Stock',     'indicator\pill-child-dark.png',    @('--theme', 'dark'))
+          )
+          foreach ($j in $jobs) {
+            $a = @('--screen', $j[0], '--width', '1920', '--height', '1080', '--out', $j[1],
+                   '--exact-render', '--demo-license') + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath 'indicator\stills.log' -Append | Out-Null
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sidebar-indicator-shots
+          path: indicator
+          if-no-files-found: error
+
+      - name: Publish on shots/ui (shots/sidebar-indicator)
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path indicator)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/ui --depth=1
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/ui FETCH_HEAD } else { git checkout -B shots/ui }
+          New-Item -ItemType Directory -Force -Path shots/sidebar-indicator | Out-Null
+          Copy-Item 'indicator\*.png' 'shots/sidebar-indicator' -Force
+          Copy-Item 'indicator\*.log' 'shots/sidebar-indicator' -Force
+          git add shots/sidebar-indicator
+          git status --short | Out-Host
+          git commit -m 'shots: مؤشر التنقل الواحد في القائمة الجانبية' | Out-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH nothing-to-commit'; exit 0 }
+          git push origin shots/ui --force
+          if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH push rejected' } else { Write-Host 'PUBLISH ok' }

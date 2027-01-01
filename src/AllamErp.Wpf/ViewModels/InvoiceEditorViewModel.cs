@@ -396,7 +396,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     partial void OnSelectedCustomerChanged(PartyPick? value)
     {
-        if (!_loading) _ = LoadCustomerAsync();
+        if (!_loading) UiTask.Fire(LoadCustomerAsync, nameof(InvoiceEditorViewModel));
     }
 
     private async Task LoadCustomerAsync()
@@ -431,7 +431,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             ? "—"
             : customer.CreditLimit <= 0m
                 ? "حد الائتمان مفتوح"
-                : $"الحد {(customer.CreditLimit).ToString("N2", CultureInfo.InvariantCulture)} · الرصيد {(customer.Balance).ToString("N2", CultureInfo.InvariantCulture)} · متاح {(customer.CreditLimit - customer.Balance).ToString("N2", CultureInfo.InvariantCulture)}";
+                : $"الحد {ArFormat.Number((customer.CreditLimit), "N2")} · الرصيد {ArFormat.Number((customer.Balance), "N2")} · متاح {ArFormat.Number((customer.CreditLimit - customer.Balance), "N2")}";
     }
 
     /// <summary>آخر فواتير العميل — للنسخ منها.</summary>
@@ -757,7 +757,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         LastInvoiceId = invoice.Id;
         LastInvoice = $"{invoice.InvoiceNumber} · {(invoice.Total).ToString("N2", CultureInfo.InvariantCulture)}";
-        Message = $"الفاتورة {invoice.InvoiceNumber} اتعملت بإجمالي {(invoice.Total).ToString("N2", CultureInfo.InvariantCulture)}";
+        Message = $"الفاتورة {invoice.InvoiceNumber} اتعملت بإجمالي {ArFormat.Number((invoice.Total), "N2")}";
         MessageTone = "#0B4A38";
 
         // الفاتورة اتحفظت فعلاً: المسودة بتتشال.
@@ -813,9 +813,9 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
 
         foreach (var row in preview.Value)
-            StageRows.Add($"مرحلة {row.Seq}: {(row.Amount).ToString("N2", CultureInfo.InvariantCulture)} — مستحقة {row.DueDate:dd/MM/yyyy}");
+            StageRows.Add($"مرحلة {row.Seq}: {ArFormat.Number((row.Amount), "N2")} — مستحقة {row.DueDate:dd/MM/yyyy}");
 
-        StagesMessage = $"معاينة على إجمالي {(total).ToString("N2", CultureInfo.InvariantCulture)} — {preview.Value.Count} مراحل";
+        StagesMessage = $"معاينة على إجمالي {ArFormat.Number((total), "N2")} — {preview.Value.Count} مراحل";
     }
 
     [RelayCommand]
@@ -843,7 +843,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         StageRows.Clear();
         foreach (var row in result.Value)
-            StageRows.Add($"مرحلة {row.Seq}: {(row.Amount).ToString("N2", CultureInfo.InvariantCulture)} — مستحقة {row.DueDate:dd/MM/yyyy}");
+            StageRows.Add($"مرحلة {row.Seq}: {ArFormat.Number((row.Amount), "N2")} — مستحقة {row.DueDate:dd/MM/yyyy}");
         StagesMessage = $"اتحفظت {result.Value.Count} مراحل على الفاتورة";
     }
 

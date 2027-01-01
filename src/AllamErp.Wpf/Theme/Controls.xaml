@@ -194,8 +194,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <!-- حلقة التركيز: 3px بلون الأكسنت الشفاف، بتظهر بالكيبورد بس -->
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <!-- حلقة التركيز: 2px بلون الأكسنت المعتم — ٨٫٦:١ في الغامق و٥:١ في الفاتح -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 CornerRadius="{StaticResource ControlRadius}"
@@ -243,11 +245,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
-                            CornerRadius="{StaticResource SmallRadius}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <!-- تبويب الراديو مكانش فيه أي إشارة تركيز بالكيبورد -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="{StaticResource SmallRadius}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource CardBrush}" />
                             <Setter TargetName="Root" Property="Effect" Value="{DynamicResource CardShadowNear}" />
@@ -276,7 +288,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{DynamicResource BorderBrushSofter}"
@@ -424,8 +438,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Grid>
-                        <!-- هالة التركيز: 3px كوبالت شفاف حوالين الحقل -->
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <!-- هالة التركيز: 2px بلون الأكسنت المعتم حوالين الحقل (كانت 3px بشفافية ١٥٪ = ١٫٣:١) -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
@@ -493,6 +509,42 @@
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <!--
+            حقل كلمة السر كان من غير قالب: بياخد قالب ويندوز الافتراضي (مربع أبيض بحدود النظام)
+            وإطار تركيز منقّط مش بيتشاف. القالب هنا نفس قالب الحقل بالظبط، فبقى ليه نفس الحلقة
+            ونفس لون الحد عند التركيز.
+        -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Grid>
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource ControlRadius}">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- القايمة المنسدلة: نفس شكل باقي الحقول، ومؤشر نزول مرسوم بالثيم بدل مؤشر ويندوز القديم -->
@@ -540,6 +592,13 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
+                        <!-- حلقة التركيز: الكومبو كان بيغيّر **لون** الحد ١px بس — لون بيتغيّر
+                             من غير أي سمك زيادة، و١px مش بيتشاف على خلفية غامقة، ومكانش فيه
+                             حلقة خالص. دلوقتي بقى له نفس حلقة الحقل. -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
@@ -591,6 +650,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
                         <!-- مفيش اختيار لسه: النص الإرشادي يظهر في مكان القيمة -->
                         <Trigger Property="SelectedItem" Value="{x:Null}">
@@ -741,6 +801,8 @@
         <Setter Property="controls:TableKeyboard.Enabled" Value="True" />
         <!-- ترتيب أعمدة الجداول وعرضها بيتحفظوا لكل مستخدم — behavior واحد بيغطي كل الجداول -->
         <Setter Property="controls:GridLayout.Enabled" Value="True" />
+        <!-- أرضية عرض لأي عمود * من غير MinWidth — الأداة مش بتلمس عمود محدّدله أرضية -->
+        <Setter Property="controls:ColumnFloor.Enabled" Value="True" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
@@ -780,6 +842,9 @@
                      (NumericCell بـVerticalAlignment=Center) كانوا بيقعدوا على بازلاينين مختلفين
                      في نفس الصف. التوسيط هنا بيوحّدهم لكل الجداول مرة واحدة. -->
                 <Setter Property="VerticalAlignment" Value="Center" />
+                <!-- النص اللي بيتقص فعلاً بياخد ToolTip بالقيمة الكاملة — من غير ما يتفعّل
+                     على كل خلية، الأداة بتقيس النص الأول وبتحطّه لو محتاج عرض أكبر من المتاح. -->
+                <Setter Property="controls:TrimmedTooltip.Enabled" Value="True" />
             </Style>
         </Style.Resources>
         <!-- الخلية الرقمية بتتعرض LTR: WPF بيتجاهل حروف الاتجاه وبيعتمد على اتجاه الفقرة،
@@ -892,6 +957,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DatePicker">
                     <Grid>
+                        <!-- حلقة التركيز: التاريخ كان بيغيّر لون الحد بس -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -938,6 +1008,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
@@ -1013,6 +1084,33 @@
     <Style TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}" />
     <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
 
+    <!--
+        شبكة أمان للتركيز: كل كنترول ليه قالب عندنا بقى فيه حلقة تركيز (فوق)، لكن Slider
+        والراديو العادي (اللي بيتكتب من غير ستايل) مالهومش ستايل هنا، فبيفضلوا على إطار
+        ويندوز المنقّط اللي مش بيتشاف على خلفية غامقة. الستايل ده FocusVisualStyle:
+        بيترسم بالكيبورد بس (مش بالماوس) وبيتحط على أي كنترول محتاجه.
+    -->
+    <Style x:Key="FocusRingVisual" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="{StaticResource FocusRingMargin}"
+                            CornerRadius="{StaticResource FocusRingSmallRadius}"
+                            BorderThickness="{StaticResource FocusRingThickness}"
+                            BorderBrush="{DynamicResource FocusRingBrush}" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
+    </Style>
+
+    <Style TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
+    </Style>
+
 
     <!-- ===== خلية جدول بيتبني وقت التشغيل (AutoGenerateColumns): رقم LTR ونص RTL ===== -->
     <Style x:Key="AutoCell" TargetType="TextBlock">
@@ -1037,18 +1135,29 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
-                                Background="{DynamicResource CardBrush}"
-                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1.5">
-                            <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
-                                       FontSize="11" Foreground="{DynamicResource WhiteBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Visibility="Collapsed" />
-                        </Border>
-                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </StackPanel>
+                    <Grid>
+                        <!-- حلقة التركيز: التشيك بوكس مكانش فيه أي إشارة تركيز —
+                             كان بيعتمد على الإطار المنقّط الافتراضي بتاع ويندوز، وده مش بيتشاف على غامق. -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
+                                    Background="{DynamicResource CardBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1.5">
+                                <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
+                                           FontSize="11" Foreground="{DynamicResource WhiteBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="Collapsed" />
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </StackPanel>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
@@ -1097,14 +1206,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Root" Background="Transparent" Padding="14,8" Margin="0,0,4,0">
-                        <StackPanel>
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
-                            <Border x:Name="Underline" Height="2" CornerRadius="1" Margin="0,6,0,0"
-                                    Background="Transparent" />
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <!-- التبويب كان بيتحرك له بالـTab من غير أي إشارة بصرية -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="Transparent" Padding="14,8" Margin="0,0,4,0">
+                            <StackPanel>
+                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
+                                <Border x:Name="Underline" Height="2" CornerRadius="1" Margin="0,6,0,0"
+                                        Background="Transparent" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
@@ -1175,6 +1294,10 @@
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
                         </Trigger>
+                        <!-- إحساس الضغط: درجة أغمق من التبريز، زي الستوك ما بيعمل Pressed. -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
@@ -1225,6 +1348,97 @@
                             Effect="{DynamicResource PopoverShadow}">
                         <ContentPresenter />
                     </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== شريط القوائم: MenuItem ===== -->
+    <!-- الستايل ده هو اللي بيلبس قائمة «ملف» والقوائم الفرعية لغة «ملموس».
+         Template واحد بأربع أدوار: TopLevelHeader (عنوان الشريط)، SubmenuHeader
+         (بند جواه قائمة)، SubmenuItem (بند عادي)، TopLevelItem. -->
+    <Style TargetType="MenuItem">
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid>
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource SmallRadius}"
+                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter x:Name="IconHost" Grid.Column="0" ContentSource="Icon"
+                                                  Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <Path x:Name="Check" Grid.Column="0" Visibility="Collapsed" Margin="0,0,8,0"
+                                      Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center"
+                                      Data="M 0,5 L 3.5,9 L 10,0"
+                                      Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.6" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Margin="20,0,0,0" VerticalAlignment="Center"
+                                           Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}"
+                                           FontSize="{DynamicResource CaptionSize}" />
+                                <Path x:Name="Arrow" Grid.Column="3" Visibility="Collapsed" Margin="10,0,0,0"
+                                      Width="5" Height="9" Stretch="Uniform" VerticalAlignment="Center"
+                                      Data="M 0,0 L 5,4 L 0,8 Z" Fill="{DynamicResource SecondaryInkBrush}" />
+                            </Grid>
+                        </Border>
+                        <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}"
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                            <Border Background="{DynamicResource CardBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}"
+                                    BorderThickness="1" CornerRadius="{StaticResource ControlRadius}"
+                                    Padding="4" MinWidth="180"
+                                    Effect="{DynamicResource PopoverShadow}">
+                                <!-- ScrollViewer زي الستوك بالظبط: من غيره القائمة الطويلة
+                                     بتطلع برة الشاشة. CanContentScroll=False عشان تمرير بالبكسل. -->
+                                <ScrollViewer x:Name="SubMenuScrollViewer" CanContentScroll="False"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter Property="Padding" Value="10,5" />
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom" />
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                        </Trigger>
+                        <!-- إحساس الضغط: درجة أغمق من التبريز، زي الستوك ما بيعمل Pressed. -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
+                        <Trigger Property="IsSuspendingPopupAnimation" Value="True">
+                            <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

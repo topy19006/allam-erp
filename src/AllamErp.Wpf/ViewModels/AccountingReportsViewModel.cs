@@ -10,6 +10,7 @@ using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -172,6 +173,10 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     public ObservableCollection<PriceChangeRowItem> PriceRows { get; } = new();
     public ObservableCollection<NumberGapRowItem> GapRows { get; } = new();
 
+    /// <summary>ملخص الأرقام اللي مش على النظام في تقرير الفجوات — الرقم ده لو أكبر من صفر لازم يبان.</summary>
+    [ObservableProperty] private string offSystemNote = string.Empty;
+    [ObservableProperty] private bool hasOffSystem;
+
     // نفس الـDbContext بيستخدمه الحساب كله، فمش مسموح بحسابين في نفس اللحظة.
     private bool _loading;
 
@@ -179,7 +184,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     {
         ApplyType(value?.Key ?? "vat");
         if (_applyingType) return;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(AccountingReportsViewModel));
     }
 
     private bool _applyingType;
@@ -289,6 +294,16 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
                     foreach (var report in reports)
                     foreach (var gap in report.Gaps)
                         GapRows.Add(new NumberGapRowItem(report.DocType, report.Year, gap));
+
+                    // الأرقام اللي مش على النظام: النظام ما أصدرهاش، فمش داخلة في المسلسل —
+                    // والتقرير بيقولها بدل ما يعدّي عليها ويقول «نضيف».
+                    var offSystem = reports.Where(r => r.HasOffSystem).ToList();
+                    HasOffSystem = offSystem.Count > 0;
+                    OffSystemNote = HasOffSystem
+                        ? $"{offSystem.Sum(r => r.OffSystemCount)} مستند برقم مش على النظام " +
+                          $"({string.Join(" · ", offSystem.Select(r => $"{r.DocType}: {r.OffSystemCount}"))}) — " +
+                          "أمثلة: " + string.Join("، ", offSystem.SelectMany(r => r.OffSystemSamples ?? new List<string>()).Take(8))
+                        : string.Empty;
                     break;
                 }
             }

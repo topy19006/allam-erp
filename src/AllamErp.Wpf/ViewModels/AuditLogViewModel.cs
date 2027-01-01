@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -83,6 +84,33 @@ public sealed partial class AuditLogViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string userFilter = string.Empty;
     [ObservableProperty] private string actionFilter = string.Empty;
     [ObservableProperty] private string search = string.Empty;
@@ -110,7 +138,7 @@ public sealed partial class AuditLogViewModel : ObservableObject
     partial void OnSearchChanged(string value)
     {
         OnPropertyChanged(nameof(HasSearch));
-        _ = LoadAsyncCore(showSkeleton: false);
+        UiTask.Fire(() => LoadAsyncCore(showSkeleton: false), nameof(AuditLogViewModel));
     }
 
     [RelayCommand]
@@ -138,6 +166,7 @@ public sealed partial class AuditLogViewModel : ObservableObject
             AddLabel = Rows.Count(r => r.ActionKind == "add").ToString(CultureInfo.InvariantCulture);
             EditLabel = Rows.Count(r => r.ActionKind == "edit").ToString(CultureInfo.InvariantCulture);
             DeleteLabel = Rows.Count(r => r.ActionKind == "delete").ToString(CultureInfo.InvariantCulture);
+            MarkLoaded();
         }
         finally
         {

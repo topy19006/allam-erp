@@ -32,8 +32,13 @@ public sealed record InvoiceDetail(int Id, string Number, string Customer, strin
     public decimal Remaining => Total - Paid - Credited;
 }
 
+/// <summary>
+/// ملخص قائمة المبيعات. <paramref name="Total"/> شامل الضريبة (اللي بيتحصّل من العميل)،
+/// و<paramref name="Net"/> صافي المبيعات قبل الضريبة، و<paramref name="Tax"/> الضريبة نفسها.
+/// التعريف هنا مرة واحدة عشان أي شاشة تعرضهم تستخدم نفس الأرقام ونفس الأسماء.
+/// </summary>
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
-    int InvoiceCount, int OpenCount, int OverdueCount);
+    int InvoiceCount, int OpenCount, int OverdueCount, decimal Net = 0m, decimal Tax = 0m);
 
 public sealed record SalesPage(IReadOnlyList<InvoiceListRow> Rows, int TotalCount, SalesSummary Summary);
 
@@ -50,7 +55,7 @@ public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOn
     int? ProductionOrderId = null, int? PrintingJobId = null, int? SublimationOrderId = null, int? DiscountApprovalId = null,
     int? CreditLimitApprovalId = null, int? CreditHoldApprovalId = null, int? ApprovalRequestId = null,
     string? MinValueExceptionReason = null, int? SalesRepId = null,
-    string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null);
+    string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null, int? DtfOrderId = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
@@ -319,6 +324,7 @@ public sealed partial class SalesService
             ProductionOrderId = request.ProductionOrderId,
             PrintingJobId = request.PrintingJobId,
             SublimationOrderId = request.SublimationOrderId,
+            DtfOrderId = request.DtfOrderId,
             SourceQuoteId = sourceQuote?.Id,
             InvoiceDate = request.InvoiceDate,
             DueDate = request.DueDate ?? request.InvoiceDate.AddDays(customer.PaymentTermsDays),
@@ -382,7 +388,7 @@ public sealed partial class SalesService
             request.PrintingJobId, cancellationToken)
             ?? await DepartmentCostCenters.ResolveAsync(_db, request.ProductionOrderId,
                 request.PrintingJobId ?? lines.Select(l => l.PrintingJobId).FirstOrDefault(id => id is not null),
-                cancellationToken: cancellationToken);
+                request.DtfOrderId, cancellationToken);
 
         var journalLines = new List<JournalLineRequest>();
 
@@ -405,8 +411,20 @@ public sealed partial class SalesService
 
         // الفاتورة بتتحفظ الأول عشان القيد ياخد رقمها الحقيقي كمرجع (المطابقة بتعتمد على المرجع).
         _db.Invoices.Add(invoice);
+        var quoteStatusBefore = sourceQuote?.Status;
         if (sourceQuote is not null) sourceQuote.Status = "invoiced";
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // الحفظ فشل: الصف اترجع، بس الكيان بيفضل متتبَّع بالـId اللي القاعدة أدّته له قبل
+            // التراجع. أول فاتورة تانية في نفس الـcontext بتاخد نفس الـId، فبتقع برسالة تتبّع
+            // مش مفهومة بدل سبب الفشل الحقيقي. بنشيله قبل ما نرمي الاستثناء الأصلي زي ما هو.
+            DetachInvoice(invoice, sourceQuote, quoteStatusBefore);
+            throw;
+        }
 
         if (!zeroValueInvoice)
         {
@@ -416,6 +434,10 @@ public sealed partial class SalesService
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
+                // نفس الحكاية: الـrollback شال الصف والكيان لسه متتبَّع بـId مش موجود في القاعدة.
+                // من غير شيله، الفاتورة اللي بعدها بتاخد نفس الـId وتقع بخطأ تتبّع بدل
+                // «لا توجد فترة مالية تغطي تاريخ القيد» أو أي سبب حقيقي تاني.
+                DetachInvoice(invoice, sourceQuote, quoteStatusBefore);
                 return Result.Failure<Invoice>(posted.Error);
             }
 
@@ -447,6 +469,27 @@ public sealed partial class SalesService
             newValueJson: $"total={totals.Total};quote={sourceQuote?.Id}", cancellationToken: cancellationToken);
 
         return Result.Success(invoice);
+    }
+
+    /// <summary>
+    /// بيشيل الفاتورة وسطورها من الـChangeTracker بعد فشل الحفظ أو التراجع، ويرجّع حالة عرض
+    /// السعر زي ما كانت. السبب: الكيان بيفضل متتبَّع بالـId اللي القاعدة أدّته له قبل التراجع،
+    /// وفاتورة تانية في نفس الـcontext بتاخد نفس الـId وتقع بخطأ تتبّع بدل سبب الفشل الحقيقي.
+    /// الـ<IAppDbContext> مش بيعرض Entry، فبناخد الـDbContext الحقيقي؛ أي تنفيذ تاني (fake في
+    /// التيستات) بيتخطى الشيل بأمان لأن الحفظ أصلاً هو اللي فشل.
+    /// </summary>
+    private void DetachInvoice(Invoice invoice, Quote? sourceQuote, string? quoteStatusBefore)
+    {
+        if (_db is DbContext context)
+        {
+            foreach (var line in invoice.Lines.ToList())
+                context.Entry(line).State = EntityState.Detached;
+
+            context.Entry(invoice).State = EntityState.Detached;
+        }
+
+        // عرض السعر كان بيتعلّم «invoiced» قبل الحفظ؛ لو الفاتورة ما اتحفظتش لازم يرجع لحالته.
+        if (sourceQuote is not null) sourceQuote.Status = quoteStatusBefore ?? sourceQuote.Status;
     }
 
     /// <summary>Collects on one invoice. Never more than the remaining balance; excess belongs to a receipt voucher.</summary>
@@ -744,6 +787,8 @@ public sealed partial class SalesService
             .Select(g => new
             {
                 Total = g.Sum(x => x.Invoice.Total),
+                Net = g.Sum(x => x.Invoice.Subtotal + x.Invoice.AdditionAmount),
+                Tax = g.Sum(x => x.Invoice.VatAmount),
                 Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
                 Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
@@ -755,13 +800,14 @@ public sealed partial class SalesService
             .FirstOrDefaultAsync(cancellationToken);
 
         var summary = summaryRow is null
-            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0)
+            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
             : new SalesSummary(
                 RoundingPolicy.Money(summaryRow.Total),
                 RoundingPolicy.Money(summaryRow.Paid),
                 RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
                 RoundingPolicy.Money(summaryRow.OverdueAmount),
-                summaryRow.Count, summaryRow.Open, summaryRow.Overdue);
+                summaryRow.Count, summaryRow.Open, summaryRow.Overdue,
+                RoundingPolicy.Money(summaryRow.Net), RoundingPolicy.Money(summaryRow.Tax));
 
         var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
         var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken,

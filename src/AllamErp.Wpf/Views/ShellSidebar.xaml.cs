@@ -10,6 +10,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Theme;
 
 namespace AllamErp.Wpf.Views;
 
@@ -25,12 +26,12 @@ namespace AllamErp.Wpf.Views;
 public partial class ShellSidebar : UserControl
 {
     private ViewModels.ShellViewModel? _viewModel;
-    private bool _railSyncing;
-    private bool _railVisible;
-    private bool _railLoggedMissing;
+    private bool _indicatorSyncing;
+    private bool _indicatorVisible;
+    private bool _indicatorTravelling;
     private DispatcherTimer? _railRetry;
-    private Panel? _railHost;
-    private FrameworkElement? _railRow;
+    private Panel? _indicatorHost;
+    private FrameworkElement? _indicatorRow;
 
     public ShellSidebar()
     {
@@ -46,25 +47,25 @@ public partial class ShellSidebar : UserControl
         Loaded += (_, _) =>
         {
             BindViewModel();
-            SyncRail(animate: false);
+            SyncIndicator(animate: false);
             StartRailRetry();
         };
         Unloaded += (_, _) => DetachViewModel();
 
         // السكرول بيحرّك المحتوى نفسه، فالشريط بيتثبّت على مكانه الجديد فورًا (مش بيلحقه بأنيميشن).
-        NavScroll.ScrollChanged += (_, _) => SyncRail(animate: false);
+        NavScroll.ScrollChanged += (_, _) => SyncIndicator(animate: false);
 
         // أي تغيير في الليّوت (فتح/قفل قسم، طي القائمة، تغيير مقاس) — الشريط يتثبّت على البند
         // الجديد فورًا (snap). الحركة (السفر) بتحصل على تغيير الاختيار نفسه بس، وإلا الشريط
         // بيتحرك من مكانه القديم بعد ما الليّوت اتغير، وبيلاقي نفسه في المكان الغلط في اللقطة.
-        LayoutUpdated += (_, _) => SyncRail(animate: false);
-        SizeChanged += (_, _) => SyncRail(animate: false);
+        LayoutUpdated += (_, _) => SyncIndicator(animate: false);
+        SizeChanged += (_, _) => SyncIndicator(animate: false);
 
         // الطبقة نفسها بتتغيّر لما القائمة تتوسّع/تتطوى أو الشل يترسم بمقاس تاني
         // (الرسم الخارجي للقطات بيرسم ١٩٢٠ بعد ما الليّوت اتحسب على ١٠٤٤).
         NavRailLayer.SizeChanged += (_, _) =>
         {
-            SyncRail(animate: false);
+            SyncIndicator(animate: false);
         };
     }
 
@@ -145,7 +146,7 @@ public partial class ShellSidebar : UserControl
         if (_viewModel is null) return;
 
         _viewModel.PropertyChanged += OnViewModelChanged;
-        Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: false)), DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(new Action(() => SyncIndicator(animate: false)), DispatcherPriority.Loaded);
     }
 
     /// <summary>
@@ -160,12 +161,12 @@ public partial class ShellSidebar : UserControl
         _railRetry.Tick += (_, _) =>
         {
             ticks++;
-            SyncRail(animate: false);
-            if (_railVisible || ticks >= 6)
+            SyncIndicator(animate: false);
+            if (_indicatorVisible || ticks >= 6)
             {
                 _railRetry?.Stop();
                 _railRetry = null;
-                Trace($"retry done ticks={ticks} visible={_railVisible}");
+                Trace($"retry done ticks={ticks} visible={_indicatorVisible}");
             }
         };
         _railRetry.Start();
@@ -179,136 +180,211 @@ public partial class ShellSidebar : UserControl
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ViewModels.ShellViewModel.SelectedNav) or nameof(ViewModels.ShellViewModel.IsCompact))
-            Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: true)), DispatcherPriority.Loaded);
+        if (e.PropertyName is not (nameof(ViewModels.ShellViewModel.SelectedNav) or nameof(ViewModels.ShellViewModel.IsCompact)))
+            return;
+
+        // السفر بيبدأ فورًا مش بعد الليّوت: أول layout pass بعد تغيير الشاشة بيثبّت المؤشر
+        // على الصف الجديد، فلو استنينا الـLoaded كانت الحركة اتلغت قبل ما تبدأ.
+        Trace($"nav {e.PropertyName} visible={_indicatorVisible} spring={ShellMotionSpec.SpringEnabled}");
+        SyncIndicator(animate: true);
     }
 
     /// <summary>تشخيص الشريط في السجلات (RAIL|...) — بيتشال لما الشكل يتثبت.</summary>
     private static void Trace(string message) => Console.WriteLine("RAIL|" + message);
 
     /// <summary>
-    /// الشريط الواحد: بيتنقل جوه صف البند الحالي نفسه (مش طبقة فوق البنود)، فالرسم
-    /// مضمون في مكانه مهما اتغيّر الليّوت أو مقاس الرسم، والحركة بتبقى Translate بس
-    /// (السفر من مكان الصف القديم لمكان الصف الجديد).
+    /// المؤشر الواحد: عنصرين بيسافروا مع بعض بين البنود — الشريط الرفيع (ActiveRail) وخلفية
+    /// البند النشط (ActivePill). الاتنين بيتنقلوا جوه صف البند الحالي نفسه (مش طبقة فوق البنود)،
+    /// فالرسم مضمون في مكانه مهما اتغيّر الليّوت أو مقاس الرسم، والحركة رأسية بس — فمفيش
+    /// إزاحة أفقية تتعكس في RTL.
+    ///
+    /// الحركة سبرينج السطح من MotionTokens (ShellMotionSpec.Spring على منحنى 520/38) —
+    /// مفيش رقم حركة مكتوب في الملف ده.
     /// </summary>
-    private void SyncRail(bool animate)
+    private void SyncIndicator(bool animate)
     {
-        if (_railSyncing) return;
-        _railSyncing = true;
+        if (_indicatorSyncing) return;
+        _indicatorSyncing = true;
         try
         {
-            // الشل بيتفك من النافذة في الرندر خارج النافذة، والقائمة بتتعاد بناؤه، فالشريط بيفضل
+            // الشل بيتفك من النافذة في الرندر خارج النافذة (Unloaded → DetachViewModel)، وبيعاد
+            // استخدامه بعد كده من غير Loaded تاني، فالمؤشر بيبقى أعمى عن تغيير البند.
+            // بنعيد الربط هنا عشان أي مزامنة ترجّع الاشتراك.
+            if (_viewModel is null) BindViewModel();
+
+            // الشل بيتفك من النافذة في الرندر خارج النافذة، والقائمة بتتعاد بناؤه، فالمؤشر بيفضل
             // معلّق في شجرة قديمة ومش بيترسم. بنكتشف ده كل layout pass ونعيد ضمه من جديد.
-            if (!IsRailUnderMe())
+            if (!IsIndicatorUnderMe())
             {
-                _railHost = null;
-                _railRow = null;
-                _railVisible = false;
+                _indicatorHost = null;
+                _indicatorRow = null;
+                _indicatorVisible = false;
             }
 
             var row = CurrentRow();
             if (row is null)
             {
-                HideRail();
+                HideIndicator();
                 return;
             }
 
             var host = RowHost(row);
             if (host is null)
             {
-                HideRail();
+                HideIndicator();
                 return;
             }
 
+            var childRow = row.ActualHeight > 0 && row.ActualHeight < 30;
+
+            // الحركة بتبدأ من المكان اللي المؤشر واقف فيه دلوقتي — مش من مكان الصف القديم —
+            // فلو المستخدم نقل ٣ شاشات ورا بعض، الحركة بتكمل من نصها لآخر مكان على طول
+            // بدل ما تتراكم (كل حركة جديدة بتلغي اللي قبلها وتبدأ من القيمة المعروضة).
             var travel = 0.0;
-            if (_railHost is not null && !ReferenceEquals(_railHost, host) && _railRow is not null)
+            var moved = _indicatorVisible && _indicatorHost is not null
+                        && !ReferenceEquals(_indicatorHost, host) && _indicatorRow is not null;
+            if (moved) travel = OffsetBetween(_indicatorRow!, host);
+
+            var pillFrom = moved ? travel + PillTranslate.Y : 0;
+            var railFrom = moved ? travel + RailTranslate.Y : 0;
+
+            var pillScaleFromX = 1.0;
+            var pillScaleFromY = 1.0;
+            if (moved)
             {
-                try
-                {
-                    travel = _railRow.TransformToVisual(host).Transform(new Point(0, 0)).Y;
-                }
-                catch (InvalidOperationException)
-                {
-                    travel = 0;
-                }
+                // فرق الطول بين صف القسم (٣٨) وصف الفرع (٢٤) وفرق العرض بينهم — بيتقفل بـScale
+                // عشان مفيش تحريك Layout، ونفس الشكل اللي المستخدم شايفه في الشريط.
+                var oldWidth = ActivePill.ActualWidth * PillScale.ScaleX;
+                var oldHeight = ActivePill.ActualHeight * PillScale.ScaleY;
+                var newWidth = row.ActualWidth > 1 ? row.ActualWidth : oldWidth;
+                var newHeight = row.ActualHeight > 1 ? row.ActualHeight : oldHeight;
+                if (oldWidth > 1 && newWidth > 1) pillScaleFromX = ClampScale(oldWidth / newWidth);
+                if (oldHeight > 1 && newHeight > 1) pillScaleFromY = ClampScale(oldHeight / newHeight);
             }
 
-            if (!ReferenceEquals(_railHost, host))
+            if (!ReferenceEquals(_indicatorHost, host))
             {
-                // لازم يتشال من أبوه الحالي الأول (طبقة الـXAML أو صف قديم) قبل ما يتضاف لصف جديد.
-                if (_railHost is not null) _railHost.Children.Remove(ActiveRail);
-                else if (ActiveRail.Parent is Panel owner) owner.Children.Remove(ActiveRail);
+                // لازم يتشال من أبوه الحالي (طبقة الـXAML أو صف قديم) قبل ما يتضاف لصف جديد.
+                if (_indicatorHost is not null)
+                {
+                    _indicatorHost.Children.Remove(ActivePill);
+                    _indicatorHost.Children.Remove(ActiveRail);
+                }
+                else
+                {
+                    if (ActivePill.Parent is Panel pillOwner) pillOwner.Children.Remove(ActivePill);
+                    if (ActiveRail.Parent is Panel railOwner) railOwner.Children.Remove(ActiveRail);
+                }
+
+                // المؤشر تحت النص (ZIndex 2 في قالب الصف) وفوق خلفية التحويم (0).
+                Panel.SetZIndex(ActivePill, 1);
+                host.Children.Add(ActivePill);
                 host.Children.Add(ActiveRail);
-                _railHost = host;
+                _indicatorHost = host;
             }
 
-            _railRow = row;
+            _indicatorRow = row;
 
             // الشريط على نفس مرجع الحرف اللي اتظبط في #595: في RTL «Right» هو الحرف الشمال (ناحية المحتوى).
             // نفس محاذاة وهامش RowRail/ChildRail بالحرف، عشان الشريط الواحد يقف مكانه بالظبط مش مكان تاني.
-            var childRow = row.ActualHeight > 0 && row.ActualHeight < 30;
             ActiveRail.HorizontalAlignment = HorizontalAlignment.Right;
             ActiveRail.VerticalAlignment = VerticalAlignment.Center;
             ActiveRail.Margin = new Thickness(0, 0, childRow ? -13 : -7, 0);
             Grid.SetColumnSpan(ActiveRail, childRow ? 2 : 3);
 
-            var scale = RailScaleFor(row);
+            // خلفية البند بتاخد مقاس الصف نفسه بالكامل (Stretch) — مفيش إزاحة أفقية تتعكس في RTL،
+            // والقائمة على اليمين زي ما هي.
+            ActivePill.HorizontalAlignment = HorizontalAlignment.Stretch;
+            ActivePill.VerticalAlignment = VerticalAlignment.Stretch;
+            ActivePill.Margin = new Thickness(0);
+            ActivePill.CornerRadius = childRow ? ChildPillRadius() : RowPillRadius();
+            Grid.SetColumnSpan(ActivePill, childRow ? 2 : 3);
 
-            if (!_railVisible || !animate || !ShellMotionSpec.SpringEnabled)
+            var railScale = RailScaleFor(row);
+
+            if (!_indicatorVisible || !animate || !ShellMotionSpec.SpringEnabled)
             {
-                ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
-                ActiveRail.Opacity = 1;
-                RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-                RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                RailTranslate.Y = 0;
-                RailScale.ScaleY = scale;
-
-                if (!_railVisible)
-                {
-                    _railVisible = true;
-                    Trace($"show id={AutomationProperties.GetAutomationId(row)} rowH={row.ActualHeight:0.#} " +
-                          $"scale={scale:0.##} host={host.GetType().Name} children={host.Children.Count} " +
-                          $"rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} op={ActiveRail.Opacity:0.##}");
-                }
-
+                // المؤشر بيسافر دلوقتي وتغيّر الليّوت (فتح القسم اللي فيه الشاشة الجديدة مثلًا):
+                // مش بنقطّع الحركة — هو جوه الصف فهيمشي معاه، والحركة بتكمل لآخرها.
+                if (!animate && _indicatorTravelling) return;
+                Trace($"snap visible={_indicatorVisible} animate={animate} spring={ShellMotionSpec.SpringEnabled}");
+                SnapIndicator(railScale);
                 return;
             }
 
-            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                ShellMotionSpec.SpringA(RailScale.ScaleY, scale, ShellMotionSpec.EnterMs));
-            RailTranslate.BeginAnimation(TranslateTransform.YProperty,
-                ShellMotionSpec.SpringA(travel, 0, ShellMotionSpec.EnterMs));
+            var travel1 = SpringTo(railFrom, 0);
+            travel1.Completed += (_, _) => _indicatorTravelling = false;
+            _indicatorTravelling = true;
+
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, SpringTo(RailScale.ScaleY, railScale));
+            RailTranslate.BeginAnimation(TranslateTransform.YProperty, travel1);
+            PillTranslate.BeginAnimation(TranslateTransform.YProperty, SpringTo(pillFrom, 0));
+            PillScale.BeginAnimation(ScaleTransform.ScaleXProperty, SpringTo(pillScaleFromX, 1));
+            PillScale.BeginAnimation(ScaleTransform.ScaleYProperty, SpringTo(pillScaleFromY, 1));
+
+            Trace($"move travel={travel:0.#} pillFrom={pillFrom:0.#} railFrom={railFrom:0.#} " +
+                  $"scale={pillScaleFromX:0.##}x{pillScaleFromY:0.##} rowH={row.ActualHeight:0.#}");
         }
         catch (InvalidOperationException)
         {
-            // الشجرة بتتعاد بناؤها (الرندر خارج النافذة بيفك الشل من النافذة) فالشريط بيتفك معاها
+            // الشجرة بتتعاد بناؤها (الرندر خارج النافذة بيفك الشل من النافذة) فالمؤشر بيتفك معاها
             // وTransformToVisual بيرمي. بنصفّر الحالة عشان أول مزامنة بعد كده تضيفه من جديد.
-            _railHost = null;
-            _railRow = null;
-            _railVisible = false;
+            _indicatorHost = null;
+            _indicatorRow = null;
+            _indicatorVisible = false;
         }
         finally
         {
-            _railSyncing = false;
+            _indicatorSyncing = false;
         }
     }
 
-    /// <summary>
-    /// إعادة مزامنة الشريط يدويًا بعد ما الشجرة تتعاد بناؤها. الرندر خارج النافذة بيحوّل الشل
-    /// لحاوية تانية، وده بيعيد بناء صفوف القائمة، فالشريط بيتفك عن الشجرة وبيختفي من اللقطة.
-    /// </summary>
-    public void ResyncRail()
+    /// <summary>تثبيت المؤشر على البند الحالي فورًا: أول ظهور، سكرول، تغيير ليَّوت، أو حركة مقفولة.</summary>
+    private void SnapIndicator(double railScale)
     {
-        _railHost = null;
-        _railRow = null;
-        _railVisible = false;
-        SyncRail(animate: false);
+        RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        RailTranslate.Y = 0;
+        RailScale.ScaleY = railScale;
+
+        PillTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+        PillScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        PillScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        PillTranslate.Y = 0;
+        PillScale.ScaleX = 1;
+        PillScale.ScaleY = 1;
+        _indicatorTravelling = false;
+
+        ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
+        ActiveRail.Opacity = 1;
+        ActivePill.BeginAnimation(UIElement.OpacityProperty, null);
+        ActivePill.Opacity = 1;
+
+        if (_indicatorVisible) return;
+        _indicatorVisible = true;
+        Trace($"show rowH={(_indicatorRow is null ? 0 : _indicatorRow.ActualHeight):0.#} " +
+              $"host={(_indicatorHost?.GetType().Name ?? "null")}");
     }
 
-    /// <summary>هل الشريط لسه متصل بشجرة السايدبار دي؟ (بيفك لما الصفوف تتعاد بناؤه).</summary>
-    private bool IsRailUnderMe()
+    /// <summary>
+    /// إعادة مزامنة المؤشر يدويًا بعد ما الشجرة تتعاد بناؤها. الرندر خارج النافذة بيحوّل الشل
+    /// لحاوية تانية، وده بيعيد بناء صفوف القائمة، فالمؤشر بيتفك عن الشجرة وبيختفي من اللقطة.
+    /// </summary>
+    public void ResyncIndicator()
     {
-        DependencyObject? node = ActiveRail;
+        _indicatorHost = null;
+        _indicatorRow = null;
+        _indicatorVisible = false;
+        _indicatorTravelling = false;
+        SyncIndicator(animate: false);
+    }
+
+    /// <summary>هل المؤشرين لسه متصلين بشجرة السايدبار دي؟ (بيفكوا لما الصفوف تتعاد بناؤه).</summary>
+    private bool IsIndicatorUnderMe() => IsUnderMe(ActiveRail) && IsUnderMe(ActivePill);
+
+    private bool IsUnderMe(FrameworkElement element)
+    {
+        DependencyObject? node = element;
         for (var guard = 0; node is not null && guard < 64; guard++)
         {
             if (ReferenceEquals(node, this)) return true;
@@ -318,12 +394,42 @@ public partial class ShellSidebar : UserControl
         return false;
     }
 
-    private void HideRail()
+    private void HideIndicator()
     {
         ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
         ActiveRail.Opacity = 0;
-        _railVisible = false;
+        ActivePill.BeginAnimation(UIElement.OpacityProperty, null);
+        ActivePill.Opacity = 0;
+        _indicatorVisible = false;
     }
+
+    /// <summary>إزاحة رأسية بين عنصرين في نفس الشجرة (صفر لو الشجرة بتتعاد بناؤها).</summary>
+    private static double OffsetBetween(FrameworkElement from, FrameworkElement to)
+    {
+        try
+        {
+            return from.TransformToVisual(to).Transform(new Point(0, 0)).Y;
+        }
+        catch (InvalidOperationException)
+        {
+            return 0;
+        }
+    }
+
+    private static double ClampScale(double value) => Math.Max(0.5, Math.Min(2, value));
+
+    /// <summary>حركة المؤشر: سبرينج السطح من ورقة الحركة — كل الأرقام من MotionTokens.</summary>
+    private static DoubleAnimationUsingKeyFrames SpringTo(double from, double to)
+    {
+        var (stiffness, damping) = MotionTokens.For(SpringProfile.Surface);
+        return ShellMotionSpec.Spring(from, to, MotionTokens.SurfaceMs, stiffness, damping, clamp: true);
+    }
+
+    private CornerRadius RowPillRadius() =>
+        TryFindResource("SbRowRadius") is CornerRadius radius ? radius : new CornerRadius(9);
+
+    private CornerRadius ChildPillRadius() =>
+        TryFindResource("SbChildRadius") is CornerRadius radius ? radius : new CornerRadius(6);
 
     /// <summary>أول Grid جوه الصف — الشريط بيتضاف له فيبقى فوق خلفية الصف.</summary>
     private static Panel? RowHost(FrameworkElement row)
@@ -385,6 +491,7 @@ public partial class ShellSidebar : UserControl
         }
 
         // (٢) الأقسام وشاشاتها
+        ViewModels.NavItem? parent = null;
         if (current is null)
         {
             foreach (var group in viewModel.SidebarItems)
@@ -394,6 +501,7 @@ public partial class ShellSidebar : UserControl
                     if (child.IsCurrent)
                     {
                         current = child;
+                        parent = group;
                         break;
                     }
                 }
@@ -407,8 +515,24 @@ public partial class ShellSidebar : UserControl
             }
         }
 
-        return current is null ? null : FindRow(NavRailLayer, current);
+        if (current is null) return null;
+
+        var row = FindRow(NavRailLayer, current);
+        if (IsVisibleRow(row)) return row;
+
+        // الشاشة الحالية جوه قسم مقفول (أو القائمة مطوية): صفها مش ظاهر، فالمؤشر بيقف على
+        // صف القسم نفسه بدل ما يروح لمكان مخفي أو لمكان غلط.
+        if (parent is not null)
+        {
+            var sectionRow = FindRow(NavRailLayer, parent);
+            if (IsVisibleRow(sectionRow)) return sectionRow;
+        }
+
+        return null;
     }
+
+    /// <summary>صف ظاهر فعلًا؟ (القسم المقفول بيخفي فروعه بـVisibility.Collapsed).</summary>
+    private static bool IsVisibleRow(FrameworkElement? row) => row is not null && row.IsVisible;
 
     /// <summary>بند الشاشة الحالية زي ما الشريط شايفه (للتشخيص).</summary>
     private string CurrentKey()

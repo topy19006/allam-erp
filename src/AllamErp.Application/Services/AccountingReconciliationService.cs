@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -16,8 +17,8 @@ public sealed record InventoryLedgerReconciliation(DateOnly AsOf, decimal StockV
     public bool IsMatched => Difference == 0m;
 }
 
-public sealed record PartyBalanceRow(string Kind, int Id, string Code, string Name, decimal BookBalance,
-    decimal ComputedBalance)
+public sealed record PartyBalanceRow(string Kind, int Id, string Code, string Name, decimal OpeningBalance,
+    decimal Documents, decimal BookBalance, decimal ComputedBalance)
 {
     public decimal Difference => RoundingPolicy.Money(BookBalance - ComputedBalance);
     public bool IsMatched => Difference == 0m;
@@ -101,84 +102,133 @@ public sealed class AccountingReconciliationService
 
     // ===== ٤٢: مطابقة أرصدة العملاء والموردين =====
 
+    /// <summary>
+    /// مطابقة أرصدة الأطراف. كل طرف = رصيد افتتاحي + صافي مستنداته.
+    /// الرصيد المخزّن المفروض يساوي الاتنين، وأي فرق معناه مسار بيكتب على Balance
+    /// من غير مستند (استيراد قديم، أو سيدر بيانات عرض).
+    /// </summary>
     public async Task<List<PartyBalanceRow>> PartyBalancesAsync(CancellationToken cancellationToken = default)
     {
+        // المبالغ بتتحسب في الذاكرة مش على القاعدة: الأرقام العشرية مخزّنة نص على SQLite،
+        // فأي Sum/مقارنة في SQL بترجع نتايج غلط.
         var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
             .Select(c => new { c.Id, c.Code, c.Name, c.OpeningBalance, c.Balance }).ToListAsync(cancellationToken);
 
-        var invoiceTotals = await _db.Invoices.AsNoTracking()
+        var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled)
-            .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(i => i.Total) })
-            .ToListAsync(cancellationToken);
+            .Select(i => new { i.Id, i.CustomerId, i.BaseTotal, i.Total }).ToListAsync(cancellationToken);
 
         var payments = await _db.InvoicePayments.AsNoTracking()
-            .GroupBy(p => p.InvoiceId)
-            .Select(g => new { InvoiceId = g.Key, Amount = g.Sum(p => p.Amount) })
-            .ToListAsync(cancellationToken);
-
-        var invoiceCustomer = await _db.Invoices.AsNoTracking()
-            .Select(i => new { i.Id, i.CustomerId }).ToListAsync(cancellationToken);
+            .Select(p => new { p.InvoiceId, p.Amount, p.BaseAmount }).ToListAsync(cancellationToken);
 
         var allocations = await _db.VoucherAllocations.AsNoTracking()
             .Where(a => a.TargetType == "invoice")
-            .GroupBy(a => a.TargetId)
-            .Select(g => new { InvoiceId = g.Key, Amount = g.Sum(a => a.Amount) })
-            .ToListAsync(cancellationToken);
+            .Select(a => new { a.TargetId, a.Amount }).ToListAsync(cancellationToken);
 
         var creditNotes = await _db.CreditNotes.AsNoTracking()
-            .GroupBy(c => c.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(c => c.Total) })
-            .ToListAsync(cancellationToken);
+            .Select(c => new { c.CustomerId, c.Total }).ToListAsync(cancellationToken);
 
         var rows = new List<PartyBalanceRow>();
         foreach (var customer in customers)
         {
-            var invoiced = invoiceTotals.FirstOrDefault(i => i.CustomerId == customer.Id)?.Total ?? 0m;
-            var paid = invoiceCustomer.Where(i => i.CustomerId == customer.Id)
-                .Sum(i => payments.FirstOrDefault(p => p.InvoiceId == i.Id)?.Amount ?? 0m);
-            var allocated = invoiceCustomer.Where(i => i.CustomerId == customer.Id)
-                .Sum(i => allocations.FirstOrDefault(a => a.InvoiceId == i.Id)?.Amount ?? 0m);
-            var credited = creditNotes.FirstOrDefault(c => c.CustomerId == customer.Id)?.Total ?? 0m;
+            var customerInvoices = invoices.Where(i => i.CustomerId == customer.Id).ToList();
+            var invoiceIds = customerInvoices.Select(i => i.Id).ToHashSet();
 
-            var computed = RoundingPolicy.Money(customer.OpeningBalance + invoiced - paid - allocated - credited);
-            rows.Add(new PartyBalanceRow("customer", customer.Id, customer.Code, customer.Name, customer.Balance, computed));
+            var invoiced = customerInvoices.Sum(i => BaseOf(i.BaseTotal, i.Total));
+            var paid = payments.Where(p => invoiceIds.Contains(p.InvoiceId)).Sum(p => BaseOf(p.BaseAmount, p.Amount));
+            var allocated = allocations.Where(a => invoiceIds.Contains(a.TargetId)).Sum(a => a.Amount);
+            var credited = creditNotes.Where(c => c.CustomerId == customer.Id).Sum(c => c.Total);
+
+            var documents = RoundingPolicy.Money(invoiced - paid - allocated - credited);
+            var computed = RoundingPolicy.Money(customer.OpeningBalance + documents);
+            rows.Add(new PartyBalanceRow("customer", customer.Id, customer.Code, customer.Name,
+                customer.OpeningBalance, documents, customer.Balance, computed));
         }
 
         var suppliers = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
-            .Select(s => new { s.Id, s.Code, s.Name, s.Balance }).ToListAsync(cancellationToken);
+            .Select(s => new { s.Id, s.Code, s.Name, s.OpeningBalance, s.Balance }).ToListAsync(cancellationToken);
 
-        var bills = await _db.SupplierBills.AsNoTracking()
-            .GroupBy(b => b.SupplierId)
-            .Select(g => new { SupplierId = g.Key, Total = g.Sum(b => b.Total) })
-            .ToListAsync(cancellationToken);
+        // المورد بيترصّد عند الاستلام (InventoryService.Purchasing:345)، وفاتورة المورد
+        // بتسجل الفرق بس (SupplierBill.Variance). فالمستندات = استلامات + فروق − مدفوعات − مرتجعات.
+        var receipts = await _db.GoodsReceipts.AsNoTracking()
+            .Where(r => r.Status != "draft" && r.Status != "cancelled")
+            .Select(r => new { r.Id, r.SupplierId, r.LandedCostTotal }).ToListAsync(cancellationToken);
+
+        var receiptLines = await _db.GoodsReceiptLines.AsNoTracking()
+            .Select(l => new { l.ReceiptId, l.AcceptedQty, l.UnitPrice }).ToListAsync(cancellationToken);
+
+        var billVariances = await _db.SupplierBills.AsNoTracking()
+            .Select(b => new { b.SupplierId, b.Variance }).ToListAsync(cancellationToken);
 
         var supplierPayments = await _db.Vouchers.AsNoTracking()
             .Where(v => v.VoucherType == "payment" && v.PartyType == "supplier" && v.Status != "cancelled")
-            .GroupBy(v => v.PartyId)
-            .Select(g => new { SupplierId = g.Key, Total = g.Sum(v => v.Amount) })
-            .ToListAsync(cancellationToken);
+            .Select(v => new { v.PartyId, v.Amount }).ToListAsync(cancellationToken);
+
+        var supplierReturns = await _db.SupplierReturns.AsNoTracking()
+            .Select(r => new { r.SupplierId, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
 
         foreach (var supplier in suppliers)
         {
-            var billed = bills.FirstOrDefault(b => b.SupplierId == supplier.Id)?.Total ?? 0m;
-            var paid = supplierPayments.FirstOrDefault(p => p.SupplierId == supplier.Id)?.Total ?? 0m;
-            var computed = RoundingPolicy.Money(billed - paid);
-            rows.Add(new PartyBalanceRow("supplier", supplier.Id, supplier.Code, supplier.Name, supplier.Balance, computed));
+            var supplierReceipts = receipts.Where(r => r.SupplierId == supplier.Id).ToList();
+            var receiptIds = supplierReceipts.Select(r => r.Id).ToHashSet();
+
+            var received = RoundingPolicy.Money(
+                receiptLines.Where(l => receiptIds.Contains(l.ReceiptId)).Sum(l => l.AcceptedQty * l.UnitPrice)
+                + supplierReceipts.Sum(r => r.LandedCostTotal));
+            var variance = RoundingPolicy.Money(billVariances.Where(b => b.SupplierId == supplier.Id).Sum(b => b.Variance));
+            var paid = RoundingPolicy.Money(supplierPayments.Where(p => p.PartyId == supplier.Id).Sum(p => p.Amount));
+            var returned = RoundingPolicy.Money(supplierReturns.Where(r => r.SupplierId == supplier.Id)
+                .Sum(r => r.Qty * r.UnitCost));
+
+            var documents = RoundingPolicy.Money(received + variance - paid - returned);
+            var computed = RoundingPolicy.Money(supplier.OpeningBalance + documents);
+            rows.Add(new PartyBalanceRow("supplier", supplier.Id, supplier.Code, supplier.Name,
+                supplier.OpeningBalance, documents, supplier.Balance, computed));
         }
 
         return rows;
     }
 
+    /// <summary>المبلغ بالعملة الأساسية: لو المستند مسجل بالعملة الأساسية بناخد الرقم زي ما هو.</summary>
+    private static decimal BaseOf(decimal baseAmount, decimal documentAmount) =>
+        baseAmount > 0m ? baseAmount : documentAmount;
+
     /// <summary>
     /// إعادة حساب أرصدة الأطراف من الفواتير والدفعات. مع apply=false بيورّي الفروق بس،
     /// ومع apply=true بيصلّح الأرصدة ويسجل التغيير في السجل.
     /// </summary>
-    public async Task<Result<int>> RebalancePartiesAsync(bool apply, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// التغيير «مدمّر» لو بيصفّر رصيد قايم. ده مش تغيير جزئي: معناها إن الحساب مش شايف
+    /// مستندات الطرف خالص (المورد بيترصّد عند الاستلام، والمطابقة بتحسب من فواتيره)،
+    /// فالكتابة بتصفّر فلوس حقيقية. تعديل جزئي كبير مش بنرفضه هنا لأن الأرصدة المخزّنة
+    /// والمحسوبة لسه بإشارتين مختلفتين للأطراف — وده عيب تاني مسجّل، مش مبرر لتعطيل الإصلاح.
+    /// </summary>
+    private static bool IsDestructiveChange(PartyBalanceRow row) =>
+        row.BookBalance != 0m && row.ComputedBalance == 0m;
+
+    public async Task<Result<int>> RebalancePartiesAsync(bool apply, bool force = false,
+        CancellationToken cancellationToken = default)
     {
         var rows = await PartyBalancesAsync(cancellationToken);
         var mismatched = rows.Where(r => !r.IsMatched).ToList();
         if (!apply || mismatched.Count == 0) return Result.Success(mismatched.Count);
+
+        // حماية: الحساب الحالي بيقيس المورد من فواتيره، والمخزّن بيزيد عند الاستلام — فممكن
+        // يطلع «محسوب = ٠» وده مش معناه إن مفيش مستحقات. الكتابة على المخزّن هنا بتصفير فلوس
+        // حقيقية (٦٤٬١٧٠ ج.م في بيانات العرض). بنرفض من غير force، وبنقول الأرقام في الرسالة.
+        if (!force)
+        {
+            var dangerous = mismatched.Where(IsDestructiveChange).ToList();
+            if (dangerous.Count > 0)
+            {
+                var detail = string.Join(" · ", dangerous.Select(r =>
+                    $"{r.Code}: المخزّن {r.BookBalance.ToString("N0", CultureInfo.InvariantCulture)}" +
+                    $" والمحسوب {r.ComputedBalance.ToString("N0", CultureInfo.InvariantCulture)}"));
+                return Result.Failure<int>(new Error("reconciliation.destructive",
+                    $"مرفوض — التغيير ده بيصفّر أرصدة قايمة: {detail}. " +
+                    "راجع المستندات، أو استخدم force لو متأكد."));
+            }
+        }
 
         // استعلام واحد لكل نوع بدل استعلام لكل طرف — كانت بتكبر مع عدد الأطراف
         // (ورشة فيها ٣٠٠ عميل = ٣٠٠ رحلة للقاعدة في زرار واحد).

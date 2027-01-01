@@ -7,6 +7,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -21,6 +22,51 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
 
     public SalesReturnsQualityViewModel(SalesService sales, IAppDbContext db, IClock clock)
     {
@@ -69,6 +115,10 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         if (Invoices.Count == 0)
         {
             var invoices = await _db.Invoices.AsNoTracking()
@@ -102,6 +152,12 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
         ScrapTotalLabel = Money(rows.Sum(r => r.ScrapCost));
         RestockTotalLabel = rows.Count(r => r.Action != ReturnAction.Scrap)
             .ToString(CultureInfo.InvariantCulture);
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]
@@ -145,7 +201,7 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
             return;
         }
 
-        Show($"اتعمل مرتجع {result.Value.NoteNumber} — مخزون {(result.Value.RestockedCost).ToString("N2", CultureInfo.InvariantCulture)} · تالف {(result.Value.ScrapCost).ToString("N2", CultureInfo.InvariantCulture)}");
+        Show($"اتعمل مرتجع {result.Value.NoteNumber} — مخزون {ArFormat.Number((result.Value.RestockedCost), "N2")} · تالف {ArFormat.Number((result.Value.ScrapCost), "N2")}");
         await LoadAsync();
     }
 
@@ -174,6 +230,51 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
 {
     private readonly SalesService _sales;
     private readonly IClock _clock;
+
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
 
     public SalesQuoteFollowUpViewModel(SalesService sales, IClock clock)
     {
@@ -206,6 +307,10 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         if (NextFollowUp.Length == 0) NextFollowUp = _clock.Today.AddDays(3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         if (DueDate.Length == 0) DueDate = _clock.Today.AddDays(14).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
@@ -220,6 +325,12 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
 
         ApplySearch();
         CountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
@@ -302,7 +413,7 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
                 line.Qty.ToString("0.###", CultureInfo.InvariantCulture), Money(line.UnitPrice), Money(line.Total)));
         }
 
-        Show($"عرض إنجليزي: {data.QuoteNumber} — الإجمالي {(data.Total).ToString("N2", CultureInfo.InvariantCulture)} (قالب LTR جاهز للطباعة)");
+        Show($"عرض إنجليزي: {data.QuoteNumber} — الإجمالي {ArFormat.Number((data.Total), "N2")} (قالب LTR جاهز للطباعة)");
     }
 
     private void Show(string text)

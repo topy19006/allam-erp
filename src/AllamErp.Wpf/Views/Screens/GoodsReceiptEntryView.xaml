@@ -55,6 +55,9 @@
                                  TextAlignment="Right" AutomationProperties.Name="تكلفة إضافية"
                                  Text="{Binding LandedCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
+                    <Button Grid.Column="3" Content="طباعة إذن الاستلام" Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,8,0" Command="{Binding PrintReceiptCommand}"
+                            AutomationProperties.Name="طباعة إذن الاستلام" />
                     <Button Grid.Column="3" Content="تسجيل الاستلام" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Bottom" Command="{Binding ReceiveCommand}"
                             AutomationProperties.Name="تسجيل الاستلام" />
@@ -152,7 +155,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="90" IsReadOnly="True"
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="110" IsReadOnly="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="المستلم" Width="100" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"

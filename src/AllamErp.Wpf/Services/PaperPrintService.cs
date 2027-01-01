@@ -18,6 +18,8 @@ public enum PaperKind
     WarehouseIssue,
     Voucher,
     Delivery,
+    PurchaseOrder,
+    GoodsReceipt,
     Report
 }
 
@@ -49,7 +51,37 @@ public sealed class PaperPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
+            return Fail(ex, $"{kind}#{id}");
+        }
+    }
+
+    /// <summary>
+    /// أوامر شراء مختارة في ملف واحد — صفحة لكل أمر، كل صفحة مستند مورد كامل.
+    /// نفس القالب اللي بيطلع من مركز الطباعة، مش تصدير جدول.
+    /// </summary>
+    public async Task<Result<string>> PrintPurchaseOrdersAsync(IReadOnlyList<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var models = new List<PurchaseOrderPaperModel>();
+        foreach (var id in ids)
+        {
+            var model = await _data.PurchaseOrderAsync(id, cancellationToken);
+            if (model is not null) models.Add(model);
+        }
+
+        if (models.Count == 0)
+            return Result.Failure<string>(new Error("paper.missing", "مفيش أوامر شراء بالأرقام دي"));
+
+        var path = Path.Combine(PrintService.PrintFolder,
+            $"purchase-orders-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.pdf");
+        try
+        {
+            PaperPurchase.PurchaseOrders(models).GeneratePdf(path);
+            return Result.Success(path);
+        }
+        catch (Exception ex)
+        {
+            return Fail(ex, $"purchase-orders[{string.Join(',', ids)}]");
         }
     }
 
@@ -63,6 +95,8 @@ public sealed class PaperPrintService
         PaperKind.CostSheet => "ورقة تكلفة",
         PaperKind.WarehouseIssue => "إذن صرف مخزن",
         PaperKind.Voucher => "قسيمة قبض / دفع",
+        PaperKind.PurchaseOrder => "أمر شراء",
+        PaperKind.GoodsReceipt => "إذن استلام",
         PaperKind.Delivery => "إذن تسليم",
         _ => "تقرير المبيعات والإنتاج"
     };
@@ -122,6 +156,18 @@ public sealed class PaperPrintService
                 if (model is null) return new BuiltDocument(null, string.Empty);
                 return new BuiltDocument(PaperSheets.Delivery(model), $"delivery-{Safe(model.Number)}");
             }
+            case PaperKind.PurchaseOrder:
+            {
+                var model = await _data.PurchaseOrderAsync(id, cancellationToken);
+                if (model is null) return new BuiltDocument(null, string.Empty);
+                return new BuiltDocument(PaperPurchase.PurchaseOrder(model), $"purchase-{Safe(model.Number)}");
+            }
+            case PaperKind.GoodsReceipt:
+            {
+                var model = await _data.GoodsReceiptAsync(id, cancellationToken);
+                if (model is null) return new BuiltDocument(null, string.Empty);
+                return new BuiltDocument(PaperPurchase.GoodsReceipt(model), $"receipt-{Safe(model.Number)}");
+            }
             default:
             {
                 var today = DateOnly.FromDateTime(DateTime.Today);
@@ -137,5 +183,16 @@ public sealed class PaperPrintService
     {
         var cleaned = new string(value.Where(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_').ToArray());
         return string.IsNullOrWhiteSpace(cleaned) ? "doc" : cleaned;
+    }
+
+    /// <summary>
+    /// فشل الطباعة: السبب الحقيقي بيتسجل (نوع الاستثناء + الرسالة + أول ٣ سطور من الـstack)،
+    /// والمستخدم بيشوف سبب مفهوم + رقم مرجعي — مش «تعذر تجهيز الورق» وخلاص.
+    /// </summary>
+    private static Result<string> Fail(Exception exception, string context)
+    {
+        var error = AllamErp.Application.Services.PaperFailure.Describe(exception, context);
+        Serilog.Log.Error("{PaperFailure}", error.Technical);
+        return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {error.Display}"));
     }
 }

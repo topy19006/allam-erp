@@ -49,6 +49,33 @@ public sealed partial class VouchersViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool isReceipt = true;
     [ObservableProperty] private OptionItem? selectedBox;
@@ -127,6 +154,7 @@ public sealed partial class VouchersViewModel : ObservableObject
             SelectedBox ??= Boxes.FirstOrDefault();
             await LoadPartiesAsync();
             await LoadRowsAsync();
+            MarkLoaded();
         }
         finally
         {
@@ -213,7 +241,7 @@ public sealed partial class VouchersViewModel : ObservableObject
     partial void OnIsReceiptChanged(bool value)
     {
         OnPropertyChanged(nameof(VoucherKindTitle));
-        _ = LoadPartiesAsync();
+        UiTask.Fire(LoadPartiesAsync, nameof(VouchersViewModel));
     }
 
     [RelayCommand]

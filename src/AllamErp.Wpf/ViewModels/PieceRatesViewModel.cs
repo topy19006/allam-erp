@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -70,6 +71,51 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     private readonly IClock _clock;
     private readonly AllamErp.Wpf.Services.IStageEditorDialog _stageEditor;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public PieceRatesViewModel(IAppDbContext db, IClock clock, AllamErp.Wpf.Services.IStageEditorDialog stageEditor)
     {
         _db = db;
@@ -121,6 +167,10 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         Employees.Clear();
         foreach (var employee in await _db.Employees.AsNoTracking()
                      .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).ToListAsync())
@@ -139,6 +189,12 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         SelectedEmployee ??= Employees.FirstOrDefault();
         SelectedStage ??= Stages.FirstOrDefault();
         await RefreshAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>إضافة مرحلة إنتاج جديدة (قص، خياطة، تطريز…) — كانت بتتعمل في التهيئة الأولية بس.</summary>
@@ -160,6 +216,10 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _allRows.Clear();
         Rows.Clear();
@@ -189,6 +249,12 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         }
 
         ApplySearchFilter();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>حفظ تلقائي لسعر اتعدّل في مكانه — ولو فيه أوامر مفتوحة بيسأل الأول.</summary>
@@ -213,7 +279,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         if (openOrders > 0)
         {
             var confirmed = await Views.ConfirmDialog.AskAsync(null, "سعر قطعة على أوامر مفتوحة",
-                $"{row.Employee} — {row.Stage}: السعر هيتغيّر من {(row.OriginalRate).ToString("N2", CultureInfo.InvariantCulture)} لـ {(rate).ToString("N2", CultureInfo.InvariantCulture)}. " +
+                $"{row.Employee} — {row.Stage}: السعر هيتغيّر من {ArFormat.Number((row.OriginalRate), "N2")} لـ {ArFormat.Number((rate), "N2")}. " +
                 $"فيه {openOrders} أمر مفتوح هياخد السعر الجديد من النهارده.", "غيّر السعر");
             if (!confirmed) return;
         }
@@ -242,7 +308,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         row.EffectiveFrom = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         row.Source = "سعر بتاريخ سريان";
         row.RowMessage = "اتحفظ";
-        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {(rate).ToString("N2", CultureInfo.InvariantCulture)} من {today:dd/MM/yyyy}.";
+        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {ArFormat.Number((rate), "N2")} من {today:dd/MM/yyyy}.";
         HasMessage = true;
     }
 
@@ -293,7 +359,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         }
 
         await _db.SaveChangesAsync();
-        Message = $"اتحفظ سعر {(rate).ToString("N2", CultureInfo.InvariantCulture)} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:dd/MM/yyyy}.";
+        Message = $"اتحفظ سعر {ArFormat.Number((rate), "N2")} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:dd/MM/yyyy}.";
         HasMessage = true;
         await RefreshAsync();
     }

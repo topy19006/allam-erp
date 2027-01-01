@@ -94,7 +94,8 @@
                                 </Grid.RenderTransform>
                                 <Border x:Name="Fill" CornerRadius="{StaticResource SbRowRadius}"
                                         Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
-                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                <!-- ٢ = النص فوق المؤشر الواحد (ActivePill على ZIndex 1) -->
+                                <ContentPresenter Panel.ZIndex="2" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -174,7 +175,7 @@
                             <Grid x:Name="Root" Background="Transparent">
                                 <Border x:Name="Fill" CornerRadius="{StaticResource SbChildRadius}"
                                         Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
-                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                <ContentPresenter Panel.ZIndex="2" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -581,6 +582,24 @@
             <ScrollViewer x:Name="NavScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           Padding="0,10,0,16" AutomationProperties.AutomationId="SidebarNav">
                 <Grid x:Name="NavRailLayer">
+                <!-- خلفية البند النشط: عنصر واحد بيسافر بين البنود (نفس فكرة الشريط تحت)،
+                     مش خلفية في كل صف بتختفي وتظهر. العرض والطول من الصف نفسه بـStretch،
+                     فالـRTL مالوش أي تأثير على مكانها — الحركة رأسية بس.
+                     ZIndex 1 في الكود: فوق خلفية التحويم (٠) وتحت النص (٢). -->
+                <Border x:Name="ActivePill" CornerRadius="{StaticResource SbRowRadius}"
+                        Background="{DynamicResource SidebarActiveBrush}"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        Margin="0" IsHitTestVisible="False" Opacity="0"
+                        RenderTransformOrigin="0.5,0.5"
+                        AutomationProperties.AutomationId="ActivePill"
+                        AutomationProperties.Name="البند النشط">
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="PillTranslate" X="0" Y="0" />
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                </Border>
                 <ItemsControl ItemsSource="{Binding SidebarGroups}">
                     <!-- اسم كل حاوية في شجرة الوصول: من غير كده UIA بيقرا اسم النوع NavGroup -->
                     <ItemsControl.ItemContainerStyle>
@@ -735,8 +754,6 @@
                                                                                     <ColumnDefinition Width="44" />
                                                                                     <ColumnDefinition Width="*" />
                                                                                 </Grid.ColumnDefinitions>
-                                                                                <Border x:Name="ChildPill" Grid.ColumnSpan="2" CornerRadius="{StaticResource SbChildRadius}"
-                                                                                        Background="{DynamicResource SidebarActiveBrush}" Opacity="0" />
                                                                                 <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
                                                                                            FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
@@ -747,7 +764,6 @@
                                                                         </Button>
                                                                         <DataTemplate.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                                <Setter TargetName="ChildPill" Property="Opacity" Value="1" />
                                                                                 <Setter TargetName="ChildLabel" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                                                 <Setter TargetName="ChildLabel" Property="FontWeight" Value="Medium" />
                                                                             </DataTrigger>

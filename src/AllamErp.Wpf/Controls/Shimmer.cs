@@ -79,14 +79,19 @@ public static class Shimmer
         var slide = new TranslateTransform();
         var group = new TransformGroup();
         group.Children.Add(slide);
-        group.Children.Add(new SkewTransform(-16, 0));
+
+        // الشيمر بيمشي مع اتجاه القراءة: في العربي (RTL) بيدخل من اليمين ويطلع شمال.
+        // الإشارة بتتحسب من FlowDirection مش رقم ثابت، عشان الحركة تفضل صح في LTR.
+        // الميل بيتعكس مع الاتجاه كمان، عشان شكل الشريط يبقى صورة مرآة مش ميل ثابت.
+        var rtl = host.FlowDirection == FlowDirection.RightToLeft;
+        group.Children.Add(new SkewTransform(rtl ? 16 : -16, 0));
         overlay.Surface.RenderTransform = group;
         overlay.Surface.Width = band;
         overlay.Surface.Height = host.ActualHeight;
         layer.Add(overlay);
 
-        var from = -band - 24;
-        var to = host.ActualWidth + 24;
+        var from = rtl ? host.ActualWidth + 24 : -band - 24;
+        var to = rtl ? -band - 24 : host.ActualWidth + 24;
 
         if (progress is double fixedProgress)
         {

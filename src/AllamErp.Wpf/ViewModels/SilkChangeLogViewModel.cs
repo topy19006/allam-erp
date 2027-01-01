@@ -76,6 +76,9 @@ public sealed partial class SilkChangeLogViewModel : ObservableObject
 
     [ObservableProperty] private string searchText = string.Empty;
 
+    /// إجمالي الموافقات من استعلام مستقل — عدّاد الشاشة كان بيعدّ القايمة المسقوفة (٢٠٠) مش الكل.
+    [ObservableProperty] private string approvalsTotal = "0";
+
     partial void OnSearchTextChanged(string value) => ApplyChangeFilter();
 
     /// <summary>بحث محلي في سجل التغييرات (الحقل أو القيمة أو المستخدم) — من غير إعادة تحميل.</summary>
@@ -92,6 +95,11 @@ public sealed partial class SilkChangeLogViewModel : ObservableObject
         Approvals.Clear();
         foreach (var row in await _silk.ListApprovalsAsync(null))
             Approvals.Add(new ApprovalRowItem(row));
+
+        var approvalsTotal = await _silk.CountApprovalsAsync(null);
+        ApprovalsTotal = approvalsTotal > Approvals.Count
+            ? $"{approvalsTotal.ToString("N0", CultureInfo.InvariantCulture)} (أول {Approvals.Count.ToString("N0", CultureInfo.InvariantCulture)})"
+            : approvalsTotal.ToString("N0", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]

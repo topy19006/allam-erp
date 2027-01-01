@@ -8,7 +8,7 @@
         وتحته كارتين: اختيار النوع على اليمين، وسجلات النوع المختار على الشمال.
         كل لون ومقاس من مفاتيح الثيم، والتخطيط على شبكة ٤pt، والجدول ليه EmptyState.
     -->
-    <Grid Margin="{StaticResource StackGap}">
+    <Grid Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -44,7 +44,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- أنواع الورق: صف مختار بخلفية كوبالت خفيفة وشريط كوبالت ٣px على الحرف -->
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="{StaticResource CardHeaderMargin}">
                         <TextBlock Text="أنواع الورق" Style="{StaticResource CardTitle}" />
@@ -111,7 +111,7 @@
             </Border>
 
             <!-- سجلات النوع المختار: بحث، جدول ٤٤ برأس رمادي، وفوتر ثابت بالحالة -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -172,15 +172,15 @@
                               Visibility="{Binding HasRecords, Converter={StaticResource BoolToVis}}"
                               AutomationProperties.Name="سجلات جاهزة للطباعة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="1.2*" MinWidth="85"
+                            <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="Auto" MinWidth="150"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="الطرف" Binding="{Binding Party}" Width="1.4*" MinWidth="95"
+                            <DataGridTextColumn Header="الطرف" Binding="{Binding Party}" Width="Auto" MinWidth="200"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="80"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="البيان" Binding="{Binding Detail}" Width="1.8*" MinWidth="100"
+                            <DataGridTextColumn Header="البيان" Binding="{Binding Detail}" Width="*" MinWidth="240"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Amount}" Width="Auto" MinWidth="80"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Amount}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                         </DataGrid.Columns>
                     </DataGrid>

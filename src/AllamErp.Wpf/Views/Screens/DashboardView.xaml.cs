@@ -1,9 +1,11 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
@@ -41,15 +43,20 @@ public partial class DashboardView : UserControl
         var rows = stacked ? new[] { 0, 1, 2 } : new[] { 0, 0, 0 };
         var columns = stacked ? new[] { 0, 0, 0 } : new[] { 0, 1, 2 };
         var span = stacked ? 3 : 1;
+        // الموضع بيتظبط على **المكان** (أول مكانين بعد الكارت الغامق)، مش على القسم اللي فيه.
+        // لو ظبطناه على القسم، أي ترتيب محفوظ بيتلغي لما الشاشة تتغيّر — والقسمين يركبوا فوق بعض.
+        var kpiSlot = _cardSlots?.FrameOf("kpis") ?? (FrameworkElement?)KpiGrid;
+        var attentionSlot = _cardSlots?.FrameOf("decisions") ?? (FrameworkElement?)AttentionCard;
+
         var cards = stacked
-            ? new FrameworkElement[] { HeroCard, AttentionCard, KpiGrid }
-            : new FrameworkElement[] { HeroCard, KpiGrid, AttentionCard };
+            ? new FrameworkElement?[] { HeroCard, attentionSlot, kpiSlot }
+            : new FrameworkElement?[] { HeroCard, kpiSlot, attentionSlot };
         for (var i = 0; i < cards.Length; i++)
         {
             if (cards[i] is null) continue;
-            Grid.SetRow(cards[i], rows[i]);
-            Grid.SetColumn(cards[i], columns[i]);
-            Grid.SetColumnSpan(cards[i], span);
+            Grid.SetRow(cards[i]!, rows[i]);
+            Grid.SetColumn(cards[i]!, columns[i]);
+            Grid.SetColumnSpan(cards[i]!, span);
         }
 
         ApplyHeroCompact(stacked);
@@ -83,8 +90,12 @@ public partial class DashboardView : UserControl
     private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
+        // خطة اليوم بقت جوه LoadAsync: نفس حالة التحميل، فالشاشة مش بتفضل نصها فاضي.
         await _viewModel.LoadAsync();
-        await _viewModel.LoadTodayPlanAsync();
+
+        // بعد ما تفضيلات الأقسام تتقري: بنلفّ كل قسم في مكانه ونطبّق الترتيب المحفوظ.
+        BuildCardSlots();
+
         StaggerIn();
     
     }
@@ -130,8 +141,71 @@ public partial class DashboardView : UserControl
     }, "Dashboard");
 
     /// <summary>الكروت بتدخل واحدة ورا التانية (سبرينج A) — Transform وOpacity بس.</summary>
-    private void StaggerIn() => DashboardMotion.StaggerIn(new FrameworkElement?[]
+    private void StaggerIn() => EntranceMotion.PlayItems(new FrameworkElement?[]
     {
         PageHeader, HeroCard, KpiGrid, AttentionCard, ChartCard, OrdersCard, StagesCard, OverdueCard
     });
+
+    // ---------- ترتيب أقسام النظرة العامة بالسحب ----------
+
+    private DashboardCardSlotHost? _cardSlots;
+
+    /// <summary>
+    /// بيلفّ التسعة أقسام في أماكنهم (مكان لكل قسم) مرة واحدة، وبعد كده أي تغيير في ترتيب
+    /// «تخصيص الكروت» بيعيد توزيعهم — الأماكن نفسها ما بتتحركش، اللي بيتغيّر مين قاعد فين.
+    /// </summary>
+    private void BuildCardSlots()
+    {
+        if (_cardSlots is not null) return;
+
+        _cardSlots = DashboardCardSlotHost.Build(new (string Key, FrameworkElement? Card)[]
+        {
+            ("kpis", KpiGrid),
+            ("decisions", AttentionCard),
+            ("production", ChartCard),
+            ("orders", OrdersCard),
+            ("overdue", OverdueCard),
+            ("treasury", TreasuryCard),
+            ("goal", GoalCard),
+            ("operations", OperationsCard),
+            ("materials", MaterialsCard)
+        }, OnCardDropped);
+
+        if (_cardSlots is null) return;
+
+        // الـViewModel بيفضّي القايمة ويعيد تعبئتها بعد كل ترتيب أو إخفاء — فبنعيد التوزيع بعدها.
+        _viewModel.CardPreferences.CollectionChanged += OnCardPreferencesChanged;
+        ArrangeCardSlots();
+        ApplyOverviewStack(ActualWidth > 0 && ActualWidth < 1200);
+    }
+
+    private void OnCardPreferencesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(new Action(ArrangeCardSlots), System.Windows.Threading.DispatcherPriority.Loaded);
+
+    /// <summary>بيوزّع الأقسام على الأماكن حسب ترتيب المستخدم المحفوظ.</summary>
+    private void ArrangeCardSlots()
+    {
+        if (_cardSlots is null) return;
+        _cardSlots.Arrange(_viewModel.CardPreferences.OrderBy(card => card.SortOrder).Select(card => card.Key).ToList());
+    }
+
+    /// <summary>قسم اتحط على قسم تاني: الترتيب بيتحفظ لحساب المستخدم وبعدين الشاشة بتتوزّع تاني.</summary>
+    private void OnCardDropped(string fromKey, string toKey)
+    {
+        var order = _viewModel.CardPreferences.OrderBy(card => card.SortOrder).Select(card => card.Key).ToList();
+        var target = DashboardCardSlots.TargetIndexFor(order, toKey);
+        if (target < 0) return;
+
+        AllamErp.Wpf.Services.UiTask.Run(async () => await _viewModel.MoveCardToAsync(fromKey, target), "Dashboard");
+    }
+
+    /// <summary>تشخيص: مين قاعد فين دلوقتي (٩ أماكن) — بيتطبع في أداة اللقطات للمراجعة.</summary>
+    internal string DescribeCardSlots() => _cardSlots?.Describe() ?? "slots=none";
+
+    /// <summary>معاينة سحب قسم لقسم تاني لحد نسبة معيّنة — للقطات بس.</summary>
+    internal bool PreviewCardDrag(int fromSlot, int toSlot, double progress) =>
+        _cardSlots?.PreviewDrag(fromSlot, toSlot, progress) ?? false;
+
+    /// <summary>تثبيت المعاينة: بينفّذ نفس اللي الإفلات بيعمله (حفظ + إعادة توزيع).</summary>
+    internal bool CommitCardDrag() => _cardSlots?.CommitPreviewDrag() ?? false;
 }

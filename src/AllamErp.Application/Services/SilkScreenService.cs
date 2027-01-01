@@ -53,10 +53,21 @@ public sealed record SilkJobRequest(
     // بيانات التشغيل ومدخلات التكلفة الحقيقية من شاشة أمر القسم. null = الشكل القديم.
     SilkOrderSetup? Setup = null,
     // سبب التجاوز الإداري لما الكمية تقل عن أقل كمية في الإعدادات.
-    string? MinQtyOverrideReason = null);
+    string? MinQtyOverrideReason = null,
+    // تاريخ الأمر (شغل العميل). null = النهارده.
+    DateOnly? OrderDate = null);
 
 /// <summary>صف أمر طباعة في الجدول/البطاقات.</summary>
 public sealed record SilkOrderOption(int Id, string Label);
+
+/// <summary>خيار في قايمة أوامر السلك — الاسم المعروض من رقم الأمر ووصف التصميم.</summary>
+public sealed record SilkJobPick(int Id, string JobNumber, string? DesignName)
+{
+    public string Label => string.IsNullOrWhiteSpace(DesignName) ? JobNumber : $"{JobNumber} · {DesignName}";
+}
+
+/// <summary>قايمة أوامر للاختيار + العدد الكلي (عشان السقف يبان على الشاشة).</summary>
+public sealed record SilkJobPicks(IReadOnlyList<SilkJobPick> Rows, int Total);
 
 public sealed record SilkJobRow(
     int Id, string JobNumber, string JobTitle, string CustomerName, string? OrderNumber,
@@ -70,7 +81,9 @@ public sealed record SilkKpis(int ActiveJobs, int ScreensPreparing, int PrintedP
 public sealed record SilkFilter(string? Search, string? Status, string? PaymentStatus, string? InkType,
     string Tab = "all", int Page = 1, int PageSize = 50);
 
-public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, SilkKpis Kpis);
+public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, SilkKpis Kpis,
+    // عدّاد كل تبويب من الاستعلام كله مش من الصفحة المعروضة — التبويب كان بيعدّ ٥٠ سطر بس.
+    IReadOnlyDictionary<string, int>? TabCounts = null);
 
 /// <summary>
 /// قسم السلك سكرين: أوامر الطباعة، الحاسبة، تسجيل الإنتاج، التحصيل، والحذف الناعم —
@@ -98,15 +111,48 @@ public sealed partial class SilkScreenService
         _settings = settings;
     }
 
-    /// <summary>أوامر المصنع المفتوحة للربط الاختياري (زي dropdown «ربط بأوردر» في القديم).</summary>
-    public async Task<IReadOnlyList<SilkOrderOption>> ListOrderOptionsAsync(
-        CancellationToken cancellationToken = default) =>
-        await _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.Status != "completed" && o.Status != "cancelled")
+    /// <summary>
+    /// أوامر المصنع المفتوحة للربط الاختياري (زي dropdown «ربط بأوردر» في القديم).
+    /// السقف ٢٠٠ لأنها قايمة اختيار مش تقرير — و<b>search</b> بيخلّي اللي بعد الـ٢٠٠ يوصل.
+    /// </summary>
+    public async Task<IReadOnlyList<SilkOrderOption>> ListOrderOptionsAsync(string? search = null,
+        int take = 200, CancellationToken cancellationToken = default)
+    {
+        var term = search?.Trim();
+        var query = _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.Status != "completed" && o.Status != "cancelled");
+        if (!string.IsNullOrWhiteSpace(term))
+            query = query.Where(o => o.OrderNumber.Contains(term) || (o.ProductName != null && o.ProductName.Contains(term)));
+
+        return await query
             .OrderByDescending(o => o.Id)
-            .Take(200)
+            .Take(Math.Max(1, take))
             .Select(o => new SilkOrderOption(o.Id, o.OrderNumber))
             .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// قايمة أوامر السلك للاختيار (صرف خامات · جودة · شبلونات). كانت كل شاشة بتعمل
+    /// استعلام مباشر على `_db` جوه الـViewModel — بقت من هنا، و<b>Total</b> بيوري إن فيه أكتر من السقف.
+    /// </summary>
+    public async Task<SilkJobPicks> ListJobOptionsAsync(string? search = null, int take = 200,
+        CancellationToken cancellationToken = default)
+    {
+        var term = search?.Trim();
+        var query = _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted);
+        if (!string.IsNullOrWhiteSpace(term))
+            query = query.Where(j => j.JobNumber.Contains(term) || (j.DesignName != null && j.DesignName.Contains(term)));
+
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query.OrderByDescending(j => j.Id).Take(Math.Max(1, take))
+            .Select(j => new SilkJobPick(j.Id, j.JobNumber, j.DesignName))
+            .ToListAsync(cancellationToken);
+        return new SilkJobPicks(rows, total);
+    }
+
+    /// <summary>عدد الموافقات في النطاق — الاستعلام المستقل اللي بيخلي أي عدّاد صح مهما كان سقف القايمة.</summary>
+    public Task<int> CountApprovalsAsync(string? scope, CancellationToken cancellationToken = default) =>
+        _db.ApprovalRecords.AsNoTracking().CountAsync(a => scope == null || a.Scope == scope, cancellationToken);
 
     /// <summary>الرقم التلقائي اللي هيتحفظ بيه الأمر الجديد (للعرض في النموذج قبل الحفظ).</summary>
     public Task<string> NextJobNumberAsync(CancellationToken cancellationToken = default) =>
@@ -210,6 +256,7 @@ public sealed partial class SilkScreenService
             FilmReady = request.FilmReady,
             ScreensReady = request.ScreensReady,
             Notes = request.Notes,
+            OrderDate = request.OrderDate ?? _clock.Today,
             CostPerPiece = cost.TotalUnitCost,
             SalePricePerPiece = request.SellingPricePerPiece,
             Status = string.IsNullOrWhiteSpace(request.InitialStatus) ? SilkStatus.ScreensPrep : request.InitialStatus,
@@ -230,8 +277,14 @@ public sealed partial class SilkScreenService
         await AuditMinimumOverrideAsync(job, minimum, request.MinQtyOverrideReason, cancellationToken);
 
         await SyncOrderPrintingCostAsync(job, cancellationToken);
+
+        // كل أمر سلك له أمر إنتاج بأربع مراحل — سلسلة مراحل واحدة في النظام كله.
+        if (job.ProductionOrderId is null)
+            await new SilkProductionOrderLinker(_db, _clock, _numbers).EnsureAsync(job, cancellationToken);
+
         await _audit.WriteAsync("silk.create", nameof(PrintingJob), job.Id.ToString(),
-            newValueJson: $"cost={job.CostPerPiece};price={job.SalePricePerPiece}", cancellationToken: cancellationToken);
+            newValueJson: $"cost={job.CostPerPiece};price={job.SalePricePerPiece};order={job.ProductionOrderId}",
+            cancellationToken: cancellationToken);
 
         return Result.Success(job);
     }
@@ -301,6 +354,10 @@ public sealed partial class SilkScreenService
         job.Status = status;
         await _db.SaveChangesAsync(cancellationToken);
 
+        // أمر اتلغى = أمر الإنتاج بتاعه يتلغى معاه.
+        if (status == SilkStatus.Cancelled)
+            await new SilkProductionOrderLinker(_db, _clock).CancelLinkedAsync(job.ProductionOrderId, cancellationToken);
+
         await _audit.WriteAsync("silk.status", nameof(PrintingJob), job.Id.ToString(),
             oldValueJson: previous, newValueJson: status, cancellationToken: cancellationToken);
         return Result.Success();
@@ -353,6 +410,143 @@ public sealed partial class SilkScreenService
         return Result.Success(job);
     }
 
+    /// <summary>
+    /// تسجيل إنتاج على مرحلة من مراحل أمر السلك (تحضير · طباعة · تجفيف · تشطيب).
+    /// الكمية الكلية للأمر = مخرج آخر مرحلة (أو أكبر مخرج لو لسه ماتسجلتش مرحلة نهائية) —
+    /// مش مجموع المراحل، عشان ٦٠٠ طباعة + ٦٠٠ تشطيب ما يبقوش ١٢٠٠ مطبوع.
+    /// الهالك بيتجمع مرة واحدة على الأمر من كل المراحل.
+    /// </summary>
+    public async Task<Result<PrintingJob>> LogStageProductionAsync(int jobId, string stage, int qtyIn, int qtyOut,
+        int defects, decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
+        CancellationToken cancellationToken = default)
+    {
+        if (!SilkProductionOrderLinker.StageNames.Contains(stage))
+            return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة غير معروفة"));
+        if (qtyOut < 0 || qtyIn < 0 || defects < 0)
+            return Result.Failure<PrintingJob>(new Error("silk.qty", "الكميات لا تكون سالبة"));
+        if (qtyOut > qtyIn)
+            return Result.Failure<PrintingJob>(new Error("silk.qtyOut", "الخارج أكبر من الداخل"));
+        if (pieceRate < 0m)
+            return Result.Failure<PrintingJob>(new Error("silk.pieceRate", "أجر القطعة لا يكون سالبًا"));
+
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        // مصدر واحد للتقدّم: بنسجل على أمر الإنتاج المربوط (ProductionService.LogBatchAsync)
+        // اللي بيحدّث OrderStageProgress كمان — مش سطر لوحده في سجل السلك.
+        var order = await new SilkProductionOrderLinker(_db, _clock, _numbers).EnsureAsync(job, cancellationToken);
+        var stageEntity = await _db.ProductionStages.FirstOrDefaultAsync(s => s.Name == stage, cancellationToken);
+        if (stageEntity is null)
+            return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة غير معروفة"));
+
+        // الأجر: لو أجر القطعة اتساب صفر والمرحلة متسجلة على عامل، بنجيب سعر المرحلة بتاعه
+        // (أحدث سعر بتاريخ سريان، وإلا سعر الإعداد) — نفس القاعدة اللي المسير بيعرضها.
+        // من غير كده الأجر بيتسجل صفر والمرحلة بتتحسب أجور محدش استلمها.
+        var effectiveRate = pieceRate > 0m ? pieceRate : 0m;
+        if (effectiveRate <= 0m && employeeId is int rateEmployee)
+            effectiveRate = await ResolveStageRateAsync(rateEmployee, stage, cancellationToken);
+
+        var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
+        var batch = await production.LogBatchAsync(order.Id, _clock.Today,
+            new[] { new ProductionLogRow(employeeId, stageEntity.Id, qtyOut, defects, 0, minutesWorked,
+                effectiveRate > 0m ? effectiveRate : null) },
+            cancellationToken: cancellationToken);
+        if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
+
+        // الكمية الكلية = مخرج آخر مرحلة، والهالك مجموع المراحل — من نفس سجلات أمر الإنتاج.
+        var logs = await _db.ProductionLogs.Where(l => l.ProductionOrderId == order.Id).ToListAsync(cancellationToken);
+        var stageNames = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var finished = logs.Where(l => l.StageId is int id
+                                       && stageNames.TryGetValue(id, out var name) && name == "تشطيب")
+            .Sum(l => l.QtyGood);
+        job.QtyPrinted = finished > 0
+            ? finished
+            : logs.GroupBy(l => l.StageId).Select(g => g.Sum(x => x.QtyGood)).DefaultIfEmpty(0).Max();
+        job.DefectQty = logs.Sum(l => l.QtyDefect);
+        job.Status = StatusAfterStage(stage, job.QtyPrinted >= job.QtyRequired);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("silk.stage.production", nameof(PrintingJob), job.Id.ToString(),
+            newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={effectiveRate};" +
+                          $"order={order.Id};printed={job.QtyPrinted}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(job);
+    }
+
+    /// <summary>
+    /// الحالة بعد تسجيل مرحلة: كل مرحلة بتقدّم الأمر لخطوتها، والتشطيب بس هو اللي بيقفل الأمر.
+    /// قبل كده كانت الحالة بتتحدد من الكمية لوحدها، فتسجيل ٢٠٠ قطعة على «تحضير» كان بيخلّي
+    /// الأمر «مكتمل» قبل ما يتطبع أصلاً.
+    /// </summary>
+    private static string StatusAfterStage(string stage, bool reachedRequired) => stage switch
+    {
+        "تحضير" => SilkStatus.ScreensPrep,
+        "طباعة" => SilkStatus.Printing,
+        "تجفيف" => SilkStatus.Dryer,
+        "تشطيب" => reachedRequired ? SilkStatus.Completed : SilkStatus.Quality,
+        _ => SilkStatus.Printing
+    };
+
+    /// <summary>
+    /// عمال المرحلة وسعر كل واحد فيها — للاختيار في ديالوج تسجيل الإنتاج.
+    /// السعر بنفس قاعدة ResolveStageRateAsync عشان اللي بيتعرض هو اللي بيتسجل.
+    /// </summary>
+    public async Task<List<(int EmployeeId, string Name, decimal PieceRate)>> StageWorkersAsync(string stage,
+        CancellationToken cancellationToken = default)
+    {
+        var stageEntity = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stage, cancellationToken);
+        if (stageEntity is null) return new List<(int, string, decimal)>();
+
+        var today = _clock.Today;
+        var employees = await (
+            from rate in _db.EmployeeStageRates.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking() on rate.EmployeeId equals employee.Id
+            where rate.StageId == stageEntity.Id && !employee.IsDeleted && employee.Status == "active"
+            select new { employee.Id, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stageEntity.Id && r.EffectiveFrom <= today)
+            .Select(r => new { r.EmployeeId, r.PieceRate, r.EffectiveFrom })
+            .ToListAsync(cancellationToken);
+
+        return employees.Select(e =>
+        {
+            var latest = dated.Where(d => d.EmployeeId == e.Id)
+                .OrderByDescending(d => d.EffectiveFrom)
+                .Select(d => (decimal?)d.PieceRate)
+                .FirstOrDefault();
+            return (e.Id, e.FullName, latest ?? e.PieceRate);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// سعر المرحلة للعامل: أحدث سعر بتاريخ سريان (StagePieceRates) وإلا سعر الإعداد (EmployeeStageRates).
+    /// نفس قاعدة PayrollService.EligibleEmployeesAsync، عشان الأجر اللي بيتسجل على المرحلة
+    /// يبقى هو نفسه اللي المسير بيحسبه — مش رقمين لنفس الشغل.
+    /// </summary>
+    public async Task<decimal> ResolveStageRateAsync(int employeeId, string stage,
+        CancellationToken cancellationToken = default)
+    {
+        var stageEntity = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stage, cancellationToken);
+        if (stageEntity is null) return 0m;
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageEntity.Id && r.EffectiveFrom <= _clock.Today)
+            .OrderByDescending(r => r.EffectiveFrom)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (dated is decimal rate && rate > 0m) return rate;
+
+        var setting = await _db.EmployeeStageRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageEntity.Id)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        return setting ?? 0m;
+    }
+
     /// <summary>تحصيل: يسجّل الدفعة ويعيد حساب المتبقي وحالة السداد.</summary>
     public async Task<Result<SavedPrintingJobFigures>> SettleAsync(int jobId, decimal amount, DateOnly date,
         string method, string? notes, CancellationToken cancellationToken = default)
@@ -401,6 +595,7 @@ public sealed partial class SilkScreenService
         job.IsDeleted = true;
         job.Status = SilkStatus.Cancelled;
         await _db.SaveChangesAsync(cancellationToken);
+        await new SilkProductionOrderLinker(_db, _clock).CancelLinkedAsync(job.ProductionOrderId, cancellationToken);
 
         await _audit.WriteAsync("silk.delete", nameof(PrintingJob), jobId.ToString(), cancellationToken: cancellationToken);
         return Result.Success();
@@ -553,6 +748,18 @@ public sealed partial class SilkScreenService
                 r.Status, SilkStatus.Label(r.Status), r.CostPerPiece, r.SalePricePerPiece, figures);
         }).ToList();
 
+        // عدادات التبويبات من القايمة كلها قبل التقسيم لصفحات وقبل فلتر التبويب نفسه.
+        var tabCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["all"] = mapped.Count,
+            ["screens"] = mapped.Count(r => r.Status == SilkStatus.ScreensPrep),
+            ["printing"] = mapped.Count(r => r.Status == SilkStatus.Printing),
+            ["dryer"] = mapped.Count(r => r.Status == SilkStatus.Dryer),
+            ["qc"] = mapped.Count(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed),
+            ["unpaid"] = mapped.Count(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid),
+            ["linked"] = mapped.Count(r => r.OrderNumber is not null)
+        };
+
         mapped = filter.Tab switch
         {
             "screens" => mapped.Where(r => r.Status == SilkStatus.ScreensPrep).ToList(),
@@ -582,7 +789,7 @@ public sealed partial class SilkScreenService
             all.Sum(j => j.DefectQty),
             settledRevenue);
 
-        return new SilkListResult(paged, total, kpis);
+        return new SilkListResult(paged, total, kpis, tabCounts);
     }
 
     private async Task<decimal> PaidAsync(int jobId, CancellationToken cancellationToken) =>

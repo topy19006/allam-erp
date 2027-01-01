@@ -76,8 +76,36 @@ public sealed partial class PurchasesViewModel : ObservableObject
 
     private readonly PurchasesQueryService _purchases;
     private readonly AllamErp.Shared.IClock _clock;
+    private readonly AllamErp.Wpf.Services.PaperPrintService _paper;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string searchText = UiState.Get("purchases.search");
     [ObservableProperty] private string statusFilter = "الكل";
     [ObservableProperty] private SupplierFilterOption? supplierFilter;
@@ -100,10 +128,12 @@ public sealed partial class PurchasesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock)
+    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock,
+        AllamErp.Wpf.Services.PaperPrintService paper)
     {
         _purchases = purchases;
         _clock = clock;
+        _paper = paper;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
 
@@ -185,6 +215,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} أمر";
             ResultsLabel = $"{_total.ToString("N0", CultureInfo.InvariantCulture)} نتيجة";
+            MarkLoaded();
         }
         finally
         {
@@ -303,29 +334,20 @@ public sealed partial class PurchasesViewModel : ObservableObject
                 $"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
                 "اطبع")) return;
 
-        var sections = new List<ExportSection>();
-        foreach (var order in selected)
-        {
-            var lines = await _purchases.OrderLinesAsync(order.Id);
-            sections.Add(new ExportSection($"أمر {order.Number} — {order.Supplier} — {order.Total} ج.م",
-                new[] { new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
-                    new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
-                    new ExportColumn("الإجمالي", 1.2f, true) },
-                lines.Select(l => (IReadOnlyList<string>)new[]
-                {
-                    l.Sku, l.Name, QtyFormat.Value(l.Qty),
-                    l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
-                    l.Total.ToString("N2", CultureInfo.InvariantCulture)
-                }).ToList(),
-                new[] { $"المتبقي للتوريد: {order.Remaining} ج.م" }));
-        }
-
+        // مستند مورد رسمي لكل أمر — مش تقرير جدول: ترويسة الشركة وبيانات المورد والبنود
+        // وقبل الضريبة والضريبة والإجمالي، وصفحة لكل أمر في نفس الملف.
         try
         {
-            var path = ReportExporter.Pdf("أوامر شراء مختارة",
-                $"{selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر — طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
-                sections, ExportHeader.Default);
-            Message = $"اتحفظ ملف الأوامر: {path}";
+            var printed = await _paper.PrintPurchaseOrdersAsync(selected.Select(order => order.Id).ToList());
+            if (printed.IsFailure)
+            {
+                Message = printed.Error.Message;
+                HasMessage = true;
+                return;
+            }
+
+            Message = $"اتحفظ ملف الأوامر: {printed.Value}";
+            AllamErp.Wpf.Services.PrintService.Open(printed.Value);
         }
         catch (Exception ex)
         {

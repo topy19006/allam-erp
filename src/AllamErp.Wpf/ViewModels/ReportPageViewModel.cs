@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Services;
@@ -22,6 +22,72 @@ public abstract partial class ReportPageViewModel : ObservableObject
     [ObservableProperty] private DateTime? fromDate;
     [ObservableProperty] private DateTime? toDate;
     [ObservableProperty] private bool isLoading;
+
+    /// <summary>
+    /// أول تحميل خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>
+    /// العلامة مابتظهرش قبل ١٨٠ مللي: التقرير اللي بيتحمّل في ٥٠ مللي كانه بيعمل وميض،
+    /// والوميض أسوأ من إننا نسيب الشاشة زي ما هي. الشاشة البطيئة بس هي اللي بتشوف العلامة.
+    /// </summary>
+    /// <summary>
+    /// مدة التأخير البصري قبل ما الهيكل أو العلامة يظهروا. قابلة للتغيير عشان الاختبارات
+    /// تبقى حتمية (صفر = فوري) من غير ما تعتمد على توقيت.
+    /// </summary>
+    public int VisualDelayMs { get; set; } = 180;
+
+    private bool _showLoadingVisual;
+    private int _visualToken;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        if (value)
+        {
+            var token = ++_visualToken;
+            _ = ShowLoadingVisualAfterDelayAsync(token);
+            return;
+        }
+
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && IsLoading) SetLoadingVisual(true);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>
+    /// التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث». الفشل مش «تحديث»:
+    /// شاشة من غير بيانات لازم تفضل على الهيكل الرمادي، لأن ستارة «الأرقام دي من آخر تحديث»
+    /// على شاشة فاضية كذب.
+    /// </summary>
+    protected void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool hasStatus;
 
@@ -192,6 +258,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
     /// <summary>بيتنده في آخر تحميل كل تقرير عشان يكتب «آخر تحديث».</summary>
     protected void MarkUpdated()
     {
+        MarkLoaded();
         LastUpdatedLabel = $"آخر تحديث {DateTime.Now:HH:mm}";
     }
 

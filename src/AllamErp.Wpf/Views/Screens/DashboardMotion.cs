@@ -11,56 +11,6 @@ using AllamErp.Wpf.Theme;
 namespace AllamErp.Wpf.Views.Screens;
 
 /// <summary>
-/// حركة شاشة الرئيسية: الكروت بتدخل واحدة ورا التانية بإزاحة ١٢px وتلاشي.
-///
-/// الأرقام والمنحنى من محرك السبرينج في الكور (MotionTokens / SpringMotion):
-/// سبرينج A = 520/38 ≈ 260ms من غير تجاوز. بيتحرك Transform وOpacity بس
-/// (مفيش Width/Height/Margin بيتحركوا، فمفيش re-layout)، والكروت المتحركة
-/// في اللحظة 8 — أقل من حد الـ40.
-///
-/// البدائل جوه المحرك نفسه: «تقليل الحركة» = مفيش حركة، وجهاز بطيء = مدد v6 (140ms)
-/// بنفس الشكل — مش محتاجين نكررها هنا.
-/// </summary>
-public static class DashboardMotion
-{
-    /// <summary>بين كل كارت والتاني.</summary>
-    public const int StepMs = 40;
-
-    /// <summary>إزاحة الدخول لتحت — نفس رقم انتقال الشاشة من ورقة الحركة.</summary>
-    public static readonly double OffsetY = MotionTokens.ScreenOffsetPx;
-
-    /// <summary>الكروت بتدخل بالتتابع على سبرينج A. لو الحركة مقفولة، كل حاجة بتظهر زي ما هي.</summary>
-    public static void StaggerIn(IReadOnlyList<FrameworkElement?> elements)
-    {
-        if (elements.Count == 0) return;
-
-        var index = 0;
-        foreach (var element in elements)
-        {
-            if (element is null) continue;
-
-            // المحرك بيكتب على TranslateTransform موجود؛ بنضمن إنه موجود قبل ما نبدأ.
-            var slide = element.RenderTransform as TranslateTransform;
-            if (slide is null || slide.IsFrozen)
-            {
-                slide = new TranslateTransform();
-                element.RenderTransform = slide;
-            }
-
-            var delay = index * StepMs;
-            index++;
-
-            element.Opacity = 0;
-            slide.Y = OffsetY;
-
-            SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
-            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);
-        }
-    }
-}
-
-
-/// <summary>
 /// شارت أعمدة «حركة الإنتاج» في الرئيسية: عمود لكل يوم، بينمو من خط الأساس لفوق.
 ///
 /// الحركة هنا مش layout: عنصر واحد بيرسم نفسه تاني كل إطار (Reveal)، مفيش Width/Height

@@ -12,9 +12,12 @@ public sealed record QuoteLineRow(int LineNo, string Description, decimal Qty, d
 
 public sealed record QuoteDetail(int Id, string Number, DateOnly Date, DateOnly? ValidUntil, string Status,
     string StatusLabel, string CustomerName, decimal Total, decimal Subtotal, decimal Vat, string? Terms,
-    IReadOnlyList<QuoteLineRow> Lines)
+    IReadOnlyList<QuoteLineRow> Lines,
+    // «النهاردة» بتيجي من ساعة الخدمة المحقونة، مش من ساعة الجهاز — عشان صلاحية العرض
+    // ماتتغيّرش لوحدها بين ليلة وضحاها.
+    DateOnly Today)
 {
-    public bool IsExpired => ValidUntil is not null && ValidUntil < DateOnly.FromDateTime(DateTime.Today);
+    public bool IsExpired => ValidUntil is not null && ValidUntil < Today;
     public bool CanConvert => Status != "invoiced" && !IsExpired;
 }
 
@@ -47,9 +50,10 @@ public sealed record StatementResult(string PartyName, string PartyCode, string 
     IReadOnlyList<PartyStatementRow> Rows);
 
 public sealed record AgingRow(int PartyId, string Code, string Name, string Phone, decimal Balance,
-    AgingBuckets Buckets, string WorstBucket, int OldestDays);
+    AgingBuckets Buckets, string WorstBucket, int OldestDays, decimal OpeningOnly = 0m);
 
-public sealed record AgingResult(string Kind, DateOnly AsOf, AgingBuckets Total, IReadOnlyList<AgingRow> Rows);
+public sealed record AgingResult(string Kind, DateOnly AsOf, AgingBuckets Total, IReadOnlyList<AgingRow> Rows,
+    decimal OpeningOnlyTotal = 0m);
 
 public sealed record CollectionAllocation(int InvoiceId, string InvoiceNumber, DateOnly InvoiceDate, decimal Amount);
 
@@ -107,7 +111,7 @@ public sealed partial class SalesService
         return new QuoteDetail(quote.Id, quote.QuoteNumber, quote.QuoteDate, quote.ValidUntil, quote.Status,
             statusLabel, customer?.Name ?? "—", RoundingPolicy.Money(quote.Total),
             RoundingPolicy.Money(quote.Subtotal), RoundingPolicy.Money(quote.VatAmount), customer?.PaymentTermsText,
-            lines);
+            lines, _clock.Today);
     }
 
     /// <summary>تحويل عرض السعر لفاتورة بنفس السعر — من غير أي إعادة تسعير.</summary>
@@ -505,28 +509,47 @@ public sealed partial class SalesService
             cancellationToken);
         if (customer is null) return null;
 
+        // الملغي مستثنى من الطرفين: الفاتورة الملغية مش مستحق، والإشعار الملغي مش خصم.
         var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.InvoiceDate <= to)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total }).ToListAsync(cancellationToken);
+            .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= to)
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total, i.PaidAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
         var invoiceIds = invoices.Select(i => i.Id).ToList();
-        var invoicePayments = await _db.InvoicePayments.AsNoTracking()
-            .Where(p => p.PaymentDate <= to && invoiceIds.Contains(p.InvoiceId))
-            .Select(p => new { p.PaymentDate, p.Amount, p.InvoiceId }).ToListAsync(cancellationToken);
+
+        // الدفعات من نفس مصدر الأعمار والرئيسية (`InvoicePaymentLedger`): دفعات الفواتير
+        // **وسندات القبض المرصودة**. قبل كده الكشف كان بيقرا `InvoicePayments` بس، فكل تحصيل
+        // اتسجل بسند قبض كان بيفضل ظاهر كأنه مستحق — ورصيد الكشف ما كانش يطابق المستحق.
+        var datedPayments = await InvoicePaymentLedger.RowsUpToAsync(_db, to, cancellationToken);
+        var invoicePayments = datedPayments.Where(p => invoiceIds.Contains(p.InvoiceId)).ToList();
+        var paidInvoiceIds = invoicePayments.Select(p => p.InvoiceId).ToHashSet();
+
         var credits = await _db.CreditNotes.AsNoTracking()
-            .Where(c => c.CustomerId == partyId && c.IssueDate <= to)
-            .Select(c => new { c.NoteNumber, c.IssueDate, c.Total }).ToListAsync(cancellationToken);
+            .Where(c => c.CustomerId == partyId && c.Status != "cancelled" && c.IssueDate <= to)
+            .Select(c => new { c.NoteNumber, c.IssueDate, c.Total, c.InvoiceId }).ToListAsync(cancellationToken);
 
         var invoiceNumbers = invoices.ToDictionary(i => i.Id, i => i.InvoiceNumber);
+        // الكشف بالعملة الأساسية: الفاتورة والإشعار بسعر صرف فاتورتهما، والدفعة بسعر يوم التحصيل.
+        var invoiceFx = invoices.ToDictionary(i => i.Id, i => i.FxRate);
 
         var customerRows = new List<PartyStatementRow>();
         foreach (var invoice in invoices)
             customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "invoice", invoice.InvoiceNumber, "فاتورة مبيعات",
-                invoice.Total, 0m, 0m));
+                InvoicePaymentLedger.ToBase(invoice.Total, invoice.FxRate), 0m, 0m));
         foreach (var note in credits)
-            customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m, note.Total, 0m));
+            customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m,
+                InvoicePaymentLedger.ToBase(note.Total, invoiceFx.GetValueOrDefault(note.InvoiceId)), 0m));
         foreach (var payment in invoicePayments)
-            customerRows.Add(new PartyStatementRow(payment.PaymentDate, "payment", "—",
-                $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m, payment.Amount, 0m));
+            customerRows.Add(new PartyStatementRow(payment.Date, "payment", "—",
+                $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m,
+                payment.BaseAmount > 0m ? payment.BaseAmount : payment.Amount, 0m));
+
+        // فاتورة عليها دفعة في رصيدها من غير مستند مؤرخ (بيانات مستوردة أو مدخلة يدوي):
+        // بتتعرض كدفعة بتاريخ الفاتورة — نفس القاعدة اللي المستحق بيستخدمها، وإلا الكشف
+        // كان بيطلع أعلى من الأعمار بنفس المبالغ دي.
+        foreach (var invoice in invoices.Where(i => !paidInvoiceIds.Contains(i.Id) && i.PaidAmount > 0m))
+            customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "payment", "—",
+                $"دفعة مسجلة على فاتورة {invoice.InvoiceNumber}", 0m,
+                RoundingPolicy.Money(InvoicePaymentLedger.ToBase(invoice.PaidAmount, invoice.FxRate)), 0m));
 
         var result = BuildStatement(customer.Name, customer.Code, "customer", from, to, customerRows);
         return customer.OpeningBalance == 0m
@@ -569,32 +592,37 @@ public sealed partial class SalesService
         if (kind == "supplier")
         {
             var suppliers = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
-                .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance, s.PaymentTermsDays })
+                .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance })
                 .ToListAsync(cancellationToken);
 
-            var bills = await _db.SupplierBills.AsNoTracking()
-                .Where(b => b.BillDate <= asOf && b.Status != "paid")
-                .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount })
-                .ToListAsync(cancellationToken);
+            // نفس مصدر لوحة المالك وشاشة المشتريات وتقرير أعمار الموردين: SupplierPayablesLedger.
+            // قبل كده الشاشة دي كانت بتقرا فواتير الموردين لوحدها بـ`Status != "paid"` من غير
+            // استثناء الملغي، فكانت بتطلع رقم رابع لنفس «المستحق للموردين».
+            var payables = (await SupplierPayablesLedger.LinesAsync(_db, cancellationToken))
+                .ToDictionary(line => line.SupplierId);
 
             foreach (var supplier in suppliers)
             {
-                var documents = bills.Where(b => b.SupplierId == supplier.Id)
-                    .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
-                        RoundingPolicy.Money(b.Total - b.PaidAmount)))
+                if (!payables.TryGetValue(supplier.Id, out var payable)) continue;
+
+                var documents = payable.Bills
+                    .Select(b => ((DateOnly?)b.DueDate, b.Remaining))
                     .ToList();
-                if (documents.Count == 0 && supplier.Balance != 0m)
-                    documents.Add((null, supplier.Balance));
+
+                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
+                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
+                var openingOnly = payable.FromStoredBalance ? payable.Total : 0m;
 
                 var buckets = PartyAging.Bucket(documents, asOf);
-                if (buckets.Total == 0m && supplier.Balance == 0m) continue;
+                if (buckets.Total == 0m && openingOnly == 0m) continue;
 
-                var oldest = bills.Where(b => b.SupplierId == supplier.Id && b.Total - b.PaidAmount > 0m)
-                    .Select(b => asOf.DayNumber - (b.DueDate ?? b.BillDate).DayNumber)
+                var oldest = documents
+                    .Select(b => asOf.DayNumber - (b.Item1 ?? asOf).DayNumber)
                     .DefaultIfEmpty(0).Max();
 
                 rows.Add(new AgingRow(supplier.Id, supplier.Code, supplier.Name, supplier.Phone ?? "—",
-                    RoundingPolicy.Money(supplier.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+                    RoundingPolicy.Money(supplier.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest),
+                    openingOnly));
             }
         }
         else
@@ -603,33 +631,15 @@ public sealed partial class SalesService
                 .Select(c => new { c.Id, c.Code, c.Name, c.Phone, c.Balance, c.PaymentTermsDays })
                 .ToListAsync(cancellationToken);
 
-            // المتبقي بيتحسب من التحصيلات اللي تاريخها لحد اليوم المطلوب — مش من PaidAmount
-            // (رقم جاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق كانت بتقلّل متأخرات فترة قديمة).
-            var invoices = await _db.Invoices.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
-                            && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-                .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
-                .ToListAsync(cancellationToken);
-
-            var paidByInvoice = await _db.InvoicePayments.AsNoTracking()
-                .Where(p => p.PaymentDate <= asOf)
-                .GroupBy(p => p.InvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
-
-            // الإشعارات الدائنة بتقلّل المستحق على الفاتورة، ورصيد العميل بيتقلّل بيها كمان —
-            // من غير الخصم هنا الأعمار كانت بتطلع أكبر من رصيد العميل بإجمالي الإشعارات المفتوحة.
-            // نفس المبلغ، بس التجميع في القاعدة: صف واحد لكل فاتورة بدل تحميل كل الإشعارات
-            // في الذاكرة وتجميعها هنا (ده اللي ضاعف زمن شاشة الأعمار).
-            var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
-                .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
-                .GroupBy(c => c.InvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            // المستحق بيتقرا من InvoicePaymentLedger — نفس مصدر لوحة المالك والرئيسية:
+            // دفعات الفواتير + سندات القبض المرصودة بتاريخ، والإشعارات الدائنة، والتقييد عند صفر.
+            // قبل كده الشاشة دي كانت بتقرا دفعات الفواتير بس (من غير سندات القبض)، فكانت
+            // بتطلع متأخرات أكبر من اللوحة لنفس العميل.
+            var openInvoices = await InvoicePaymentLedger.OpenInvoicesAsync(_db, asOf, cancellationToken);
 
             // تجميع المستندات مرة واحدة بالعميل: البحث الخطي لكل عميل كان بيخلي الشاشة
             // تقرا ٦٠ ألف فاتورة × ١٢ ألف عميل.
-            var byCustomer = invoices.GroupBy(i => i.CustomerId)
+            var byCustomer = openInvoices.GroupBy(i => i.CustomerId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             foreach (var customer in customers)
@@ -640,38 +650,29 @@ public sealed partial class SalesService
                 if (customerInvoices is not null)
                 {
                     foreach (var invoice in customerInvoices)
-                    {
-                        var credit = creditedByInvoice.TryGetValue(invoice.Id, out var creditedAmount)
-                            ? creditedAmount
-                            : 0m;
-                        var paid = paidByInvoice.TryGetValue(invoice.Id, out var paidAmount)
-                            ? paidAmount
-                            : invoice.PaidAmount;
-                        documents.Add(((DateOnly?)(invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays)),
-                            RoundingPolicy.Money(invoice.Total - paid - credit)));
-                    }
+                        documents.Add((invoice.DueDate, invoice.Remaining));
                 }
 
-                if (documents.Count == 0 && customer.Balance != 0m)
-                    documents.Add((null, customer.Balance));
+                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
+                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
+                var openingOnly = documents.Count == 0 ? RoundingPolicy.Money(customer.Balance) : 0m;
 
                 var buckets = PartyAging.Bucket(documents, asOf);
                 if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
                 var oldest = customerInvoices is null
                     ? 0
-                    : customerInvoices.Where(i => i.Total - i.PaidAmount
-                                                  - (creditedByInvoice.TryGetValue(i.Id, out var c) ? c : 0m) > 0m)
-                        .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
-                        .DefaultIfEmpty(0).Max();
+                    : customerInvoices.Select(i => asOf.DayNumber - i.DueDate.DayNumber).DefaultIfEmpty(0).Max();
 
                 rows.Add(new AgingRow(customer.Id, customer.Code, customer.Name, customer.Phone ?? "—",
-                    RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+                    RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest),
+                    openingOnly));
             }
         }
 
         var total = rows.Aggregate(AgingBuckets.Empty, (current, row) => current.Add(row.Buckets));
-        return new AgingResult(kind, asOf, total, rows.OrderByDescending(r => r.Buckets.Total).ToList());
+        return new AgingResult(kind, asOf, total, rows.OrderByDescending(r => r.Buckets.Total).ToList(),
+            RoundingPolicy.Money(rows.Sum(r => r.OpeningOnly)));
     }
 
     private static string WorstBucket(AgingBuckets buckets)
@@ -1135,14 +1136,103 @@ public sealed partial class SalesService
             return Result.Failure<Invoice>(new Error("sales.subPrice",
                 "أمر السبليميشن مفيش له سعر بيع — حدّد السعر من الحاسبة الأول"));
 
+        // نسبة الضريبة الافتراضية من الإعدادات — نفس اللي بتحصل لأي فاتورة بيع من الشاشة.
+        // كانت صفر، فكل فاتورة سبليميشن طلعت من النظام كانت ناقصة ضريبة في القيد والإقرار.
+        var vatRate = await _settings.DefaultVatRateAsync(cancellationToken);
         var lines = new List<SalesLineRequest>
         {
-            new(1, null, $"سبليميشن — {order.DesignName ?? order.OrderNumber}", metres, unitPrice, 0m, 0m)
+            new(1, null, $"سبليميشن — {order.DesignName ?? order.OrderNumber}", metres, unitPrice, 0m, vatRate)
         };
 
         var date = invoiceDate ?? _clock.Today;
         var request = new InvoiceRequest(order.CustomerId, date, date.AddDays(30), lines,
             DiscountKind.None, 0m, 0m, null, SublimationOrderId: order.Id);
+
+        return await CreateInvoiceAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// فاتورة من أمر إنتاج (الخياطة وغيرها): الأمر كان ليه سعر وكمية وتكلفة على الشاشة،
+    /// ومفيش طريق يوصّل إيراده لفاتورة وقيد. بند واحد من الأمر، والربط على ProductionOrderId.
+    /// </summary>
+    public async Task<Result<Invoice>> CreateInvoiceFromProductionOrderAsync(int orderId,
+        DateOnly? invoiceDate = null, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.ProductionOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null)
+            return Result.Failure<Invoice>(new Error("sales.prodOrder", "أمر الإنتاج غير موجود"));
+        if (order.Status == "cancelled")
+            return Result.Failure<Invoice>(new Error("sales.prodCancelled", "الأمر ملغي — مينفعش يتفوتر"));
+
+        var existing = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.ProductionOrderId == orderId && !i.IsDeleted, cancellationToken);
+        if (existing is not null)
+            return Result.Failure<Invoice>(new Error("sales.prodInvoiced",
+                $"الأمر متفوتر بالفعل في {existing.InvoiceNumber}"));
+
+        if (order.Qty <= 0)
+            return Result.Failure<Invoice>(new Error("sales.prodQty", "كمية الأمر صفر — ظبط الكمية الأول"));
+        if (order.SalePrice <= 0m)
+            return Result.Failure<Invoice>(new Error("sales.prodPrice",
+                "الأمر مفيش له سعر بيع — حدّد سعر القطعة الأول"));
+
+        var vatRate = await _settings.DefaultVatRateAsync(cancellationToken);
+        var title = string.IsNullOrWhiteSpace(order.ProductName) ? "أمر إنتاج" : order.ProductName!;
+        var lines = new List<SalesLineRequest>
+        {
+            new(1, null, $"{title} ({order.OrderNumber})", order.Qty, order.SalePrice, 0m, vatRate)
+        };
+
+        var date = invoiceDate ?? _clock.Today;
+        var request = new InvoiceRequest(order.CustomerId, date, date.AddDays(30), lines,
+            DiscountKind.None, 0m, 0m, null, ProductionOrderId: order.Id);
+
+        return await CreateInvoiceAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// فاتورة من أمر DTF: الأمر كان بيتكلف على الشاشة ومش بيوصل لأي فاتورة ولا قيد إيراد.
+    /// بند واحد بوصف الأمر، والكمية والسعر من الأمر نفسه، والربط محفوظ على الفاتورة
+    /// (وقيد الإيراد بيتولد من الفاتورة زي أي فاتورة بيع).
+    /// </summary>
+    public async Task<Result<Invoice>> CreateInvoiceFromDtfAsync(int orderId, DateOnly? invoiceDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null)
+            return Result.Failure<Invoice>(new Error("sales.dtfOrder", "أمر DTF غير موجود"));
+        if (order.Status == DtfStatus.Cancelled)
+            return Result.Failure<Invoice>(new Error("sales.dtfCancelled", "أمر DTF ملغي — مينفعش يتفوتر"));
+
+        var existing = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.DtfOrderId == orderId && !i.IsDeleted, cancellationToken);
+        if (existing is not null)
+            return Result.Failure<Invoice>(new Error("sales.dtfInvoiced",
+                $"أمر DTF متفوتر بالفعل في {existing.InvoiceNumber}"));
+
+        var qty = order.QtyRequired > 0 ? order.QtyRequired : order.QtyProduced;
+        if (qty <= 0)
+            return Result.Failure<Invoice>(new Error("sales.dtfQty", "كمية أمر DTF صفر — ظبط الكمية الأول"));
+
+        // ٤ خانات عشرية زي أعمدة الفلوس، عشان إجمالي البند يرجع مطابق لسعر الأمر بالقرش.
+        var unitPrice = order.SellingPriceTotal > 0m ? Math.Round(order.SellingPriceTotal / qty, 4) : 0m;
+        if (unitPrice <= 0m)
+            return Result.Failure<Invoice>(new Error("sales.dtfPrice",
+                "أمر DTF مفيش له سعر بيع — حدّد سعر الأمر الأول"));
+
+        // نسبة الضريبة الافتراضية من الإعدادات — نفس اللي بتحصل لأي فاتورة بيع من الشاشة.
+        // لو سبتها صفر الفاتورة بتطلع من غير ضريبة والقيد بيطلع ناقص.
+        var vatRate = await _settings.DefaultVatRateAsync(cancellationToken);
+        var lines = new List<SalesLineRequest>
+        {
+            new(1, null, $"DTF — {order.JobName} ({order.OrderNumber})", qty, unitPrice, 0m, vatRate)
+        };
+
+        var date = invoiceDate ?? _clock.Today;
+        var request = new InvoiceRequest(order.CustomerId, date, date.AddDays(30), lines,
+            DiscountKind.None, 0m, 0m, null, DtfOrderId: order.Id);
 
         return await CreateInvoiceAsync(request, cancellationToken);
     }

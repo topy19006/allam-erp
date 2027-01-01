@@ -69,11 +69,12 @@ public sealed partial class SilkScreensViewModel : ObservableObject
         ReadyCount = rows.Count(row => row.State == "ready").ToString("N0", CultureInfo.InvariantCulture);
         RefreshCount = rows.Count(row => row.State == "needs_refresh").ToString("N0", CultureInfo.InvariantCulture);
 
-        var jobs = await _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted)
-            .OrderByDescending(j => j.Id).Take(200)
-            .Select(j => new { j.Id, j.JobNumber, j.QtyRequired }).ToListAsync();
+        var jobPicks = await _silk.ListJobOptionsAsync();
         Jobs.Clear();
-        foreach (var job in jobs) Jobs.Add(new SilkJobOption(job.Id, $"{job.JobNumber} — {job.QtyRequired} قطعة"));
+        foreach (var job in jobPicks.Rows)
+            Jobs.Add(new SilkJobOption(job.Id, $"{job.JobNumber} — {job.DesignName}"));
+        if (jobPicks.Total > jobPicks.Rows.Count)
+            Jobs.Add(new SilkJobOption(0, $"فيه {jobPicks.Total - jobPicks.Rows.Count} أمر تاني مش في القايمة — استخدم البحث"));
     }
 
     [RelayCommand]

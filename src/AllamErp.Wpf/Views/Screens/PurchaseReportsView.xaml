@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <Grid>
     <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ترويسة طباعة موحّدة -->
@@ -143,7 +144,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="460"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تقرير المشتريات">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Binding="{Binding A}" Width="120"
+                        <DataGridTextColumn Binding="{Binding A}" Width="120" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
@@ -155,35 +156,35 @@
                                 <TextBlock Text="{Binding DataContext.H2, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding C}" Width="140"
+                        <DataGridTextColumn Binding="{Binding C}" Width="140" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="{Binding DataContext.H3, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding D}" Width="120"
+                        <DataGridTextColumn Binding="{Binding D}" Width="120" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="{Binding DataContext.H4, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding E}" Width="130"
+                        <DataGridTextColumn Binding="{Binding E}" Width="130" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="{Binding DataContext.H5, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding F}" Width="130"
+                        <DataGridTextColumn Binding="{Binding F}" Width="130" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="{Binding DataContext.H6, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding G}" Width="130"
+                        <DataGridTextColumn Binding="{Binding G}" Width="130" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
@@ -202,4 +203,25 @@
             </Grid>
         </Border>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

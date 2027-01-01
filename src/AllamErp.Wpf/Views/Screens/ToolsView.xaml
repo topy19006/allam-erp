@@ -17,7 +17,7 @@
     </UserControl.Resources>
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="{StaticResource StackGap}">
+            <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
 
                 <Grid Margin="{StaticResource StackGap}">
                     <Grid.ColumnDefinitions>
@@ -61,7 +61,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12">
+                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12" controls:Spotlight.On="True">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <Border Style="{StaticResource IconBadge}">
@@ -271,7 +271,7 @@
                     </Border>
 
                     <StackPanel Grid.Column="1">
-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
+                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
                             <StackPanel>
                                 <TextBlock Text="تحديث البرنامج" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="فحص النسخة الجديدة وتنزيلها مع نسخة احتياطية قبل التثبيت"
@@ -288,7 +288,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                             <StackPanel>
                                 <TextBlock Text="مولّد الملصقات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource CardDescription}"
@@ -365,7 +365,7 @@
                 </Border>
 
                 <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
@@ -406,9 +406,25 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="6" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

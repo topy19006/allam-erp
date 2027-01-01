@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using AllamErp.Domain.Common;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -49,6 +51,51 @@ public sealed partial class StockTransferViewModel : ObservableObject
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public StockTransferViewModel(InventoryService inventory, IAppDbContext db)
     {
         _inventory = inventory;
@@ -86,6 +133,10 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         _loading = true;
         try
         {
@@ -113,16 +164,22 @@ public sealed partial class StockTransferViewModel : ObservableObject
         }
 
         await RefreshAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     partial void OnSelectedItemChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) _ = LoadAvailableAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
     }
 
     partial void OnFromWarehouseChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) _ = LoadAvailableAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
     }
 
     partial void OnStepChanged(int value)
@@ -141,7 +198,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
             .Where(b => b.ItemId == SelectedItem.Id && b.WarehouseId == FromWarehouse.Id)
             .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync() ?? 0m;
 
-        AvailableHint = $"المتاح في {FromWarehouse.Label}: {available.ToString("N2", CultureInfo.InvariantCulture)}";
+        AvailableHint = $"المتاح في {FromWarehouse.Label}: {ArFormat.Number(available, "N2")}";
     }
 
     private readonly List<TransferRow> _allTransfers = new();
@@ -167,6 +224,10 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _allTransfers.Clear();
         // معامل التخزين من الـprovider — لازم يتقرا برّه الاستعلام (شوف MoneySumScale).
@@ -213,6 +274,12 @@ public sealed partial class StockTransferViewModel : ObservableObject
         OlderHint = HasOlderTransfers
             ? $"بيبان آخر {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} تحويل من {(total).ToString("N0", CultureInfo.InvariantCulture)} — فيه تحويلات أقدم مش ظاهرة"
             : string.Empty;
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>تسمية حالة التحويل: قبل كده كل حاجة غير «معتمد» كانت بتظهر «مسودة».</summary>
@@ -317,7 +384,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
         }
 
         Summary = $"{FromWarehouse.Label} ← {ToWarehouse.Label} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
-                  $"إجمالي الكمية {Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture)}";
+                  $"إجمالي الكمية {ArFormat.Number(Lines.Sum(l => l.Qty), "N2")}";
         Step = 2;
     }
 

@@ -24,10 +24,14 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
 {
     private readonly InventoryQueryService _inventory;
 
+    // الساعة محفوظة كمان للعنوان: «حتى …» لازم يقول نفس اليوم اللي الأرقام اتحسبت عليه.
+    private readonly IClock _clock;
+
     public ReportStockAgingViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
         : base(new ReportCatalogService(db, clock, user), settings)
     {
-        _inventory = new InventoryQueryService(db);
+        _inventory = new InventoryQueryService(db, clock);
+        _clock = clock;
     }
 
     public override string ReportKey => "aging";
@@ -98,7 +102,7 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             TotalValue = MoneyFormat.Amount(aging.Sum(row => row.Value));
             DeadValueLabel = MoneyFormat.Amount(dead.Sum(row => row.Value));
             BelowMinCount = cover.Count.ToString("N0", CultureInfo.InvariantCulture);
-            Subtitle = $"حتى {DateTime.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
+            Subtitle = $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
             MarkUpdated();
             SetStatus(string.Empty);
         }

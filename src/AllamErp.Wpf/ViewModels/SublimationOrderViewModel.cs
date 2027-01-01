@@ -10,6 +10,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -20,7 +21,7 @@ public sealed record SublimationModeOption(OperationMode Value, string Label);
 /// <summary>أمانة قماش العميل كخيار في شاشة الأمر — الرصيد بالمتر.</summary>
 public sealed record SublimationCustodyOption(int Id, string FabricDesc, decimal Balance, decimal RollWidthCm)
 {
-    public string Label => $"{FabricDesc} — متاح {(Balance).ToString("N2", CultureInfo.InvariantCulture)} متر · عرض {(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
+    public string Label => $"{FabricDesc} — متاح {ArFormat.Number((Balance), "N2")} متر · عرض {(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
 }
 
 /// <summary>صنف القماش من المخزن (لما القماش بتاعنا).</summary>
@@ -168,7 +169,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (FabricIsCustomerOwned) SelectedFabricItem = null;
     }
 
-    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => _ = LoadCustodyAsync();
+    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
 
     partial void OnMachineOwnedChanged(bool value)
     {

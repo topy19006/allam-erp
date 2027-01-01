@@ -140,7 +140,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
     {
         var today = _clock.Today;
         var result = await _sales.PostCommissionsAsync(today.Year, today.Month, today);
-        Show(result.IsFailure ? result.Error.Message : $"اترحّلت عمولات بقيمة {(result.Value).ToString("N2", CultureInfo.InvariantCulture)}");
+        Show(result.IsFailure ? result.Error.Message : $"اترحّلت عمولات بقيمة {ArFormat.Number((result.Value), "N2")}");
         if (result.IsSuccess) await LoadAsync();
     }
 
@@ -155,7 +155,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
 
         var today = _clock.Today;
         var result = await _sales.PayCommissionsAsync(today.Year, today.Month, today, SelectedCashBox.Key);
-        Show(result.IsFailure ? result.Error.Message : $"اتصرفت عمولات بقيمة {(result.Value).ToString("N2", CultureInfo.InvariantCulture)}");
+        Show(result.IsFailure ? result.Error.Message : $"اتصرفت عمولات بقيمة {ArFormat.Number((result.Value), "N2")}");
         if (result.IsSuccess) await LoadAsync();
     }
 

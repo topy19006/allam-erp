@@ -30,6 +30,33 @@ public sealed partial class StatementsViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string asOfText = string.Empty;
     [ObservableProperty] private string fromText = string.Empty;
     [ObservableProperty] private string toText = string.Empty;
@@ -91,6 +118,7 @@ public sealed partial class StatementsViewModel : ObservableObject
 
             // أول بلوك جاهز: الشاشة تعرضه فورًا بدل سكيلتون فاضي.
             IsLoading = false;
+            MarkLoaded();
 
             _cashFlow.Clear();
             foreach (var row in await _statements.CashFlowAsync(asOf.Year))
@@ -170,7 +198,7 @@ public sealed partial class StatementsViewModel : ObservableObject
 
         CostCenters.Clear();
         foreach (var center in _costCenters.Where(c => Match(c.Name)))
-            CostCenters.Add(new MoneyRowItem($"{center.Name} (مصروفات {center.Expenses.ToString("N2", CultureInfo.InvariantCulture)} · أجور {center.Wages.ToString("N2", CultureInfo.InvariantCulture)})", center.Total));
+            CostCenters.Add(new MoneyRowItem($"{center.Name} (مصروفات {ArFormat.Number(center.Expenses, "N2")} · أجور {ArFormat.Number(center.Wages, "N2")})", center.Total));
 
         FilterNote = filtering
             ? "الأرقام المعروضة بعد البحث — الإجماليات بتتحسب على الصفوف المطابقة بس، مش على الميزانية الكاملة."

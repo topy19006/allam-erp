@@ -55,6 +55,33 @@ public sealed partial class SalesViewModel : ObservableObject
     private readonly AllamErp.Wpf.Services.DocumentShareService? _share;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string statusFilter = "الكل";
     [ObservableProperty] private string totalLabel = "0";
@@ -65,6 +92,13 @@ public sealed partial class SalesViewModel : ObservableObject
     [ObservableProperty] private string outstandingHint = string.Empty;
     [ObservableProperty] private string overdueHint = string.Empty;
     [ObservableProperty] private string totalHint = string.Empty;
+
+    /// <summary>
+    /// سطر تحت «إجمالي الفواتير»: منها ضريبة كذا · صافي المبيعات كذا.
+    /// الرقم الكبير شامل الضريبة (اللي بيتحصّل)، والصافي هو إيراد البيع —
+    /// والاتنين بيتحسبوا مرة واحدة في <c>SalesSummary</c> مش هنا ولا في الـXAML.
+    /// </summary>
+    [ObservableProperty] private string totalTaxNetHint = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
@@ -147,6 +181,10 @@ public sealed partial class SalesViewModel : ObservableObject
             OutstandingLabel = s.Outstanding.ToString("N0", CultureInfo.InvariantCulture);
             OverdueLabel = s.Overdue.ToString("N0", CultureInfo.InvariantCulture);
 
+            TotalTaxNetHint =
+                $"منها ضريبة: {s.Tax.ToString("N0", CultureInfo.InvariantCulture)} · " +
+                $"صافي المبيعات: {s.Net.ToString("N0", CultureInfo.InvariantCulture)}";
+
             var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
             CollectedHint = $"{ArFormat.Percent(rate, "N0")} من الإجمالي";
@@ -160,6 +198,7 @@ public sealed partial class SalesViewModel : ObservableObject
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
             PageCount = $"{pages.ToString("N0", CultureInfo.InvariantCulture)} صفحة";
             OnPropertyChanged(nameof(HasMore));
+            MarkLoaded();
         }
         finally
         {
@@ -206,9 +245,9 @@ public sealed partial class SalesViewModel : ObservableObject
         var summary = new[]
         {
             $"فواتير: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"الإجمالي: {s.Total.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
-            $"المحصّل: {s.Collected.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
-            $"المتبقي: {s.Outstanding.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+            $"الإجمالي: {ArFormat.Number(s.Total, "N2")} ج.م",
+            $"المحصّل: {ArFormat.Number(s.Collected, "N2")} ج.م",
+            $"المتبقي: {ArFormat.Number(s.Outstanding, "N2")} ج.م"
         };
 
         var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll("فواتير البيع", columns, rows, summary);

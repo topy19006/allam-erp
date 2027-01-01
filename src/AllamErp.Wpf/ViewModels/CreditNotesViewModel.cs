@@ -81,6 +81,51 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public CreditNotesViewModel(SalesService sales, IAppDbContext db, IClock clock, ICurrentUser user)
     {
         _sales = sales;
@@ -134,6 +179,10 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         Invoices.Clear();
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "paid" && i.Status != "cancelled")
@@ -150,6 +199,12 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
         SelectedInvoice ??= Invoices.FirstOrDefault();
         await RefreshAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     private static decimal ParseDecimal(string value) =>
@@ -185,7 +240,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         // الرقم ده بتاع الفاتورة المختارة، مش إجمالي جدول المرتجعات — فبيتسمّى باسمه صريح.
         ReturnableSummary = Returnable.Count == 0
             ? "الفاتورة المختارة مفيهاش سطور قابلة للترجيع"
-            : $"قابل للترجيع من الفاتورة المختارة: {(Returnable.Sum(r => r.Remaining)).ToString("N2", CultureInfo.InvariantCulture)} من أصل {(Returnable.Sum(r => r.Qty)).ToString("N2", CultureInfo.InvariantCulture)}";
+            : $"قابل للترجيع من الفاتورة المختارة: {ArFormat.Number((Returnable.Sum(r => r.Remaining)), "N2")} من أصل {ArFormat.Number((Returnable.Sum(r => r.Qty)), "N2")}";
     }
 
     partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
@@ -218,12 +273,22 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         var today = DateOnly.FromDateTime(DateTime.Today);
         _allCreditNotes.Clear();
         foreach (var row in await _sales.ListCreditNotesAsync(ParseDate(FromDate, today.AddMonths(-3)),
                      ParseDate(ToDate, today)))
             _allCreditNotes.Add(new CreditNoteRowItem(row));
         ApplyCreditFilter();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]
@@ -276,14 +341,14 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         var allowed = Returnable.Sum(r => r.Remaining);
         if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
         {
-            Message = $"الباقي القابل للإرجاع من الفاتورة دي {(allowed).ToString("N2", CultureInfo.InvariantCulture)} بس";
+            Message = $"الباقي القابل للإرجاع من الفاتورة دي {ArFormat.Number((allowed), "N2")} بس";
             MessageTone = "danger";
             return;
         }
 
         var result = await _sales.CreateCreditNoteWithStockAsync(SelectedInvoice.Id, today, Reason, lines);
         Message = result.IsSuccess
-            ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {(result.Value.Total).ToString("N2", CultureInfo.InvariantCulture)}" +
+            ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {ArFormat.Number((result.Value.Total), "N2")}" +
               (result.Value.StockReturned ? " — والكمية رجعت للمخزن" : string.Empty)
             : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";

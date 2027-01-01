@@ -104,8 +104,10 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
 
         var dashboard = await Insights().OwnerDashboardAsync();
 
-        dashboard.Numbers.Should().HaveCount(7);
-        dashboard.Find("sales")!.Value.Should().Be(1140m);
+        // ٨ أرقام: زاد «رصيد افتتاحي غير مرتبط بفواتير» — رقم منفصل عن المستحق على العملاء.
+        dashboard.Numbers.Should().HaveCount(8);
+        // المبيعات صافي من الضريبة (١٠٠٠ + ١٤٠ ضريبة = ١١٤٠) — الضريبة مش إيراد.
+        dashboard.Find("sales")!.Value.Should().Be(1000m);
         dashboard.Find("receivables")!.Value.Should().Be(740m);
         dashboard.Find("lateOrders")!.Value.Should().Be(1);
         dashboard.LateOrderList.Should().ContainSingle(r => r.OrderNumber == "OP-1" && r.DaysLate == 3);
@@ -475,8 +477,9 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
 
         report.Trend.Should().HaveCount(12);
         var sales = report.Rows.First(r => r.Label == "المبيعات");
-        sales.ThisYear.Should().Be(1140m);
-        sales.LastYear.Should().Be(570m);
+        // المبيعات صافي من الضريبة: ١٠٠٠ + ١٤٠ = ١١٤٠ إجمالي، والصافي ١٠٠٠ هو الإيراد.
+        sales.ThisYear.Should().Be(1000m);
+        sales.LastYear.Should().Be(500m);
         sales.DiffPct.Should().Be(100m);
     }
 

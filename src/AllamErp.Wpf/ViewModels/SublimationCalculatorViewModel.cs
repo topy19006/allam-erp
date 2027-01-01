@@ -315,7 +315,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
                 Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre)));
 
             LastOrderNumber = created.Value.OrderNumber;
-            Message = $"اتعمل أمر {created.Value.OrderNumber} — {(totalMetresValue).ToString("N2", CultureInfo.InvariantCulture)} متر بسعر {(pricePerMetre).ToString("N2", CultureInfo.InvariantCulture)} للمتر (هامش {MarginLabel})";
+            Message = $"اتعمل أمر {created.Value.OrderNumber} — {ArFormat.Number((totalMetresValue), "N2")} متر بسعر {ArFormat.Number((pricePerMetre), "N2")} للمتر (هامش {MarginLabel})";
             MessageTone = "success";
         }
         catch (DomainException ex)

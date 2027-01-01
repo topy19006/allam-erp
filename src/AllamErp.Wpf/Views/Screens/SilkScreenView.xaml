@@ -81,6 +81,8 @@
                 <TextBlock Text="طباعة سيلك سكرين" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ListNote}" Style="{StaticResource CardDescription}" Margin="10,0,0,0"
+                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                 <TextBlock Text="{Binding Message}" Margin="14,0,0,0" VerticalAlignment="Center"
                            MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}" TextWrapping="Wrap">
                     <TextBlock.Style>
@@ -422,6 +424,13 @@
                                TextWrapping="Wrap" />
 
                     <StackPanel Visibility="{Binding IsProductionDialog, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="المرحلة" Style="{StaticResource CardDescription}" />
+                        <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
+                                  ItemsSource="{Binding ProductionStageNames}" SelectedItem="{Binding DialogStage}" />
+                        <TextBlock Text="العامل (بيملا الأجر بسعره في المرحلة)" Style="{StaticResource CardDescription}" />
+                        <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
+                                  ItemsSource="{Binding DialogWorkers}" SelectedItem="{Binding DialogWorker}"
+                                  DisplayMemberPath="Name" />
                         <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"

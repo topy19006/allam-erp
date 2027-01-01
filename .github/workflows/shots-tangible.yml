@@ -78,6 +78,9 @@ jobs:
               $final = Join-Path $dir "$screen-$theme-${layoutW}x${layoutH}.png"
               $toolArgs = @('--screen', $screen, '--width', "$layoutW", '--height', "$layoutH", '--out', $raw)
               if ($screen -notin @('Login', 'Activation')) { $toolArgs += '--exact-render' }
+              # --scroll-top: من غيرها الشاشة بتتصور وهي واقفة على موضع تمرير قديم،
+              # فاللقطة تطلع من نص الصفحة (الداشبورد كانت بتطلع بكروت مقطوعة من فوق).
+              $toolArgs += '--scroll-top'
               if ($theme -eq 'dark') { $toolArgs += @('--theme', 'dark') }
 
               $sw = [System.Diagnostics.Stopwatch]::StartNew()

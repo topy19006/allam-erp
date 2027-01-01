@@ -115,13 +115,13 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="السعر" Binding="{Binding PriceLabel}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="السعر" Binding="{Binding PriceLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="حذف" Width="80">
@@ -251,11 +251,11 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="8,0,8,8"
                           SelectedItem="{Binding SelectedOrder}" AutomationProperties.Name="جدول أوامر الشراء المحفوظة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.4*" />
+                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="2.2*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
                         <DataGridTextColumn Header="التوريد" Binding="{Binding Expected}" Width="1*" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" />

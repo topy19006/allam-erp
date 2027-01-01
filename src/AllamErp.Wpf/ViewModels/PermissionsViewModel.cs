@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -64,6 +65,33 @@ public sealed partial class PermissionsViewModel : ObservableObject
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private OptionItem? selectedRole;
     [ObservableProperty] private bool canViewCost;
@@ -95,6 +123,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
             var keep = SelectedRole?.Id ?? Roles.FirstOrDefault()?.Id ?? 0;
             SelectedRole = Roles.FirstOrDefault(r => r.Id == keep) ?? Roles.FirstOrDefault();
             await LoadMatrixAsync();
+            MarkLoaded();
         }
         finally
         {
@@ -169,7 +198,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
 
     partial void OnSelectedRoleChanged(OptionItem? value)
     {
-        if (!_suppressReload) _ = LoadMatrixAsync();
+        if (!_suppressReload) UiTask.Fire(LoadMatrixAsync, nameof(PermissionsViewModel));
     }
 
     [RelayCommand]

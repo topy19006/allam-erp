@@ -13,6 +13,11 @@ public class PrintingJob : OrderBase
     public string JobNumber { get; set; } = string.Empty;
     public int? ProductionOrderId { get; set; }
     public int CustomerId { get; set; }
+    /// <summary>
+    /// تاريخ الأمر (تاريخ شغل العميل) — مش تاريخ تسجيله في النظام. تقارير الشهر بتقرا منه،
+    /// عشان أمر اتسجل النهارده لشغل الشهر اللي فات ما يتحسبش في الشهر الغلط.
+    /// </summary>
+    public DateOnly OrderDate { get; set; }
     public string? DesignName { get; set; }
     public string? ArtworkPath { get; set; }
     public int QtyRequired { get; set; }

@@ -397,18 +397,11 @@ public static class Program
 
         using var host = builder.Build();
 
-        // الأداة بتبني الـhost بتاعها بدل App.OnStartup، فبنقول للتطبيق يقرا منه
-        // (عناصر الواجهة اللي بتقرا App.Services — زي كارت «اللي اتغير من آخر مرة»).
-        AllamErp.Wpf.App.UseExternalHost(host.Services);
-
-        // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
-        // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
-        AllamErp.Wpf.Shell.WidgetLayouts.Store =
-            new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
-        DumpWidgetLayout(outFile, "start");
-
-        // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
-        // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
+        // قاعدة جديدة على SQLite: الجداول لازم تتوجد **قبل** أي قراءة من AppSettings.
+        // الترتيب ده مقصود: فوق ده بنعمل UseExternalHost وبنسجّل SettingsWidgetLayoutStore
+        // وبننادي DumpWidgetLayout، وكلهم بيقروا من AppSettings — فلو الجدول لسه مش موجود
+        // بيدخلوا في no such table، والـsmoke اللي شغّال بـ--fail-on-error بيحوّل الخطأ المسجّل
+        // لفشل. نفس ترتيب App.OnStartup: القاعدة الأول، وبعدها أي حاجة بتقرأ منها.
         try
         {
             var cs = connectionString ?? string.Empty;
@@ -416,8 +409,13 @@ public static class Program
             {
                 var path = cs.Split("Data Source=", StringSplitOptions.None)[1].Split(';')[0].Trim().Trim('"');
                 path = Environment.ExpandEnvironmentVariables(path);
-                if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+                // ملف مش موجود أو موجود فاضي (تشغيل وقع في النص): الاتنين محتاجين schema.
+                if (!string.IsNullOrWhiteSpace(path) && (!File.Exists(path) || new FileInfo(path).Length == 0))
                 {
+                    // مهم: EnsureCreated على SQLite بيرجع false وبيعمل ولا حاجة لو الملف موجود،
+                    // حتى لو فاضي (EF بيشوف «القاعدة موجودة» بمجرد وجود الملف). والملف بيتعمل
+                    // لوحده أول ما أي حاجة تفتح الاتصال — فبنمسح الفاضي قبل الإنشاء.
+                    if (File.Exists(path) && new FileInfo(path).Length == 0) File.Delete(path);
                     using var scope = host.Services.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
                     db.Database.EnsureCreated();
@@ -429,6 +427,16 @@ public static class Program
         {
             Console.WriteLine($"schema bootstrap skipped: {ex.Message}");
         }
+
+        // الأداة بتبني الـhost بتاعها بدل App.OnStartup، فبنقول للتطبيق يقرا منه
+        // (عناصر الواجهة اللي بتقرا App.Services — زي كارت «اللي اتغير من آخر مرة»).
+        AllamErp.Wpf.App.UseExternalHost(host.Services);
+
+        // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
+        // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
+        AllamErp.Wpf.Shell.WidgetLayouts.Store =
+            new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
+        DumpWidgetLayout(outFile, "start");
 
         host.Start();
 
@@ -635,6 +643,17 @@ public static class Program
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
+
+        // --reduce-motion: بيقفل الحركة من المحرك نفسه (نفس مسار «تقليل الحركة» في ويندوز)
+        // قبل ما أي نافذة تتعمل، عشان اللقطة تبقى للحالة النهائية الساكنة بالظبط.
+        // أداة قياس بس — مش بتلمس ThemeService ولا أي كود تطبيق.
+        if (args.Contains("--reduce-motion"))
+        {
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            // البوابة لازم تثبت إنها شغالة: السطر ده بيتقرأ في اللوج وبيتأكد إن المحرك فعلاً قافل.
+            Console.WriteLine($"REDUCE-MOTION|override=false|animationsEnabled={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
+        }
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
@@ -982,6 +1001,34 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
+        // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
+        // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
+        // هنا القاعدة والبيانات واحدة، فأي فرق بين اللقطتين هو أثر الحركة بس.
+        if (ValueOf(args, "--motion-ab") is { Length: > 0 } motionAbFolder)
+        {
+            Directory.CreateDirectory(motionAbFolder);
+
+            var motionOn = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            shell.ShowScreen("Dashboard");
+            Pump(900);
+            shell.ShowScreen(screen);
+            Pump(3500);
+
+            var motionOff = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
+            Console.WriteLine($"MOTION-AB|{screen}|{motionAbFolder}");
+            return 0;
+        }
+
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
         if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
@@ -1202,6 +1249,10 @@ public static class Program
             // قياس بالفرامات: بنسجّل وقت أول وآخر فريم اترسم أثناء الحركة (CompositionTarget.Rendering)،
             // فالرقم ده هو زمن الحركة الحقيقي من غير تأخير جدولة الـCompleted.
             var durations = new List<int>();
+            // اسم كل انتقال وزمنه — عشان يبان لو واحد منهم دايمًا أقصر (انتقال اتقطع بانتقال تاني).
+            var transitionNames = new List<string>();
+            var pendingFrom = "Dashboard";
+            var pendingTarget = "?";
             var frameCounts = new List<int>();
             var frames = 0;
             var sampling = false;
@@ -1214,6 +1265,8 @@ public static class Program
             void Collect(int ms)
             {
                 durations.Add(ms);
+                transitionNames.Add($"{pendingFrom}→{pendingTarget}");
+                pendingFrom = pendingTarget;
                 if (sampling) frameCounts.Add(frames);
                 sampling = false;
             }
@@ -1238,6 +1291,7 @@ public static class Program
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
@@ -1259,10 +1313,13 @@ public static class Program
                 if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
 
                 // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(35);
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(35);
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(1200);
 
@@ -1272,23 +1329,53 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
+                // (٣) الـfallback (جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول.
+                // ده مش «تقليل الحركة»: تقليل الحركة بيتقاس في (٤) تحت وبيتقفل خالص.
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
-                var reducedGhost = screenGhost.Visibility;
+                var fallbackGhost = screenGhost.Visibility;
                 Pump(500);
-                var reducedOpacity = screenHost.Opacity;
+                var fallbackOpacity = screenHost.Opacity;
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
-                if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
+                if (fallbackGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(fallbackOpacity - 1) > 0.01) problems.Add("الـfallback ساب الشاشة مش ظاهرة");
 
                 AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
+
+                // (٤) تقليل الحركة من إعدادات ويندوز: الانتقال بيتقفل خالص، مش بيقصر.
+                // ده المسار اللي المستخدم بيشغّله من Accessibility — الـfallback فوق حاجة تانية خالص.
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = true;
+                var reduceGhostSeen = false;
+                int? reduceDoneMs = null;
+                Action<int> onReducedDone = ms => { reduceDoneMs ??= ms; };
+                AllamErp.Wpf.Navigation.ShellTransition.Completed += onReducedDone;
+                shell.ShowScreen("Dashboard");
+                // المسار الفوري بيحط الحالة النهائية قبل ما النداء يرجع — بنقيس من غير أي Pump،
+                // لأن Pump(30) نفسها بتاخد أكتر من ٣٠ms وده اللي خلّى القياس القديم يقول ١٥٤ms.
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                var reduceOpacityNow = screenHost.Opacity;
+                Pump(60);
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                var reduceOpacity = screenHost.Opacity;
+                var reduceShifted = screenHost.RenderTransform is TransformGroup reduceGroup &&
+                    reduceGroup.Children.OfType<TranslateTransform>().Any(t => Math.Abs(t.Y) > 0.5);
+                AllamErp.Wpf.Navigation.ShellTransition.Completed -= onReducedDone;
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = null;
+                Pump(150);
+
+                if (reduceGhostSeen) problems.Add("تقليل الحركة لسه بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(reduceOpacity - 1) > 0.01 || Math.Abs(reduceOpacityNow - 1) > 0.01)
+                    problems.Add("تقليل الحركة سابت الشاشة مش ظاهرة");
+                if (reduceShifted) problems.Add("تقليل الحركة لسه بتحرك الشاشة رأسياً");
+                if (reduceDoneMs is null) problems.Add("تقليل الحركة مارجّعتش Completed — يعني لسه بتتحرك");
+                else if (reduceDoneMs > 60) problems.Add($"تقليل الحركة خدت {reduceDoneMs}ms — المفروض فورية");
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
@@ -1299,7 +1386,9 @@ public static class Program
                 {
                     if (ms > expectedEnter + 400)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 20)
+                    // الحد الأدنى ٤٠ms مش ٢٠: كادنس رانر ويندوز بيقيس بفريم واحد (~١٦–٢٥ms)،
+                    // فانتقال سليم بيطلع أحيانًا ٢٣٩ms بدل ٢٦٠. الفرق فريم، مش سبرينج أسرع.
+                    if (ms < expectedEnter - 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
@@ -1307,7 +1396,7 @@ public static class Program
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceDoneMs?.ToString() ?? "none"}|t={string.Join(",", transitionNames.Select((nm, i) => $"{nm}:{(i < durations.Count ? durations[i] : 0)}"))}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
@@ -2422,21 +2511,25 @@ public static class Program
 
         var demoPhones = new[] { "01001234567", "01123456789", "01234567890", "01555667788" };
         var demoAddresses = new[] { "طنطا - شارع البحر", "المحلة الكبرى - شبرا", "المنصورة - شارع الجيش", "الزقازيق - شارع المديرية" };
+        // صف صف بالكود: لو نص العملاء موجودين، الناقص بس هو اللي بيتضاف.
         var customers = new List<Customer>();
-        var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
-        customers.AddRange(existing);
-        for (var i = customers.Count; i < demoCustomers.Length; i++)
+        for (var i = 0; i < demoCustomers.Length; i++)
         {
-            var created = new Customer
+            var code = $"DEMO-{i + 1:000}";
+            var row = await db.Customers.FirstOrDefaultAsync(c => c.Code == code);
+            if (row is null)
             {
-                Code = $"DEMO-{i + 1:000}",
-                Name = demoCustomers[i],
-                Phone = demoPhones[i % demoPhones.Length],
-                Address = demoAddresses[i % demoAddresses.Length]
-            };
-            db.Customers.Add(created);
-            await db.SaveChangesAsync();
-            customers.Add(created);
+                row = new Customer
+                {
+                    Code = code,
+                    Name = demoCustomers[i],
+                    Phone = demoPhones[i % demoPhones.Length],
+                    Address = demoAddresses[i % demoAddresses.Length]
+                };
+                db.Customers.Add(row);
+                await db.SaveChangesAsync();
+            }
+            customers.Add(row);
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -2638,11 +2731,16 @@ public static class Program
         };
         foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
-            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
-            db.Items.Add(item);
-            await db.SaveChangesAsync();
+            var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
+            if (item is null)
+            {
+                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                db.Items.Add(item);
+                await db.SaveChangesAsync();
+            }
             var targetWarehouseId = WarehouseFor(sku);
-            if (targetWarehouseId > 0)
+            if (targetWarehouseId > 0 &&
+                !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
                 db.StockBalances.Add(new StockBalance
                 {
@@ -2672,6 +2770,7 @@ public static class Program
 
         foreach (var spec in invoiceSpecs)
         {
+            if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
@@ -2749,9 +2848,11 @@ public static class Program
         var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
         for (var i = suppliers.Count; i < supplierNames.Length; i++)
         {
+            var supplierCode = $"SUP-{i + 1:000}";
+            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
             var supplier = new Supplier
             {
-                Code = $"SUP-{i + 1:000}",
+                Code = supplierCode,
                 Name = supplierNames[i],
                 Phone = supplierPhones[i % supplierPhones.Length],
                 Address = supplierAddresses[i % supplierAddresses.Length],
@@ -2781,6 +2882,14 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
+            if (await db.PurchaseOrders.AnyAsync(x => x.PoNumber == spec.Number)) continue;
+            // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
+            // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
+            // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
+            var poQty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0));
+            var poUnitPrice = 68.5m;
+            var poSubtotal = Math.Round(poQty * poUnitPrice, 2);
+            var poVat = 0m;
             var po = new PurchaseOrder
             {
                 PoNumber = spec.Number,
@@ -2788,8 +2897,9 @@ public static class Program
                 OrderDate = today.AddDays(-spec.DayOffset),
                 ExpectedDate = today.AddDays(spec.ExpectedOffset),
                 Status = spec.Status,
-                Subtotal = spec.Total,
-                Total = spec.Total
+                Subtotal = poSubtotal,
+                VatAmount = poVat,
+                Total = Math.Round(poSubtotal + poVat, 2)
             };
             db.PurchaseOrders.Add(po);
             await db.SaveChangesAsync();
@@ -2799,9 +2909,9 @@ public static class Program
                 {
                     PoId = po.Id,
                     ItemId = firstItemId,
-                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
-                    UnitPrice = 68.5m,
-                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
+                    Qty = poQty,
+                    UnitPrice = poUnitPrice,
+                    ReceivedQty = spec.Status == "received" ? poQty : 0m
                 });
             }
         }
@@ -3139,51 +3249,49 @@ public static class Program
 
         var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
-        var customer = new Customer
+        // الحراسة على الكود نفسه مش على جدول تاني: السيدر بيتنادى أكتر من مرة،
+        // والحراسة على أوامر الإنتاج كانت بتخلي العميل يتضاف مرتين → UNIQUE constraint failed.
+        var customer = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0001");
+        if (customer is null)
         {
-            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
-            Address = "المحلة الكبرى - شارع الجمهورية",
-            PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
-        };
-        var customer2 = new Customer
+            customer = new Customer
+            {
+                Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+                Address = "المحلة الكبرى - شارع الجمهورية",
+                PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer);
+        }
+
+        var customer2 = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0002");
+        if (customer2 is null)
         {
-            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
-            Address = "القاهرة - مدينة نصر",
-            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
-        };
-        db.Customers.AddRange(customer, customer2);
+            customer2 = new Customer
+            {
+                Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+                Address = "القاهرة - مدينة نصر",
+                PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer2);
+        }
+
         await db.SaveChangesAsync();
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
-            new[]
-            {
-                new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
-                new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
-            }, DiscountKind.None, 0m, 0m, null));
-
-        if (quote.IsSuccess)
+        // البيانات التجريبية (عملاء/فواتير/عروض) ملك SeedDemoAsync. هنا بنعمل بس عرض سعر
+        // واحد لو مفيش عروض خالص — من غير فواتير بالسيرفس: إنشاء فاتورة هنا كان بيوقع
+        // السيدر كله (store-generated value) لأن القاعدة لسه مش مكتملة الإعداد في اللحظة دي.
+        if (!await db.Quotes.AnyAsync())
         {
-            await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today.AddDays(-5), null,
-                Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
-                SourceQuoteId: quote.Value.Id));
+            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+                new[]
+                {
+                    new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
+                    new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
+                }, DiscountKind.None, 0m, 0m, null));
         }
-
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer2.Id, today.AddDays(-3), null,
-            new[]
-            {
-                new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
-                new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
-            }, DiscountKind.Percent, 5m, 100m, "شحن"));
-
-        // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
-        // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
-        // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
-            new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
-            DiscountKind.None, 0m, 0m, null));
     }
 
     /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>

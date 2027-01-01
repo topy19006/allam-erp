@@ -152,14 +152,16 @@
                         <DataTemplate>
                             <Border Style="{StaticResource JobCard}">
                                 <StackPanel>
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Left" Style="{StaticResource StatusPill}">
-                                            <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontBase}"
-                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <!-- رقم الأمر على سطر لوحده بعرض الكارت كامل. قبل كده كان في DockPanel مع شيب الحالة،
+                                         فالشيب الطويل (مرحلة التجفيف والفرن) كان بياخد مكانه فيتقطع أول الرقم (PRINT-20)
+                                         ويركب فوق الشيب — الرقم اللي على الشاشة كان يبقى رقم تاني. -->
+                                    <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontBase}"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
+                                               FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left"
+                                            Margin="0,6,0,0">
+                                        <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
+                                    </Border>
 
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
                                                Margin="0,8,0,4" TextTrimming="CharacterEllipsis" />
@@ -227,11 +229,11 @@
                     <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="2*" MinWidth="140" />
                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" MinWidth="100" />
-                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="70" />
-                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="60" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="83" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="106" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="106" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
