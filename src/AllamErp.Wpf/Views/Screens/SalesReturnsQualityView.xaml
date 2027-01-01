@@ -62,7 +62,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Decisions}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول قرارات المرتجعات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الإشعار" Binding="{Binding Note}" Width="120" />
+                            <DataGridTextColumn Header="الإشعار" Binding="{Binding Note}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="1.6*" MinWidth="140" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
