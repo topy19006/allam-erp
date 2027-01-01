@@ -230,7 +230,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => o.Status != "delivered" && o.Status != "cancelled")
+                         .Where(o => !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
                          .OrderByDescending(o => o.Id).Take(50).ToListAsync())
             {
                 Orders.Add(new LogOrderOption(order.Id, order.OrderNumber));

@@ -142,7 +142,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     private async Task<List<(Domain.Entities.ProductionOrder Order, int Remaining)>> ReadyOrdersAsync()
     {
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && o.Status != "cancelled" && o.Status != "delivered")
+            .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
             .ToListAsync();
         var progress = await _db.OrderStageProgress.AsNoTracking().ToListAsync();
         var deliveries = await _db.DeliveryNotes.AsNoTracking()

@@ -157,7 +157,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
 
             ProductionOrders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled")
+                         .Where(o => !o.IsDeleted && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
                          .OrderByDescending(o => o.Id).Take(100).ToListAsync())
             {
                 ProductionOrders.Add(new PoOption(order.Id, order.OrderNumber + " — " + order.ProductName));

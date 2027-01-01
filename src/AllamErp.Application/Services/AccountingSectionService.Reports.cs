@@ -273,15 +273,18 @@ public sealed partial class AccountingSectionService
             .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
             .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
 
-        var openInvoiceRows = await _db.Invoices.AsNoTracking()
-            // مفيش فلترة على Status = Paid: الحالة جارية بتتقلب «مدفوعة» لحظة التحصيل،
-            // فالفاتورة المدفوعة بتاريخ لاحق لازم تفضل ظاهرة في أعمار تاريخ قديم.
-            .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf && i.Status != InvoiceStatus.Cancelled)
+        // الاستعلام نفسه بيمشي للـLedger عشان يجمّع السندات والدفعات في القاعدة (استعلامين)
+        // بدل ما نبعت ١٥٠ ألف معرّف في دفعات ٥٠٠ → ٦٠٠ استعلام.
+        // مفيش فلترة على Status = Paid: الحالة جارية بتتقلب «مدفوعة» لحظة التحصيل،
+        // فالفاتورة المدفوعة بتاريخ لاحق لازم تفضل ظاهرة في أعمار تاريخ قديم.
+        var invoiceQuery = _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf && i.Status != InvoiceStatus.Cancelled);
+
+        var openInvoiceRows = await invoiceQuery
             .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
-        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db,
-            openInvoiceRows.Select(i => i.Id).ToList(), asOf, cancellationToken);
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, invoiceQuery, asOf, cancellationToken);
 
         var openInvoices = openInvoiceRows
             .GroupBy(i => new { i.CustomerId, i.DueDate, i.InvoiceDate })
