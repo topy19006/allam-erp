@@ -320,15 +320,26 @@ public sealed class NavigationService
 
         // الصلاحيات بتتحدّث مع كل تنقّل: المدير اللي شال صلاحية من مستخدم شغّال بتتطبق
         // على أول شاشة يفتحها، مش بعد ما يخرج ويدخل.
+        var permissionsFresh = true;
         try
         {
             using var refreshScope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
             (refreshScope.ServiceProvider.GetService(typeof(AllamErp.Application.Security.IPermissionEnforcer))
                 as AllamErp.Application.Security.IPermissionEnforcer)?.Refresh();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // تحديث الصلاحيات مش حرج لفتح الشاشة
+            // فشل التحديث مش سبب نكمّل بصلاحيات قديمة: معناه إن صلاحية اتشالت من المستخدم
+            // تفضل شغالة لحد ما يقفل البرنامج. بنرفض العملية بدل ما نقول «مسموح» وهو مش مسموح.
+            permissionsFresh = false;
+            Serilog.Log.Warning(ex, "NavigationService: تحديث الصلاحيات فشل — الشاشة {Key} اترفضت", key);
+        }
+
+        if (!permissionsFresh)
+        {
+            LogScreenOpen(key, null, allowed: false);
+            return new AllamErp.Wpf.Views.Screens.NotAllowedView(
+                "تعذّر تحديث صلاحياتك دلوقتي، فمش هنفتح الشاشة بصلاحيات قديمة. اقفل البرنامج وافتحه تاني.");
         }
 
         // الصلاحية بتتفحص قبل ما الشاشة تتعمل — الشاشة الممنوعة بتفتح شاشة توضيح مش فاضية.
