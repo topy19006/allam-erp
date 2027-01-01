@@ -28,8 +28,16 @@ public class CrossScreenReconciliationTests
 
     public CrossScreenReconciliationTests(SqlServerFixture fixture) => _fixture = fixture;
 
-    private static readonly DateOnly From = new(2026, 3, 1);
-    private static readonly DateOnly To = new(2026, 3, 31);
+    // الفترة نسبية مش ثابتة، ومتحوّلهاش لتاريخ ثابت تاني. تست بتاريخ ثابت (٢٠٢٦-٠٣) بيشتغل
+    // سنة واحدة بس: بعد ما الساعة تعدّي تاريخ الاستحقاق، بوابة وقف البيع على العميل المتأخر
+    // بترفض إنشاء الفاتورة التانية، فالفحص يفشل بسبب التاريخ مش بسبب الأرقام.
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly From => Today.AddDays(-45);
+    private static DateOnly To => Today;
+
+    // استحقاق بعيد: الفحص بيقيس تطابق الأرقام بين الشاشات، مش التأخير. استحقاق قريب بيخلّي
+    // بوابة الوقف ترفض الفواتير اللي بعده ويفشل التست لسبب مالوش علاقة بالمطابقة.
+    private static DateOnly FarDue => To.AddYears(1);
 
     private static ICurrentUser SalesUser()
     {
@@ -70,13 +78,13 @@ public class CrossScreenReconciliationTests
     {
         foreach (var (date, qty, price) in new[]
                  {
-                     (new DateOnly(2026, 3, 5), 100m, 12.5m),
-                     (new DateOnly(2026, 3, 20), 40m, 30m),
-                     (new DateOnly(2026, 2, 20), 10m, 99m)
+                     (To.AddDays(-40), 100m, 12.5m),
+                     (To.AddDays(-20), 40m, 30m),
+                     (To.AddDays(-70), 10m, 99m)
                  })
         {
             var result = await sales.CreateInvoiceAsync(new InvoiceRequest(
-                customer.Id, date, null,
+                customer.Id, date, FarDue,
                 new[] { new SalesLineRequest(1, null, "طباعة", qty, price, 0m, 14m) },
                 DiscountKind.None, 0m, 0m, null));
             result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
@@ -136,11 +144,11 @@ public class CrossScreenReconciliationTests
         var sales = CreateSales(db, SalesUser());
         await SeedMonthAsync(db, sales, customer);
 
-        var invoice = await db.Invoices.Where(i => i.InvoiceDate == new DateOnly(2026, 3, 5)).FirstAsync();
-        (await sales.AddPaymentAsync(invoice.Id, 500m, new DateOnly(2026, 3, 10))).IsSuccess.Should().BeTrue();
-        (await sales.AddPaymentAsync(invoice.Id, 250m, new DateOnly(2026, 3, 25))).IsSuccess.Should().BeTrue();
-        // دفعة بتاريخ خارج الشهر: لازم تطلع من تحصيل مارس وتدخل في أبريل.
-        (await sales.AddPaymentAsync(invoice.Id, 100m, new DateOnly(2026, 4, 2))).IsSuccess.Should().BeTrue();
+        var invoice = await db.Invoices.Where(i => i.InvoiceDate == To.AddDays(-40)).FirstAsync();
+        (await sales.AddPaymentAsync(invoice.Id, 500m, To.AddDays(-35))).IsSuccess.Should().BeTrue();
+        (await sales.AddPaymentAsync(invoice.Id, 250m, To.AddDays(-15))).IsSuccess.Should().BeTrue();
+        // دفعة بتاريخ خارج الفترة: لازم تطلع من تحصيل الفترة دي.
+        (await sales.AddPaymentAsync(invoice.Id, 100m, To.AddDays(-50))).IsSuccess.Should().BeTrue();
 
         var screen = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary.Collected;
         var report = (await new ReportsInsightsService(db, new SystemClock()).ManagementKpisAsync(From, To)).Collections;
@@ -151,7 +159,7 @@ public class CrossScreenReconciliationTests
                 .Where(p => p.PaymentDate >= From && p.PaymentDate <= To)
                 .SumAsync(p => (decimal?)p.Amount) ?? 0m);
 
-        screen.Should().Be(750m, "التحصيل في الشهر لازم يكون ٥٠٠ + ٢٥٠ بس (الدفعة اللي في أبريل مش منه)");
+        screen.Should().Be(750m, "التحصيل في الفترة لازم يكون ٥٠٠ + ٢٥٠ بس (الدفعة اللي بره الفترة مش منها)");
         screen.Should().Be(report, Diff("شاشة المبيعات (تحصيل)", screen, "التقرير الشهري (تحصيل)", report));
         report.Should().Be(table, Diff("التقرير الشهري (تحصيل)", report, "جدول الدفعات", table));
     }
@@ -166,12 +174,13 @@ public class CrossScreenReconciliationTests
         var sales = CreateSales(db, SalesUser());
         await SeedMonthAsync(db, sales, customer);
 
-        var invoice = await db.Invoices.Where(i => i.InvoiceDate == new DateOnly(2026, 3, 5)).FirstAsync();
-        (await sales.AddPaymentAsync(invoice.Id, 300m, new DateOnly(2026, 3, 12))).IsSuccess.Should().BeTrue();
+        var invoice = await db.Invoices.Where(i => i.InvoiceDate == To.AddDays(-40)).FirstAsync();
+        (await sales.AddPaymentAsync(invoice.Id, 300m, To.AddDays(-30))).IsSuccess.Should().BeTrue();
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // المدى بيغطي كل الفواتير المزروعة (أقدمها To−٧٠) عشان المقارنة تبقى على نفس المجموعة.
         var screen = (await sales.SalesOverviewAsync(
-            new DateOnly(2026, 1, 1), today, null, null, 1, 10)).Summary.Outstanding;
+            From.AddDays(-30), today, null, null, 1, 10)).Summary.Outstanding;
         var report = await new ReportsInsightsService(db, new SystemClock()).ReceivablesAsync(today);
 
         screen.Should().Be(report, "المستحق على شاشة المبيعات لازم يساوي المستحق في التقارير — " +
