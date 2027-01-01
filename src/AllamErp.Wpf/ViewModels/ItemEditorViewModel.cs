@@ -16,7 +16,7 @@ public sealed record ItemCategoryOption(int? Id, string Label) { public override
 /// طريقة لتعديل اسم أو وحدة أو سعر من البرنامج. الحفظ بيمشي على ItemService، وده بيسجل
 /// أي تغيير في سعر البيع أو التكلفة في سجل تغيير الأسعار.
 /// </summary>
-public sealed partial class ItemEditorViewModel : ObservableObject
+public sealed partial class ItemEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly ItemService _items;
     private int? _itemId;
@@ -41,6 +41,14 @@ public sealed partial class ItemEditorViewModel : ObservableObject
 
     /// <summary>الشاشة بتقفل لما الحفظ ينجح — النافذة بتسمع الحدث ده.</summary>
     public event EventHandler? Saved;
+
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
 
     public async Task LoadAsync(int? itemId, CancellationToken cancellationToken = default)
     {
@@ -71,6 +79,7 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         AvgCost = item.AvgCost.ToString("0.####", CultureInfo.InvariantCulture);
         IsActive = item.IsActive;
         SelectedCategory = Categories.FirstOrDefault(c => c.Id == item.CategoryId) ?? Categories[0];
+        _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
     }
 
     [RelayCommand]

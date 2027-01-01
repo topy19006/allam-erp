@@ -47,7 +47,7 @@ public sealed record PoOption(int Id, string Label) { public override string ToS
 /// أمر شراء جديد: المورد والصنف والكمية، والبرنامج بيقترح آخر سعر شراء للصنف من نفس المورد،
 /// والأمر بيتربط بأمر الإنتاج اللي طلبه عشان تعرف الخامة اتشرت لمين.
 /// </summary>
-public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
+public sealed partial class PurchaseOrderEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
@@ -87,6 +87,14 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     [ObservableProperty] private bool hasMessage;
 
     private bool _loading;
+
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateCommand";
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 
@@ -173,6 +181,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
 
         await RefreshAsync();
 
+        _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
         completed = true;
     }
     finally

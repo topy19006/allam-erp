@@ -45,7 +45,7 @@ public partial class ConfirmDialog : Window
     /// الزر البديل بيظهر بس لما يتبعتله نص.
     /// </summary>
     public static Task<ConfirmChoice> AskChoiceAsync(Window? owner, string title, string body,
-        string confirmText, string? alternativeText, bool danger = false)
+        string confirmText, string? alternativeText, bool danger = false, bool focusCancel = false)
     {
         var dialog = new ConfirmDialog
         {
@@ -77,12 +77,14 @@ public partial class ConfirmDialog : Window
         // وفي غير الخطر Enter = تأكيد. زر واحد بس بيكون افتراضي عشان مايتعارضوش.
         // «الافتراضي» بيتحدد هنا مش في Loaded: عشان لقطة الشاشة في ScreenshotMode تشوف نفس
         // الحالة الحقيقية (الزر معلّم افتراضي) من غير ما النافذة تتعرض.
-        dialog.ConfirmButton.IsDefault = !danger;
-        dialog.CancelButton.IsDefault = danger;
+        // focusCancel: سؤال زي «فيه تعديلات مش محفوظة» — التأكيد مش خطر، بس التركيز
+        // لازم يبقى على «رجوع» عشان الزر اللي بيضيّع الشغل مايبقاش تحت الإصبع.
+        dialog.ConfirmButton.IsDefault = !danger && !focusCancel;
+        dialog.CancelButton.IsDefault = danger || focusCancel;
 
         dialog.Loaded += (_, _) =>
         {
-            if (danger) dialog.CancelButton.Focus();
+            if (danger || focusCancel) dialog.CancelButton.Focus();
             else dialog.ConfirmButton.Focus();
         };
 

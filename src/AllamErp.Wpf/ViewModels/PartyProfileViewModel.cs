@@ -93,7 +93,7 @@ public sealed class SupplierItemItem
 /// ملف الطرف الكامل: البيانات والرصيد وحد الائتمان والتصنيف وشروط الدفع وبيانات التسليم،
 /// مع جهات الاتصال وسجل المتابعة والمستندات وبيانات توريد المورد.
 /// </summary>
-public sealed partial class PartyProfileViewModel : ObservableObject
+public sealed partial class PartyProfileViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
     private readonly PartiesQueryService _parties;
     private readonly IAppDbContext _db;
@@ -223,6 +223,14 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveSettingsCommand";
+
     public async Task LoadAsync()
     {
         var loadOk = false;
@@ -239,6 +247,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             _loading = false;
         }
 
+        _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
         loadOk = true;
     }
     finally
