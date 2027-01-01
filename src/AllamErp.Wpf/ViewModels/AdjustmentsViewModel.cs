@@ -22,6 +22,45 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
 
+    public AdjustmentsViewModel(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<AdjustmentEmployeeOption> Employees { get; } = new();
+    public ObservableCollection<AdjustmentRow> Rows { get; } = new();
+    public ObservableCollection<string> Kinds { get; } = new() { "bonus", "penalty" };
+
+    [ObservableProperty] private AdjustmentEmployeeOption? selectedEmployee;
+    [ObservableProperty] private string selectedKind = "bonus";
+    [ObservableProperty] private string amountText = "0";
+    [ObservableProperty] private string reasonText = string.Empty;
+    [ObservableProperty] private string dateText = string.Empty;
+    [ObservableProperty] private string bonusTotalLabel = "0.00";
+    [ObservableProperty] private string penaltyTotalLabel = "0.00";
+    [ObservableProperty] private string pendingLabel = "0";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+    /// <summary>بحث نصي في المكافآت والجزاءات: اسم الموظف أو السبب.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    private readonly List<AdjustmentRow> _allRows = new();
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Employee.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || (row.Reason ?? string.Empty).Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                Rows.Add(row);
+        }
+    }
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 
@@ -67,46 +106,6 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
-    public AdjustmentsViewModel(IAppDbContext db, IClock clock)
-    {
-        _db = db;
-        _clock = clock;
-    }
-
-    public ObservableCollection<AdjustmentEmployeeOption> Employees { get; } = new();
-    public ObservableCollection<AdjustmentRow> Rows { get; } = new();
-    public ObservableCollection<string> Kinds { get; } = new() { "bonus", "penalty" };
-
-    [ObservableProperty] private AdjustmentEmployeeOption? selectedEmployee;
-    [ObservableProperty] private string selectedKind = "bonus";
-    [ObservableProperty] private string amountText = "0";
-    [ObservableProperty] private string reasonText = string.Empty;
-    [ObservableProperty] private string dateText = string.Empty;
-    [ObservableProperty] private string bonusTotalLabel = "0.00";
-    [ObservableProperty] private string penaltyTotalLabel = "0.00";
-    [ObservableProperty] private string pendingLabel = "0";
-    [ObservableProperty] private string? message;
-    [ObservableProperty] private bool hasMessage;
-    /// <summary>بحث نصي في المكافآت والجزاءات: اسم الموظف أو السبب.</summary>
-    [ObservableProperty] private string searchText = string.Empty;
-
-    private readonly List<AdjustmentRow> _allRows = new();
-
-    partial void OnSearchTextChanged(string value) => ApplySearch();
-
-    private void ApplySearch()
-    {
-        var term = (SearchText ?? string.Empty).Trim();
-        Rows.Clear();
-        foreach (var row in _allRows)
-        {
-            if (term.Length == 0
-                || row.Employee.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                || (row.Reason ?? string.Empty).Contains(term, StringComparison.CurrentCultureIgnoreCase))
-                Rows.Add(row);
-        }
-    }
-
     public async Task LoadAsync()
     {
         var completed = false;
@@ -123,6 +122,7 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
         DateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SelectedEmployee ??= Employees.FirstOrDefault();
         await RefreshAsync();
+
         completed = true;
     }
     finally
@@ -133,6 +133,10 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _allRows.Clear();
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
@@ -160,6 +164,13 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
         BonusTotalLabel = Money(approved.Where(a => a.Kind == "bonus").Sum(a => a.Amount));
         PenaltyTotalLabel = Money(approved.Where(a => a.Kind == "penalty").Sum(a => a.Amount));
         PendingLabel = adjustments.Count(a => a.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
+
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]

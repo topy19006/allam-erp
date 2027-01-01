@@ -24,6 +24,7 @@ public partial class ShellWindow : Window
         DataContext = viewModel;
         _viewModel.LogoutRequested += OnLogout;
         _viewModel.ToastRequested += OnToast;
+        AllamErp.Wpf.Navigation.ShellNavigation.RegisterNotify(OnSessionAlert);
         Notifications.StackHeightChanged += OnNotificationStackHeight;
         _viewModel.Navigating += OnNavigating;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -37,6 +38,15 @@ public partial class ShellWindow : Window
         // الرئيسية جاهزة للاستخدام فعلاً، مش مجرد إن النافذة اتفتحت.
         Loaded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
             AllamErp.Wpf.Services.StartupTrace.Complete("shell")), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+        // إشعارات الجلسة: المتأخرات والأصناف اللي تحت الحد ورصيد الخزنة السالب — مرة واحدة
+        // بعد ما الشل يفتح، من بيانات حقيقية (مش سيدر تصوير).
+        Loaded += async (_, _) =>
+        {
+            if (_sessionAlertsPublished) return;
+            _sessionAlertsPublished = true;
+            await AllamErp.Wpf.Services.SessionAlerts.PublishAsync(App.Services);
+        };
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }
@@ -208,6 +218,20 @@ public partial class ShellWindow : Window
     /// نفس مسار ShellNavigation.Toast، بس النتيجة بتروح لمركز التنبيهات: الإشعارات
     /// بتتراكم في الركن بدل ما تاخد مكان بعضها، و«تراجع» بقى زر جوه التنبيه.
     /// </summary>
+    private bool _sessionAlertsPublished;
+
+    /// <summary>إشعار من حدث حقيقي: كارت في المركز، وزرّه يفتح الشاشة اللي فيها التصرف.</summary>
+    private void OnSessionAlert(AllamErp.Wpf.Services.SessionAlert alert)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            var screen = alert.ScreenKey;
+            Notifications.Push(alert.Message, alert.Kind, alert.Title, key: alert.Key,
+                actionLabel: screen is null ? null : alert.ActionLabel,
+                action: screen is null ? null : () => _viewModel.NavigateCommand.Execute(screen));
+        });
+    }
+
     private void OnToast(object? sender, string message)
     {
         Dispatcher.Invoke(() =>
