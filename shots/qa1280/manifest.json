@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "HrPayslips",
+    "Theme": "light",
+    "File": "shots\\qa1280\\HrPayslips-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "dark",
+    "File": "shots\\qa1280\\HrPayslips-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
