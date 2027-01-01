@@ -107,21 +107,63 @@ public sealed class DemoDataService
         var warehouses = await _db.Warehouses.AsNoTracking().Select(w => w.Id).ToListAsync(cancellationToken);
         var stockRows = 0;
         var stockValue = 0m;
+        var stockQtyByItem = new Dictionary<int, decimal>();
         if (warehouses.Count > 0)
         {
             foreach (var item in items)
             {
                 var warehouseId = warehouses[item.Id % warehouses.Count];
                 var qty = random.Next(50, 900);
+                stockQtyByItem[item.Id] = qty;
                 _db.StockBalances.Add(new StockBalance
                 {
                     ItemId = item.Id,
                     WarehouseId = warehouseId,
                     Qty = qty,
+                    // متوسط تكلفة المخزن = متوسط الصنف. من غيرها سطر الرصيد كان بيبقى بتكلفة صفر،
+                    // فالقيمة الدفترية في شاشة المخزون تطلع صفر بينما كارت الصنف يقول ٧٥٬٤٤٠.
+                    AvgCost = item.AvgCost,
                     UpdatedAt = _clock.UtcNow
                 });
                 stockValue += qty * item.AvgCost;
                 stockRows++;
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            // الرصيد لازم يبقى له شراء حقيقي وراه: أمر شراء + استلام بنفس الكمية والتكلفة.
+            // من غيرهم «آخر شراء» فاضي والقيمة الدفترية بلا سند — بيانات مستحيلة في أول دقيقة.
+            var supplierId = suppliers[0].Id;
+            var po = new PurchaseOrder
+            {
+                PoNumber = "PO-DEMO-1", SupplierId = supplierId,
+                OrderDate = _clock.Today.AddDays(-45), ExpectedDate = _clock.Today.AddDays(-30),
+                Status = "received", CreatedAt = _clock.UtcNow
+            };
+            _db.PurchaseOrders.Add(po);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            var receipt = new GoodsReceipt
+            {
+                ReceiptNumber = "GR-DEMO-1", PoId = po.Id, SupplierId = supplierId,
+                ReceiptDate = _clock.Today.AddDays(-30), Status = "posted", CreatedAt = _clock.UtcNow
+            };
+            _db.GoodsReceipts.Add(receipt);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            foreach (var item in items)
+            {
+                var qty = stockQtyByItem.TryGetValue(item.Id, out var seeded) ? seeded : random.Next(50, 900);
+                _db.PurchaseOrderLines.Add(new PurchaseOrderLine
+                {
+                    PoId = po.Id, ItemId = item.Id, Qty = qty, UnitPrice = item.AvgCost,
+                    VatRatePct = 14m, ReceivedQty = qty, ExpectedDate = _clock.Today.AddDays(-30)
+                });
+                _db.GoodsReceiptLines.Add(new GoodsReceiptLine
+                {
+                    ReceiptId = receipt.Id, ItemId = item.Id, ReceivedQty = qty, AcceptedQty = qty,
+                    RejectedQty = 0m, UnitPrice = item.AvgCost
+                });
             }
 
             await _db.SaveChangesAsync(cancellationToken);
