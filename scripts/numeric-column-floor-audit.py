@@ -10,12 +10,19 @@
 
 من غير baseline: أي عمود مخالف بيفشل التشغيل، وكل شاشة بتتصلح في PR صاحبها.
 
+البوابة تدريجية: على الـPR بتفحص **الملفات اللي اتغيّرت في الـPR بس** (`--changed`)،
+فـPR مش لامس شاشة فيها عمود ناقص بيعدّي، وPR بيلمس شاشة فيها عمود ناقص (أو بيضيف
+واحد) بيفشل. على main بتفحص الشجرة كلها، عشان المخزون القديم (٣٠٢ عمود) يفضل ظاهر.
+
 الاستخدام:
-    python scripts/numeric-column-floor-audit.py            # فحص
+    python scripts/numeric-column-floor-audit.py            # فحص الشجرة كلها (main)
+    python scripts/numeric-column-floor-audit.py --changed  # الملفات المتغيّرة في الـPR بس
     python scripts/numeric-column-floor-audit.py --selftest # يختبر الأداة نفسها
     python scripts/numeric-column-floor-audit.py --list     # سرد المخالفين بس من غير فشل
 """
+import os
 import re
+import subprocess
 import sys
 import pathlib
 
@@ -60,9 +67,29 @@ def check(text):
     return out
 
 
-def scan(root=pathlib.Path("src")):
+def git(*args):
+    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} فشل: {result.stderr.strip()}")
+    return result.stdout
+
+
+def changed_xaml():
+    """ملفات XAML اللي اتغيّرت في الـPR — المقارنة على الـmerge base مع الفرع الأساسي."""
+    base = os.environ.get("BASE_SHA", "").strip()
+    head = os.environ.get("HEAD_SHA", "").strip() or "HEAD"
+    if not base:
+        raise SystemExit("BASE_SHA مطلوب مع --changed — البوابة بتقارن الـPR بفرعه الأساسي.")
+    out = git("diff", "--name-only", "--diff-filter=ACMR", f"{base}...{head}", "--", "src")
+    return [pathlib.Path(line) for line in out.splitlines() if line.strip().endswith(".xaml")]
+
+
+def scan(root=pathlib.Path("src"), only=None):
     problems = []
-    for p in sorted(root.rglob("*.xaml")):
+    files = sorted(root.rglob("*.xaml")) if only is None else sorted(only)
+    for p in files:
+        if not p.exists():
+            continue
         try:
             text = p.read_text(encoding="utf-8")
         except Exception:
@@ -98,7 +125,10 @@ def selftest():
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         sys.exit(selftest())
-    problems = scan()
+    only = changed_xaml() if "--changed" in sys.argv else None
+    if only is not None:
+        print("changed xaml files:", len(only))
+    problems = scan(only=only)
     print("numeric columns without a floor:", len(problems))
     for x in problems:
         print(" ", x)
