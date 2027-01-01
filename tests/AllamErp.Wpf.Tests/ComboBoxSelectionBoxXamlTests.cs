@@ -66,6 +66,20 @@ public sealed class ComboBoxSelectionBoxXamlTests
         conflicting.Should().BeEmpty("الاتنين مع بعض بيتعارضوا: " + string.Join(",", conflicting));
     }
 
+    [Fact]
+    public void SelectionBoxContent_IsDefinedInControlsDictionary_NotOnlyInAppXaml()
+    {
+        var document = LoadTheme();
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        var defined = document.Root!
+            .Elements()
+            .Any(element => (string?)element.Attribute(x + "Key") == "SelectionBoxContent");
+
+        defined.Should().BeTrue(
+            "أداة اللقطات بتبني Application بنفسها وتدمج الثيم من غير App.xaml — مفتاح مش معرّف في Controls.xaml بيكسر الشاشة وقت التشغيل");
+    }
+
     private static XDocument LoadTheme() => XDocument.Parse(File.ReadAllText(FindSource("Theme", "Controls.xaml")));
 
     private static string FindScreensDirectory() => Path.GetDirectoryName(FindSource("Views", "Screens", "ItemsView.xaml"))!;

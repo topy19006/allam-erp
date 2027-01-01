@@ -12,6 +12,10 @@
     <conv:NumericTextConverter x:Key="NumericAlign" ForAlignment="True" />
     <!-- مفتاح محلي: القوالب بتحل StaticResource في نطاق الديكشنري، مش في App.xaml -->
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    <!-- الصندوق المقفول في الكومبو: لازم هنا كمان مش في App.xaml بس — أداة اللقطات
+         بتبني Application بنفسها وتدمج الثيم من غير App.xaml، فأي مفتاح ناقص هنا
+         بيكسر كل شاشة فيها كومبو بـXamlParseException. -->
+    <conv:SelectionBoxContentConverter x:Key="SelectionBoxContent" />
 
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
