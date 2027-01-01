@@ -475,13 +475,18 @@ public sealed partial class SalesService
     /// بيشيل الفاتورة وسطورها من الـChangeTracker بعد فشل الحفظ أو التراجع، ويرجّع حالة عرض
     /// السعر زي ما كانت. السبب: الكيان بيفضل متتبَّع بالـId اللي القاعدة أدّته له قبل التراجع،
     /// وفاتورة تانية في نفس الـcontext بتاخد نفس الـId وتقع بخطأ تتبّع بدل سبب الفشل الحقيقي.
+    /// الـ<IAppDbContext> مش بيعرض Entry، فبناخد الـDbContext الحقيقي؛ أي تنفيذ تاني (fake في
+    /// التيستات) بيتخطى الشيل بأمان لأن الحفظ أصلاً هو اللي فشل.
     /// </summary>
     private void DetachInvoice(Invoice invoice, Quote? sourceQuote, string? quoteStatusBefore)
     {
-        foreach (var line in invoice.Lines.ToList())
-            _db.Entry(line).State = EntityState.Detached;
+        if (_db is DbContext context)
+        {
+            foreach (var line in invoice.Lines.ToList())
+                context.Entry(line).State = EntityState.Detached;
 
-        _db.Entry(invoice).State = EntityState.Detached;
+            context.Entry(invoice).State = EntityState.Detached;
+        }
 
         // عرض السعر كان بيتعلّم «invoiced» قبل الحفظ؛ لو الفاتورة ما اتحفظتش لازم يرجع لحالته.
         if (sourceQuote is not null) sourceQuote.Status = quoteStatusBefore ?? sourceQuote.Status;
