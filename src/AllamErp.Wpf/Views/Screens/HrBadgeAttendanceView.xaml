@@ -98,17 +98,17 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
-                            <!-- وقت بصيغة س:د — العمود ضيق عن قصد -->
+                            <!-- وقت س:د — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <!-- وقت بصيغة س:د — العمود ضيق عن قصد -->
+                            <!-- وقت س:د — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <!-- دقائق تأخير (رقم صغير) — العمود ضيق عن قصد -->
+                            <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="تأخير" Binding="{Binding Late}" Width="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- ساعات إضافي (رقم صغير) — العمود ضيق عن قصد -->
+                            <!-- ساعات (رقم صغير) — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="إضافي" Binding="{Binding Overtime}" Width="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -170,19 +170,19 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الورديات">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوردية" Binding="{Binding Name}" Width="1.4*" MinWidth="100" />
-                                <!-- وقت بصيغة س:د — العمود ضيق عن قصد -->
+                                <!-- وقت س:د — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="الوقت" Binding="{Binding Window}" Width="95" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <!-- ساعات (رقم صغير) — العمود ضيق عن قصد -->
+                                <!-- ساعات — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="عادي" Binding="{Binding Normal}" Width="65" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <!-- ساعات (رقم صغير) — العمود ضيق عن قصد -->
+                                <!-- ساعات — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="عطلة" Binding="{Binding Holiday}" Width="65" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <!-- ساعات (رقم صغير) — العمود ضيق عن قصد -->
+                                <!-- ساعات — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="ليلي" Binding="{Binding Night}" Width="65" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <!-- دقائق تقريب (رقم صغير) — العمود ضيق عن قصد -->
+                                <!-- دقائق — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="تقريب" Binding="{Binding Rounding}" Width="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
