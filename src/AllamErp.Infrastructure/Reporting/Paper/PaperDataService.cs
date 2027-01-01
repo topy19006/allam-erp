@@ -29,11 +29,13 @@ public sealed class PaperDataService
         _clock = clock ?? new SystemClock();
     }
 
-    private static string D(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-    private static string D(DateOnly? date) => date is { } value ? D(value) : "—";
-    private static string M(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
-    private static string Q(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
-    private static string P(decimal pct) => pct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+    // نفس عزل ReportBuilder: الورق المطبوع بيحط الرقم والتاريخ جوه سطر عربي،
+    // فالمعزّل لازم يكون موجود في المصدر مش في القالب.
+    internal static string D(DateOnly date) => AllamPaper.Ltr(date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+    internal static string D(DateOnly? date) => date is { } value ? D(value) : "—";
+    internal static string M(decimal value) => AllamPaper.Ltr(value.ToString("N2", CultureInfo.InvariantCulture));
+    internal static string Q(decimal value) => AllamPaper.Ltr(value.ToString("0.###", CultureInfo.InvariantCulture));
+    internal static string P(decimal pct) => AllamPaper.Ltr(pct.ToString("0.#", CultureInfo.InvariantCulture) + "٪");
 
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
