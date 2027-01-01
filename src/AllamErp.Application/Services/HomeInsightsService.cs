@@ -135,6 +135,10 @@ public sealed class HomeInsightsService
     // معروف أصلًا (فكان بيتعدّ مفتوح).
     private static readonly string[] ClosedStatuses = AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses;
 
+    // «متأخر» مش «مقفول»: المكتمل لسه مفتوح (بيتسلّم ويتقفل) بس الإنتاج خلص — مش متأخر.
+    private static readonly string[] ProductionDoneStatuses =
+        AllamErp.Domain.Calculators.ProductionLate.ProductionDoneStatuses;
+
     public async Task<HomeOverview> LoadOverviewAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
@@ -153,7 +157,7 @@ public sealed class HomeInsightsService
 
         var latePrevMonth = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && o.DueDate >= prevStart && o.DueDate <= prevEnd
-                             && !ClosedStatuses.Contains(o.Status), cancellationToken);
+                             && !ProductionDoneStatuses.Contains(o.Status), cancellationToken);
 
         var salesPrevMonthRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= prevStart && i.InvoiceDate <= prevEnd)
@@ -201,7 +205,7 @@ public sealed class HomeInsightsService
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
         var lateOrderIds = await _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status))
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status))
             .Select(o => o.Id)
             .ToListAsync(cancellationToken);
         var todayOrders = await _db.ProductionOrders
@@ -304,7 +308,7 @@ public sealed class HomeInsightsService
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
         var lateOrders = await _db.ProductionOrders
-            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status), cancellationToken);
+            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status), cancellationToken);
 
         return new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, Array.Empty<double>(), Array.Empty<double>());
@@ -646,7 +650,7 @@ public sealed class HomeInsightsService
 
         // مركز التنبيهات مش مكان لعرض كل أمر متأخر في المصنع: ١٠٠ كفاية، والباقي في شاشة الإنتاج.
         var lateOrders = await _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status))
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status))
             .OrderBy(o => o.DueDate)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty, o.DueDate })
             .Take(100)

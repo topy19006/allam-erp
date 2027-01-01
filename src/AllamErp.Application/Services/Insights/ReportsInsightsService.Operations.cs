@@ -493,7 +493,7 @@ public sealed partial class ReportsInsightsService
                 ? 0m
                 : RoundingPolicy.Percent((defect + deptWaste) * 100m / (good + defect + deptWaste));
             var efficiency = good + defect == 0 ? 0m : RoundingPolicy.Percent(good * 100m / (good + defect));
-            var late = group.Count(o => o.DueDate < today && !ClosedOrderStatuses.Contains(o.Status));
+            var late = group.Count(o => o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status));
             var margin = revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - cost) / revenue * 100m);
 
             rows.Add(new DepartmentScoreRow(group.Key, DepartmentTitle(group.Key), group.Count(), qty,
@@ -781,7 +781,7 @@ public sealed partial class ReportsInsightsService
         var totalEmployees = await _db.Employees.CountAsync(e => !e.IsDeleted && e.Status == "active", cancellationToken);
 
         var late = await _db.ProductionOrders.CountAsync(o => !o.IsDeleted && o.DueDate < day
-                                                              && !ClosedOrderStatuses.Contains(o.Status),
+                                                              && !ProductionDoneStatuses.Contains(o.Status),
             cancellationToken);
         var dueToday = await _db.ProductionOrders.CountAsync(o => !o.IsDeleted && o.DueDate == day
                                                                   && !ClosedOrderStatuses.Contains(o.Status),

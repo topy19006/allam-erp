@@ -19,6 +19,9 @@ public sealed partial class ReportsInsightsService
     // التعريف الوحيد لـ«الأمر المقفول» في ProductionLate — مفيش تعريف تاني في البرنامج.
     private static readonly string[] ClosedOrderStatuses = ProductionLate.ClosedStatuses;
 
+    // «متأخر» مش «مقفول»: المكتمل لسه مفتوح (بيتسلّم ويتقفل) بس الإنتاج خلص — مش متأخر.
+    private static readonly string[] ProductionDoneStatuses = ProductionLate.ProductionDoneStatuses;
+
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
 
@@ -69,7 +72,7 @@ public sealed partial class ReportsInsightsService
         var stockValue = await StockValueAsync(cancellationToken);
 
         var lateOrders = await _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedOrderStatuses.Contains(o.Status))
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status))
             .OrderBy(o => o.DueDate)
             .ToListAsync(cancellationToken);
 

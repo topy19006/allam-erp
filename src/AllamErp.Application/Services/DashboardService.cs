@@ -68,13 +68,16 @@ public sealed class DashboardService
 
         // التعريف الوحيد لـ«الأمر المقفول» في ProductionLate — قبل كده كانت الشاشة دي بتعتبر
         // completed مقفول (فتخفي أوامر خلصت مراحلها ولسه متسلّمتش) ومش عارفة closed (فتعدّه مفتوح).
+        // و«متأخر» مش «مقفول»: الأمر اللي الإنتاج خلص فيه (completed) لسه مفتوح — بيتسلّم ويتقفل —
+        // بس مش متأخر. التعريفين منفصلين في ProductionLate.
         var openStatuses = AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses;
+        var doneStatuses = AllamErp.Domain.Calculators.ProductionLate.ProductionDoneStatuses;
 
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !openStatuses.Contains(o.Status), cancellationToken);
 
         var lateOrders = await _db.ProductionOrders
-            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !openStatuses.Contains(o.Status), cancellationToken);
+            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !doneStatuses.Contains(o.Status), cancellationToken);
 
         var active = await _db.ProductionOrders
             .Where(o => !o.IsDeleted && !openStatuses.Contains(o.Status))
@@ -95,9 +98,13 @@ public sealed class DashboardService
         {
             customerNames.TryGetValue(order.CustomerId, out var customer);
             var stage = order.Department == "printing" ? "طباعة" : "خياطة";
-            var tone = order.DueDate < today ? "danger"
+            // الأمر اللي الإنتاج خلص فيه مش «متأخر» — هو «خلص» ومستني تسليم (ولسه مفتوح).
+            var productionDone = AllamErp.Domain.Calculators.ProductionLate.IsProductionDone(order.Status);
+            var late = order.DueDate < today && !productionDone;
+            var tone = late ? "danger"
                 : order.Status is "paused" or "onhold" ? "warning" : "info";
-            var statusText = order.DueDate < today ? "متأخر"
+            var statusText = late ? "متأخر"
+                : productionDone ? "خلص — مستني تسليم"
                 : order.Status is "paused" or "onhold" ? "متوقف" : "قيد التنفيذ";
             orders.Add(new ActiveOrderRow(order.OrderNumber, customer ?? "-",
                 string.IsNullOrWhiteSpace(order.ProductName) ? "—" : order.ProductName!,

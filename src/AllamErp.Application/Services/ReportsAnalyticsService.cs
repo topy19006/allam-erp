@@ -121,8 +121,6 @@ public sealed record ReportTable(string Title, string Subtitle, IReadOnlyList<st
 /// </summary>
 public sealed class ReportsAnalyticsService
 {
-    private static readonly string[] ClosedStatuses = { "completed", "delivered", "cancelled" };
-
     private readonly IInsightsDbContext _db;
     private readonly IClock _clock;
 
