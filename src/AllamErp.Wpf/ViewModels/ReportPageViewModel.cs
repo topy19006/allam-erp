@@ -54,11 +54,13 @@ public abstract partial class ReportPageViewModel : ObservableObject
         {
             var token = ++_visualToken;
             _ = ShowLoadingVisualAfterDelayAsync(token);
+            Services.LoadTrace.Begin(this);
             return;
         }
 
         _visualToken++;
         SetLoadingVisual(false);
+        Services.LoadTrace.End(this);
     }
 
     private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)

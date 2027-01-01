@@ -65,11 +65,13 @@ public static class ScreenLoadGate
             {
                 Serilog.Log.Debug("load-gate coalesce {Key} {Hash}", key.GetType().Name,
                     System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
+                LoadTrace.Gate("coalesce", key);
                 return running;
             }
 
             Serilog.Log.Debug("load-gate start {Key} {Hash}", key.GetType().Name,
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
+            LoadTrace.Gate("start", key);
             var task = ExecuteAsync(key, work);
             InFlight[key] = task;
             return task;
@@ -121,6 +123,7 @@ public static class ScreenLoadGate
         {
             Serilog.Log.Debug("load-gate end {Key} {Hash}", key.GetType().Name,
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
+            LoadTrace.Gate("end", key);
             ParallelLoads.Release();
             lock (Sync) InFlight.Remove(key);
         }
