@@ -160,7 +160,16 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         TotalNetLabel = Money(value.Net);
         TotalTaxLabel = Money(value.Tax);
         TotalInsuranceLabel = Money(value.Insurance);
+        // نفس نطاق الكارت بعد «عرض القسايم»: حصة الموظف + حصة الشركة من إجماليات المسير.
+        // قبل كده كان الرقم نفسه بس من غير ما يقول نطاقه، فيبان وكأنه اتغيّر بعد الضغط.
+        TotalInsuranceNote = "حصة الموظف + حصة الشركة — إجماليات المسير المختار";
     }
+
+    /// <summary>
+    /// تفصيل التأمينات: الكارت بيجمع حصة الموظف + حصة الشركة، وكارت المسير بيجمع حصة الموظف بس —
+    /// فالاتنين مش نفس الرقم. النطاق لازم يبان وإلا الفرق يبان كأنه خطأ في الحساب.
+    /// </summary>
+    [ObservableProperty] private string totalInsuranceNote = string.Empty;
 
     [RelayCommand]
     private async Task LoadPayslipsAsync()
@@ -185,6 +194,8 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         TotalNetLabel = Money(rows.Sum(r => r.Net));
         TotalTaxLabel = Money(rows.Sum(r => r.IncomeTax));
         TotalInsuranceLabel = Money(rows.Sum(r => r.EmployeeInsurance + r.EmployerInsurance));
+        TotalInsuranceNote = $"حصة الموظف: {Money(rows.Sum(r => r.EmployeeInsurance))} · "
+                             + $"حصة الشركة: {Money(rows.Sum(r => r.EmployerInsurance))} — كارت المسير بيجمع حصة الموظف بس";
     }
 
     /// <summary>كشف راتب موظف على الورق المعتمد — معاينة PDF.</summary>

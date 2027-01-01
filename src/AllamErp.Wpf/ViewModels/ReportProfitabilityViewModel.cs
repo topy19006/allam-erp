@@ -146,6 +146,10 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         FillGroups(ByProduct, _allByProduct, term);
 
         IsEmpty = Rows.Count == 0;
+
+        // الكروت فوق بتتجمع من كل الأوامر مش من المفلتر — لازم يبان النطاق وإلا الرقم يضلّل.
+        if (term.Length > 0)
+            Subtitle = $"{(_allRows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · الأرقام فوق لكل الأوامر — الجدول بيعرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)}";
     }
 
     private static void FillGroups(ObservableCollection<ProfitGroupItem> target, List<ProfitGroupItem> source, string term)

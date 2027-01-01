@@ -108,6 +108,8 @@
                     <StackPanel>
                         <TextBlock Text="إجمالي السلف المتبقية" Style="{StaticResource Caption}" />
  <ui:AnimatedNumber Text="{Binding RemainingTotalLabel}" Style="{StaticResource AnimatedNumberInCard}" />
+                        <TextBlock Text="{Binding RemainingTotalNote}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
                     </StackPanel>
                 </Border>
 

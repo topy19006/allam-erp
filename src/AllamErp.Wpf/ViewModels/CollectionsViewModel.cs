@@ -193,7 +193,10 @@ public sealed partial class CollectionsViewModel : ObservableObject
         ProgressPct = page.Summary.Total <= 0m
             ? 0d
             : Math.Round((double)(page.Summary.Collected / page.Summary.Total * 100m), 0);
-        PeriodLabel = $"{from:dd/MM} — {to:dd/MM}";
+        // السنة كانت ناقصة، والنطاق كان ساكت: الكروت دي لكل العملاء على الفترة المختارة،
+        // والجدول تحت بيوري أرصدة حالية مش مرتبطة بالفترة. من غير ما يتكتب، الرقمين
+        // بيتقروا كأنهم نفس الحاجة والفرق بينهم بيبان كأنه خطأ.
+        PeriodLabel = $"{from:dd/MM/yyyy} — {to:dd/MM/yyyy} · كل العملاء";
 
         _allDebtors.Clear();
         // الترتيب في الذاكرة: الرصيد مخزّن نص على SQLite، فترتيب SQL بيطلع أبجدي

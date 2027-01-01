@@ -120,7 +120,7 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="ضريبة وتأمينات" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="ضريبة وتأمينات (حصة الموظف)" Style="{StaticResource KpiLabel}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>

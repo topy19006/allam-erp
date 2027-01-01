@@ -59,6 +59,20 @@ public sealed partial class HrLoansViewModel : ObservableObject
                 || loan.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
                 Loans.Add(loan);
         }
+
+        UpdateTotalsScope();
+    }
+
+    /// <summary>إجمالي المتبقي من المصدر الخام — صفوف الواجهة شايلة نص منسّق مش رقم.</summary>
+    private decimal _remainingTotal;
+
+    /// <summary>الرقم فوق لكل السلف؛ ولما يكون فيه فلتر بيبان نطاقه جنبه.</summary>
+    private void UpdateTotalsScope()
+    {
+        RemainingTotalLabel = Money(_remainingTotal);
+        RemainingTotalNote = Loans.Count == _allLoans.Count
+            ? $"كل السلف ({_allLoans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة)"
+            : $"كل السلف: {Money(_remainingTotal)} · المعروض: {Loans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة";
     }
 
     [ObservableProperty] private LoanUiRow? selectedLoan;
@@ -67,6 +81,12 @@ public sealed partial class HrLoansViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string remainingTotalLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+
+    /// <summary>
+    /// نطاق الإجمالي. إجمالي مالوش نطاق مكتوب = رقم بيضلّل: المستخدم بيفلتر الجدول ل٥ صفوف
+    /// وبيشوف إجمالي ٢٠٠ — الرقم صح واللي بيقراه غلط.
+    /// </summary>
+    [ObservableProperty] private string remainingTotalNote = string.Empty;
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -129,9 +149,10 @@ public sealed partial class HrLoansViewModel : ObservableObject
                 loan.NextDueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", Money(loan.NextDueAmount), loan.Status));
         }
 
+        _remainingTotal = loans.Sum(l => l.Remaining);
         ApplySearchFilter();
 
-        RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
+        UpdateTotalsScope();
         if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
                 loadOk = true;
         }

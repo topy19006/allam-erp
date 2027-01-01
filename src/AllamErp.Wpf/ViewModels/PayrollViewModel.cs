@@ -153,6 +153,20 @@ public sealed partial class PayrollViewModel : ObservableObject
                 || line.WageType.Contains(term, StringComparison.OrdinalIgnoreCase))
                 Lines.Add(line);
         }
+
+        UpdateEmployeesScope();
+    }
+
+    /// <summary>
+    /// نطاق الإجماليات مكتوب جنب عدد الموظفين: الكروت بتتجمع من كل سطور المسير، والجدول ممكن
+    /// يكون مفلتر — إجمالي مالوش نطاق مكتوب بيضلّل حتى لو الرقم صح.
+    /// </summary>
+    private void UpdateEmployeesScope()
+    {
+        var all = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture);
+        EmployeesLabel = Lines.Count == _allLines.Count
+            ? $"{all} موظف"
+            : $"{all} موظف · المعروض: {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} — الإجماليات لكل المسير";
     }
 
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
@@ -330,7 +344,7 @@ public sealed partial class PayrollViewModel : ObservableObject
         // مصدر واحد للكارت وللفوتر، ومفيش رقمين لنفس المرتب على نفس الشاشة.
         TotalAbsence = Money(run.Lines.Sum(l => l.AbsenceDeduction));
         TotalCarried = "0.00";
-        EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
+        UpdateEmployeesScope();
         RecalculateTotals();
         await LoadNotInRunWarningAsync(run);
 
