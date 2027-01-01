@@ -71,12 +71,12 @@ public static class Program
         {
             var integrity = new PurchasesIntegrityService(db, audit, clock);
             var report = await integrity.CheckAsync();
-            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%) — impact {report.OrdersDifference:N2}");
-            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%) — impact {report.BillsDifference:N2}");
-            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%) — excess qty {report.ReturnsExcessQty:N2}");
+            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%) — impact {report.OrdersDifference.ToString("N2", CultureInfo.InvariantCulture)}");
+            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%) — impact {report.BillsDifference.ToString("N2", CultureInfo.InvariantCulture)}");
+            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%) — excess qty {report.ReturnsExcessQty.ToString("N2", CultureInfo.InvariantCulture)}");
             foreach (var sample in report.Samples.Take(10))
             {
-                Console.WriteLine($"  {sample.Kind} {sample.Number}: header {sample.HeaderValue:N2} vs lines {sample.LinesValue:N2} (diff {sample.Difference:N2})");
+                Console.WriteLine($"  {sample.Kind} {sample.Number}: header {sample.HeaderValue.ToString("N2", CultureInfo.InvariantCulture)} vs lines {sample.LinesValue.ToString("N2", CultureInfo.InvariantCulture)} (diff {sample.Difference.ToString("N2", CultureInfo.InvariantCulture)})");
             }
             return 0;
         }

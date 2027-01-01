@@ -46,7 +46,7 @@ public sealed class SupportAccountService
         string? userName = null, CancellationToken cancellationToken = default)
     {
         if (days is < 1 or > 30)
-            return Result.Failure<(SupportAccount, string)>(new Error("support.days", "مدة حساب الدعم بين يوم و٣٠ يوم"));
+            return Result.Failure<(SupportAccount, string)>(new Error("support.days", "مدة حساب الدعم بين يوم و30 يوم"));
 
         var role = await EnsureRoleAsync(cancellationToken);
         var name = string.IsNullOrWhiteSpace(userName) ? $"support{_clock.Today:MMdd}" : userName.Trim();

@@ -99,9 +99,9 @@ public sealed class HomeInsightsService
     {
         ("kpis", "كروت الأرقام"),
         ("decisions", "يحتاج قرارك"),
-        ("production", "حركة الإنتاج ٧ أيام"),
+        ("production", "حركة الإنتاج 7 أيام"),
         ("orders", "أوامر التشغيل النشطة"),
-        ("overdue", "أكبر ٥ متأخرات"),
+        ("overdue", "أكبر 5 متأخرات"),
         ("treasury", "كارت الخزنة"),
         ("goal", "هدف الشهر"),
         ("operations", "آخر العمليات"),

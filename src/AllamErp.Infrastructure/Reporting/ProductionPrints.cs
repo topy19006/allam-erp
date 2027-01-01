@@ -115,7 +115,7 @@ public static class ProductionPrints
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
                             text.Span(line.ProductName).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
-                            text.Span(line.Qty.ToString("N0")).DirectionFromRightToLeft());
+                            text.Span(line.Qty.ToString("N0", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
                             text.Span(line.Note ?? "—").DirectionFromRightToLeft());
                     }
@@ -247,11 +247,11 @@ public static class ProductionPrints
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
                             text.Span(row.Stage).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.QtyGood.ToString("N0")).DirectionFromRightToLeft());
+                            text.Span(row.QtyGood.ToString("N0", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.Rate.ToString("N2")).DirectionFromRightToLeft());
+                            text.Span(row.Rate.ToString("N2", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.Wage.ToString("N2")).DirectionFromRightToLeft());
+                            text.Span(row.Wage.ToString("N2", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                     }
                 });
 

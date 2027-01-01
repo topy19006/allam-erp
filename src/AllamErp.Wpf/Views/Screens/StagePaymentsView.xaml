@@ -92,7 +92,7 @@
                                    Foreground="{DynamicResource SuccessBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="الباقي" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding TotalRemaining}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>

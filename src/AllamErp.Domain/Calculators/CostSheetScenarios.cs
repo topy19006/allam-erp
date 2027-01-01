@@ -39,10 +39,10 @@ public static class CostSheetScenarios
         return new[]
         {
             new CostScenario("الوضع الحالي", perPiece, Margin(salePrice, perPiece), 0m),
-            new CostScenario("لو الخام زاد ١٠٪", rawPerPiece, Margin(salePrice, rawPerPiece), rawIncrease),
-            new CostScenario("لو الكمية نزلت ٢٠٪", lessQtyPerPiece, Margin(salePrice, lessQtyPerPiece),
+            new CostScenario("لو الخام زاد 10٪", rawPerPiece, Margin(salePrice, rawPerPiece), rawIncrease),
+            new CostScenario("لو الكمية نزلت 20٪", lessQtyPerPiece, Margin(salePrice, lessQtyPerPiece),
                 lessQtyPerPiece - perPiece),
-            new CostScenario("لو السعر نزل ٥٪", perPiece, Margin(lessPrice, perPiece), salePrice - lessPrice)
+            new CostScenario("لو السعر نزل 5٪", perPiece, Margin(lessPrice, perPiece), salePrice - lessPrice)
         };
     }
 

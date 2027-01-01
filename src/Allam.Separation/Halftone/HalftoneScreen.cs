@@ -606,7 +606,7 @@ public static class HalftoneScreen
     {
         var warnings = new List<string>();
         if (double.IsNaN(dpi) || double.IsInfinity(dpi) || dpi <= 0)
-            warnings.Add($"دقة الفيلم {dpi} غير صالحة — اتحسبت ٧٢٠.");
+            warnings.Add($"دقة الفيلم {dpi} غير صالحة — اتحسبت 720.");
         else if (dpi < 36 || dpi > 4800)
             warnings.Add($"دقة الفيلم {dpi} خارج المدى — اتحسبت {SafeDpi(dpi):0}.");
 
@@ -616,10 +616,10 @@ public static class HalftoneScreen
             warnings.Add($"الدقة {dpi:0} مش كفاية لـ{lpi} خط — الفيلم بيطلع على {EffectiveLpi(dpi, lpi):0} خط.");
 
         if (double.IsNaN(angleDegrees) || double.IsInfinity(angleDegrees))
-            warnings.Add("زاوية الشبكة غير صالحة — اتحسبت ٤٥°.");
+            warnings.Add("زاوية الشبكة غير صالحة — اتحسبت 45°.");
 
         if (double.IsNaN(dotGainPercent) || double.IsInfinity(dotGainPercent))
-            warnings.Add("تضخيم النقطة غير صالح — اتحسب ٢٠٪.");
+            warnings.Add("تضخيم النقطة غير صالح — اتحسب 20٪.");
 
         if (minDotPercent > maxDotPercent)
             warnings.Add($"أقل نقطة ({minDotPercent}٪) أكبر من أعلاها ({maxDotPercent}٪) — اتبدلوا.");
@@ -630,7 +630,7 @@ public static class HalftoneScreen
         if (raw.Length > 0 && !known)
             warnings.Add($"شكل النقطة «{dotShape}» مش معروف — اترسم دايرة.");
         if (double.IsNaN(ovalRatio) || double.IsInfinity(ovalRatio) || ovalRatio < 1 || ovalRatio > 2.5)
-            warnings.Add($"نسبة النقطة البيضاوية {ovalRatio} خارج المدى — اتحسبت ١٫٣٥.");
+            warnings.Add($"نسبة النقطة البيضاوية {ovalRatio} خارج المدى — اتحسبت 1.35.");
 
         return warnings;
     }

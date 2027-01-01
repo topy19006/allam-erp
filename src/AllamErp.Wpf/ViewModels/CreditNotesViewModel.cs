@@ -139,7 +139,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
     public ObservableCollection<InvoicePickItem> Invoices { get; } = new();
 
-    /// <summary>سطور الفاتورة والباقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
+    /// <summary>سطور الفاتورة والمتبقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
     public ObservableCollection<ReturnableLineItem> Returnable { get; } = new();
 
     [ObservableProperty] private string returnableSummary = string.Empty;
@@ -210,11 +210,11 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private static decimal ParseDecimal(string value) =>
         ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
-    /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
+    /// <summary>المتبقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
     private async Task LoadReturnableAsync()
     {
         Returnable.Clear();
-        ReturnableSummary = "اختار فاتورة عشان تشوف الباقي القابل للترجيع";
+        ReturnableSummary = "اختار فاتورة عشان تشوف المتبقي القابل للترجيع";
         if (SelectedInvoice is null) return;
 
         var invoiceLines = await _db.InvoiceLines.AsNoTracking()
@@ -337,11 +337,11 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             new(SelectedItem?.Id, SelectedItem?.Label ?? "مرتجع", ParseDecimal(Quantity), ParseDecimal(Amount))
         };
 
-        // مش بنسمح بإرجاع أكتر من الباقي القابل للإرجاع (بند ١٠٦)
+        // مش بنسمح بإرجاع أكتر من المتبقي القابل للإرجاع (بند ١٠٦)
         var allowed = Returnable.Sum(r => r.Remaining);
         if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
         {
-            Message = $"الباقي القابل للإرجاع من الفاتورة دي {ArFormat.Number((allowed), "N2")} بس";
+            Message = $"المتبقي القابل للإرجاع من الفاتورة دي {ArFormat.Number((allowed), "N2")} بس";
             MessageTone = "danger";
             return;
         }
@@ -360,7 +360,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private void Back() => ShellNavigation.Show("Sales");
 }
 
-/// <summary>سطر في الفاتورة الأصلية والباقي القابل للإرجاع منه.</summary>
+/// <summary>سطر في الفاتورة الأصلية والمتبقي القابل للإرجاع منه.</summary>
 public sealed record ReturnableLineItem(int LineNo, string Description, decimal Qty, decimal Remaining)
 {
     public string QtyLabel => Qty.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);

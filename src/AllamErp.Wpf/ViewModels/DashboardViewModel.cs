@@ -122,7 +122,7 @@ public sealed class ActiveOrderItem
         Document = document;
         Customer = customer;
         Product = product;
-        Qty = qty.ToString("N0");
+        Qty = qty.ToString("N0", CultureInfo.InvariantCulture);
         Stage = stage;
         Due = due;
         Status = status;
@@ -556,15 +556,15 @@ public sealed partial class DashboardViewModel : ObservableObject
         var k = snapshot.Kpis;
 
         Kpis.Clear();
-        Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
+        Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0", CultureInfo.InvariantCulture), "أمر",
             $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
-        Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
+        Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0", CultureInfo.InvariantCulture), "أمر",
             $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-        Kpis.Add(new KpiCardItem("صافي مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
+        Kpis.Add(new KpiCardItem("صافي مبيعات الشهر", k.MonthSales.ToString("N0", CultureInfo.InvariantCulture), "ج.م",
             overview.Goal.HasGoal
                 ? $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف"
                 : "مفيش هدف متسجل", "info", "\uE9D2", k.SalesSpark));
-        Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
+        Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0", CultureInfo.InvariantCulture), "ج.م",
             $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
         // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
@@ -644,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         var totals = snapshot.Totals;
         TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
         TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
-        TotalsQty = totals.Qty.ToString("N0");
+        TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
         TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
 
         ProductionSeries.Clear();
@@ -933,7 +933,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 new[] { "مبيعات الشهر", ArFormat.Number(overview.Kpis.MonthSales, "N2") },
                 new[] { "قيمة المخزون", ArFormat.Number(overview.Kpis.StockValue, "N2") },
                 new[] { "رصيد الخزنة", ArFormat.Number(overview.Treasury.Balance, "N2") },
-                new[] { "دخل النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
+                new[] { "إيراد النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
                 new[] { "خارج النهاردة", ArFormat.Number(overview.Treasury.TodayOut, "N2") },
                 new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
             }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
@@ -949,7 +949,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         var materials = overview.Materials.Count == 0
             ? ExportSection.Empty("الخامات الحرجة")
             : new ExportSection("الخامات الحرجة",
-                new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("باقي أيام", 1f, true), new ExportColumn("المورد", 1.6f) },
+                new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("الأيام المتبقية", 1f, true), new ExportColumn("المورد", 1.6f) },
                 overview.Materials.Select(m => (IReadOnlyList<string>)new[]
                 {
                     m.Item, QtyFormat.Value(m.OnHand), QtyFormat.Value(m.DailyUse),

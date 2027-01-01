@@ -160,7 +160,7 @@ if (job.IsSuccess)
 
 // ================= ٦) فاتورة بخصم وضريبة + تحصيل جزئي =================
 var sales = sp.GetRequiredService<SalesService>();
-var qtySold = 100m;
+var qtySold = 80m;
 var price = 150m;
 var lineDiscount = 500m;
 var invoice = await sales.CreateInvoiceAsync(new InvoiceRequest(c1.Value.Id, today, today.AddDays(30),
@@ -239,7 +239,15 @@ var snapshot = new
     InvoiceTotal = await db.Invoices.SumAsync(i => (decimal?)i.Total) ?? 0m,
     Stock = await db.StockBalances.SumAsync(b => (decimal?)b.Qty) ?? 0m,
     TrialDebit = totalDebit,
-    Customers = await db.Customers.CountAsync()
+    Customers = await db.Customers.CountAsync(),
+    // القيود وسطورها وأرصدة الحسابات كمان — الاستعادة من غير القيود مش استعادة.
+    Entries = await db.JournalEntries.CountAsync(),
+    Lines = await db.JournalLines.CountAsync(),
+    JournalDebit = (await db.JournalLines.Select(l => new { l.Debit }).ToListAsync()).Sum(l => l.Debit),
+    JournalCredit = (await db.JournalLines.Select(l => new { l.Credit }).ToListAsync()).Sum(l => l.Credit),
+    AccountBalances = string.Join("|", (await db.Accounts.Where(a => !a.IsHeader).OrderBy(a => a.Code)
+        .Select(a => new { a.Code, a.Balance }).ToListAsync())
+        .Select(a => $"{a.Code}={a.Balance.ToString("N2", inv)}"))
 };
 scope.Dispose();
 provider.Dispose();
@@ -303,6 +311,16 @@ if (backup.IsSuccess)
     Check("١٠) رصيد المخزون بعد الاستعادة", snapshot.Stock,
         await db3.StockBalances.SumAsync(b => (decimal?)b.Qty ?? 0m));
     Check("١٠) عدد العملاء بعد الاستعادة", snapshot.Customers, await db3.Customers.CountAsync());
+    Check("١٠) عدد القيود بعد الاستعادة", snapshot.Entries, await db3.JournalEntries.CountAsync());
+    Check("١٠) عدد سطور القيود بعد الاستعادة", snapshot.Lines, await db3.JournalLines.CountAsync());
+    var restoredJournalLines = await db3.JournalLines.Select(l => new { l.Debit, l.Credit }).ToListAsync();
+    Check("١٠) إجمالي مدين القيود بعد الاستعادة", snapshot.JournalDebit, restoredJournalLines.Sum(l => l.Debit));
+    Check("١٠) إجمالي دائن القيود بعد الاستعادة", snapshot.JournalCredit, restoredJournalLines.Sum(l => l.Credit));
+    // أرصدة كل حساب سطر واحد: أي حساب اختلف رصيده بيبان في الفرق، مش مجرد «فيه داتا».
+    Check("١٠) أرصدة كل الحسابات بعد الاستعادة", snapshot.AccountBalances,
+        string.Join("|", (await db3.Accounts.Where(a => !a.IsHeader).OrderBy(a => a.Code)
+            .Select(a => new { a.Code, a.Balance }).ToListAsync())
+            .Select(a => $"{a.Code}={a.Balance.ToString("N2", inv)}")));
     scope3.Dispose();
     provider3.Dispose();
     Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
@@ -323,7 +341,12 @@ var beforeUpgrade = new
     Lines = await db4.JournalLines.CountAsync()
 };
 var upgrade = await sp.GetRequiredService<DatabaseUpgradeService>().UpgradeAsync(backupFolder);
-Check("١١) الترقية للنسخة التالية", "تم", upgrade.IsSuccess ? "تم" : upgrade.Error.Message);
+// بالحرف: الخطوة دي مش بتغطي ترقية إصدار قديم — القاعدة هنا أصلًا بأحدث سكيما، فاللي بيتقاس
+// إن الترقية مش بتضيّع صفوف، مش إن الأعمدة الجديدة بتتضاف لقاعدة عميل قديمة.
+// ترقية الإصدارات القديمة متغطية في .github/workflows/upgrade-check.yml (على ويندوز).
+Console.WriteLine("تنبيه: خطوة الترقية دي بتشتغل على قاعدة بأحدث سكيما — مش إصدار قديم، " +
+                  "فمش بتغطي ترقية عميل قديم (دي في upgrade-check.yml).");
+Check("١١) الترقية على سكيما حالية (مش إصدار قديم)", "تم", upgrade.IsSuccess ? "تم" : upgrade.Error.Message);
 var afterUpgrade = new
 {
     Invoices = await db4.Invoices.CountAsync(),
@@ -341,6 +364,11 @@ Check("١١) القيود وسطورها بعد الترقية", beforeUpgrade.E
     afterUpgrade.Entries + afterUpgrade.Lines);
 scope.Dispose();
 provider.Dispose();
+
+// ================= ١٢) الترقية من إصدار قديم =================
+// سكيما حقيقية من بناء ٢٢ ديسمبر ٢٠٢٦ (legacy-schema-v1.sql): فلوس TEXT وقيد إجمالي قديم،
+// فبنقيس التحويل الفعلي مش نسخة منه.
+rows.AddRange(await AllamWorkday.LegacyUpgradeCheck.RunAsync(root));
 
 // ================= التقرير =================
 Console.WriteLine();

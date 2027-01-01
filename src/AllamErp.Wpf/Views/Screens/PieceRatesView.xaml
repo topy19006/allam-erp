@@ -162,9 +162,11 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="14,0,14,10"
-                               Title="مفيش أسعار مسجلة"
-                               Hint="اختار العامل والمرحلة من فوق، اكتب سعر القطعة وتاريخ السريان، واضغط «حفظ السعر»."
+                <!-- الحالة الفاضية بكلام مش أيقونة: كانت بتطلع أيقونة بس والنص مش باين،
+                     فالمستخدم مش عارف دي شاشة فاضية ولا بايظة. النص دلوقتي سطر واحد بيقول يعمل إيه -->
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Top" Margin="14,16,14,10"
+                               Title="مفيش أسعار مسجّلة للقطعة دي — ضيف سعر من الخانات فوق"
+                               Hint="اختار العامل والمرحلة، اكتب سعر القطعة وتاريخ السريان، واضغط «حفظ السعر»."
                                Filtered="{Binding HasSearchFilter}"
                                ActionText="امسح البحث"
                                ActionCommand="{Binding ClearSearchCommand}"

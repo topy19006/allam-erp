@@ -217,7 +217,14 @@
                               Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="سجل صرف وإرجاع الخامات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="رقم السند" Binding="{Binding IssueNumber}" Width="150" />
+                            <DataGridTextColumn Header="رقم السند" Binding="{Binding IssueNumber}" Width="Auto" MinWidth="150">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding IssueNumber}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTemplateColumn Header="النوع" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -227,13 +234,34 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180" />
-                            <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="70" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="180">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding DateLabel}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="Auto" MinWidth="70">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding LinesLabel}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="*" MinWidth="120" />
-                            <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="140" />
+                            <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="Auto" MinWidth="140">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding JournalNumber}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="*" MinWidth="140" />
                         </DataGrid.Columns>
                     </DataGrid>

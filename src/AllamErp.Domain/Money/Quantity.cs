@@ -25,5 +25,5 @@ public readonly record struct Quantity(decimal Value) : IComparable<Quantity>
     public bool IsNegative => Value < 0m;
 
     public int CompareTo(Quantity other) => Value.CompareTo(other.Value);
-    public override string ToString() => Value.ToString("0.000");
+    public override string ToString() => Value.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
 }

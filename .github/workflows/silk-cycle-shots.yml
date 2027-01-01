@@ -1,0 +1,104 @@
+name: silk-cycle-shots
+
+# دورة أمر السلك الحقيقية على قاعدة من الصفر، وبعدها لقطات من نفس القاعدة (--no-seed)
+# عشان اللقطات تعرض أمر الشغل اللي الدورة عملته مش بيانات عرض.
+# وكمان بيسجّل صفوف أوامر السلك في قاعدة بيانات العرض (التكلفة/قطعة كانت أعلى من السعر/قطعة).
+on:
+  push:
+    branches: [seed/demo-consistency]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: silk-cycle-shots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot/AllamErp.UiSnapshot.exe)) { throw "snapshot tool did not build" }
+
+      - name: Run the silk cycle on a fresh database
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $root = Join-Path $env:RUNNER_TEMP "silkcycle"
+          dotnet run --project tools/Allam.SilkCycle -c Release -- $root "tools/Allam.SilkCycle/baseline.txt" 2>&1 |
+            Tee-Object -FilePath cycle.log
+          $code = $LASTEXITCODE
+          Write-Host "silk-cycle exit code: $code"
+          Get-Content cycle.log -Encoding utf8 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Capture the real order screens from the cycle database
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $db = Join-Path $env:RUNNER_TEMP "silkcycle/allam.db"
+          Write-Host "cycle db: $db exists=$(Test-Path $db)"
+          $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
+          $snap = "publish-snapshot/AllamErp.UiSnapshot.exe"
+          $screens = @("Dashboard","Printing","SilkJob","Sales","InvoiceEditor","Invoice","Payroll","ReportsAnalytics","SalesAnalysis")
+          foreach ($s in $screens) {
+            $out = "shots/cycle-$s-light.png"
+            & $snap --screen $s --width 1920 --height 1200 --out $out --no-seed 2>&1 |
+              Tee-Object -FilePath shots/cycle.log -Append | Out-Host
+            Write-Host "exit=$LASTEXITCODE screen=$s out=$out"
+          }
+
+      - name: Seed the demo database and print the silk order rows
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=" + (Join-Path $env:GITHUB_WORKSPACE "demo.db")
+          $snap = "publish-snapshot/AllamErp.UiSnapshot.exe"
+          # كل لقطة من قاعدة العرض نفسها: الطباعة (سعر الوحدة) والمبيعات (٢٣١) والمخزون (الكمية).
+          foreach ($s in @("Printing","Sales","Stock")) {
+            $out = "shots/demo-$s-light.png"
+            & $snap --screen $s --width 1920 --height 1200 --out $out 2>&1 |
+              Tee-Object -FilePath shots/demo.log -Append | Out-Host
+            Write-Host "demo screen=$s exit=$LASTEXITCODE out=$out"
+          }
+          python -c "import sqlite3,os; p=os.path.join(os.environ['GITHUB_WORKSPACE'],'demo.db'); c=sqlite3.connect(p); rows=list(c.execute('SELECT JobNumber, Mode, QtyRequired, QtyPrinted, CostPerPiece, SalePricePerPiece FROM PrintingJobs')); print('DEMO ROWS:', len(rows)); [print('ROW', r) for r in rows]" 2>&1 |
+            Tee-Object -FilePath shots/rows.txt | Out-Host
+          Get-Content shots/rows.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { Write-Host "no shots"; exit 0 }
+          git config user.name "Instinct"
+          git config user.email "agent@allam.local"
+          $branch = "shots/silk-cycle-" + $env:GITHUB_RUN_ID
+          $stash = Join-Path $env:RUNNER_TEMP "silkcycle-shots"
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item "shots/*" $stash -Force -Recurse
+          Copy-Item "cycle.log" $stash -Force -ErrorAction SilentlyContinue
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash "*") shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: silk cycle end to end (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: silk-cycle-shots
+          path: shots
+          if-no-files-found: warn

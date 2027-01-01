@@ -43,7 +43,7 @@ public sealed partial class SalesService
         if (string.IsNullOrWhiteSpace(name))
             return Result.Failure<SalesRepresentative>(new Error("sales.rep.name", "اسم المندوب مطلوب"));
         if (commissionPct < 0m || commissionPct > 100m)
-            return Result.Failure<SalesRepresentative>(new Error("sales.rep.pct", "نسبة العمولة بين ٠ و١٠٠"));
+            return Result.Failure<SalesRepresentative>(new Error("sales.rep.pct", "نسبة العمولة بين 0 و100"));
 
         SalesRepresentative rep;
         if (id is int repId)
@@ -144,7 +144,7 @@ public sealed partial class SalesService
         {
             new JournalLineRequest(expenseId.Value, total, 0m, null, $"عمولات مندوبين {month:00}/{year}"),
             new JournalLineRequest(payableId.Value, 0m, total, null, "عمولات مستحقة")
-        }, "system", $"عمولات مندوبين {month:00}/{year}", nameof(SalesRepresentative)), cancellationToken);
+        }, "system", $"عمولات مندوبين {month:00}/{year}", "MonthlyCommissions"), cancellationToken);
 
         if (posted.IsFailure)
         {
@@ -196,7 +196,7 @@ public sealed partial class SalesService
         {
             new JournalLineRequest(payableId.Value, total, 0m, null, $"صرف عمولات {month:00}/{year}"),
             new JournalLineRequest(cashAccountId.Value, 0m, total, null, "صرف عمولات مندوبين")
-        }, "system", $"صرف عمولات {month:00}/{year}", nameof(SalesRepresentative)), cancellationToken);
+        }, "system", $"صرف عمولات {month:00}/{year}", "MonthlyCommissionsPayout"), cancellationToken);
 
         if (posted.IsFailure)
         {

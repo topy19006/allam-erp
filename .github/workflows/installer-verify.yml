@@ -25,6 +25,12 @@ on:
       - "tools/AllamErp.UiSnapshot/**"
       - ".github/workflows/installer-verify.yml"
 
+# نسخة واحدة لكل فرع: كل push جديد بيلغي اللي قبله. التحقق تراكمي — كل HEAD فيه اللي
+# قبله، فآخر HEAD هو اللي بيمثل الفرع فعلًا، والنسخ القديمة بتاخد رانرز من غير فايدة.
+concurrency:
+  group: installer-verify-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: windows-latest

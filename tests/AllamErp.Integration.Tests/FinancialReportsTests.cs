@@ -285,7 +285,7 @@ public sealed class FinancialReportsTests : IDisposable
         aging.Total.Days31To60.Should().Be(20_000m);
         aging.Rows.Should().ContainSingle();
         aging.Rows[0].Name.Should().Be("مصنع النور");
-        aging.Rows[0].WorstBucket.Should().Be("٣١-٦٠ يوم");
+        aging.Rows[0].WorstBucket.Should().Be("31-60 يوم");
 
         _output.WriteLine($"أعمار ديون العملاء في {aging.AsOf:yyyy-MM-dd}: الإجمالي {aging.Total.Total:N2} · حالي {aging.Total.Current:N2} · ٣١-٦٠ {aging.Total.Days31To60:N2} · أقدم {aging.Rows[0].OldestDays} يوم");
     }

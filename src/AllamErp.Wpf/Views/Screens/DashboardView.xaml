@@ -170,7 +170,7 @@
                            Margin="{StaticResource StackGap}" />
 
                 <!-- بند ٤٨: أول تشغيل — ٣ خطوات بدل الجداول الفاضية -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}"
+                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Text="أول تشغيل — ابدأ بالـ3 خطوات دول" Style="{StaticResource CardTitle}" />
@@ -337,7 +337,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}"
+                <Border Style="{StaticResource GlassCard}" Padding="0" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource InverseBoolToVisibility}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -375,7 +375,7 @@
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+                    <Border Grid.Column="0" Style="{StaticResource GlassCard}" Padding="12">
                         <StackPanel>
                             <TextBlock Text="مراحل مفتوحة" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TodayStages}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -386,12 +386,12 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
                                     <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="القطع المتبقية" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="128"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+                    <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="12">
                         <StackPanel>
                             <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource CardTitle}"
                                        Margin="0,0,0,8" />
@@ -530,7 +530,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,14"
+                                <Border Style="{StaticResource GlassCard}" Margin="0,0,8,8" Padding="16,14"
                                         controls:Spotlight.On="True">
                                     <Grid>
                                         <Grid.RowDefinitions>
@@ -563,7 +563,7 @@
                     </ItemsControl>
 
                     <!-- محتاج انتباهك: قرار لكل سطر بدل شريط أفقي -->
-                    <Border x:Name="AttentionCard" Grid.Column="2" Style="{StaticResource Card}" Padding="16,14"
+                    <Border x:Name="AttentionCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="16,14"
                             Visibility="{Binding CardRows[decisions].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -616,7 +616,7 @@
                         <ColumnDefinition Width="6*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border x:Name="ChartCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0"
+                    <Border x:Name="ChartCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="0"
                             Visibility="{Binding CardRows[production].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -649,7 +649,7 @@
                         </Grid>
                     </Border>
 
-                    <Border x:Name="OrdersCard" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
+                    <Border x:Name="OrdersCard" Grid.Column="1" Style="{StaticResource GlassCard}" Padding="0"
                             Margin="16,0,0,0"
                             Visibility="{Binding CardRows[orders].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
@@ -750,7 +750,7 @@
                         <ColumnDefinition Width="7*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border x:Name="StagesCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                    <Border x:Name="StagesCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -819,7 +819,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                     <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="110" />
-                                    <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="90" />
+                                    <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="108" />
                                     <DataGridTextColumn Header="أقدم فاتورة" Binding="{Binding OldestInvoice}" Width="120" />
                                     <DataGridTemplateColumn Header="كشف الحساب" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -856,7 +856,7 @@
                             <TextBlock Text="الخزنة" Style="{StaticResource CardTitle}" />
                             <UniformGrid Columns="3" Margin="0,8,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="دخل النهاردة" Style="{StaticResource CardDescription}" />
+                                    <TextBlock Text="إيراد النهاردة" Style="{StaticResource CardDescription}" />
                                     <TextBlock Text="{Binding TreasuryIn}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
@@ -1005,7 +1005,7 @@
                                 <DataGridTextColumn Header="الخامة" Binding="{Binding Item}" Width="*" />
                                 <DataGridTextColumn Header="المتاح" Binding="{Binding OnHand}" Width="110" />
                                 <DataGridTextColumn Header="استهلاك/يوم" Binding="{Binding DailyUse}" Width="120" />
-                                <DataGridTemplateColumn Header="باقي أيام" Width="110">
+                                <DataGridTemplateColumn Header="الأيام المتبقية" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding DaysLeft}" FontWeight="Bold" Foreground="{Binding Tone}"
@@ -1036,7 +1036,7 @@
 
             <!-- ================= تخصيص الكروت ================= -->
             <StackPanel Visibility="{Binding IsCustomizeTab, Converter={StaticResource BoolToVis}}">
-                <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}">
+                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="{StaticResource StackGap}">
                     <StackPanel>
                         <TextBlock Text="تخصيص الكروت" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك. وينفع كمان تسحب القسم نفسه من على الرئيسية وتحطه في مكان تاني."

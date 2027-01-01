@@ -101,15 +101,8 @@ public sealed class ExpenseService
             cashAccountId is null ? "مصروف مستحق" : $"مصروف من {cashBox!.Name}"));
 
         var number = await _numbers.NextAsync(DocumentNumber.Expense, request.Date.Year, cancellationToken);
-        var posted = await _posting.PostAsync(new PostJournalRequest(request.Date, lines, "expense",
-            $"مصروف {number} - {request.Title}", nameof(Expense)), cancellationToken);
 
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<Expense>(posted.Error);
-        }
-
+        // المصروف بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
         var expense = new Expense
         {
             Title = request.Title.Trim(),
@@ -121,16 +114,34 @@ public sealed class ExpenseService
             CostCenterId = request.CostCenterId,
             CashBoxId = request.CashBoxId,
             Status = cashAccountId is null ? "open" : "paid",
-            JournalEntryId = posted.Value.Id,
             AttachmentPath = request.AttachmentPath,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };
 
         _db.Expenses.Add(expense);
+
+        var cashBoxBalanceBefore = cashBox?.Balance;
+        if (cashBox is not null) cashBox.Balance = RoundingPolicy.Money(cashBox.Balance - total);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(request.Date, lines, "expense",
+            $"مصروف {number} - {request.Title}", nameof(Expense), expense.Id), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // الصف رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال، ورصيد الخزنة يرجع زي ما كان.
+            EntityTracker.Detach(_db, expense);
+            if (cashBox is not null && cashBoxBalanceBefore is decimal balanceBefore)
+                cashBox.Balance = balanceBefore;
+            return Result.Failure<Expense>(posted.Error);
+        }
+
+        expense.JournalEntryId = posted.Value.Id;
         if (cashBox is not null)
         {
-            cashBox.Balance = RoundingPolicy.Money(cashBox.Balance - total);
             _db.ExpensePayments.Add(new ExpensePayment
             {
                 ExpenseId = expense.Id, PaymentDate = request.Date, Amount = total, Method = "cash",
@@ -254,7 +265,7 @@ public sealed class ExpenseService
         if (request.Amount <= 0m)
             return Result.Failure<RecurringExpense>(new Error("recurring.amount", "المبلغ يجب أن يكون أكبر من صفر"));
         if (request.DayOfMonth is < 1 or > 28)
-            return Result.Failure<RecurringExpense>(new Error("recurring.day", "يوم الترحيل من ١ إلى ٢٨"));
+            return Result.Failure<RecurringExpense>(new Error("recurring.day", "يوم الترحيل من 1 إلى 28"));
 
         RecurringExpense entity;
         if (request.Id > 0)

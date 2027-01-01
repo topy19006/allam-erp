@@ -1,0 +1,52 @@
+name: workday
+
+# يوم عمل كامل على لينكس: تثبيت، عملاء/أصناف، شراء واستلام، سلك، فاتورة وتحصيل، مرتجع،
+# مسير مرتبات، ميزان، نسخة احتياطية واستعادة، **وترقية قاعدة من إصدار قديم حقيقي**
+# (السكيما في tools/Allam.Workday/legacy-schema-v1.sql من بناء ٢٢ ديسمبر ٢٠٢٦).
+#
+# الأداة بتشتغل على لينكس زي ويندوز، فالتشغيل هنا بيرخّص CI وبيغطي الترقية القديمة
+# اللي كانت متغطية في upgrade-check.yml على ويندوز بس.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["workday-*", "fix/workday-*", "test/workday-*"]
+    paths:
+      - "tools/Allam.Workday/**"
+      - "src/AllamErp.Infrastructure/**"
+      - "src/AllamErp.Application/**"
+      - "src/AllamErp.Domain/**"
+      - "src/AllamErp.Shared/**"
+      - ".github/workflows/workday.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build the workday tool
+        run: dotnet build tools/Allam.Workday/Allam.Workday.csproj -c Release
+
+      - name: Run a full workday on a fresh database
+        run: |
+          dotnet tools/Allam.Workday/bin/Release/net10.0/Allam.Workday.dll "$RUNNER_TEMP/workday" | tee workday-report.txt
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workday-report
+          path: workday-report.txt
+          if-no-files-found: warn

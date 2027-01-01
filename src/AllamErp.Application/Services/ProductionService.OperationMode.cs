@@ -16,7 +16,7 @@ public sealed partial class ProductionService
         CancellationToken cancellationToken = default)
     {
         if (wastePercent < 0m || wastePercent > 100m)
-            return Result.Failure(new Error("production.waste", "نسبة الهالك لازم تكون بين صفر و١٠٠"));
+            return Result.Failure(new Error("production.waste", "نسبة الهالك لازم تكون بين صفر و100"));
 
         var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null) return Result.Failure(new Error("production.order", "أمر التشغيل غير موجود"));

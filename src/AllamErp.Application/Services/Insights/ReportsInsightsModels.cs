@@ -75,9 +75,12 @@ public sealed record OrderActualCostRow(string OrderNumber, string Customer, str
     decimal ActualPerPiece, decimal EstimatedPerPiece, decimal SalePerPiece, decimal MarginPct,
     // true = الرقم ده فيه جزء تقديري (خامات من غير سند صرف فعلي أو عمالة مش مسجّلة).
     // التقرير لازم يعلّم الصف، وإلا «فعلي» بيبقى اسم مش حقيقة.
-    bool CostIncomplete = false)
+    bool CostIncomplete = false,
+    // true = مفيش أي مصدر تكلفة على الأمر (لا صرف خامات ولا أجور ولا هالك ولا طباعة).
+    // الرقم ساعتها مش «فعلي» ولا «تقديري» — هو صفر لأن مفيش تكلفة مسجّلة أصلًا.
+    bool CostMissing = false)
 {
-    public string CostBasisNote => CostIncomplete ? "فيه تقديري" : "فعلي";
+    public string CostBasisNote => CostMissing ? "مفيش تكلفة مسجّلة" : CostIncomplete ? "فيه تقديري" : "فعلي";
 
     public decimal VariancePct => EstimatedPerPiece == 0m
         ? 0m
@@ -87,9 +90,19 @@ public sealed record OrderActualCostRow(string OrderNumber, string Customer, str
 public sealed record OrderActualCostReport(DateOnly From, DateOnly To, IReadOnlyList<OrderActualCostRow> Rows)
 {
     public decimal TotalActual => Rows.Sum(r => r.ActualTotal);
-    public decimal AvgPerPiece => Rows.Sum(r => r.DeliveredQty) == 0
-        ? 0m
-        : Math.Round(TotalActual / Rows.Sum(r => r.DeliveredQty), 2, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// متوسط تكلفة القطعة: على المسلَّم، وبالكمية المخططة لو مفيش تسليم مسجّل — نفس القاعدة
+    /// اللي كل صف بيستخدمها. القسمة على صفر كانت بتطلّع 0.00 جنب إجمالي تكلفة كبير.
+    /// </summary>
+    public decimal AvgPerPiece
+    {
+        get
+        {
+            var delivered = Rows.Sum(r => r.DeliveredQty);
+            var denominator = delivered > 0 ? delivered : Rows.Sum(r => r.Qty);
+            return denominator <= 0 ? 0m : Math.Round(TotalActual / denominator, 2, MidpointRounding.AwayFromZero);
+        }
+    }
 }
 
 // ===== بند ١٥٩: الالتزام بالتسليم في الوقت =====
@@ -168,7 +181,12 @@ public sealed record PurchaseConsumptionReport(DateOnly From, DateOnly To, IRead
 
 // ===== بند ١٦٨: مقارنة سنة بسنة =====
 
-public sealed record YearCompareRow(string Label, decimal ThisYear, decimal LastYear, decimal Diff, decimal DiffPct);
+/// <summary>
+/// صف مقارنة سنة بسنة. <see cref="NewBaseline"/> = السنة اللي فاتت كانت صفر، فنسبة التغيّر
+/// مالهاش معنى رياضي والشاشة بتعرض «جديد» بدل نسبة وهمية (١٠٠٪ من أساس صفر).
+/// </summary>
+public sealed record YearCompareRow(string Label, decimal ThisYear, decimal LastYear, decimal Diff, decimal DiffPct,
+    bool NewBaseline = false);
 
 public sealed record MonthlyTrendPoint(string MonthLabel, decimal ThisYear, decimal LastYear);
 

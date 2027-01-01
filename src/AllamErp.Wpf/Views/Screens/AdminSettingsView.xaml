@@ -256,7 +256,7 @@
                                                FontSize="{StaticResource IconSizeField}"
                                                Foreground="{DynamicResource WarningBrush}" Margin="{StaticResource GapInline}"
                                                VerticalAlignment="Center" />
-                                    <TextBlock Text="التغيير هنا بيأثر على المرتبات والفواتير وحدود التشغيل — بيتأكد قبل الحفظ."
+                                    <TextBlock Text="التغيير هنا بيأثر على الرواتب والفواتير وحدود التشغيل — بيتأكد قبل الحفظ."
                                                Style="{StaticResource ChipText}" Foreground="{DynamicResource WarningBrush}"
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </StackPanel>

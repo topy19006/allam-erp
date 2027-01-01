@@ -95,7 +95,7 @@ public sealed class ErrorLogService
         builder.AppendLine($"إصدار البرنامج: {typeof(ErrorLogService).Assembly.GetName().Version}");
         builder.AppendLine($"إصدار النظام: {Environment.Version}");
         builder.AppendLine();
-        builder.AppendLine($"== الأخطاء المتكررة (آخر ٣٠ يوم) — {groups.Count} نوع ==");
+        builder.AppendLine($"== الأخطاء المتكررة (آخر 30 يوم) — {groups.Count} نوع ==");
         foreach (var group in groups)
         {
             builder.AppendLine($"{group.Count,5} × [{group.Screen}] {group.Message}");

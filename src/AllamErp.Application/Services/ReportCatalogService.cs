@@ -8,7 +8,7 @@ namespace AllamErp.Application.Services;
 public sealed record ReportIndexItem(string Key, string Title, string Group, string Format, string Description,
     string ScreenKey, int Records, string LastDataLabel)
 {
-    public string RecordsLabel => Records.ToString("N0") + " سجل";
+    public string RecordsLabel => Records.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " سجل";
 }
 
 public sealed record ReportIndexGroup(string Group, IReadOnlyList<ReportIndexItem> Items);
@@ -39,7 +39,7 @@ public sealed class ReportCatalogService
         ("productivity", "إنتاجية الورشة", "إنتاج", "Excel", "قطعة في اليوم لكل مرحلة وعامل ومقارنة بالفترة السابقة", "ReportProductivity"),
         ("waste", "تقرير الهالك", "إنتاج", "PDF", "الكمية والقيمة والسبب لكل مرحلة وترتيب أسباب الخسارة", "ReportWaste"),
         ("stock", "حركة المخزون", "مخزون", "Excel", "الوارد والمنصرف والرصيد لكل صنف ومخزن", "Items"),
-        ("idle", "المخزون الراكد", "مخزون", "Excel", "أصناف بلا حركة ٦٠ أو ٩٠ يوم وقيمتها وأسرع الأصناف حركة", "ReportIdleStock"),
+        ("idle", "المخزون الراكد", "مخزون", "Excel", "أصناف بلا حركة 60 أو 90 يوم وقيمتها وأسرع الأصناف حركة", "ReportIdleStock"),
         ("aging", "أعمار المخزون والتغطية", "مخزون", "Excel", "كام يوم بقال كل صنف من غير صرف، وقيمة الراكد، وأصناف تحت الحد الأدنى بكم يوم تغطية", "ReportStockAging"),
         ("purchases", "المشتريات والموردين", "مخزون", "PDF", "أوامر الشراء والمستحقات لكل مورد", "Purchases"),
         ("payroll", "الأجور والمستحقات", "عمالة", "Excel", "أجور الفترة ومستحقات العمال", "Payroll"),

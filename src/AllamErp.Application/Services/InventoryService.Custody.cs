@@ -148,6 +148,8 @@ public sealed partial class InventoryService
             return Result.Failure<SupplierReturnResult>(new Error("return.mapping", "ربط الحسابات غير مكتمل"));
         }
 
+        // قيد مجمّع لسند مرتجع ممكن يكون فيه أكتر من صف ومفيش كيان للسند كله،
+        // فالمرجع فاضي والرقم في الوصف هو اللي يتتبع منه.
         var posted = await _posting.PostAsync(new PostJournalRequest(returnDate, new[]
         {
             new JournalLineRequest(payableId.Value, RoundingPolicy.Money(totalValue), 0m, null, $"مرتجع {number}"),

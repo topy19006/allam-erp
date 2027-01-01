@@ -43,15 +43,11 @@ public static class EntranceMotion
             var element = items[index];
             var delay = index * StepMs;
 
-            var slide = element.RenderTransform as TranslateTransform;
-            if (slide is null || slide.IsFrozen)
-            {
-                slide = new TranslateTransform();
-                element.RenderTransform = slide;
-            }
+            // ترانسفورم المحرك بس: إزاحة العنصر المصمّمة بتفضل مكانها، والحركة على واحد جديد.
+            var slide = SpringMotion.EnsureOwnTranslate(element);
 
             element.Opacity = 0;
-            slide.Y = OffsetY;
+            if (slide is not null) slide.Y = OffsetY;
 
             SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
             SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);

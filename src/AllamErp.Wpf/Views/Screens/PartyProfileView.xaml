@@ -212,8 +212,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="آخر 5 حركات" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
@@ -230,7 +229,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                    <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش حركات"
                                    Hint="مفيش فواتير أو مدفوعات على الطرف ده في الفترة المختارة."
                                    Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}" />
@@ -252,16 +251,18 @@
             <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,8,12">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <!-- الصفوف: عنوان (Auto) · الجدول (بياخد الباقي) · سطر الإضافة (Auto).
+                             قبل كده كان الجدول و«مفيش بيانات» بارتفاعهم الطبيعي في صفوف Auto،
+                             فالمحتوى يزيد عن ارتفاع الكارت فيتقص سطر الإضافة من تحت. -->
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="جهات الاتصال" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Contacts}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="جهات اتصال الطرف">
+                              AutomationProperties.Name="جهات اتصال الطرف" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
@@ -271,11 +272,11 @@
                             <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="Auto" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                    <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش جهات اتصال"
                                    Hint="أضف اسم ورقم للطرف — هيظهروا هنا."
                                    Visibility="{Binding Contacts.Count, Converter={StaticResource EmptyCollection}}" />
-                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
@@ -305,16 +306,18 @@
             <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="8,0,0,12">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <!-- الصفوف: عنوان (Auto) · الجدول (بياخد الباقي) · سطر الإضافة (Auto).
+                             قبل كده كان الجدول و«مفيش بيانات» بارتفاعهم الطبيعي في صفوف Auto،
+                             فالمحتوى يزيد عن ارتفاع الكارت فيتقص سطر الإضافة من تحت. -->
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="سجل المتابعة" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding FollowUps}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="سجل متابعة الطرف">
+                              AutomationProperties.Name="سجل متابعة الطرف" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -326,11 +329,11 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                    <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش متابعات"
                                    Hint="سجّل متابعة بتاريخ ومسؤول — هتظهر هنا بالحالة."
                                    Visibility="{Binding FollowUps.Count, Converter={StaticResource EmptyCollection}}" />
-                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
@@ -358,14 +361,13 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="المستندات" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Documents}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="مستندات الطرف">
+                              AutomationProperties.Name="مستندات الطرف" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -377,7 +379,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                    <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش مستندات"
                                    Hint="ارفع مستند للطرف (عقد أو بطاقة) — هيظهر هنا."
                                    Visibility="{Binding Documents.Count, Converter={StaticResource EmptyCollection}}" />
@@ -388,16 +390,18 @@
             <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="8,0,0,0">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <!-- الصفوف: عنوان (Auto) · الجدول (بياخد الباقي) · سطر الإضافة (Auto).
+                             قبل كده كان الجدول و«مفيش بيانات» بارتفاعهم الطبيعي في صفوف Auto،
+                             فالمحتوى يزيد عن ارتفاع الكارت فيتقص سطر الإضافة من تحت. -->
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="بيانات توريد المورد" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding SuppliedItems}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="أصناف توريد المورد">
+                              AutomationProperties.Name="أصناف توريد المورد" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="Auto" MinWidth="100" />
@@ -407,11 +411,11 @@
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="Auto" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                    <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش أصناف موردة"
                                    Hint="اربط صنف بالطرف بسعر التوريد — هيظهر هنا."
                                    Visibility="{Binding SuppliedItems.Count, Converter={StaticResource EmptyCollection}}" />
-                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="90" />

@@ -47,7 +47,7 @@ public sealed class PaymentStagesTests
 
         var problems = PaymentStages.Validate(stages);
 
-        problems.Should().ContainSingle(p => p.Contains("١٠٠"));
+        problems.Should().ContainSingle(p => p.Contains("100"));
         var act = () => PaymentStages.Split(1000m, stages);
         act.Should().Throw<ArgumentException>();
     }

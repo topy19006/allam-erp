@@ -88,7 +88,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         Modes.Add(new SewingModeOption(OperationMode.OwnAccount, OperationModes.TitleAr(OperationMode.OwnAccount),
             "بضاعتك: القماش داخل في التكلفة، والإيراد سعر البيع."));
         Modes.Add(new SewingModeOption(OperationMode.PrintForOthers, OperationModes.TitleAr(OperationMode.PrintForOthers),
-            "بضاعة العميل — المواد مستبعدة، والأجرة هي الإيراد."));
+            "خامة العميل — المواد مستبعدة، والأجرة هي الإيراد."));
 
         FormMode = Modes.FirstOrDefault(m => m.Mode == OperationModes.DefaultFor(Departments.Sewing));
     }
@@ -181,7 +181,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string formCostWarning = string.Empty;
     [ObservableProperty] private string formUnitCost = "0.00";
     [ObservableProperty] private string formSuggested = "0.00";
-    [ObservableProperty] private string formFabricNote = "القماش مستبعد من التكلفة — بضاعة العميل.";
+    [ObservableProperty] private string formFabricNote = "القماش مستبعد من التكلفة — خامة العميل.";
     [ObservableProperty] private string formProfitBrush = "#0B4A38";
 
     // ── حاسبة الربحية: المستخدم بيدخل التكلفة، والبرنامج بيقول السعر لكل نسبة ربح ──
@@ -377,7 +377,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     {
         FormFabricNote = value?.Mode is OperationMode.OwnAccount
             ? "القماش داخل في التكلفة."
-            : "القماش مستبعد من التكلفة — بضاعة العميل.";
+            : "القماش مستبعد من التكلفة — خامة العميل.";
         RecomputeForm();
     }
 
@@ -407,7 +407,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormUnitCost = ArFormat.Number(result.UnitCost, "N2");
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
-        FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — بضاعة العميل.";
+        FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — خامة العميل.";
         // صفر تكلفة عمالة مش هامش ١٠٠٪ — الرقم ناقص والشاشة لازم تقول كده.
         FormCostWarning = result.Labour > 0m
             ? string.Empty
@@ -457,7 +457,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
 
         MarginExplanation = costing.FabricInCost
             ? "لحسابي: القماش داخل في التكلفة — السعر المطلوب ده سعر بيع القطعة."
-            : "تصنيع للغير (CMT): القماش بضاعة العميل ومستبعد من التكلفة — السعر المطلوب ده مصنعية القطعة.";
+            : "تصنيع للغير (CMT): القماش خامة العميل ومستبعد من التكلفة — السعر المطلوب ده مصنعية القطعة.";
     }
 
     partial void OnMarginSliderChanged(double value) => RecomputeMargin();

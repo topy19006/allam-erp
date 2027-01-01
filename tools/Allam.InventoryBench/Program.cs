@@ -301,15 +301,15 @@ FROM seq;");
     private static string Markdown(BenchResult result)
     {
         var text = new StringBuilder();
-        text.AppendLine($"## مقياس {result.Scale}: {result.Items:N0} صنف · {result.Warehouses} مخزن · " +
-                        $"{result.Customers:N0} عميل · {result.Suppliers:N0} مورد · قاعدة {result.DbBytes / 1024 / 1024:N0} ميجا");
+        text.AppendLine($"## مقياس {result.Scale}: {result.Items.ToString("N0", CultureInfo.InvariantCulture)} صنف · {result.Warehouses} مخزن · " +
+                        $"{result.Customers.ToString("N0", CultureInfo.InvariantCulture)} عميل · {result.Suppliers.ToString("N0", CultureInfo.InvariantCulture)} مورد · قاعدة {(result.DbBytes / 1024 / 1024).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
         text.AppendLine();
         text.AppendLine("| العملية | اللي بتقيسه | الزمن (مللي) | صفوف | الحالة |");
         text.AppendLine("|---|---|---|---|---|");
         foreach (var m in result.Measures)
         {
             var status = !m.Ok ? "فشل: " + m.Error : m.Ms > result.BudgetMs ? "أبطأ من الميزانية" : "عدّت";
-            text.AppendLine($"| `{m.Name}` | {m.What} | {m.Ms:N0} | {m.Rows:N0} | {status} |");
+            text.AppendLine($"| `{m.Name}` | {m.What} | {m.Ms.ToString("N0", CultureInfo.InvariantCulture)} | {m.Rows.ToString("N0", CultureInfo.InvariantCulture)} | {status} |");
         }
 
         return text.ToString();

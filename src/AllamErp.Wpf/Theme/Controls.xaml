@@ -120,6 +120,13 @@
         <Setter Property="Effect" Value="{DynamicResource CardShadow}" />
     </Style>
 
+    <!-- كارت زجاجي بدون blur: شفافية خفيفة + حافة ناعمة + ظل الكارت.
+         الضباب الحقيقي محجوز للأسطح العائمة (GlassSurface + Backdrop) لأنه أغلى حاجة في WPF. -->
+    <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Background" Value="{DynamicResource GlassCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}" />
+    </Style>
+
     <Style x:Key="PillBase" TargetType="Border">
         <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
         <Setter Property="Padding" Value="8,2" />

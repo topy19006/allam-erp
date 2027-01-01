@@ -494,21 +494,18 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
 
         _allRows.Clear();
         foreach (var row in result.Value.OrderByDescending(r => r.Total))
-            _allRows.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
-                N(row.Total)));
+            _allRows.Add(Ui(row));
 
         ApplySearchFilter();
 
         var (top, bottom) = await _evaluations.TopAndBottomAsync(month);
         Top.Clear();
         foreach (var row in top)
-            Top.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
-                N(row.Total)));
+            Top.Add(Ui(row));
 
         Bottom.Clear();
         foreach (var row in bottom)
-            Bottom.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
-                N(row.Total)));
+            Bottom.Add(Ui(row));
 
         var monthLabel = DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out var monthDate)
@@ -543,6 +540,14 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     }
 
     private static string N(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// موظف مالوش سجل إنتاج ولا حضور في الشهر بياخد درجة افتراضية من المعادلة (٧٩)، ودي مش أداء.
+    /// الرقم مايتغيّرش (ممكن يكون مربوط بحافز)، بس الصف بيقول «بدون بيانات» بدل ما يبان تقييم حقيقي.
+    /// </summary>
+    private static EvaluationUiRow Ui(EvaluationRow row) => new(row.EmployeeName,
+        row.HasData ? N(row.Efficiency) : "—", row.HasData ? N(row.Punctuality) : "—",
+        row.HasData ? N(row.Quality) : "—", row.HasData ? N(row.Total) : "بدون بيانات");
 
     private void Show(string text)
     {

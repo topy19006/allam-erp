@@ -108,7 +108,7 @@ public sealed partial class ReportsInsightsService
         if (negative > 0)
             alerts.Add(new OwnerAlertRow("stock", "مخزون سالب", $"{negative} رصيد صنف تحت الصفر"));
         if (receivables > 0m && collections < receivables * 0.1m)
-            alerts.Add(new OwnerAlertRow("cash", "تحصيل ضعيف", "التحصيل الشهر ده أقل من ١٠٪ من المستحق"));
+            alerts.Add(new OwnerAlertRow("cash", "تحصيل ضعيف", "التحصيل الشهر ده أقل من 10٪ من المستحق"));
         // الربح اللي فوق محسوب على تكلفة البضاعة المرحّلة؛ فاتورة من غير تكلفة بتبقى ربحها = إيرادها.
         // بننبّه بعددها بدل ما الرقم يفضل يبان نهائي وهو ناقص.
         if (profitMissingCost > 0)
@@ -331,7 +331,7 @@ public sealed partial class ReportsInsightsService
             if (payrollOut > 0m) notes.Add($"رواتب شهر {payroll!.Month}");
 
             var rentOut = w == 0 ? rentAvg : 0m;
-            if (rentOut > 0m) notes.Add("إيجار الشهر (متوسط آخر ٣ شهور)");
+            if (rentOut > 0m) notes.Add("إيجار الشهر (متوسط آخر 3 شهور)");
 
             var taxesOut = w == 0 ? taxes : 0m;
             if (taxesOut > 0m) notes.Add("فرق ض.ق.م الشهر اللي فات");
@@ -425,7 +425,7 @@ public sealed partial class ReportsInsightsService
             var plan = line.FromStoredBalance
                 ? "رصيد افتتاحي غير مرتبط بفواتير"
                 : late > 0m
-                    ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة ٤ أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
+                    ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة 4 أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
                     : $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا خلال الشهر";
 
             if (line.FromStoredBalance) openingOnlyTotal += total;

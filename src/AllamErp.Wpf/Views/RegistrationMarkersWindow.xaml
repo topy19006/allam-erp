@@ -83,10 +83,12 @@
         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="16,12" Margin="0,12,0,0"
                 CornerRadius="{StaticResource InnerRadius}">
             <StackPanel Orientation="Horizontal">
-                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
-                        Margin="0,0,8,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
+                <!-- الأساسي الأول زي باقي الديالوجات (١٢ ديالوج بتحط «حفظ/موافق» يمين) —
+                     كان الوحيد اللي «إلغاء» قبل «موافق» -->
                 <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk"
-                        AutomationProperties.Name="موافق" />
+                        Margin="0,0,8,0" AutomationProperties.Name="موافق" />
+                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
+                        Click="OnCancel" AutomationProperties.Name="إلغاء" />
             </StackPanel>
         </Border>
     </Grid>

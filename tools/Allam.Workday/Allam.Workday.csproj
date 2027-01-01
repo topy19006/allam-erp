@@ -7,6 +7,9 @@
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="legacy-schema-v1.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/AllamErp.Infrastructure/AllamErp.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

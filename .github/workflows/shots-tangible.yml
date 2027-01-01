@@ -85,6 +85,9 @@ jobs:
 
               $sw = [System.Diagnostics.Stopwatch]::StartNew()
               & $snap @toolArgs 2>&1 | Tee-Object -FilePath "$dir/$screen-$theme.log" | Out-Null
+              # بوابة: لو الأداة رجعت غير صفر (زي DB-GATE FAILED) الران كله يفشل —
+              # ران فاشل واضح أحسن من لقطة فاضية مقنعة.
+              if ($LASTEXITCODE -ne 0) { throw "اللقطة فشلت: $screen/$theme (exit $LASTEXITCODE) — شوف $dir/$screen-$theme.log" }
               $sw.Stop()
 
               if (-not (Test-Path $raw)) {
@@ -136,6 +139,24 @@ jobs:
           if ($rows.Count -eq 0) { throw 'مفيش شاشات اتطلبت' }
           exit 0
 
+      # سجل التطبيق: Serilog بيكتب الاستثناء الكامل في app-logs/<date>.log، والـstdout
+      # بياخد لوج EF بس. من غير الخطوة دي الاستثناء اللي بيطلّع بانر «حصل خطأ غير متوقع»
+      # بيفضل على الرانر ومحدش بيشوفه، ويبقى معانا رقم مرجعي بلا أثر.
+      - name: Collect the app log next to the shots
+        if: always()
+        shell: pwsh
+        run: |
+          $label = '${{ inputs.label }}'
+          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
+          $dir = "shots/$label"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          if (Test-Path 'app-logs') {
+            Copy-Item 'app-logs' "$dir/app-logs" -Recurse -Force
+            Get-ChildItem "$dir/app-logs" | ForEach-Object { Write-Host "app log: $($_.Name) $($_.Length) bytes" }
+          } else {
+            Write-Host 'مفيش مجلد app-logs على الرانر'
+          }
+
       - name: Upload the shots
         if: always()
         uses: actions/upload-artifact@v4
@@ -174,4 +195,4 @@ jobs:
 
 concurrency:
   group: shots-tangible-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}

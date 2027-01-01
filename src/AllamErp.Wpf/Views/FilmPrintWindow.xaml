@@ -91,11 +91,16 @@
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="{StaticResource StackGap}">
-            <Button x:Name="PrintButton" Content="طباعة" Style="{StaticResource PrimaryButton}"
-                    Width="140" Click="OnPrint" Margin="{StaticResource CardGap}" />
-            <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                    Width="100" Click="OnCancel" />
+        <StackPanel Grid.Row="3" Margin="{StaticResource StackGap}">
+            <!-- رسالة الخطأ جوه الديالوج: MessageBox كان بيطلع فوق النافذة ويقفل السياق -->
+            <TextBlock x:Name="PrintMessage" Style="{StaticResource FieldError}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="Collapsed" />
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="PrintButton" Content="طباعة" Style="{StaticResource PrimaryButton}"
+                        Width="140" Click="OnPrint" Margin="{StaticResource CardGap}" />
+                <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
+                        Width="100" Click="OnCancel" />
+            </StackPanel>
         </StackPanel>
     </Grid>
 </Window>

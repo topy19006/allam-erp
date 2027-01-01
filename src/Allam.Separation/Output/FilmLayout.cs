@@ -114,7 +114,7 @@ public sealed record FilmLayout(
             warning =
                 $"الورقة المختارة ({SheetSize.Label(requested, SheetSize.Of(options.Film).WidthMm, SheetSize.Of(options.Film).HeightMm)}) " +
                 $"مش متسعة: المطلوب {needW:0.0} مم والمتاح فيها {SheetSize.Of(options.Film).WidthMm:0.0} مم — " +
-                $"الفيلم طلع على {SheetSize.Label(used, sheetW, sheetH)} والتصميم مطبوع ١:١ = {plateWmm:0.0} مم.";
+                $"الفيلم طلع على {SheetSize.Label(used, sheetW, sheetH)} والتصميم مطبوع 1:1 = {plateWmm:0.0} مم.";
         }
 
         return new FilmLayout(used, sheetW, sheetH, sheetWpx, sheetHpx, plateWidthPx, plateHeightPx,

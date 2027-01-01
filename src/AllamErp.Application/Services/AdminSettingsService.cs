@@ -145,11 +145,11 @@ public sealed class AdminSettingsService
         if (string.IsNullOrWhiteSpace(row.Prefix))
             return Result.Failure(new Error("number.prefix", "البادئة مطلوبة"));
         if (row.Prefix.Length > 12)
-            return Result.Failure(new Error("number.prefix", "البادئة أطول من ١٢ حرف"));
+            return Result.Failure(new Error("number.prefix", "البادئة أطول من 12 حرف"));
         if (row.StartNumber < 1)
-            return Result.Failure(new Error("number.start", "رقم البداية لازم يكون ١ أو أكثر"));
+            return Result.Failure(new Error("number.start", "رقم البداية لازم يكون 1 أو أكثر"));
         if (row.Padding is < 1 or > 8)
-            return Result.Failure(new Error("number.padding", "عدد الخانات من ١ إلى ٨"));
+            return Result.Failure(new Error("number.padding", "عدد الخانات من 1 إلى 8"));
 
         var rule = await _db.DocumentNumberRules.FirstOrDefaultAsync(r => r.DocType == row.DocType, cancellationToken);
         if (rule is null) return Result.Failure(new Error("number.missing", "نوع المستند غير موجود"));
@@ -311,7 +311,7 @@ public sealed class AdminSettingsService
         if (string.IsNullOrWhiteSpace(request.Name))
             return Result.Failure(new Error("tax.name", "اسم النسبة مطلوب"));
         if (request.RatePct is < 0 or > 100)
-            return Result.Failure(new Error("tax.rate", "النسبة من ٠ إلى ١٠٠"));
+            return Result.Failure(new Error("tax.rate", "النسبة من 0 إلى 100"));
 
         TaxRate rate;
         if (request.Id > 0)
@@ -411,7 +411,7 @@ public sealed class AdminSettingsService
         if (request.MinPrintingOrderQty < 0)
             return Result.Failure(new Error("ops.minOrder", "الحد الأدنى لأمر الطباعة لا يكون بالسالب"));
         if (request.AllowedReturnDays is < 0 or > 365)
-            return Result.Failure(new Error("ops.returns", "أيام المرتجع من ٠ إلى ٣٦٥"));
+            return Result.Failure(new Error("ops.returns", "أيام المرتجع من 0 إلى 365"));
         // أساس خصم الغياب: الشاشة بتحفظ مفردات المحرك (٢٦/٣٠/أيام الشهر/أيام العمل).
         // القيم القديمة (daily/hourly/none) بتتحول بدل ما تترفض، عشان أي عميل قديم مايتكسرش،
         // وأي قيمة تانية بتترفض برسالة بتقول الخيارات المتاحة.
@@ -423,7 +423,7 @@ public sealed class AdminSettingsService
                     AllamErp.Domain.Calculators.PayrollPolicy.All.Select(
                         AllamErp.Domain.Calculators.PayrollPolicy.Label))));
         if (request.IdleLogoutMinutes is < 0 or > 240)
-            return Result.Failure(new Error("ops.idle", "دقائق الخروج التلقائي من ٠ إلى ٢٤٠"));
+            return Result.Failure(new Error("ops.idle", "دقائق الخروج التلقائي من 0 إلى 240"));
 
         var before = await OperationSettingsAsync(cancellationToken);
         await _settings.SetAsync(SettingKeys.MinPrintingOrderQty,
@@ -506,7 +506,7 @@ public sealed class AdminSettingsService
         if (!TimeOnly.TryParseExact(request.Time, "HH:mm", out _))
             return Result.Failure(new Error("backup.time", "وقت النسخة بصيغة HH:mm"));
         if (request.KeepCount is < 1 or > 365)
-            return Result.Failure(new Error("backup.keep", "عدد النسخ المحفوظة من ١ إلى ٣٦٥"));
+            return Result.Failure(new Error("backup.keep", "عدد النسخ المحفوظة من 1 إلى 365"));
 
         var frequency = request.IsWeekly ? "weekly" : "daily";
         if (!Enum.TryParse<DayOfWeek>(request.Day, ignoreCase: true, out var weekday))
@@ -606,7 +606,7 @@ public sealed class AdminSettingsService
     public async Task<Result> SaveIdleLogoutAsync(int minutes, CancellationToken cancellationToken = default)
     {
         if (minutes is < 0 or > 240)
-            return Result.Failure(new Error("idle.minutes", "دقائق الخمول من ٠ إلى ٢٤٠"));
+            return Result.Failure(new Error("idle.minutes", "دقائق الخمول من 0 إلى 240"));
 
         var before = await _settings.GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.IdleLogoutMinutes, minutes.ToString(), cancellationToken);
