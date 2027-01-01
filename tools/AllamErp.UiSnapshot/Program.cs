@@ -4706,7 +4706,7 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     /// </summary>
     internal static string ReadAppXamlSource(string path)
     {
-        using var reader = new StreamReader(path, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
+        using var reader = new StreamReader(path, new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
         var text = reader.ReadToEnd();
         var sb = new System.Text.StringBuilder(text.Length);
         foreach (var ch in text)
