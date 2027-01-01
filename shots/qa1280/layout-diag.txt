@@ -1,0 +1,4 @@
+PayrollRun-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PayrollRun-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Payroll-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Payroll-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}

@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "PayrollRun",
+    "Theme": "light",
+    "File": "shots\\qa1280\\PayrollRun-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PayrollRun",
+    "Theme": "dark",
+    "File": "shots\\qa1280\\PayrollRun-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "light",
+    "File": "shots\\qa1280\\Payroll-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "dark",
+    "File": "shots\\qa1280\\Payroll-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
