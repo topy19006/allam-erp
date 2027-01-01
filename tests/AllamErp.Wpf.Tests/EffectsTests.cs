@@ -108,13 +108,14 @@ public sealed class EffectsTests
             Effects.SlowDeviceOverride = false;
             try
             {
-                var panel = new StackPanel();
+                // الـhost لازم يكون Panel: TangibleMotion بيقرا الأبناء من Panel/ScrollViewer/ContentControl
+                // بس — Border (Decorator) مش من دول، فمفيش أهداف ومفيش حركة.
+                var host = new Grid { Width = 600, Height = 200 };
                 for (var index = 0; index < 3; index++)
                 {
-                    panel.Children.Add(new Border { Height = 20 });
+                    host.Children.Add(new Border { Height = 20 });
                 }
 
-                var host = new Border { Child = panel, Width = 600, Height = 200 };
                 host.Measure(new Size(600, 200));
                 host.Arrange(new Rect(0, 0, 600, 200));
 
@@ -124,7 +125,7 @@ public sealed class EffectsTests
 
                 // «تنقّل»: الأنيميشن بيتلغى قبل ما يخلص، فـCompleted عمره ما بيتنادى.
                 // قبل الإصلاح المقاعد كانت بتفضل محجوزة، وبعد ٤٠ تنقّل الحركة تقف خالص.
-                foreach (var child in panel.Children.OfType<Border>())
+                foreach (var child in host.Children.OfType<Border>())
                 {
                     child.BeginAnimation(UIElement.OpacityProperty, null);
                 }
