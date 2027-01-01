@@ -10,7 +10,7 @@ on:
   # الملف يكون على الفرع الافتراضي، والجولة هنا محتاجة نسخة الفرع بالظبط.
   push:
     branches:
-      - notify/session-alerts
+      - notify/session-alerts-v2
   workflow_dispatch:
 
 permissions:
