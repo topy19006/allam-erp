@@ -140,8 +140,14 @@ public static class PaperDocuments
                     column.Item().PaddingTop(2).Element(c => AllamPaperV2.Caption(c, $"شروط: {model.Terms}"));
 
                 // ===== ٠٤ الحركات على الفاتورة =====
-                column.Item().Element(c => AllamPaperV2.Section(c, "04", "الحركات على الفاتورة", "كل دفعة ومرجعها"));
-                column.Item().Table(table =>
+                // العنوان والجدول كتلة واحدة: قسم مقسوم (عنوان في صفحة وجدوله في اللي بعدها) بيلبّس
+                // الورقة، وعدد الصفحات مابيغيّرش عشان محدش ياخد باله. الارتفاع محسوب من عدد الصفوف
+                // مش مخمّن: هيدر القسم ٢٢ + هيدر الجدول ١٦ + ١٥ لكل صف (حشو ٤٫٨ + سطر ٨pt) + ٨ هامش.
+                var movementRows = 1 + (model.Payments?.Count ?? 0);
+                column.Item().EnsureSpace(22f + 16f + movementRows * 15f + 8f).Column(movements =>
+                {
+                movements.Item().Element(c => AllamPaperV2.Section(c, "04", "الحركات على الفاتورة", "كل دفعة ومرجعها"));
+                movements.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
@@ -189,6 +195,7 @@ public static class PaperDocuments
                             .Element(c => AllamPaperV2.Strong(c, Money(payment.Balance), 8f, rightAligned: false));
                     }
 
+                });
                 });
 
                 // ===== ٠٥ التسليم =====
