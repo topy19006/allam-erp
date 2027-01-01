@@ -122,7 +122,7 @@ public sealed class ActiveOrderItem
         Document = document;
         Customer = customer;
         Product = product;
-        Qty = qty.ToString("N0");
+        Qty = qty.ToString("N0", CultureInfo.InvariantCulture);
         Stage = stage;
         Due = due;
         Status = status;
@@ -556,15 +556,15 @@ public sealed partial class DashboardViewModel : ObservableObject
         var k = snapshot.Kpis;
 
         Kpis.Clear();
-        Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
+        Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0", CultureInfo.InvariantCulture), "أمر",
             $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
-        Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
+        Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0", CultureInfo.InvariantCulture), "أمر",
             $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-        Kpis.Add(new KpiCardItem("صافي مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
+        Kpis.Add(new KpiCardItem("صافي مبيعات الشهر", k.MonthSales.ToString("N0", CultureInfo.InvariantCulture), "ج.م",
             overview.Goal.HasGoal
                 ? $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف"
                 : "مفيش هدف متسجل", "info", "\uE9D2", k.SalesSpark));
-        Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
+        Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0", CultureInfo.InvariantCulture), "ج.م",
             $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
         // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
@@ -644,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         var totals = snapshot.Totals;
         TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
         TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
-        TotalsQty = totals.Qty.ToString("N0");
+        TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
         TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
 
         ProductionSeries.Clear();
