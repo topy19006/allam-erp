@@ -26,6 +26,10 @@ on:
         description: 'شاشات لشرايط الحركة فريم ورا فريم (أسماء مفصولة بفاصلة)'
         type: string
         default: ""
+      probe_screens:
+        description: 'شاشات لقياس زمن التحميل عبر دخول متكرر (مفصولة بفاصلة)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -170,6 +174,31 @@ jobs:
             $frames = (Get-ChildItem -Path $stripDir -Filter *.png -ErrorAction SilentlyContinue).Count
             Write-Host "STRIP $screen frames=$frames"
             if ($frames -eq 0) { Write-Host "STRIP-MISSING $screen" }
+          }
+
+      - name: Load probe (repeat entries, real timings)
+        # بيفرّق بين «تحميل بطيء» و«تحميل معلّق»: بيدخل الشاشة ٤ مرات وبيسجّل الزمن الحقيقي
+        # لكل دخول لحد ما IsLoading يرجع false (سقف ٦٠ ثانية).
+        if: ${{ inputs.probe_screens != '' }}
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $outDir = Join-Path $dir "loads"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          foreach ($name in ('${{ inputs.probe_screens }}' -split ',')) {
+            $screen = $name.Trim()
+            if (-not $screen) { continue }
+            $out = Join-Path $dir "probe-$screen.png"
+            $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license", "--load-probe", $outDir, "--probe-entries", "4", "--probe-ceiling-ms", "60000")
+            & $snap @a 2>&1 | Out-Host
+            Write-Host "LOADPROBE $screen exit=$LASTEXITCODE"
+            if ($LASTEXITCODE -ne 0) {
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### load probe $screen exit $LASTEXITCODE"
+            }
           }
 
       - name: Upload artifact
