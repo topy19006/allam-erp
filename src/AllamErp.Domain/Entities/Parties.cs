@@ -48,6 +48,7 @@ public class Supplier
     public string? CommRegNo { get; set; }
     public string? Address { get; set; }
     public int PaymentTermsDays { get; set; }
+    public decimal OpeningBalance { get; set; }
     public decimal Balance { get; set; }
     public decimal? LastPurchasePrice { get; set; }
     public int? LeadTimeDays { get; set; }

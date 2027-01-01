@@ -488,6 +488,23 @@ public static class Program
             return result.Value.Ok ? 0 : 7;
         }
 
+        // فحص تجميع أرصدة الأطراف: «رصيد المورد = مشتريات − مدفوعات» و«رصيد العميل = فواتير − محصل».
+        // بيطبع الفروق بس (قراءة، من غير أي تعديل) — عشان نتأكد إن اللي على الشاشة بيتجمع صح.
+        if (args.Contains("--party-balances"))
+        {
+            using var balanceScope = host.Services.CreateScope();
+            var reconciliation = balanceScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Services.AccountingReconciliationService>();
+            var rows = reconciliation.PartyBalancesAsync().GetAwaiter().GetResult();
+            var mismatched = rows.Where(r => !r.IsMatched).ToList();
+            foreach (var row in rows)
+            {
+                Console.WriteLine($"PARTY {row.Kind} {row.Code} {row.Name}: opening={row.OpeningBalance} documents={row.Documents} computed={row.ComputedBalance} stored={row.BookBalance} diff={row.Difference}{(row.IsMatched ? "" : " MISMATCH")}");
+            }
+            Console.WriteLine($"party-balances rows={rows.Count} mismatched={mismatched.Count}");
+            return mismatched.Count == 0 ? 0 : 8;
+        }
+
         // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
         if (args.Contains("--counts"))
         {
@@ -2749,6 +2766,11 @@ public static class Program
                 await db.SaveChangesAsync();
             }
 
+            // الرصيد مشتق من المستندات: السيدر بيكتب فاتورة وسند قبض، فلازم يحرّك الرصيد
+            // بنفس المبلغ — وإلا الشاشة تقول رقم والمطابقة تحسب رقم تاني.
+            var invoiceCustomer = customers[spec.CustomerIndex % customers.Count];
+            invoiceCustomer.Balance = invoiceCustomer.Balance + lineTotal - paid;
+
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
@@ -2799,6 +2821,39 @@ public static class Program
             };
             db.Suppliers.Add(supplier);
             await db.SaveChangesAsync();
+
+            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
+            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
+            var receiptValue = supplier.Balance;
+            if (receiptValue > 0m)
+            {
+                var seedReceipt = new GoodsReceipt
+                {
+                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
+                    SupplierId = supplier.Id,
+                    ReceiptDate = today.AddDays(-20 + i),
+                    LandedCostTotal = 0m,
+                    Status = "received",
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.GoodsReceipts.Add(seedReceipt);
+                await db.SaveChangesAsync();
+                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+                if (partyReceiptItemId > 0)
+                {
+                    db.GoodsReceiptLines.Add(new GoodsReceiptLine
+                    {
+                        ReceiptId = seedReceipt.Id,
+                        ItemId = partyReceiptItemId,
+                        ReceivedQty = 1m,
+                        AcceptedQty = 1m,
+                        RejectedQty = 0m,
+                        UnitPrice = receiptValue
+                    });
+                    await db.SaveChangesAsync();
+                }
+            }
+
             suppliers.Add(supplier);
         }
 
