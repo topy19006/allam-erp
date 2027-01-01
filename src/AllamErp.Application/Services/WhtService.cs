@@ -46,7 +46,7 @@ public sealed class WhtService
         CancellationToken cancellationToken = default)
     {
         if (ratePct < 0m || ratePct > 100m)
-            return Result.Failure<Supplier>(new Error("wht.rate", "نسبة الخصم لازم تكون بين ٠ و١٠٠"));
+            return Result.Failure<Supplier>(new Error("wht.rate", "نسبة الخصم لازم تكون بين 0 و100"));
 
         var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == supplierId, cancellationToken);
         if (supplier is null) return Result.Failure<Supplier>(new Error("wht.supplier", "المورد غير موجود"));

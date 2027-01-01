@@ -1,0 +1,164 @@
+name: perf-entry
+
+# قياس الدخول المتكرر: نفس الشاشة ٤ مرات في نفس التشغيل، وبين كل دخول واللي بعده
+# الشاشة الرئيسية (زي المستخدم اللي بيتنقّل ويرجع). لكل دخول: الزمن لحد ما الشاشة
+# تبقى جاهزة، وهل فضلت مشغولة لحد السقف — عشان يتفرّق البطء عن التعليق.
+# الأرقام بتتنشر على فرع perf/entry-<run> عشان تتقرا من غير تسجيل دخول.
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "الشاشات مفصولة بفاصلة"
+        required: false
+        default: "GeneralLedger,Reports,VatReturn"
+      entries:
+        description: "عدد الدخول لكل شاشة"
+        required: false
+        default: "4"
+      cap_ms:
+        description: "سقف انتظار الدخول الواحد بالمللي"
+        required: false
+        default: "45000"
+      label:
+        description: "وسم الجولة (before / after)"
+        required: false
+        default: "before"
+      extra:
+        description: "فلاج إضافي للأداة (زي --reduce-motion أو --theme dark)"
+        required: false
+        default: ""
+  push:
+    branches: ["perf/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perf-entry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'مفيش exe' }
+
+      - name: Enter each screen 4 times and record the numbers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $screens = '${{ inputs.screens }}'
+          if ([string]::IsNullOrWhiteSpace($screens)) { $screens = 'GeneralLedger,Reports,VatReturn' }
+          $entries = '${{ inputs.entries }}'
+          if ([string]::IsNullOrWhiteSpace($entries)) { $entries = '4' }
+          $cap = '${{ inputs.cap_ms }}'
+          if ([string]::IsNullOrWhiteSpace($cap)) { $cap = '45000' }
+          $label = '${{ inputs.label }}'
+          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
+
+          New-Item -ItemType Directory -Force -Path perf | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $rows = New-Object System.Collections.Generic.List[string]
+          $rows.Add("screen`tentry`treadyMs`tbusy`tsawBusy`tstate")
+
+          foreach ($screen in ($screens -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
+            $log = "perf/$screen.log"
+            # قاعدة SQLite جديدة لكل شاشة، زي ما البرنامج المشحون بيشتغل. من غير السطرين دول
+            # الأداة بترجع لقاعدة LocalDB الافتراضية بتاعتها — وساعتها القياس بيقيس فشل اتصال
+            # (الاستعلامات بتستنى في بول الاتصالات لحد ٤٥ ثانية) مش تحميل الشاشة.
+            $db = Join-Path $env:GITHUB_WORKSPACE "perf-$screen.db"
+            if (Test-Path $db) { Remove-Item $db -Force -ErrorAction SilentlyContinue }
+            $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
+            # تشخيص «الشاشة فضلت بتحمّل»: مين فتح التحميل وامتى، وستاكه لو عدّى ١٠ ثواني.
+            $env:ALLAM_LOAD_TRACE = '1'
+            $args = @('--screen', $screen, '--perf-entries', $entries, '--perf-cap-ms', $cap,
+                      '--width', '1280', '--height', '800', '--out', "perf/$screen.png")
+            $extra = '${{ inputs.extra }}'
+            if (-not [string]::IsNullOrWhiteSpace($extra)) { $args += ($extra -split ' ' | Where-Object { $_ -ne '' }) }
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            & $snap @args 2>&1 | Tee-Object -FilePath $log | Out-Null
+            $code = $LASTEXITCODE
+            $sw.Stop()
+            # القياس بيتوثّق: لو السجل فيه فشل اتصال بالقاعدة، الأرقام دي مش أرقام الشاشة.
+            $dbErrors = @(Get-Content $log -ErrorAction SilentlyContinue |
+              Where-Object { $_ -match 'Cannot open database|SqlException|A second operation was started' })
+            Write-Host "$screen exit=$code total=$([int]$sw.Elapsed.TotalSeconds)s dbErrors=$($dbErrors.Count)"
+            if ($dbErrors.Count -gt 0) { $rows.Add("$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال") }
+
+            $perfLines = @(Get-Content $log | Where-Object { $_ -match '^PERF\|' })
+            foreach ($line in $perfLines) {
+              $parts = $line -split '\|'
+              # PERF|screen|entry=N|ready=Nms|busy=yes|sawBusy=yes|gate=...|dc=...
+              $entry = ($parts[2] -replace 'entry=', '')
+              $ready = ($parts[3] -replace 'ready=', '') -replace 'ms', ''
+              $busy = ($parts[4] -replace 'busy=', '')
+              $sawBusy = ($parts[5] -replace 'sawBusy=', '')
+              $state = ($parts[7..($parts.Count - 1)] -join '|')
+              $rows.Add("$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state")
+            }
+            if ($perfLines.Count -eq 0) { $rows.Add("$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)") }
+            @(Get-Content $log | Where-Object { $_ -match '^PERF-SCREEN\|' -or $_ -match '^PERF-TOTAL\|' }) |
+              ForEach-Object { $rows.Add("$screen`t-`t-`t-`t-`t$_") }
+          }
+
+          $rows | Set-Content -Path perf/entry.tsv -Encoding utf8
+
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add("# الدخول المتكرر — $label")
+          $md.Add("")
+          $md.Add("| شاشة | دخول | جاهزة بعد | فضلت مشغولة | الحالة |")
+          $md.Add("|---|---|---|---|---|")
+          foreach ($row in $rows[1..($rows.Count - 1)]) {
+            $c = $row -split "`t"
+            $md.Add("| $($c[0]) | $($c[1]) | $($c[2]) | $($c[3]) | $($c[5]) |")
+          }
+          $md | Set-Content -Path perf/README.md -Encoding utf8
+          Get-Content perf/README.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0
+
+      - name: Upload the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-entry
+          path: perf
+          if-no-files-found: warn
+
+      - name: Publish the numbers on a readable branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path perf)) { exit 0 }
+          $stash = Join-Path $env:RUNNER_TEMP 'perf-entry'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'perf\*' $stash -Force -Recurse
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $label = '${{ inputs.label }}'
+          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
+          $branch = "perf/entry-$label-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path perf | Out-Null
+          Copy-Item "$stash\*" 'perf' -Force -Recurse
+          git add -f perf
+          git commit -m "perf: $label ($env:GITHUB_RUN_ID)"
+          for ($i = 1; $i -le 3; $i++) {
+            git push origin "HEAD:refs/heads/$branch"
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          "LINK|https://github.com/topy19006/allam-erp/tree/$branch/perf" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit 0

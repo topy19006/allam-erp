@@ -284,14 +284,6 @@ public sealed partial class SalesService
         };
         if (vatShare > 0m) journalLines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
-            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<CreditNote>(posted.Error);
-        }
-
         var note = new CreditNote
         {
             NoteNumber = number,
@@ -303,9 +295,24 @@ public sealed partial class SalesService
             VatAmount = vatShare,
             Total = amount,
             Status = "issued",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow
         };
+
+        // الإشعار بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote), note.Id), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // الإشعار رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+            EntityTracker.Detach(_db, note);
+            return Result.Failure<CreditNote>(posted.Error);
+        }
+
+        note.JournalEntryId = posted.Value.Id;
 
         // الأصناف ومخازن أوامرها وأرصدتها باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
         // مخزن أمر الفاتورة بيتحسب لكل صنف مرة واحدة (آخر حركة صرف للأمر) بدل استعلام جواه.
@@ -398,10 +405,6 @@ public sealed partial class SalesService
 
             note.WarehouseId = targetWarehouse;
         }
-
-        // الإشعار بيتحفظ الأول عشان قيد المخزون ياخد رقمه كمرجع ويتتبع منه.
-        _db.CreditNotes.Add(note);
-        await _db.SaveChangesAsync(cancellationToken);
 
         if (stockCost > 0m && inventoryId is not null && cogsId is not null)
         {
@@ -677,10 +680,10 @@ public sealed partial class SalesService
 
     private static string WorstBucket(AgingBuckets buckets)
     {
-        if (buckets.Over90 > 0m) return "أكتر من ٩٠ يوم";
-        if (buckets.Days61To90 > 0m) return "٦١-٩٠ يوم";
-        if (buckets.Days31To60 > 0m) return "٣١-٦٠ يوم";
-        if (buckets.Days1To30 > 0m) return "١-٣٠ يوم";
+        if (buckets.Over90 > 0m) return "أكتر من 90 يوم";
+        if (buckets.Days61To90 > 0m) return "61-90 يوم";
+        if (buckets.Days31To60 > 0m) return "31-60 يوم";
+        if (buckets.Days1To30 > 0m) return "1-30 يوم";
         return "حالي";
     }
 
@@ -1053,6 +1056,41 @@ public sealed partial class SalesService
         }
 
         return rows.OrderByDescending(r => r.Revenue).Take(Math.Max(1, top)).ToList();
+    }
+
+    /// <summary>
+    /// فواتير الفترة اللي تكلفة بضاعتها مش مسجّلة (مفيش سطر مربوط بصنف ليه متوسط تكلفة، أو التكلفة صفر).
+    /// ربحها بيطلع = إيرادها والهامش 100% — الرقم ده لازم يبان جنبه السبب على الشاشة، مش يبان نهائي.
+    /// </summary>
+    public async Task<(int Invoices, decimal Revenue)> InvoicesWithoutCostAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
+                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
+            .Select(i => new { i.Id, i.Total })
+            .ToListAsync(cancellationToken);
+        if (invoices.Count == 0) return (0, 0m);
+
+        var costRows = await (
+            from line in _db.InvoiceLines.AsNoTracking()
+            join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new { invoice.Id, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+
+        var costByInvoice = new Dictionary<int, decimal>();
+        foreach (var row in costRows)
+        {
+            var value = row.Qty * row.AvgCost;
+            costByInvoice[row.Id] = costByInvoice.TryGetValue(row.Id, out var current) ? current + value : value;
+        }
+
+        var withoutCost = invoices
+            .Where(i => i.Total > 0m && (!costByInvoice.TryGetValue(i.Id, out var cost) || cost == 0m))
+            .ToList();
+        return (withoutCost.Count, RoundingPolicy.Money(withoutCost.Sum(i => i.Total)));
     }
 
     internal static string CategoryLabel(string? category) => category switch

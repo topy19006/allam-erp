@@ -66,7 +66,14 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="تحميل المراحل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                        <DataGridTextColumn Header="اليوم" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="اليوم" Binding="{Binding Date}" Width="Auto" MinWidth="110">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Date}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="مخطط" Binding="{Binding Planned}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -102,16 +109,37 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding LateOrders}" Margin="{StaticResource CardBodyMargin}" MaxHeight="280"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أوامر متأخرة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الأمر" Binding="{Binding Number}" Width="120" />
+                        <DataGridTextColumn Header="الأمر" Binding="{Binding Number}" Width="Auto" MinWidth="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Number}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                        <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="180" />
+                        <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="Auto" MinWidth="180">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Due}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المقترح" Binding="{Binding Suggested}" Width="110" />
+                        <DataGridTextColumn Header="المقترح" Binding="{Binding Suggested}" Width="Auto" MinWidth="110">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Suggested}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTemplateColumn Header="إجراء" Width="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -232,7 +260,13 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الماكينة" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="100" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

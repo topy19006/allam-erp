@@ -44,7 +44,10 @@ public static class TangibleFrames
         // أحيانًا Tier 0 — بنفرض الحركة مفتوحة عشان الشريط يبيّن اللي المستخدم بيشوفه فعلًا.
         ThemeService.AnimationOverride = true;
         ThemeService.ApplyMotion();
-        Effects.SlowDeviceOverride = true;
+        // false = «مش جهاز بطيء»: الرانر بيرندر بالكارت، والتجاوز ده عشان الحركة تظهر زي ما
+        // المستخدم شايفها. القيمة true كانت بتخلي Effects.ReducedMotion = true فتطفي الحركة
+        // اللي الأداة جاية تصوّرها — عشان كده كل الفريمات طلعت live=0.
+        Effects.SlowDeviceOverride = false;
 
         // الحركة بتتبطّأ ٥× (٠٫٢) وقت التصوير: كل لقطة بتاخد ~٢٠٠ms، فمن غير التبطيء الكاميرا
         // بتلاقي الحركة خلصت. التبطيء للتصوير بس — البرنامج نفسه بيشتغل بالسرعة الطبيعية.

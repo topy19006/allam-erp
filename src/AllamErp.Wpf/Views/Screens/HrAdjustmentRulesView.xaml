@@ -56,11 +56,32 @@
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="القاعدة" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                                <DataGridTextColumn Header="المشغل" Binding="{Binding Trigger}" Width="130" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="90">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Kind}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="المشغل" Binding="{Binding Trigger}" Width="Auto" MinWidth="130">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Trigger}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="الحد" Binding="{Binding Threshold}" ElementStyle="{StaticResource NumericCell}" Width="70" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="90" />
+                                <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="Auto" MinWidth="90">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Unit}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
@@ -80,7 +101,14 @@
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.4*" MinWidth="120" />
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="90">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Kind}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="128" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                             </DataGrid.Columns>

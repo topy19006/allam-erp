@@ -158,7 +158,7 @@ Console.WriteLine("مراجع القيود: " + string.Join(", ", refs.GroupBy(x
 var profit = await sp.GetRequiredService<ProfitabilityService>().JobProfitAsync(jobId);
 if (profit is not null)
 {
-    Console.WriteLine($"ربحية الأمر: إيراد={profit.Revenue:N2} · تكلفة={profit.Cost:N2} · ربح={profit.Profit:N2} · هامش={(profit.Revenue > 0 ? profit.Profit / profit.Revenue * 100m : 0m):N1}%");
+    Console.WriteLine($"ربحية الأمر: إيراد={profit.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · تكلفة={profit.Cost.ToString("N2", CultureInfo.InvariantCulture)} · ربح={profit.Profit.ToString("N2", CultureInfo.InvariantCulture)} · هامش={(profit.Revenue > 0 ? profit.Profit / profit.Revenue * 100m : 0m).ToString("N1", CultureInfo.InvariantCulture)}%");
     Check("٩) ربحية الأمر: التكلفة > 0", ">0", profit.Cost.ToString("N2", inv));
 }
 // أمر تاني من غير أجر قطعة: لازم يتعلّم إن العمالة مش مسجّلة، مش يطلع هامش عالي كأنه حقيقي.
@@ -168,7 +168,7 @@ var job2 = await silk.CreateAsync(new SilkJobRequest(null, customerId, "أمر �
 if (job2.IsSuccess) await silk.LogProductionAsync(job2.Value.Id, 500, 0);
 
 var report = await silk.ProfitabilityReportAsync(from, today);
-foreach (var r in report) Console.WriteLine($"تقرير ربحية السلك: {r.JobNumber} · إيراد={r.Revenue:N2} · خامات={r.Materials:N2} · عمالة={r.Labor:N2} · هالك={r.Waste:N2} · ربح={r.Profit:N2} · هامش={r.ProfitPct:N1}% · عمالة مسجّلة={(r.LaborRecorded ? "آه" : "لأ")}");
+foreach (var r in report) Console.WriteLine($"تقرير ربحية السلك: {r.JobNumber} · إيراد={r.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · خامات={r.Materials.ToString("N2", CultureInfo.InvariantCulture)} · عمالة={r.Labor.ToString("N2", CultureInfo.InvariantCulture)} · هالك={r.Waste.ToString("N2", CultureInfo.InvariantCulture)} · ربح={r.Profit.ToString("N2", CultureInfo.InvariantCulture)} · هامش={r.ProfitPct.ToString("N1", CultureInfo.InvariantCulture)}% · عمالة مسجّلة={(r.LaborRecorded ? "آه" : "لأ")}");
 // تقرير الإغلاق: لازم يقول إن التكلفة فيها تقديري ولا كله فعلي.
 var closeCost = await silk.JobCostAsync(jobId);
 Check("١٢) إغلاق الأمر: خامات فعلية", "آه", closeCost!.MaterialsActual ? "آه" : "لأ");
@@ -180,7 +180,7 @@ var row1 = report.First(r => r.JobId == jobId);
 
 // التقرير الشهري: الرقم اللي محمد بياخد عليه قرار الشهر — لازم يشوف أمر السلك وبنفس تكلفته.
 var monthly = await new ReportsAnalyticsService(db, clock).ProfitabilityAsync(from, today);
-Console.WriteLine($"[شهري] إيراد={monthly.Revenue:N2} · تكلفة={monthly.Cost:N2} · ربح={monthly.Profit:N2} · هامش={monthly.MarginPct:N1}% · صفوف={monthly.Rows.Count}");
+Console.WriteLine($"[شهري] إيراد={monthly.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · تكلفة={monthly.Cost.ToString("N2", CultureInfo.InvariantCulture)} · ربح={monthly.Profit.ToString("N2", CultureInfo.InvariantCulture)} · هامش={monthly.MarginPct.ToString("N1", CultureInfo.InvariantCulture)}% · صفوف={monthly.Rows.Count}");
 // الأمر بقى له أمر إنتاج، فالتقرير الشهري بيعرضه برقم أمر الإنتاج — بنقارن نفس الصف.
 var linkedOrderNumber = await db.PrintingJobs.Where(j => j.Id == jobId)
     .Join(db.ProductionOrders, j => j.ProductionOrderId, o => (int?)o.Id, (j, o) => o.OrderNumber)
@@ -188,7 +188,7 @@ var linkedOrderNumber = await db.PrintingJobs.Where(j => j.Id == jobId)
 var monthlyRow = monthly.Rows.FirstOrDefault(r => r.OrderNumber == (linkedOrderNumber ?? jobNumber));
 Console.WriteLine(monthlyRow is null
     ? "[شهري] أمر السلك المستقل مش موجود في التقرير خالص"
-    : $"[شهري] صف الأمر: إيراد={monthlyRow.Revenue:N2} · تكلفة={monthlyRow.Cost:N2} · ربح={monthlyRow.Profit:N2}");
+    : $"[شهري] صف الأمر: إيراد={monthlyRow.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · تكلفة={monthlyRow.Cost.ToString("N2", CultureInfo.InvariantCulture)} · ربح={monthlyRow.Profit.ToString("N2", CultureInfo.InvariantCulture)}");
 Check("١٣) التقرير الشهري شايف أمر السلك المستقل", "موجود", monthlyRow is null ? "مش موجود" : "موجود");
 Check("١٣) تكلفة الأمر في الشهري = تكلفة الشاشتين", 7380.00m, monthlyRow?.Cost ?? -1m);
 Check("١٣) الشهري بيعلّم الأوامر اللي تكلفتها تقديرية", ">0", monthly.EstimatedCostRows.Count, null);
@@ -271,7 +271,7 @@ if (job4.IsSuccess)
         Check("١٦) إغلاق أمر الإنتاج بعد التسليم الكامل", "تم", close.IsSuccess ? "تم" : close.Error.Message);
     }
     var cost4 = await sp.GetRequiredService<ProfitabilityService>().JobProfitAsync(id4);
-    Console.WriteLine($"أجر المرحلتين = {600 * 0.5m * 2:N2} · تكلفة الأمر = {cost4?.Cost:N2}");
+    Console.WriteLine($"أجر المرحلتين = {(600 * 0.5m * 2).ToString("N2", CultureInfo.InvariantCulture)} · تكلفة الأمر = {cost4?.Cost.ToString("N2", CultureInfo.InvariantCulture)}");
 }
 
 // ١٧) تاريخ الأمر: أمر بتاريخ الشهر اللي فات لازم يتحسب في شهره، مش في شهر تسجيله.

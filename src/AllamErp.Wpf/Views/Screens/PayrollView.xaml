@@ -279,20 +279,21 @@
                                     <!-- Grid مش StackPanel: الـStackPanel بياخد العرض الطبيعي للاسم فيطلع بره الخلية
                                          (الاسم كان بيتقص من غير نقاط والزرار بتاع المستحقات كان بيتشال خالص).
                                          Grid بالعرض المتاح بيخلي الاسم ياخد الباقي ويقص بنقاط. -->
+                                    <!-- الأفاتار في DockPanel: عمود Grid الـAuto كان بيسيب الاسم الطويل يعدّي تحته -->
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
-                                            <!-- عرض ثابت للأفاتار: Auto كان بيخليه يطلع فوق أول حروف الاسم -->
-                                            <ColumnDefinition Width="34" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26"
-                                                       Margin="4,0,4,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Employee}" Style="{StaticResource Body}"
-                                                   FontWeight="SemiBold" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource InkBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <Button Grid.Column="2" Content="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                        <DockPanel Grid.Column="0" LastChildFill="True" FlowDirection="RightToLeft">
+                                            <ph:AvatarTile DockPanel.Dock="Left" PersonName="{Binding Employee}"
+                                                           TileSize="26" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Employee}" Style="{StaticResource Body}"
+                                                       FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource InkBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <Button Grid.Column="1" Content="&#xE7BA;" FontFamily="{StaticResource IconFont}"
                                                 FontSize="{StaticResource FontMicro}" Style="{StaticResource IconButton}"
                                                 Width="24" Height="24" Margin="0,0,8,0"
                                                 ToolTip="{Binding DuesTooltip}"

@@ -97,7 +97,8 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
 
     partial void OnSelectedPeriodChanged(PeriodRowItem? value)
     {
-        if (value is not null) UiTask.Fire(() => LoadChecklistAsync(value.Id), nameof(PeriodCloseViewModel));
+        if (value is not null && !_suppressPeriodReload)
+            UiTask.Fire(() => LoadChecklistAsync(value.Id), nameof(PeriodCloseViewModel));
     }
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
@@ -144,6 +145,9 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
+    /// <summary>الاختيار الافتراضي جوه LoadAsync — الشيك ليست بتتحمّل هناك بنفسها.</summary>
+    private bool _suppressPeriodReload;
+
     public async Task LoadAsync()
     {
         var completed = false;
@@ -159,8 +163,20 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
         Years.Clear();
         foreach (var year in years) Years.Add(new YearRowItem(year.Id, year.YearCode, year.Status));
 
-        SelectedPeriod ??= Periods.FirstOrDefault();
-        SelectedYear ??= Years.FirstOrDefault(y => y.IsOpen);
+        // الاختيار الافتراضي بيتحط من غير ما يشغّل تحميل تاني من المعالج — والشيك ليست
+        // بتتحمّل هنا صراحةً بدل UiTask.Fire، على نفس الـDbContext وبالتتابع.
+        _suppressPeriodReload = true;
+        try
+        {
+            SelectedPeriod ??= Periods.FirstOrDefault();
+            SelectedYear ??= Years.FirstOrDefault(y => y.IsOpen);
+        }
+        finally
+        {
+            _suppressPeriodReload = false;
+        }
+
+        if (SelectedPeriod is not null) await LoadChecklistAsync(SelectedPeriod.Id);
 
         completed = true;
     }

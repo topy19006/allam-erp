@@ -110,7 +110,7 @@ public sealed class RestoreService
             .FirstOrDefaultAsync(cancellationToken);
 
         var numbering = sequence is null
-            ? "مفيش عدّاد فواتير للسنة الحالية — أول فاتورة هتبدأ من ١"
+            ? "مفيش عدّاد فواتير للسنة الحالية — أول فاتورة هتبدأ من 1"
             : $"عدّاد فواتير {year}: {sequence}";
 
         return $"{(file.Ok ? "✔" : "✖")} {file.Message} · فواتير {invoices} · سندات {vouchers} · قيود {entries} · " +

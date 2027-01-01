@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -75,6 +76,45 @@ public static class Program
         {
             Console.WriteLine($"widget layout diag failed: {error.Message}");
         }
+    }
+
+    /// <summary>
+    /// أول نص ظاهر جوه الشاشة فيه رقم مرجعي للدعم (REF-yyyyMMdd-HHmmss-XXXX).
+    /// ده علامة إن خطأ اتعرض للمستخدم — سواء بانر الشل أو سطر خطأ جوه الشاشة نفسها.
+    /// </summary>
+    private static string? FindSupportReference(DependencyObject root)
+    {
+        if (root is System.Windows.Controls.TextBlock text && text.IsVisible
+            && !string.IsNullOrEmpty(text.Text) && HasSupportReference(text.Text))
+            return text.Text;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindSupportReference(VisualTreeHelper.GetChild(root, i));
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    /// <summary>REF- + ٨ أرقام + شرطة + ٦ أرقام (شكل الرقم اللي FriendlyErrors بتولّده).</summary>
+    private static bool HasSupportReference(string text)
+    {
+        const string prefix = "REF-";
+        for (var at = text.IndexOf(prefix, StringComparison.Ordinal); at >= 0;
+             at = text.IndexOf(prefix, at + 1, StringComparison.Ordinal))
+        {
+            var stamp = at + prefix.Length;
+            if (text.Length < stamp + 15) continue;
+            var digits = true;
+            for (var i = 0; i < 8 && digits; i++) digits = char.IsAsciiDigit(text[stamp + i]);
+            if (!digits || text[stamp + 8] != '-') continue;
+            for (var i = 0; i < 6 && digits; i++) digits = char.IsAsciiDigit(text[stamp + 9 + i]);
+            if (digits) return true;
+        }
+
+        return false;
     }
 
     private static void Log(string message)
@@ -332,7 +372,7 @@ public static class Program
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
         var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
+            ?? DefaultSnapshotConnection();
 
         // ===== أدوات فحص الترقية (بند ٦٣ + بند ٩) — مش جزء من التطبيق المشحون =====
         // كلمة سر القاعدة بتتضاف لنص الاتصال زي ما التطبيق بيعمل بالظبط.
@@ -428,6 +468,17 @@ public static class Program
         catch (Exception ex)
         {
             Console.WriteLine($"schema bootstrap skipped: {ex.Message}");
+        }
+
+        // بوابة القاعدة: لازم القاعدة تفتح فعلاً قبل ما الشل يبدأ.
+        // السبب: الخدمات الخلفية بتقرا من القاعدة في StartAsync، وعلى رنر نضيف القاعدة لسه مش موجودة،
+        // فأول استعلام بيرجع 4060 (Cannot open database) والران بيكمّل بلقطات على قاعدة مش موجودة.
+        var dbGate = EnsureDatabaseWithGate(host.Services);
+        if (!dbGate.Ok)
+        {
+            Console.Error.WriteLine($"DB-GATE FAILED: {dbGate.Message}");
+            Console.Out.Flush();
+            return 3;
         }
 
         host.Start();
@@ -1013,6 +1064,69 @@ public static class Program
         if (args.Contains("--tangible-frames"))
         {
             return TangibleFrames.Run(window, shell, args);
+        }
+
+        // ===== قياس الدخول المتكرر (--perf-entries N) =====
+        // نفس الشاشة N مرات في نفس التشغيل، وبين كل دخول واللي بعده شاشة تانية — زي المستخدم
+        // اللي بيتنقّل ويرجع. لكل دخول بنسجّل: الزمن لحد ما الشاشة تبقى جاهزة، وهل فضلت
+        // مشغولة لحد السقف، وحالة بوابة التحميل — عشان يتفرّق «بطء» عن «تعليق».
+        if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
+        {
+            var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه (زي مسار التقارير تحت): من غيره الـawait
+            // جوه الـViewModel بيرجع على ثريد من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد
+            // الواجهة والتحميل بيقف في نصّه — والأداة كانت بتقيس العطل اللي هي سببته.
+            var perfPreviousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            var perfMonitor = host.Services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
+                as AllamErp.Application.Abstractions.IPerformanceMonitor;
+            try
+            {
+                Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
+            for (var entry = 1; entry <= perfEntries; entry++)
+            {
+                var perfWatch = System.Diagnostics.Stopwatch.StartNew();
+                shell.ShowScreen(screen);
+                // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
+                // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
+                var perfSawBusy = false;
+                while (perfWatch.ElapsedMilliseconds < 3000)
+                {
+                    if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
+                    Pump(50);
+                }
+                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
+                var perfBusy = IsScreenBusy(shell);
+                var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
+                    + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
+                    + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
+                Console.WriteLine(perfLine);
+                Log(perfLine);
+
+                // التنقّل بين الدخولين لازم: ShowScreen بيرجع فورًا على نفس المفتاح،
+                // فمن غير شاشة تانية الدخول التاني بيبقى الأول.
+                shell.ShowScreen("Dashboard");
+                WaitUntilScreenReady(shell, 30000);
+                Pump(600);
+            }
+
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(perfPreviousContext);
+            }
+
+            if (perfMonitor is not null)
+            {
+                var perfSnapshot = perfMonitor.Snapshot(40);
+                foreach (var slow in perfSnapshot.SlowestScreens)
+                    Console.WriteLine($"PERF-SCREEN|{slow.Screen}|{slow.Milliseconds}ms|queries={slow.Queries}");
+                Console.WriteLine($"PERF-TOTAL|loads={perfSnapshot.ScreenLoads}|queries={perfSnapshot.Queries}");
+            }
+
+            return 0;
         }
 
         shell.ShowScreen(screen);
@@ -1671,6 +1785,20 @@ public static class Program
                 + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
         }
 
+        // رقم مرجعي ظاهر جوه الشاشة نفسها = خطأ اتعرض للمستخدم من الـViewModel، مش بانر الشل.
+        // قبل كده البوابة كانت شايفة بانر الشل بس، فشاشة زي SublimationOrder كانت بتفتح وفيها
+        // «حصل خطأ غير متوقع (رقم مرجعي REF-…)» والبوابة بتقول تمام.
+        if (shell.CurrentView is FrameworkElement refView)
+        {
+            var errorText = FindSupportReference(refView);
+            if (errorText is not null)
+            {
+                Log($"SCREEN_ERROR_TEXT {screen}: {errorText}");
+                Console.WriteLine($"SCREEN_ERROR_TEXT {screen}");
+                if (args.Contains("--fail-on-error")) return 5;
+            }
+        }
+
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
@@ -2153,26 +2281,9 @@ public static class Program
             // قياس سلسلة الارتفاع اللي الشاشة بتاخدها فعليًا وقت اللقطة (٣ سطور في الـlog لكل شاشة).
             // الغرض: نفصل بين «الشاشة بتقص محتواها» و«الشل مدّي الشاشة ارتفاع أقل من النافذة» —
             // العَرَض واحد في الحالتين (محتوى بيقطع عند خط أفقي وفراغ بعده).
-            if (shell.CurrentView is DependencyObject diagRoot)
-            {
-                FrameworkElement? screenHost = null;
-                for (var node = diagRoot; node is not null; node = VisualTreeHelper.GetParent(node))
-                {
-                    if (node is FrameworkElement fe && fe.Name == "ScreenHost") { screenHost = fe; break; }
-                }
-
-                Log($"diag window={window.ActualWidth:0}x{window.ActualHeight:0} "
-                    + $"ScreenHost={(screenHost is null ? "not found" : $"{screenHost.ActualWidth:0}x{screenHost.ActualHeight:0}")} "
-                    + $"page={(diagRoot as FrameworkElement)?.ActualWidth ?? 0:0}x{(diagRoot as FrameworkElement)?.ActualHeight ?? 0:0}");
-
-                var index = 0;
-                foreach (var scroller in ScrollViewers(diagRoot).Take(3))
-                {
-                    Log($"diag scroll[{index}] actual={scroller.ActualHeight:0} viewport={scroller.ViewportHeight:0} "
-                        + $"extent={scroller.ExtentHeight:0} vbar={scroller.ComputedVerticalScrollBarVisibility}");
-                    index++;
-                }
-            }
+            // diag window= بيقيس النافذة الحية (اللي بتتقصّ على مقاس شاشة الرنر)، وdiag exact=
+            // بيقيس حاوية الرسم نفسها اللي الصورة بتطلع منها — التاني هو اللي بيفسّر القص.
+            DumpLayoutDiag(shell.CurrentView as DependencyObject, "window", window.ActualWidth, window.ActualHeight);
 
             if (exactRender && shellRoot is not null)
             {
@@ -2208,6 +2319,8 @@ public static class Program
                 host.Arrange(new Rect(0, 0, width, height));
                 host.UpdateLayout();
                 Pump(200);
+
+                DumpLayoutDiag(shell.CurrentView as DependencyObject, "exact", width, height);
 
                 var visual = new DrawingVisual();
                 using (var context = visual.RenderOpen())
@@ -2927,9 +3040,12 @@ public static class Program
             "RM-045" => warehouseByKind.TryGetValue(WarehouseKinds.Dtf, out var dtf) ? dtf : warehouseId,
             _ => warehouseByKind.TryGetValue(WarehouseKinds.Garment, out var gar) ? gar : warehouseId
         };
+        // سعر بيع الصنف هو المصدر: الفواتير بتبيعه بالسعر ده، والهامش بيتحسب منه.
+        // قبل كده كان SalePrice = التكلفة × ١٫٦ (١٤٧٫٢ للتيشيرت) والفواتير بتبيعه ٢٣١ — رقمين لنفس الصنف.
+        const decimal demoUnitPrice = 231m;
         var items = new[]
         {
-            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
+            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
             ("RM-014", "حبر بلاستيسول أبيض", 210m, 20m, 12m, "كجم"),
             ("RM-022", "قماش قطن 160 جرام", 52m, 200m, 3600m, "متر"),
             ("RM-031", "حبر بلاستيسول أسود", 195m, 30m, 46m, "كجم"),
@@ -2942,27 +3058,52 @@ public static class Program
             ("FG-118", "هودي قطن — رمادي", 285m, 100m, 145m, "قطعة"),
             ("FG-125", "بنطلون جينز أزرق", 410m, 120m, 96m, "قطعة")
         };
+        // الأرصدة الافتتاحية بتتجمّع الأول وبتترحّل بعد اللوب من المسار الحقيقي
+        // (كمية + حركة + قيد)، عشان قيمة المخزون في الشاشات تساوي رصيد حساب المخزون.
+        var openingLines = new List<OpeningStockLine>();
         foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
             var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
             if (item is null)
             {
-                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                // الأصناف التامة بتتباع بسعر الفواتير، والخامات بسعرها التجاري.
+                item = new Item
+                {
+                    Sku = sku,
+                    Name = name,
+                    AvgCost = cost,
+                    MinQty = minQty,
+                    BaseUnit = unit,
+                    SalePrice = sku.StartsWith("FG-", StringComparison.Ordinal) ? demoUnitPrice : Math.Round(cost * 1.6m, 2)
+                };
                 db.Items.Add(item);
                 await db.SaveChangesAsync();
             }
+            else if (sku.StartsWith("FG-", StringComparison.Ordinal) && item.SalePrice != demoUnitPrice)
+            {
+                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الفواتير.
+                item.SalePrice = demoUnitPrice;
+                await db.SaveChangesAsync();
+            }
+
             var targetWarehouseId = WarehouseFor(sku);
             if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
-                db.StockBalances.Add(new StockBalance
-                {
-                    ItemId = item.Id,
-                    WarehouseId = targetWarehouseId,
-                    Qty = qty,
-                    UpdatedAt = DateTime.Today.AddHours(9)
-                });
+                openingLines.Add(new OpeningStockLine(item.Id, targetWarehouseId, qty, cost));
             }
+        }
+
+        // قبل كده كانت الأرصدة بتتكتب في StockBalances على طول من غير قيد، فكانت الرئيسية
+        // تقول 605,675 والحسابات تقول 200,000. دلوقتي بتمر على نفس مسار «أرصدة افتتاحية».
+        if (openingLines.Count > 0)
+        {
+            var inventory = scope.ServiceProvider.GetRequiredService<InventoryService>();
+            var posted = await inventory.PostOpeningStockAsync(today, openingLines);
+            if (posted.IsFailure)
+                Log($"opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
+            else
+                Log($"opening stock posted: {posted.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} on {openingLines.Count} lines");
         }
 
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
@@ -2981,6 +3122,11 @@ public static class Program
             ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
         };
 
+        // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
+        // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
+        var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
+        var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
@@ -2988,7 +3134,9 @@ public static class Program
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
             var lineQty = Math.Max(1, (int)(spec.Total / 120m));
-            var lineTotal = lineQty * 120m;
+            // سعر البيع ٢٣١ مش ١٢٠: بالتكلفة الحقيقية (٩٢ للتيشيرت) الإيراد القديم (٣٢٠٬٤٠٠)
+            // كان أقل من التكلفة + المصروفات + الرواتب، فالديمو كان بيخسر.
+            var lineTotal = lineQty * demoUnitPrice;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
@@ -3000,6 +3148,7 @@ public static class Program
                 Total = lineTotal,
                 PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
             };
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount, lineQty * soldItemCost));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
@@ -3047,16 +3196,25 @@ public static class Program
             var invoiceCustomer = customers[spec.CustomerIndex % customers.Count];
             invoiceCustomer.Balance = invoiceCustomer.Balance + lineTotal - paid;
 
+            // السطر مربوط بصنف حقيقي: من غيره تقرير الأصناف بيرجّع صفر (الكويري بيفلتر
+            // ItemId IS NOT NULL) وتكلفة البضاعة المباعة تبقى صفر فالربح = الإيراد.
+            var finishedItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == "FG-101");
+            var cogsUnitCost = finishedItem?.AvgCost ?? 0m;
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
                 LineNo = 1,
+                ItemId = finishedItem?.Id,
                 Description = "تيشيرت قطن — أبيض",
                 Qty = lineQty,
-                UnitPrice = 120m,
+                UnitPrice = demoUnitPrice,
                 Net = lineTotal,
                 Total = lineTotal
             });
+            invoice.CogsAmount = RoundingPolicy.Money(lineQty * cogsUnitCost);
+            // العلم لازم يتولّع مع المبلغ: أي فحص بيقرا CogsPosted (زي MissingCostInvoicesAsync
+            // اللي بيوقف إقفال الشهر) كان هيعدّ الفاتورة «من غير تكلفة» رغم إن الرقم مكتوب.
+            invoice.CogsPosted = true;
         }
 
         // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
@@ -3080,60 +3238,112 @@ public static class Program
                 Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
         }
 
-        var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
+        // الرصيد نتيجة مش مصدر: بنعمل استلامات ببنود حقيقية (صنف × كمية × سعر الوحدة)،
+        // ورصيد المورد بيطلع مجموع الاستلامات ناقص المدفوعات. قبل كده كان الرقم مكتوب
+        // بإيد والاستلام بيتولّد منه — فالفحص كان بيقول «مطابق» وهو بيكدب.
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
         var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
-        var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
-        for (var i = suppliers.Count; i < supplierNames.Length; i++)
+        var suppliers = new List<Supplier>();
+        var supplyItems = await db.Items.Where(x => x.Sku == "RM-001" || x.Sku == "RM-022" || x.Sku == "RM-080" || x.Sku == "RM-058")
+            .OrderBy(x => x.Id).Select(x => new { x.Id, x.AvgCost }).ToListAsync();
+        var supplierReceiptTargets = new[] { 41800m, 12650m, 7320m, 2400m };
+        for (var i = 0; i < supplierNames.Length; i++)
         {
             var supplierCode = $"SUP-{i + 1:000}";
-            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
-            var supplier = new Supplier
+            var supplier = await db.Suppliers.FirstOrDefaultAsync(x => x.Code == supplierCode);
+            if (supplier is null)
             {
-                Code = supplierCode,
-                Name = supplierNames[i],
-                Phone = supplierPhones[i % supplierPhones.Length],
-                Address = supplierAddresses[i % supplierAddresses.Length],
-                Balance = supplierBalances[i % supplierBalances.Length]
-            };
-            db.Suppliers.Add(supplier);
-            await db.SaveChangesAsync();
-
-            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
-            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
-            var receiptValue = supplier.Balance;
-            if (receiptValue > 0m)
-            {
-                var seedReceipt = new GoodsReceipt
+                supplier = new Supplier
                 {
-                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
-                    SupplierId = supplier.Id,
-                    ReceiptDate = today.AddDays(-20 + i),
-                    LandedCostTotal = 0m,
-                    Status = "received",
-                    CreatedAt = DateTime.UtcNow
+                    Code = supplierCode,
+                    Name = supplierNames[i],
+                    Phone = supplierPhones[i % supplierPhones.Length],
+                    Address = supplierAddresses[i % supplierAddresses.Length],
+                    Balance = 0m
                 };
-                db.GoodsReceipts.Add(seedReceipt);
+                db.Suppliers.Add(supplier);
                 await db.SaveChangesAsync();
-                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
-                if (partyReceiptItemId > 0)
+            }
+
+            if (supplyItems.Count > 0)
+            {
+                var target = supplierReceiptTargets[i % supplierReceiptTargets.Length];
+                // استلامين لكل مورد: ٦٠٪ و٤٠٪ من الكمية المطلوبة، بسعر الصنف الحقيقي.
+                for (var part = 0; part < 2; part++)
                 {
+                    var receiptNumber = $"GR-DEMO-{i + 1:000}-{part + 1}";
+                    if (await db.GoodsReceipts.AnyAsync(x => x.ReceiptNumber == receiptNumber)) continue;
+                    var item = supplyItems[(i + part) % supplyItems.Count];
+                    var partValue = Math.Round(target * (part == 0 ? 0.6m : 0.4m), 2);
+                    var unitPrice = item.AvgCost > 0m ? item.AvgCost : 1m;
+                    var qty = Math.Round(partValue / unitPrice, 3);
+                    if (qty <= 0m) continue;
+                    var receipt = new GoodsReceipt
+                    {
+                        ReceiptNumber = receiptNumber,
+                        SupplierId = supplier.Id,
+                        ReceiptDate = today.AddDays(-20 + i + part),
+                        LandedCostTotal = 0m,
+                        Status = "received",
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    db.GoodsReceipts.Add(receipt);
+                    await db.SaveChangesAsync();
                     db.GoodsReceiptLines.Add(new GoodsReceiptLine
                     {
-                        ReceiptId = seedReceipt.Id,
-                        ItemId = partyReceiptItemId,
-                        ReceivedQty = 1m,
-                        AcceptedQty = 1m,
+                        ReceiptId = receipt.Id,
+                        ItemId = item.Id,
+                        ReceivedQty = qty,
+                        AcceptedQty = qty,
                         RejectedQty = 0m,
-                        UnitPrice = receiptValue
+                        UnitPrice = unitPrice
                     });
                     await db.SaveChangesAsync();
                 }
             }
 
+            // الرصيد من المستندات نفسها.
+            var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
+                .Select(x => x.Id).ToListAsync();
+            supplier.Balance = receiptIds.Count == 0
+                ? 0m
+                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            await db.SaveChangesAsync();
             suppliers.Add(supplier);
         }
+
+        // فواتير موردين بتواريخ استحقاق مختلفة: من غيرها كل رصيد المورد بيقع في خانة
+        // «غير مستحق» وتقرير الأعمار مالوش معنى.
+        var billSpecs = new (string Number, int SupplierIndex, int BillOffset, int DueOffset, decimal Total, decimal Paid)[]
+        {
+            ("SB-DEMO-4011", 0, 26, -11, 41800m, 0m),
+            ("SB-DEMO-4010", 1, 18, -3, 12650m, 0m),
+            ("SB-DEMO-4009", 2, 9, 21, 7320m, 0m),
+            ("SB-DEMO-4008", 3, 40, 50, 2400m, 2400m)
+        };
+        foreach (var spec in billSpecs)
+        {
+            if (await db.SupplierBills.AnyAsync(x => x.BillNumber == spec.Number)) continue;
+            var billSupplier = suppliers[spec.SupplierIndex % suppliers.Count];
+            db.SupplierBills.Add(new SupplierBill
+            {
+                BillNumber = spec.Number,
+                SupplierId = billSupplier.Id,
+                BillDate = today.AddDays(-spec.BillOffset),
+                DueDate = today.AddDays(-spec.DueOffset),
+                Subtotal = spec.Total,
+                VatAmount = 0m,
+                VatTreatment = "none",
+                Total = spec.Total,
+                BaseTotal = spec.Total,
+                PaidAmount = spec.Paid,
+                Status = spec.Paid >= spec.Total ? "paid" : "open",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+        await db.SaveChangesAsync();
 
         var poSpecs = new (string Number, int SupplierIndex, int DayOffset, int ExpectedOffset, decimal Total, string Status)[]
         {
@@ -3192,24 +3402,41 @@ public static class Program
         // السيد لازم يبقى دفتر متسق، مش مجرد أرقام شكلها حلو: مخزون افتتاحي قبل أي تكلفة مبيعات،
         // وخزينة موجبة، وموردين بدائن (مش مدين). قبل ٢٩ ديسمبر كانت تكلفة المبيعات ٧٤٢٬٠٠٠ على
         // مخزون فيه ٩٦٬٤٠٠، فالبنود كانت بتطلع سالبة واللافتة في الميزانية بتظهر على كل لقطة.
-        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        var entrySpecs = new List<(int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)>
         {
             (30, "رصيد افتتاحي — الخزينة", "1110", "3110", 400000m),
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
-            (4, "شراء خامات", "1310", "2110", 150000m),
-            (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
-            (6, "إيراد طباعة", "1210", "4120", 184000m),
-            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (7, "خصم مسموح", "4210", "1210", 18400m),
-            (2, "تحصيل من عميل", "1110", "1210", 32400m),
-            (10, "تحصيل من عميل", "1110", "1210", 210500m),
+
             (11, "سداد مورد", "2110", "1110", 120000m),
-            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (8, "رواتب الشهر — مستحق من المسير", "5220", "2130", 148000m),
             (9, "مصروفات تشغيل", "5210", "1110", 38400m)
         };
+
+        // جهة المبيعات من المستندات: قيد لكل فاتورة بإجماليها، وقيد تحصيل لكل دفعة فعلية.
+        // (كانت مكتوبة بإيد: 487,350 و324,000 و473,150 وإيراد طباعة وضريبة وخصم وتحصيلات —
+        // أرقام مش مربوطة بأي مستند.)
+        foreach (var doc in invoiceDocs)
+        {
+            entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
+            if (doc.Paid > 0m)
+                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+        }
+
+        // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
+        // مورد حقيقية (مخزون داخل)، وتكلفة المبيعات بتطلع من تكلفة سطور الفواتير.
+        // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
+        var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+        var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
+        var stockValue = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
+            .SumAsync();
+        var soldCost = invoiceDocs.Sum(d => d.Cost);
+        const decimal openingInventory = 250000m;
+        stockValue -= plannedIssueValue;
+        var purchaseBillTotal = Math.Round(stockValue - openingInventory + soldCost, 2);
+
+        entrySpecs.Add((4, "فاتورة مورد — خامات", "1310", "2110", purchaseBillTotal));
+        entrySpecs.Add((5, "تكلفة مبيعات — من سطور الفواتير", "5110", "1310", soldCost));
 
         var entryNo = 1;
         foreach (var spec in entrySpecs)
@@ -3235,6 +3462,77 @@ public static class Program
         // حفظ سطور آخر قيد — من غيرها كان القيد بيتسجل من غير أطرافه في السيد (اللوب كان بيحفظ
         // سطور القيد اللي بعده بس)، فكان رصيد الافتتاح يختفي من الميزانية.
         await db.SaveChangesAsync();
+
+        // المستندات اللي القيود دي بتتكلم عنها. القيد لوحده رقم مكتوب بإيد؛ المستند هو اللي بيخليه حقيقي.
+        if (!await db.SupplierBills.AnyAsync(x => x.BillNumber == "SB-DEMO-001"))
+        {
+            var billSupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (billSupplierId > 0 && purchaseBillTotal > 0m)
+            {
+                db.SupplierBills.Add(new SupplierBill
+                {
+                    BillNumber = "SB-DEMO-001",
+                    SupplierId = billSupplierId,
+                    BillDate = today.AddDays(-4),
+                    DueDate = today.AddDays(26),
+                    Subtotal = purchaseBillTotal,
+                    VatAmount = 0m,
+                    VatTreatment = "none",
+                    Total = purchaseBillTotal,
+                    PaidAmount = 0m,
+                    Status = "open",
+                    BaseTotal = purchaseBillTotal,
+                    CreatedAt = DateTime.Now.AddDays(-4)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Vouchers.AnyAsync(x => x.VoucherNumber == "PV-DEMO-001"))
+        {
+            var payBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            var paySupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (payBox is not null && paySupplierId > 0)
+            {
+                db.Vouchers.Add(new Voucher
+                {
+                    VoucherNumber = "PV-DEMO-001",
+                    VoucherType = "payment",
+                    CashBoxId = payBox.Id,
+                    PartyType = "supplier",
+                    PartyId = paySupplierId,
+                    Amount = 120000m,
+                    CurrencyCode = CurrencyCodes.Base,
+                    FxRate = 1m,
+                    BaseAmount = 120000m,
+                    PaymentMethod = "cash",
+                    VoucherDate = today.AddDays(-11),
+                    Status = "posted",
+                    CreatedAt = DateTime.Now.AddDays(-11)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Expenses.AnyAsync(x => x.Title == "مصروفات تشغيل — بيانات عرض"))
+        {
+            var expBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            db.Expenses.Add(new Expense
+            {
+                Title = "مصروفات تشغيل — بيانات عرض",
+                Category = "تشغيل",
+                ExpenseDate = today.AddDays(-9),
+                Amount = 38400m,
+                VatTreatment = "none",
+                VatAmount = 0m,
+                CashBoxId = expBox?.Id,
+                Status = "posted",
+                CreatedAt = DateTime.Now.AddDays(-9)
+            });
+            await db.SaveChangesAsync();
+        }
 
         if (!await db.Employees.AnyAsync())
         {
@@ -3272,6 +3570,10 @@ public static class Program
         if (!await db.PrintingJobs.AnyAsync())
         {
             var silk = scope.ServiceProvider.GetRequiredService<SilkScreenService>();
+            // اللي أمر السلك هيتسجل عليه: عامل وورقة حبر من نفس بيانات العرض.
+            var seedSilkEmployeeId = await db.Employees.Where(e => !e.IsDeleted)
+                .OrderBy(e => e.Id).Select(e => (int?)e.Id).FirstOrDefaultAsync();
+            var seedInkItemId = await db.Items.Where(i => i.Sku == "RM-014").Select(i => i.Id).FirstOrDefaultAsync();
             var specs = new (string Title, int Qty, int Colors, int Screens, string Ink, string Place, decimal Price,
                 int Printed, int Defects, string Status)[]
             {
@@ -3319,6 +3621,73 @@ public static class Program
                     }
                     job.Status = spec.Status;
 
+                    // أمر إنتاج للسلك + سجل مرحلة الطباعة + صرف خامات فعلي.
+                    // من غيرهم تكلفة الشغلانة تطلع صفر في الشغلانة والمسير:
+                    // MaterialsActual = فيه صرف فعلي، و LaborRecorded = فيه سجل بأجر قطعة.
+                    if (job.ProductionOrderId is null)
+                    {
+                        var silkOrder = new ProductionOrder
+                        {
+                            OrderNumber = "SLK-PO-" + job.JobNumber,
+                            CustomerId = job.CustomerId,
+                            ProductName = spec.Title,
+                            Qty = job.QtyRequired,
+                            Department = Departments.Silk,
+                            Mode = OperationMode.PrintForOthers,
+                            MachineOwned = true,
+                            OrderDate = today.AddDays(-4),
+                            DueDate = today.AddDays(2),
+                            Status = "in_progress",
+                            CreatedAt = DateTime.UtcNow
+                        };
+                        db.ProductionOrders.Add(silkOrder);
+                        await db.SaveChangesAsync();
+                        job.ProductionOrderId = silkOrder.Id;
+
+                        var printStageId = await db.ProductionStages
+                            .Where(s => s.Name == "طباعة").Select(s => s.Id).FirstOrDefaultAsync();
+                        var printedQty = spec.Printed > 0 ? spec.Printed : job.QtyRequired;
+                        var pieceRate = 1.5m;
+                        db.ProductionLogs.Add(new ProductionLog
+                        {
+                            ProductionOrderId = silkOrder.Id,
+                            StageId = printStageId == 0 ? null : printStageId,
+                            EmployeeId = seedSilkEmployeeId,
+                            WorkDate = today.AddDays(-2),
+                            QtyGood = printedQty,
+                            QtyDefect = spec.Defects,
+                            PieceRate = pieceRate,
+                            Wage = Math.Round(printedQty * pieceRate, 2),
+                            CreatedAt = DateTime.UtcNow
+                        });
+
+                        if (seedInkItemId > 0)
+                        {
+                            var inkQty = Math.Round(job.QtyRequired * 0.008m, 3);
+                            var inkCost = Math.Round(inkQty * 210m, 2);
+                            var inkIssue = new PrintingMaterialIssue
+                            {
+                                JobId = job.Id,
+                                IssueNumber = "PMI-" + job.JobNumber,
+                                Kind = "issue",
+                                WarehouseId = WarehouseFor("RM-014"),
+                                IssueDate = today.AddDays(-3),
+                                TotalCost = inkCost,
+                                CreatedAt = DateTime.UtcNow
+                            };
+                            db.PrintingMaterialIssues.Add(inkIssue);
+                            await db.SaveChangesAsync();
+                            db.PrintingMaterialIssueLines.Add(new PrintingMaterialIssueLine
+                            {
+                                IssueId = inkIssue.Id,
+                                ItemId = seedInkItemId,
+                                Qty = inkQty,
+                                UnitCost = 210m,
+                                TotalCost = inkCost
+                            });
+                        }
+                    }
+
                     if (spec.Status == SilkStatus.Completed)
                     {
                         await silk.SettleAsync(job.Id, 5200m, DateOnly.FromDateTime(DateTime.Today),
@@ -3336,12 +3705,20 @@ public static class Program
         }
 
         // صرف خامات واقعي لأوامر الخياطة (بعد ما الأصناف اتعملت) عشان التكلفة تبقى منطقية.
-        var seedItemId = await db.Items.Select(i => i.Id).FirstOrDefaultAsync();
+        var fabricItem = await db.Items.Where(i => i.Sku == "RM-001")
+            .Select(i => new { i.Id, i.AvgCost }).FirstOrDefaultAsync();
+        var seedItemId = fabricItem?.Id ?? 0;
+        var seedItemCost = fabricItem?.AvgCost ?? 0m;
+        // الصرف بينقص رصيد المخزون فعلًا — قبل كده كان مستند على الورق بس والرصيد مايتغيّرش.
+        var fabricBalance = seedItemId > 0
+            ? await db.StockBalances.FirstOrDefaultAsync(b => b.ItemId == seedItemId)
+            : null;
         if (seedItemId > 0 && !await db.MaterialIssues.AnyAsync())
         {
             foreach (var order in orders)
             {
-                var materialCost = Math.Round(order.Qty * 1.08m * 34m, 2);
+                var issueQty = order.Qty * 1.08m;
+                var materialCost = Math.Round(issueQty * seedItemCost, 2);
                 db.MaterialIssues.Add(new MaterialIssue
                 {
                     IssueNumber = "MI-" + order.OrderNumber,
@@ -3355,12 +3732,13 @@ public static class Program
                         new()
                         {
                             ItemId = seedItemId,
-                            Qty = order.Qty * 1.08m,
-                            UnitCost = 34m,
+                            Qty = issueQty,
+                            UnitCost = seedItemCost,
                             TotalCost = materialCost
                         }
                     }
                 });
+                if (fabricBalance is not null) fabricBalance.Qty -= issueQty;
             }
         }
 
@@ -3384,16 +3762,29 @@ public static class Program
             var payrollEmployees = await db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
                 .OrderBy(e => e.Id).Take(6).ToListAsync();
             var monthStart = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            // الغياب سجلات حضور على أيام عمل حقيقية — مش أول أيام الشهر.
+            // (كانت أول ٢-٣ أيام دايمًا، فلو الشهر بدأ بالجمعة كان اليوم ده بيتسجل غياب.)
             var absentPlan = new[] { 2, 0, 1, 3, 0, 2 };
-            for (var i = 0; i < payrollEmployees.Count; i++)
+            const int weekendDay = 5; // الجمعة — نفس الافتراضي في إعدادات الحضور
+            var workingDays = new List<DateOnly>();
+            for (var day = monthStart; day < monthStart.AddMonths(1); day = day.AddDays(1))
             {
-                for (var d = 0; d < absentPlan[i % absentPlan.Length]; d++)
+                if ((int)day.DayOfWeek != weekendDay) workingDays.Add(day);
+            }
+
+            for (var i = 0; i < payrollEmployees.Count && workingDays.Count > 0; i++)
+            {
+                var absences = absentPlan[i % absentPlan.Length];
+                for (var d = 0; d < absences; d++)
                 {
+                    var index = (i * 3 + d * 4) % workingDays.Count;
                     db.Attendance.Add(new Attendance
                     {
                         EmployeeId = payrollEmployees[i].Id,
-                        WorkDate = monthStart.AddDays(d),
-                        Status = "absent"
+                        WorkDate = workingDays[index],
+                        Status = "absent",
+                        Source = "manual",
+                        Note = "غياب مسجّل — بيانات عرض"
                     });
                 }
             }
@@ -3422,10 +3813,24 @@ public static class Program
             const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
             demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
             await db.SaveChangesAsync();
-            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
+            Log($"treasury: opening {demoOpeningBalance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} + in {demoIn.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} - out {demoOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} = {demoBox.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
         Log("demo data seeded");
+    }
+
+    /// <summary>
+    /// القاعدة الافتراضية للأداة لما ALLAM_ERP_CONNECTION مش متحدد: **SQLite**، زي البرنامج المشحون.
+    /// قبل كده كانت SQL Server LocalDB، والـrunner اللي مش لاقيها كل استعلام فيه كان بيستنى في بول
+    /// الاتصالات لحد ٤٥ ثانية — فالقياس كان بيقيس فشل اتصال مش تحميل شاشة، والأرقام تطلع «بطء».
+    /// </summary>
+    private static string DefaultSnapshotConnection()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "allam-snapshot");
+        System.IO.Directory.CreateDirectory(folder);
+        var path = System.IO.Path.Combine(folder, "AllamErpSnapshot.db");
+        Console.WriteLine($"DB-ENGINE|sqlite|{path}");
+        return $"Data Source={path}";
     }
 
     private static string? ValueOf(string[] args, string name)
@@ -3448,6 +3853,62 @@ public static class Program
         var licenses = await db.Licenses.CountAsync();
         Console.WriteLine($"items={items} customers={customers} employees={employees} printingJobs={printingJobs} productionOrders={productionOrders} licenses={licenses}");
         return 0;
+    }
+
+    private static void DumpLayoutDiag(DependencyObject? diagRoot, string tag, double outerW, double outerH)
+    {
+        if (diagRoot is null) return;
+
+        FrameworkElement? screenHost = null;
+        for (var node = diagRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is FrameworkElement fe && fe.Name == "ScreenHost") { screenHost = fe; break; }
+        }
+
+        Log($"diag {tag}={outerW:0}x{outerH:0} "
+            + $"ScreenHost={(screenHost is null ? "not found" : $"{screenHost.ActualWidth:0}x{screenHost.ActualHeight:0}")} "
+            + $"page={(diagRoot as FrameworkElement)?.ActualWidth ?? 0:0}x{(diagRoot as FrameworkElement)?.ActualHeight ?? 0:0}");
+
+        var index = 0;
+        foreach (var scroller in ScrollViewers(diagRoot).Take(3))
+        {
+            Log($"diag {tag} scroll[{index}] actual={scroller.ActualHeight:0} viewport={scroller.ViewportHeight:0} "
+                + $"extent={scroller.ExtentHeight:0} vbar={scroller.ComputedVerticalScrollBarVisibility}");
+            index++;
+        }
+    }
+
+    // بوابة القاعدة: محاولات متكررة، وكل محاولة فاشلة بتتسجل WARN، والنجاح بعد فشل بيتسجل برضه.
+    private static (bool Ok, string Message) EnsureDatabaseWithGate(IServiceProvider services)
+    {
+        const int maxAttempts = 6;
+        var lastError = "unknown";
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                using var scope = services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
+                    db.Database.EnsureCreated();
+                else
+                    db.Database.Migrate();
+
+                if (!db.Database.CanConnect()) throw new InvalidOperationException("CanConnect=false");
+                _ = db.Items.Count(); // استعلام حقيقي، مش مجرد فتح اتصال
+
+                if (attempt > 1) Log($"WARN db-open recovered after {attempt - 1} failed attempt(s): {lastError}");
+                Log($"DB-READY attempt={attempt} max={maxAttempts}");
+                return (true, "ok");
+            }
+            catch (Exception ex)
+            {
+                lastError = ex.GetBaseException().Message;
+                Log($"WARN db-open attempt {attempt}/{maxAttempts} failed: {lastError}");
+                if (attempt < maxAttempts) Thread.Sleep(TimeSpan.FromSeconds(Math.Min(attempt * 2, 10)));
+            }
+        }
+        return (false, $"database not openable after {maxAttempts} attempts: {lastError}");
     }
 
     private static async Task PrepareAsync(IServiceProvider services)

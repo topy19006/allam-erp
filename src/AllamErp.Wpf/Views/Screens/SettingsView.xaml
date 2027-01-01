@@ -341,12 +341,12 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="150"
-                                                                ElementStyle="{StaticResource TableCell}" />
-                                            <DataGridTextColumn Header="الدور" Binding="{Binding Role}" Width="150"
-                                                                ElementStyle="{StaticResource TableCell}" />
-                                            <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="150"
-                                                                ElementStyle="{StaticResource MoneyText}" />
+                                            <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="Auto" MinWidth="150"
+                                                                ElementStyle="{StaticResource TableCell}"/>
+                                            <DataGridTextColumn Header="الدور" Binding="{Binding Role}" Width="Auto" MinWidth="150"
+                                                                ElementStyle="{StaticResource TableCell}"/>
+                                            <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="Auto" MinWidth="150"
+                                                                ElementStyle="{StaticResource MoneyText}"/>
                                             <DataGridTemplateColumn Header="الحالة" Width="110">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
@@ -454,12 +454,12 @@
                                                   MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                                   AutomationProperties.Name="جدول النسخ الاحتياطية">
                                             <DataGrid.Columns>
-                                                <DataGridTextColumn Header="التاريخ" Binding="{Binding When}" Width="180"
-                                                                    ElementStyle="{StaticResource MoneyText}" />
-                                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110"
-                                                                    ElementStyle="{StaticResource TableCell}" />
-                                                <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="110"
-                                                                    ElementStyle="{StaticResource MoneyText}" />
+                                                <DataGridTextColumn Header="التاريخ" Binding="{Binding When}" Width="Auto" MinWidth="180"
+                                                                    ElementStyle="{StaticResource MoneyText}"/>
+                                                <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="110"
+                                                                    ElementStyle="{StaticResource TableCell}"/>
+                                                <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="Auto" MinWidth="110"
+                                                                    ElementStyle="{StaticResource MoneyText}"/>
                                                 <DataGridTextColumn Header="المسار" Binding="{Binding FilePath}" Width="*"
                                                                     ElementStyle="{StaticResource TableCell}" />
                                                 <DataGridTemplateColumn Header="السلامة" Width="120">

@@ -48,7 +48,7 @@ public sealed class AccountTreeItem
 
     public string KindLabel => IsHeader ? "رئيسي" : "فرعي";
     public string StatusLabel => IsActive ? "مفتوح" : "موقوف";
-    public string MovementLabel => MovementCount == 0 ? "—" : MovementCount.ToString("N0");
+    public string MovementLabel => MovementCount == 0 ? "—" : MovementCount.ToString("N0", CultureInfo.InvariantCulture);
     public string Display => $"{Code} — {Name}";
 }
 

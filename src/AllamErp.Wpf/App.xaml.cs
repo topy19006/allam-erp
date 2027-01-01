@@ -355,6 +355,17 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // التحذيرات اللي المستخدم لازم يشوفها بنفسه بعد الترقية (مش في اللوج):
+        // خلية مالية كانت نص مش رقم واتحوّلت لصفر — قيمة محاسبية اتغيّرت ولازم يعرف.
+        if (upgrade.Value.Warnings is { Count: > 0 } warnings)
+        {
+            MessageBox.Show(
+                "الترقية خلصت وقاعدتك شغالة زي ما هي، بس فيه حاجة محتاجة مراجعتك:\n\n" +
+                string.Join("\n", warnings) +
+                "\n\nالقيم دي كانت نص مش رقم في القاعدة القديمة، فاتسجلت صفر. راجع الكشوف اللي فوق قبل ما تعتمد أي أرقام.",
+                "ترقية قاعدة البيانات — راجع القيم دي", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
         await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
     }
 

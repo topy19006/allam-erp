@@ -247,7 +247,7 @@ public static class DatabaseEncryption
     public static Result<string> ChangePassphrase(string databasePath, string currentPassphrase, string newPassphrase)
     {
         if (string.IsNullOrWhiteSpace(newPassphrase) || newPassphrase.Length < 8)
-            return Result.Failure<string>(new Error("dbpass.weak", "كلمة سر قاعدة البيانات لازم تكون ٨ حروف على الأقل"));
+            return Result.Failure<string>(new Error("dbpass.weak", "كلمة سر قاعدة البيانات لازم تكون 8 حروف على الأقل"));
 
         if (newPassphrase.Contains(';'))
             return Result.Failure<string>(new Error("dbpass.chars",

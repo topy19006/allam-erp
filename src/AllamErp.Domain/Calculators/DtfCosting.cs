@@ -140,10 +140,10 @@ public static class DtfCosting
         if (input.NetFilmLengthM <= 0m) throw new DomainException("طول الفيلم لازم يكون أكبر من صفر.");
         if (input.SpeedM2Hr <= 0m) throw new DomainException("سرعة الطابعة (م²/ساعة) لازم تكون أكبر من صفر.");
         if (input.DefectRatePct < 0m || input.DefectRatePct >= 100m)
-            throw new DomainException("نسبة العيوب لازم تكون بين صفر وأقل من ١٠٠٪.");
+            throw new DomainException("نسبة العيوب لازم تكون بين صفر وأقل من 100٪.");
         if (input.WastePercent < 0m) throw new DomainException("نسبة الهالك لا تكون سالبة.");
         if (input.WhiteCoveragePct < 0m || input.WhiteCoveragePct > 100m)
-            throw new DomainException("تغطية الحبر الأبيض لازم تكون بين صفر و١٠٠٪.");
+            throw new DomainException("تغطية الحبر الأبيض لازم تكون بين صفر و100٪.");
         // سعر سالب أو تكلفة سالبة مش «خصم» — دي غلطة إدخال، والورقة كلها بتبقى غلط لو عدّت.
         if (input.SellingPriceTotal < 0m)
             throw new DomainException("سعر البيع مالهوش قيمة سالبة.");

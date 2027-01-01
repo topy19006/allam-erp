@@ -83,7 +83,7 @@ public static class ProcessSeparator
             var ink = channel.InkPercent;
             if (ink < MinPrintableInk)
             {
-                log.Add($"{channel.Name}: {ink:0.00}٪ حبر — أقل من ٠٫٥٪، اتشال ومش هيتطبع.");
+                log.Add($"{channel.Name}: {ink:0.00}٪ حبر — أقل من 0.5٪، اتشال ومش هيتطبع.");
                 continue;
             }
             kept.Add(channel);

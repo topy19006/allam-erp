@@ -107,14 +107,6 @@ public sealed partial class SalesService
         if (vatShare > 0m)
             journalLines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
-            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<ReturnWithQualityResult>(posted.Error);
-        }
-
         var note = new CreditNote
         {
             NoteNumber = number,
@@ -126,9 +118,25 @@ public sealed partial class SalesService
             VatAmount = vatShare,
             Total = amount,
             Status = "issued",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow
         };
+
+        // الإشعار بيتحفظ قبل الترحيل عشان الأقياد التلاتة تاخد رقمه كمرجع —
+        // القيد المرحّل مايتعدلش بعد كده.
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote), note.Id), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // الإشعار رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+            EntityTracker.Detach(_db, note);
+            return Result.Failure<ReturnWithQualityResult>(posted.Error);
+        }
+
+        note.JournalEntryId = posted.Value.Id;
 
         var restockCost = 0m;
         var scrapCost = 0m;
@@ -245,7 +253,7 @@ public sealed partial class SalesService
             {
                 new JournalLineRequest(inventoryId.Value, backToStock, 0m, null, $"مرتجع مخزون {number}"),
                 new JournalLineRequest(cogsId.Value, 0m, backToStock, null, "تكلفة مرتجع")
-            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote)), cancellationToken);
+            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote), note.Id), cancellationToken);
 
             if (stockPosted.IsFailure)
             {
@@ -260,7 +268,7 @@ public sealed partial class SalesService
             {
                 new JournalLineRequest(scrapId.Value, scrapCost, 0m, null, $"تالف مرتجع {number}"),
                 new JournalLineRequest(cogsId.Value, 0m, scrapCost, null, "تكلفة تالف مرتجع")
-            }, "system", $"تالف مرتجع {number}", nameof(CreditNote)), cancellationToken);
+            }, "system", $"تالف مرتجع {number}", nameof(CreditNote), note.Id), cancellationToken);
 
             if (scrapPosted.IsFailure)
             {
@@ -274,7 +282,6 @@ public sealed partial class SalesService
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
 
-        _db.CreditNotes.Add(note);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

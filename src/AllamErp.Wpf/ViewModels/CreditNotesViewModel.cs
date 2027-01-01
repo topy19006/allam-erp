@@ -139,7 +139,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 
     public ObservableCollection<InvoicePickItem> Invoices { get; } = new();
 
-    /// <summary>سطور الفاتورة والباقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
+    /// <summary>سطور الفاتورة والمتبقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
     public ObservableCollection<ReturnableLineItem> Returnable { get; } = new();
 
     [ObservableProperty] private string returnableSummary = string.Empty;
@@ -197,7 +197,17 @@ public sealed partial class CreditNotesViewModel : ObservableObject
                      .Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync())
             Items.Add(new SilkPickOption(item.Id, $"{item.Sku} — {item.Name}"));
 
-        SelectedInvoice ??= Invoices.FirstOrDefault();
+        // الاختيار الافتراضي من غير ما يشغّل تحميل تاني من المعالج — المعالج بيبعت
+        // LoadReturnableAsync، وده كان بيبدأ جوه التحميل الشغّال على نفس الـDbContext.
+        _suppressInvoiceReload = true;
+        try
+        {
+            SelectedInvoice ??= Invoices.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressInvoiceReload = false;
+        }
         await RefreshAsync();
         completed = true;
     }
@@ -210,11 +220,11 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private static decimal ParseDecimal(string value) =>
         ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
-    /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
+    /// <summary>المتبقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
     private async Task LoadReturnableAsync()
     {
         Returnable.Clear();
-        ReturnableSummary = "اختار فاتورة عشان تشوف الباقي القابل للترجيع";
+        ReturnableSummary = "اختار فاتورة عشان تشوف المتبقي القابل للترجيع";
         if (SelectedInvoice is null) return;
 
         var invoiceLines = await _db.InvoiceLines.AsNoTracking()
@@ -243,8 +253,14 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             : $"قابل للترجيع من الفاتورة المختارة: {ArFormat.Number((Returnable.Sum(r => r.Remaining)), "N2")} من أصل {ArFormat.Number((Returnable.Sum(r => r.Qty)), "N2")}";
     }
 
-    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
+    /// <summary>الاختيار الافتراضي جوه LoadAsync — التحميل بيتبعت من المعالج لما المستخدم يختار.</summary>
+    private bool _suppressInvoiceReload;
+
+    partial void OnSelectedInvoiceChanged(InvoicePickItem? value)
+    {
+        if (_suppressInvoiceReload) return;
         _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReturnableAsync);
+    }
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         ArabicInput.TryDate(value, out var parsed) ? parsed : fallback;
@@ -337,11 +353,11 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             new(SelectedItem?.Id, SelectedItem?.Label ?? "مرتجع", ParseDecimal(Quantity), ParseDecimal(Amount))
         };
 
-        // مش بنسمح بإرجاع أكتر من الباقي القابل للإرجاع (بند ١٠٦)
+        // مش بنسمح بإرجاع أكتر من المتبقي القابل للإرجاع (بند ١٠٦)
         var allowed = Returnable.Sum(r => r.Remaining);
         if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
         {
-            Message = $"الباقي القابل للإرجاع من الفاتورة دي {ArFormat.Number((allowed), "N2")} بس";
+            Message = $"المتبقي القابل للإرجاع من الفاتورة دي {ArFormat.Number((allowed), "N2")} بس";
             MessageTone = "danger";
             return;
         }
@@ -360,7 +376,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private void Back() => ShellNavigation.Show("Sales");
 }
 
-/// <summary>سطر في الفاتورة الأصلية والباقي القابل للإرجاع منه.</summary>
+/// <summary>سطر في الفاتورة الأصلية والمتبقي القابل للإرجاع منه.</summary>
 public sealed record ReturnableLineItem(int LineNo, string Description, decimal Qty, decimal Remaining)
 {
     public string QtyLabel => Qty.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);

@@ -437,7 +437,7 @@
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                      Background="Transparent" BorderThickness="0" MaxHeight="260" Margin="8,0,8,8"
+                                      Background="Transparent" BorderThickness="0" MinHeight="200" Margin="8,0,8,8"
                                       AutomationProperties.Name="بنود تكلفة أمر السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
@@ -473,7 +473,7 @@
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                      Background="Transparent" BorderThickness="0" MaxHeight="180" Margin="8,0,8,8"
+                                      Background="Transparent" BorderThickness="0" MinHeight="160" Margin="8,0,8,8"
                                       AutomationProperties.Name="سجل مراحل أمر السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.6*" />

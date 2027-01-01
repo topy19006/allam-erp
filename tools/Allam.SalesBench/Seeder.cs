@@ -26,7 +26,7 @@ public static class SalesSeeder
         var now = new DateTime(2026, 12, 30, 9, 0, 0, DateTimeKind.Utc);
         db.ChangeTracker.AutoDetectChangesEnabled = false;
 
-        log($"عملاء {profile.Customers:N0}…");
+        log($"عملاء {profile.Customers.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}…");
         var customers = new List<Customer>(profile.Customers);
         for (var i = 1; i <= profile.Customers; i++)
             customers.Add(new Customer
@@ -40,7 +40,7 @@ public static class SalesSeeder
             });
         await BulkAsync(db, customers, 4_000);
 
-        log($"أصناف {profile.Items:N0}…");
+        log($"أصناف {profile.Items.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}…");
         var items = new List<Item>(profile.Items);
         for (var i = 1; i <= profile.Items; i++)
             items.Add(new Item
@@ -55,7 +55,7 @@ public static class SalesSeeder
             });
         await BulkAsync(db, items, 2_000);
 
-        log($"مندوبين {profile.Reps:N0}…");
+        log($"مندوبين {profile.Reps.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}…");
         var reps = new List<SalesRepresentative>(profile.Reps);
         for (var i = 1; i <= profile.Reps; i++)
             reps.Add(new SalesRepresentative
@@ -73,7 +73,7 @@ public static class SalesSeeder
         var itemIds = await db.Items.AsNoTracking().Select(i => i.Id).ToListAsync();
         var repIds = await db.SalesRepresentatives.AsNoTracking().Select(r => r.Id).ToListAsync();
 
-        log($"فواتير {profile.Invoices:N0} + سطور…");
+        log($"فواتير {profile.Invoices.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} + سطور…");
         var invoiceWatch = System.Diagnostics.Stopwatch.StartNew();
         var batch = new List<Invoice>(1_000);
         for (var n = 1; n <= profile.Invoices; n++)
@@ -153,7 +153,7 @@ public static class SalesSeeder
                 await db.SaveChangesAsync();
                 db.ChangeTracker.Clear();
                 batch.Clear();
-                if (n % 25_000 == 0) log($"  {n:N0} فاتورة… {invoiceWatch.Elapsed.TotalSeconds:0}ث");
+                if (n % 25_000 == 0) log($"  {n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} فاتورة… {invoiceWatch.Elapsed.TotalSeconds:0}ث");
             }
         }
 

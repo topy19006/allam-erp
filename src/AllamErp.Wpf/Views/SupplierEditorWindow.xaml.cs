@@ -10,6 +10,8 @@ public partial class SupplierEditorWindow : Window
 
     public SupplierEditorWindow(SupplierEditorViewModel viewModel)
     {
+        // الارتفاع بيتحدد من مساحة العمل: على ٧٦٨ بيدخل، وعلى شاشة كبيرة بياخد راحته
+        MaxHeight = SystemParameters.WorkArea.Height;
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;

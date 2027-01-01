@@ -216,7 +216,7 @@ public static class SpotSeparator
         // سقف الألوان مش صامت: لو التصميم اتشوّه، الرقم بيتكتب للمستخدم قبل ما يطبع.
         if (quality.ShareOverThreePercent > 5)
         {
-            log.Add($"تحذير: {quality.ShareOverThreePercent:0.0}٪ من بكسلات التصميم طالعة بفرق ΔE أكبر من ٣ "
+            log.Add($"تحذير: {quality.ShareOverThreePercent:0.0}٪ من بكسلات التصميم طالعة بفرق ΔE أكبر من 3 "
                 + $"(متوسط {quality.MeanDeltaE:0.00}، P95 {quality.P95DeltaE:0.00}) — "
                 + (channels.Count >= maxColors && options.MaxColors > 0
                     ? $"سقف الألوان {maxColors} أقل من ألوان التصميم. زوّد عدد الألوان، أو اعرف إن الأفلام دي مش التصميم بالظبط."

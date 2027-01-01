@@ -64,6 +64,13 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     private int _orderId;
     private bool _loading;
 
+    /// <summary>
+    /// قفل واحد لكل قراءة من الـDbContext في الشاشة. اختيار العميل كان بيولّد تحميل أمانة
+    /// القماش في نفس وقت باقي تحميل الشاشة على نفس الـcontext (UiTask.Fire مش متسلسل)،
+    /// وده اللي بيكسر الشاشة على «A second operation was started on this context instance».
+    /// </summary>
+    private readonly SemaphoreSlim _dbGate = new(1, 1);
+
     public SublimationOrderViewModel(SublimationService service, IAppDbContext db,
         AllamErp.Application.Services.SalesService sales)
     {
@@ -169,7 +176,11 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (FabricIsCustomerOwned) SelectedFabricItem = null;
     }
 
-    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
+    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value)
+    {
+        // أثناء التحميل الأول بنقرا الأمانة مرة واحدة في آخره — مش هنا.
+        if (!_loading) UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
+    }
 
     partial void OnMachineOwnedChanged(bool value)
     {
@@ -225,50 +236,73 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     {
         var completed = false;
         BeginLoadVisual();
-    try
-    {
-        _loading = true;
         try
         {
-            if (_db is not null && Customers.Count == 0)
+            await _dbGate.WaitAsync();
+            try
             {
-                var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
-                    .OrderBy(c => c.Name).Take(400).Select(c => new { c.Id, c.Name, c.Code }).ToListAsync();
-                foreach (var customer in customers)
-                    Customers.Add(new SublimationCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
+                _loading = true;
+                try
+                {
+                    if (_db is not null && Customers.Count == 0)
+                    {
+                        var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+                            .OrderBy(c => c.Name).Take(400).Select(c => new { c.Id, c.Name, c.Code }).ToListAsync();
+                        foreach (var customer in customers)
+                            Customers.Add(new SublimationCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
+                    }
+
+                    SelectedMode ??= Modes.First(m => m.Value == OperationModes.DefaultFor(Departments.Sub));
+
+                    if (_db is not null && FabricItems.Count == 0)
+                    {
+                        var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted && i.IsActive)
+                            .OrderBy(i => i.Name).Take(400).Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync();
+                        foreach (var item in items)
+                            FabricItems.Add(new SublimationItemOption(item.Id, $"{item.Name} — {item.Sku}"));
+                    }
+
+                    var requested = ScreenRequest.Take("SublimationOrder") ?? 0;
+                    if (requested > 0) await LoadOrderAsync(requested);
+                    else SelectedCustomer ??= Customers.FirstOrDefault();
+
+                    // أمانة القماش للعميل المختار — مرة واحدة، جوه نفس القفل.
+                    await LoadCustodyCoreAsync();
+                }
+                finally
+                {
+                    _loading = false;
+                }
+            }
+            finally
+            {
+                _dbGate.Release();
             }
 
-            SelectedMode ??= Modes.First(m => m.Value == OperationModes.DefaultFor(Departments.Sub));
-
-            if (_db is not null && FabricItems.Count == 0)
-            {
-                var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted && i.IsActive)
-                    .OrderBy(i => i.Name).Take(400).Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync();
-                foreach (var item in items)
-                    FabricItems.Add(new SublimationItemOption(item.Id, $"{item.Name} — {item.Sku}"));
-            }
-
-            var requested = ScreenRequest.Take("SublimationOrder") ?? 0;
-            if (requested > 0) await LoadOrderAsync(requested);
-            else SelectedCustomer ??= Customers.FirstOrDefault();
+            Preview();
+            completed = true;
         }
         finally
         {
-            _loading = false;
+            EndLoadVisual(completed);
         }
-
-        Preview();
-
-        completed = true;
-    }
-    finally
-    {
-        EndLoadVisual(completed);
-    }
     }
 
     /// <summary>أمانة القماش المتاحة للعميل المختار — الرصيد بالمتر.</summary>
     private async Task LoadCustodyAsync()
+    {
+        await _dbGate.WaitAsync();
+        try
+        {
+            await LoadCustodyCoreAsync();
+        }
+        finally
+        {
+            _dbGate.Release();
+        }
+    }
+
+    private async Task LoadCustodyCoreAsync()
     {
         CustodyOptions.Clear();
         SelectedCustody = null;
@@ -362,9 +396,44 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         Parse(SalePricePerMetre));
 
     /// <summary>معاينة على الشاشة قبل الحفظ — نفس محرك التكلفة.</summary>
+    /// <summary>أمر جديد كل خاناته صفر: مفيش تكلفة تتحسب أصلاً.</summary>
+    private bool HasCostInputs => Parse(FabricMetres) > 0m && Parse(RollWidthCm) > 0m;
+
+    /// <summary>صفر النتيجة من غير أي رسالة — الحالة الطبيعية لأمر لسه بيتكتب.</summary>
+    private void ResetResult()
+    {
+        MaterialsCost = "0.00";
+        LabourCost = "0.00";
+        ExpensesCost = "0.00";
+        WasteCost = "0.00";
+        FabricCost = "0.00";
+        TotalCost = "0.00";
+        CostPerMetre = "0.00";
+        Revenue = "0.00";
+        Profit = "0.00";
+        Margin = "0.00";
+        ProfitTone = "success";
+        ConsumedMetres = "0.00";
+        ComparisonNote = string.Empty;
+        Lines.Clear();
+        Message = string.Empty;
+        MessageTone = "neutral";
+    }
+
     [RelayCommand]
     private void Preview()
     {
+        // أمر جديد (أمتار أو عرض رول = صفر): محرك التكلفة بيرمي قاعدة عمل، وكانت بتظهر
+        // على الشاشة كأنها «حصل خطأ غير متوقع» برقم مرجعي لحظة الفتح (REF-20270101-061643-368E).
+        if (!HasCostInputs)
+        {
+            ResetResult();
+            // إرشاد محايد بدل صفر رسالة: المستخدم يعرف إن التكلفة مستنية الأمتار.
+            Message = "اكتب أمتار القماش وعرض الرول عشان التكلفة تتحسب";
+            MessageTone = "neutral";
+            return;
+        }
+
         try
         {
             var result = SublimationCosting.Calculate(BuildInput());
@@ -374,6 +443,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         }
         catch (DomainException ex)
         {
+            // قاعدة عمل من الـDomain — النص من FriendlyErrors (بدون رقم مرجعي للدعم).
             Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "السبليميشن");
             MessageTone = "warning";
         }

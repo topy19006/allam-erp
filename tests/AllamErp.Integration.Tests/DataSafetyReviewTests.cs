@@ -166,9 +166,12 @@ public sealed class DataSafetyReviewTests : IDisposable
         var publicKey = key.ExportSubjectPublicKeyInfoPem();
         var gate = new LicenseWriteGate();
         var storePath = Path.Combine(_folder, "license.dat");
+        // مخزن علامات في الذاكرة: العلامة على ويندوز في ريجستري الجهاز، والتفعيل هنا كان
+        // بيسيبها لكل عملية تانية على نفس الماكينة.
         var service = new LicenseService(db, scope.ServiceProvider.GetRequiredService<IClock>(),
             new NoCloudClient(), gate,
-            new LicenseRecordStore(storePath, new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32))));
+            new LicenseRecordStore(storePath, new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)))
+            { MarkerStore = new InMemoryLicenseMarkerStore() });
         service.PublicKeyProvider = () => publicKey;
         service.ExtraPublicKeysProvider = () => Array.Empty<string>();
 
@@ -184,7 +187,8 @@ public sealed class DataSafetyReviewTests : IDisposable
 
         var restarted = new LicenseService(db, scope.ServiceProvider.GetRequiredService<IClock>(),
             new NoCloudClient(), gate,
-            new LicenseRecordStore(storePath, new AesGcmLicenseRecordProtector(new byte[32])));
+            new LicenseRecordStore(storePath, new AesGcmLicenseRecordProtector(new byte[32]))
+            { MarkerStore = new InMemoryLicenseMarkerStore() });
         restarted.PublicKeyProvider = () => publicKey;
         restarted.ExtraPublicKeysProvider = () => Array.Empty<string>();
         var info = await restarted.GetStoredLicenseAsync();

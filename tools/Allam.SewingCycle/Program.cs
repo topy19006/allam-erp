@@ -78,7 +78,7 @@ var customerId = c.Value.Id;
 var sewing = sp.GetRequiredService<SewingService>();
 var defaults = await sewing.StageDefaultsAsync();
 Check("٢) مراحل الخياطة الافتراضية موجودة", ">0", defaults.Count, null);
-Console.WriteLine("المراحل: " + string.Join(" · ", defaults.Select(d => $"{d.StageName} (أجر {d.WagePerPiece:N2}/قطعة)")));
+Console.WriteLine("المراحل: " + string.Join(" · ", defaults.Select(d => $"{d.StageName} (أجر {d.WagePerPiece.ToString("N2", CultureInfo.InvariantCulture)}/قطعة)")));
 
 var stageEntries = defaults.Take(3)
     .Select(d => new SewingStageEntry(d.StageId, 500, d.WagePerPiece, d.WagePerPiece, d.MinutesPerPiece)).ToArray();
@@ -95,7 +95,7 @@ if (orderId > 0)
     var lineTotal = d.Lines.Sum(l => Num(l, "Amount", "Total", "TotalCost", "Cost"));
     Console.WriteLine("بنود التكلفة: " + string.Join(" · ", d.Lines.Select(l => $"{l.GetType().GetProperty("Category")?.GetValue(l)}={Num(l, "Amount", "Total", "TotalCost", "Cost"):N2}")));
     var costingCost = Num(d.Costing, "TotalCost", "Cost", "Total", "CostPerPiece");
-    Console.WriteLine($"إجمالي التكلفة (بنود) = {lineTotal:N2} · (من الـCosting) = {costingCost:N2} · بيع = {(d.SalePricePerPiece * d.Qty):N2}");
+    Console.WriteLine($"إجمالي التكلفة (بنود) = {lineTotal.ToString("N2", CultureInfo.InvariantCulture)} · (من الـCosting) = {costingCost.ToString("N2", CultureInfo.InvariantCulture)} · بيع = {(d.SalePricePerPiece * d.Qty).ToString("N2", CultureInfo.InvariantCulture)}");
     Check("٤) التكلفة > 0", ">0", lineTotal, null);
     Check("٤) سطور المراحل على الأمر", stageEntries.Length, d.Stages.Count, null);
 

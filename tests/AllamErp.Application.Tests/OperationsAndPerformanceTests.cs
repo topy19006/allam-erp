@@ -211,6 +211,17 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         var slow = FriendlyErrors.Describe(new FriendlyErrors.QueryTooSlowException(TimeSpan.FromSeconds(5)));
         slow.Message.Should().Contain("الفلتر");
         slow.Action.Should().Contain("ضيّق");
+
+        // قاعدة عمل من الـDomain لازم تطلع بنصها، مش «حصل خطأ غير متوقع» + رقم مرجعي.
+        var domain = FriendlyErrors.Describe(
+            new AllamErp.Domain.Common.DomainException("طول القماش بالمتر لازم يكون أكبر من صفر"));
+        domain.Message.Should().Be("طول القماش بالمتر لازم يكون أكبر من صفر");
+        domain.Message.Should().NotContain("غير متوقع");
+        domain.Action.Should().NotBeNullOrWhiteSpace();
+        domain.Reference.Should().StartWith("REF-");   // الرقم لسه بيتولّد للسجل
+        domain.IsBusinessRule.Should().BeTrue();
+        domain.Display.Should().NotContain("رقم مرجعي");  // بس مابيتعرضش للمستخدم
+        concurrency.Display.Should().Contain("رقم مرجعي"); // العطل الحقيقي بيفضل بيه
     }
 
     // ===== بند ١٨٣: الفروع =====

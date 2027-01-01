@@ -55,7 +55,7 @@ public static class PaymentStages
 
         var total = RoundingPolicy.Percent(stages.Sum(s => s.Percent));
         if (Math.Abs(total - FullPercent) > 0.001m)
-            problems.Add($"مجموع النسب {total:0.##}٪ — لازم يساوي ١٠٠٪ بالظبط.");
+            problems.Add($"مجموع النسب {total:0.##}٪ — لازم يساوي 100٪ بالظبط.");
 
         for (var i = 1; i < stages.Count; i++)
         {

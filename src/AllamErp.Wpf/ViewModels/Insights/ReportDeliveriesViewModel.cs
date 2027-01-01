@@ -165,7 +165,7 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                 {
                     new ExportSection("أرقام الشهر",
                         new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
-                        dashboard.Numbers.Select(n => new[] { n.Title, n.Value.ToString("N2") }).ToList(),
+                        dashboard.Numbers.Select(n => new[] { n.Title, n.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) }).ToList(),
                         Array.Empty<string>())
                 };
             }
@@ -183,8 +183,8 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                         },
                         forecast.Weeks.Select(w => new[]
                         {
-                            w.Label, w.ReceivablesIn.ToString("N2"), w.PayablesOut.ToString("N2"),
-                            w.PayrollOut.ToString("N2"), w.Net.ToString("N2")
+                            w.Label, w.ReceivablesIn.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), w.PayablesOut.ToString("N2", System.Globalization.CultureInfo.InvariantCulture),
+                            w.PayrollOut.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), w.Net.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)
                         }).ToList(), Array.Empty<string>())
                 };
             }
@@ -196,7 +196,7 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                     new ExportSection("أعمار ديون الموردين",
                         new[] { new ExportColumn("المورد", 2f), new ExportColumn("الإجمالي", 1f, true),
                             new ExportColumn("متأخر", 1f, true) },
-                        aging.Rows.Select(r => new[] { r.Supplier, r.Total.ToString("N2"), r.Late.ToString("N2") }).ToList(),
+                        aging.Rows.Select(r => new[] { r.Supplier, r.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), r.Late.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) }).ToList(),
                         Array.Empty<string>())
                 };
             }
@@ -210,7 +210,7 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                             new ExportColumn("في الوقت", .8f, true), new ExportColumn("النسبة", .8f, true) },
                         onTime.Departments.Select(d => new[]
                         {
-                            d.Department, d.Delivered.ToString("N0"), d.OnTime.ToString("N0"), d.OnTimePct.ToString("0.0")
+                            d.Department, d.Delivered.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), d.OnTime.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), d.OnTimePct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                         }).ToList(), new[] { $"الإجمالي {onTime.OnTimePct:0.0}٪" })
                 };
             }
@@ -224,8 +224,8 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                             new ExportColumn("الهالك", .8f, true), new ExportColumn("الكفاءة", .8f, true) },
                         departments.Rows.Select(r => new[]
                         {
-                            r.DepartmentTitle, r.CostPerPiece.ToString("N2"), r.WastePct.ToString("0.0"),
-                            r.EfficiencyPct.ToString("0.0")
+                            r.DepartmentTitle, r.CostPerPiece.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), r.WastePct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+                            r.EfficiencyPct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                         }).ToList(), Array.Empty<string>())
                 };
             }
@@ -237,7 +237,7 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                     new ExportSection("الأصناف الأكثر ربحًا",
                         new[] { new ExportColumn("الصنف", 2f), new ExportColumn("الربح", 1f, true),
                             new ExportColumn("الهامش", .8f, true) },
-                        items.Rows.Select(r => new[] { r.Name, r.Profit.ToString("N2"), r.MarginPct.ToString("0.0") })
+                        items.Rows.Select(r => new[] { r.Name, r.Profit.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), r.MarginPct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) })
                             .ToList(), Array.Empty<string>())
                 };
             }
@@ -250,10 +250,10 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
                         new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
                         new[]
                         {
-                            new[] { "قطع دخلت", snapshot.EnteredPieces.ToString("N0") },
-                            new[] { "قطع خرجت", snapshot.ExitedPieces.ToString("N0") },
-                            new[] { "عمال حاضرين", snapshot.PresentWorkers.ToString("N0") },
-                            new[] { "أوامر متأخرة", snapshot.LateOrders.ToString("N0") }
+                            new[] { "قطع دخلت", snapshot.EnteredPieces.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) },
+                            new[] { "قطع خرجت", snapshot.ExitedPieces.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) },
+                            new[] { "عمال حاضرين", snapshot.PresentWorkers.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) },
+                            new[] { "أوامر متأخرة", snapshot.LateOrders.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) }
                         }, Array.Empty<string>())
                 };
             }

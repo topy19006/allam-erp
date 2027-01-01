@@ -69,7 +69,7 @@ public static class Program
         }
         else
         {
-            Console.WriteLine($"قاعدة موجودة: {full} ({SizeMb(full):N0} ميجا)");
+            Console.WriteLine($"قاعدة موجودة: {full} ({(SizeMb(full)).ToString("N0", CultureInfo.InvariantCulture)} ميجا)");
         }
 
         var connectionString = $"Data Source={full}";
@@ -106,7 +106,7 @@ public static class Program
         // التطبيق بيبني الحاوية بـ ValidateOnBuild + ValidateScopes؛ القياس ده بيوري تكلفة الفحص نفسه.
         var noValidate = TimeSync("بناء الحاوية بدون فحص", () => Build(connectionString, false).Dispose());
         var withValidate = TimeSync("بناء الحاوية بفحص النطاقات (زي التطبيق)", () => Build(connectionString, true).Dispose());
-        Console.WriteLine($"  حاوية بدون فحص: {noValidate:N0}ms · بفحص: {withValidate:N0}ms");
+        Console.WriteLine($"  حاوية بدون فحص: {noValidate.ToString("N0", CultureInfo.InvariantCulture)}ms · بفحص: {withValidate.ToString("N0", CultureInfo.InvariantCulture)}ms");
 
         Memory.Add(Point("بعد بناء الحاوية"));
 
@@ -131,7 +131,7 @@ public static class Program
                     return $"{await db.Items.CountAsync()} صنف · {await db.Customers.CountAsync()} عميل";
                 });
 
-                Console.WriteLine($"  مخطط: {upgrade:N0}ms · تهيئة أولى: {seed:N0}ms");
+                Console.WriteLine($"  مخطط: {upgrade.ToString("N0", CultureInfo.InvariantCulture)}ms · تهيئة أولى: {seed.ToString("N0", CultureInfo.InvariantCulture)}ms");
             });
 
             Memory.Add(Point("بعد أول تشغيل"));
@@ -139,7 +139,7 @@ public static class Program
             // ===== ٣) إعادة تشغيل: نفس اللي بيحصل مع كل فتح للبرنامج =====
             ClearPools();
             var restart = await MeasureRestartAsync(connectionString, full);
-            Console.WriteLine($"  إعادة فتح القاعدة: فحص ترقية {restart.upgrade:N0}ms · تهيئة {restart.seed:N0}ms");
+            Console.WriteLine($"  إعادة فتح القاعدة: فحص ترقية {restart.upgrade.ToString("N0", CultureInfo.InvariantCulture)}ms · تهيئة {restart.seed.ToString("N0", CultureInfo.InvariantCulture)}ms");
 
             Memory.Add(Point("بعد إعادة الفتح"));
 
@@ -199,7 +199,7 @@ public static class Program
         var cycles = 0;
         var pdfBytes = 0L;
 
-        Console.WriteLine($"جلسة تشغيل {minutes} دقيقة · عينة كل {sampleEvery} دقيقة · القاعدة {SizeMb(dbPath):N0} ميجا");
+        Console.WriteLine($"جلسة تشغيل {minutes} دقيقة · عينة كل {sampleEvery} دقيقة · القاعدة {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
 
         using var provider = Build(connectionString, false);
         while (DateTime.UtcNow < deadline)
@@ -235,7 +235,7 @@ public static class Program
                 var priv = process.PrivateMemorySize64 / 1024d / 1024d;
                 var minute = (DateTime.UtcNow - deadline.AddMinutes(-minutes)).TotalMinutes;
                 samples.Add((minute, managed, ws, priv, cycles));
-                Console.WriteLine($"  دقيقة {minute:N0}: Managed {managed:N1} ميجا · WS {ws:N1} ميجا · Private {priv:N1} ميجا · {cycles} دورة");
+                Console.WriteLine($"  دقيقة {minute.ToString("N0", CultureInfo.InvariantCulture)}: Managed {managed.ToString("N1", CultureInfo.InvariantCulture)} ميجا · WS {ws.ToString("N1", CultureInfo.InvariantCulture)} ميجا · Private {priv.ToString("N1", CultureInfo.InvariantCulture)} ميجا · {cycles} دورة");
                 nextSample = DateTime.UtcNow.AddMinutes(sampleEvery);
             }
 
@@ -253,10 +253,10 @@ public static class Program
         Console.WriteLine("| الدقيقة | Managed | Working Set | Private | دورات |");
         Console.WriteLine("|---:|---:|---:|---:|---:|");
         foreach (var s in samples)
-            Console.WriteLine($"| {s.Minute:N0} | {s.Managed:N1} | {s.WorkingSet:N1} | {s.Private:N1} | {s.Cycles} |");
+            Console.WriteLine($"| {s.Minute.ToString("N0", CultureInfo.InvariantCulture)} | {s.Managed.ToString("N1", CultureInfo.InvariantCulture)} | {s.WorkingSet.ToString("N1", CultureInfo.InvariantCulture)} | {s.Private.ToString("N1", CultureInfo.InvariantCulture)} | {s.Cycles} |");
         Console.WriteLine();
-        Console.WriteLine($"البداية {first.WorkingSet:N1} ميجا · النهاية {last.WorkingSet:N1} ميجا · أقصى {maxWs:N1} ميجا · " +
-                          $"نمو {growthPerHour:+0.0;-0.0;0} ميجا/ساعة · {cycles} دورة · PDF {pdfBytes / 1024:N0} كيلو");
+        Console.WriteLine($"البداية {first.WorkingSet.ToString("N1", CultureInfo.InvariantCulture)} ميجا · النهاية {last.WorkingSet.ToString("N1", CultureInfo.InvariantCulture)} ميجا · أقصى {maxWs.ToString("N1", CultureInfo.InvariantCulture)} ميجا · " +
+                          $"نمو {growthPerHour:+0.0;-0.0;0} ميجا/ساعة · {cycles} دورة · PDF {(pdfBytes / 1024).ToString("N0", CultureInfo.InvariantCulture)} كيلو");
         var verdict = growthPerHour > 20 ? "نمو مستمر — يستحق فحص تسريب" : "مستقر (النمو في حدود التشتيت)";
         Console.WriteLine($"الحكم: {verdict}");
 
@@ -367,8 +367,8 @@ public static class Program
             return sorted[sorted.Count / 2];
         }
 
-        Console.WriteLine($"حفظ سجل صغير: وسيط {Median(raw):N0}ms · (كل القياسات: {string.Join(", ", raw.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
-        Console.WriteLine($"حفظ فاتورة ٣ سطور (قيد + مخزون): وسيط {Median(invoices):N0}ms · (كل القياسات: {string.Join(", ", invoices.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
+        Console.WriteLine($"حفظ سجل صغير: وسيط {(Median(raw)).ToString("N0", CultureInfo.InvariantCulture)}ms · (كل القياسات: {string.Join(", ", raw.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
+        Console.WriteLine($"حفظ فاتورة ٣ سطور (قيد + مخزون): وسيط {(Median(invoices)).ToString("N0", CultureInfo.InvariantCulture)}ms · (كل القياسات: {string.Join(", ", invoices.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
         Probes.Add(new Probe("حفظ سجل صغير", Median(raw), Median(raw), 1));
         Probes.Add(new Probe("حفظ فاتورة ٣ سطور", Median(invoices), Median(invoices), 3));
     }
@@ -395,7 +395,7 @@ public static class Program
             return;
         }
 
-        Console.WriteLine($"الترقية: {sw.ElapsedMilliseconds:N0}ms · خطوات: {result.Value.Steps.Count} · نسخة: {result.Value.BackupPath}");
+        Console.WriteLine($"الترقية: {sw.ElapsedMilliseconds.ToString("N0", CultureInfo.InvariantCulture)}ms · خطوات: {result.Value.Steps.Count} · نسخة: {result.Value.BackupPath}");
         var after = await DecimalSumsAsync(db);
 
         var rows = new List<object>();
@@ -407,10 +407,10 @@ public static class Program
             if (diff > worst) worst = diff;
             rows.Add(new { column.Table, column.Column, Before = column.Sum, After = match.Sum, Diff = diff });
             if (diff != 0m)
-                Console.WriteLine($"  ✗ {column.Table}.{column.Column}: قبل {column.Sum:N4} بعد {match.Sum:N4} فرق {diff:N4}");
+                Console.WriteLine($"  ✗ {column.Table}.{column.Column}: قبل {(column.Sum ?? 0m).ToString("N4", CultureInfo.InvariantCulture)} بعد {(match.Sum ?? 0m).ToString("N4", CultureInfo.InvariantCulture)} فرق {diff.ToString("N4", CultureInfo.InvariantCulture)}");
         }
 
-        Console.WriteLine($"أقصى فرق في أي عمود: {worst:N4}");
+        Console.WriteLine($"أقصى فرق في أي عمود: {worst.ToString("N4", CultureInfo.InvariantCulture)}");
 
         // النسخة الاحتياطية: لازم تتفتح وتدي نفس مجاميع ما قبل الترقية.
         var backup = result.Value.BackupPath;
@@ -425,7 +425,7 @@ public static class Program
                 command.CommandText = "PRAGMA quick_check;";
                 var quick = Convert.ToString(await command.ExecuteScalarAsync());
                 backupOk = string.Equals(quick, "ok", StringComparison.OrdinalIgnoreCase);
-                Console.WriteLine($"نسخة قبل الترقية: {SizeMb(backup):N0} ميجا · quick_check={quick}");
+                Console.WriteLine($"نسخة قبل الترقية: {(SizeMb(backup)).ToString("N0", CultureInfo.InvariantCulture)} ميجا · quick_check={quick}");
             }
 
             foreach (var column in before)
@@ -632,7 +632,7 @@ public static class Program
         {
             var value = await run();
             watch.Stop();
-            Console.WriteLine($"  {name}: {watch.Elapsed.TotalMilliseconds:N0}ms · {value}");
+            Console.WriteLine($"  {name}: {watch.Elapsed.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture)}ms · {value}");
         }
         catch (Exception ex)
         {
@@ -706,7 +706,7 @@ public static class Program
         var cold = await OnceAsync(run);
         var warm = await OnceAsync(run);
         Probes.Add(new Probe(name, cold.ms, warm.ms, warm.rows));
-        Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows}");
+        Console.WriteLine($"  {name}: بارد {cold.ms.ToString("N0", CultureInfo.InvariantCulture)}ms · دافي {warm.ms.ToString("N0", CultureInfo.InvariantCulture)}ms · {warm.rows}");
     }
 
 
@@ -738,7 +738,7 @@ public static class Program
         var cold = await OnceAsync(run);
         var warm = await OnceAsync(run);
         Probes.Add(new Probe(name, cold.ms, warm.ms, warm.rows));
-        Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows} صف");
+        Console.WriteLine($"  {name}: بارد {cold.ms.ToString("N0", CultureInfo.InvariantCulture)}ms · دافي {warm.ms.ToString("N0", CultureInfo.InvariantCulture)}ms · {warm.rows} صف");
     }
 
     private static async Task<(double ms, int rows)> OnceAsync(Func<Task<int>> run)
@@ -869,20 +869,20 @@ public static class Program
         await BulkAsync(db, "StockBalances", items * Math.Max(1, warehouses), ranges);
         await BulkAsync(db, "StockMovements", 50_000, ranges);
 
-        Console.WriteLine($"  بعد الفواتير: {SizeMb(dbPath):N0} ميجا");
+        Console.WriteLine($"  بعد الفواتير: {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
 
         var total = 50_000;
         while (SizeMb(dbPath) < targetMb)
         {
             await BulkAsync(db, "StockMovements", 100_000, ranges);
             total += 100_000;
-            Console.WriteLine($"  حركات مخزون: {total:N0} · الحجم {SizeMb(dbPath):N0} ميجا");
+            Console.WriteLine($"  حركات مخزون: {total.ToString("N0", CultureInfo.InvariantCulture)} · الحجم {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
             if (total > 20_000_000) break;
         }
 
-        var counts = $"أصناف {items:N0} · عملاء {customers:N0} · فواتير {invoices:N0} · حركات {total:N0} · مخازن {warehouses}";
-        Phases.Add(new Phase("توليد البيانات", 0, counts + $" · {SizeMb(dbPath):N0} ميجا"));
-        Console.WriteLine($"  {counts} · {SizeMb(dbPath):N0} ميجا");
+        var counts = $"أصناف {items.ToString("N0", CultureInfo.InvariantCulture)} · عملاء {customers.ToString("N0", CultureInfo.InvariantCulture)} · فواتير {invoices.ToString("N0", CultureInfo.InvariantCulture)} · حركات {total.ToString("N0", CultureInfo.InvariantCulture)} · مخازن {warehouses}";
+        Phases.Add(new Phase("توليد البيانات", 0, counts + $" · {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا"));
+        Console.WriteLine($"  {counts} · {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
     }
 
     /// <summary>
@@ -1063,7 +1063,7 @@ public static class Program
         {
             $"# قياس أداء طبقة البيانات — {DateTime.Now:yyyy-MM-dd HH:mm}",
             "",
-            $"القاعدة: {dbPath} · الحجم: {SizeMb(dbPath):N0} ميجا · {Environment.OSVersion} · {Environment.ProcessorCount} معالج",
+            $"القاعدة: {dbPath} · الحجم: {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا · {Environment.OSVersion} · {Environment.ProcessorCount} معالج",
             "",
             "## مراحل الإقلاع",
             "",
@@ -1072,7 +1072,7 @@ public static class Program
         };
 
         foreach (var phase in Phases)
-            lines.Add($"| {phase.Name} | {phase.Ms:N0} | {phase.Note} |");
+            lines.Add($"| {phase.Name} | {phase.Ms.ToString("N0", CultureInfo.InvariantCulture)} | {phase.Note} |");
 
         lines.Add("");
         lines.Add("## استعلامات الشاشات (بارد = أول فتح · دافي = فتح تاني)");
@@ -1086,8 +1086,8 @@ public static class Program
             foreach (var probe in Probes)
             {
                 var range = Ranges.TryGetValue(probe.Name, out var r) ? r : default;
-                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} ({range.ColdMin:N0}–{range.ColdMax:N0}) | " +
-                          $"{probe.WarmMs:N0} ({range.WarmMin:N0}–{range.WarmMax:N0}) | {probe.Rows} |");
+                lines.Add($"| {probe.Name} | {probe.ColdMs.ToString("N0", CultureInfo.InvariantCulture)} ({range.ColdMin.ToString("N0", CultureInfo.InvariantCulture)}–{range.ColdMax.ToString("N0", CultureInfo.InvariantCulture)}) | " +
+                          $"{probe.WarmMs.ToString("N0", CultureInfo.InvariantCulture)} ({range.WarmMin.ToString("N0", CultureInfo.InvariantCulture)}–{range.WarmMax.ToString("N0", CultureInfo.InvariantCulture)}) | {probe.Rows} |");
             }
         }
         else
@@ -1095,7 +1095,7 @@ public static class Program
             lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
             lines.Add("|---|---:|---:|---:|");
             foreach (var probe in Probes)
-                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+                lines.Add($"| {probe.Name} | {probe.ColdMs.ToString("N0", CultureInfo.InvariantCulture)} | {probe.WarmMs.ToString("N0", CultureInfo.InvariantCulture)} | {probe.Rows} |");
         }
 
         lines.Add("");
@@ -1104,7 +1104,7 @@ public static class Program
         lines.Add("| اللحظة | Managed (MB) | Working Set (MB) |");
         lines.Add("|---|---:|---:|");
         foreach (var point in Memory)
-            lines.Add($"| {point.Name} | {point.ManagedMb:N1} | {point.WorkingSetMb:N1} |");
+            lines.Add($"| {point.Name} | {point.ManagedMb.ToString("N1", CultureInfo.InvariantCulture)} | {point.WorkingSetMb.ToString("N1", CultureInfo.InvariantCulture)} |");
 
         var table = string.Join(Environment.NewLine, lines);
         Console.WriteLine();

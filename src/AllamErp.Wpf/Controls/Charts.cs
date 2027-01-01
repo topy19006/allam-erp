@@ -305,7 +305,7 @@ public sealed class AreaChart : FrameworkElement
             var y = baseline - plotHeight * i / steps;
             dc.DrawLine(pen, new Point(padLeft, y), new Point(padLeft + plotWidth, y));
 
-            var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
+            var label = Text(((int)Math.Round(value)).ToString("N0", CultureInfo.InvariantCulture), 9.5, MutedBrush, FontWeights.Normal);
             dc.DrawText(label, new Point(padLeft + plotWidth + 10, y - label.Height / 2));
         }
 

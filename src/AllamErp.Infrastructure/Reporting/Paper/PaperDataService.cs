@@ -929,7 +929,7 @@ public sealed class PaperDataService
                 "استلمت البضاعة سليمة وبالعدد المذكور أعلاه.", cancellationToken)
                 ?? "استلمت البضاعة سليمة وبالعدد المذكور أعلاه.",
             await _settings.TextAsync("doc.delivery.terms_text",
-                "أي نقص أو عيب لازم يتبلغ عنه خلال ٤٨ ساعة من التسليم.", cancellationToken),
+                "أي نقص أو عيب لازم يتبلغ عنه خلال 48 ساعة من التسليم.", cancellationToken),
             await _settings.SignaturesAsync("delivery", cancellationToken),
             await _settings.FooterAsync(cancellationToken));
     }

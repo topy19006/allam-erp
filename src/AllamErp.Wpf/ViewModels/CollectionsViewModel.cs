@@ -122,8 +122,19 @@ public sealed partial class CollectionsViewModel : ObservableObject
         _db = db;
         var today = DateOnly.FromDateTime(DateTime.Today);
         Date = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-        FromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+
+        // الفترة الافتراضية بتتحط من غير ما تشغّل تحميل: FromDate وToDate ليهم OnXChanged
+        // بيبعت LoadPeriodAsync، والتحميل ده وقت الإنشاء بيسبق توصيل الشاشة بالشجرة.
+        _suppressPeriodReload = true;
+        try
+        {
+            FromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+            ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _suppressPeriodReload = false;
+        }
     }
 
     /// <summary>العملاء اللي عليهم متبقي — بيظهروا في جدول التحصيل السريع.</summary>
@@ -198,8 +209,20 @@ public sealed partial class CollectionsViewModel : ObservableObject
         ApplyDebtorFilter();
     }
 
-    partial void OnFromDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
-    partial void OnToDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
+    /// <summary>الفترة الافتراضية وقت الإنشاء — التحميل بيتنادى من الشاشة نفسها.</summary>
+    private bool _suppressPeriodReload;
+
+    partial void OnFromDateChanged(string value)
+    {
+        if (_suppressPeriodReload) return;
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
+    }
+
+    partial void OnToDateChanged(string value)
+    {
+        if (_suppressPeriodReload) return;
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
+    }
 
     partial void OnSearchTextChanged(string value) => ApplyDebtorFilter();
 

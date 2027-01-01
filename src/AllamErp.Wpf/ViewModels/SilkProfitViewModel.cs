@@ -166,15 +166,19 @@ public sealed partial class SilkProfitViewModel : ObservableObject
             foreach (var row in rows) _allRows.Add(new SilkProfitRowItem(row));
             ApplyRowFilter();
 
+            // أمر تكلفته مش مسجّلة ربحه محسوب صفر بالتصميم؛ جمع الأصفار وطبعه كـ«إجمالي الربح»
+            // كان بيقرأ كأن مفيش ربح خالص (إيراد 45,896.80 جنب ربح 0.00). بنعرض «—» والملاحظة تحت.
+            var missingCostRows = rows.Count(r => r.CostMissing);
             TotalRevenue = rows.Sum(r => r.Revenue).ToString("N2", CultureInfo.InvariantCulture);
-            TotalProfit = rows.Sum(r => r.Profit).ToString("N2", CultureInfo.InvariantCulture);
+            TotalProfit = missingCostRows > 0
+                ? "—"
+                : rows.Sum(r => r.Profit).ToString("N2", CultureInfo.InvariantCulture);
             TotalMaterials = rows.Sum(r => r.Materials).ToString("N2", CultureInfo.InvariantCulture);
             TotalLabor = rows.Sum(r => r.Labor).ToString("N2", CultureInfo.InvariantCulture);
             TotalWaste = rows.Sum(r => r.Waste).ToString("N2", CultureInfo.InvariantCulture);
 
-            var missingCost = rows.Count(r => r.CostMissing);
-            HasProfitNote = missingCost > 0;
-            ProfitNote = missingCost > 0 ? $"تكلفة {missingCost} أمر غير مسجّلة — الربح مش دقيق" : string.Empty;
+            HasProfitNote = missingCostRows > 0;
+            ProfitNote = missingCostRows > 0 ? $"تكلفة {missingCostRows} أمر غير مسجّلة — الربح مش دقيق" : string.Empty;
 
             var productivity = await _silk.ProductivityAsync(from, to);
             PiecesPerHour = productivity.Current.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);

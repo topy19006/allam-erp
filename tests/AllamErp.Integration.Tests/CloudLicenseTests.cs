@@ -38,8 +38,11 @@ public sealed class CloudLicenseTests : IDisposable
         services.AddSingleton<ICloudLicenseClient>(_cloud);
         // سجل ترخيص خاص بالاختبار ده — كل اختبار ليه ملفه ومفتاحه.
         _recordPath = Path.Combine(Path.GetTempPath(), $"allam-erp-record-{Guid.NewGuid():N}.dat");
+        // مخزن علامات في الذاكرة: العلامة على ويندوز في ريجستري الجهاز، فأي تفعيل هنا
+        // كان بيسيبها لكل عملية تانية على نفس الماكينة (مضيف الشاشات مثلًا) وتقفل الكتابة عندها.
         services.AddSingleton(new LicenseRecordStore(_recordPath,
-            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32))));
+            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)))
+        { MarkerStore = new InMemoryLicenseMarkerStore() });
         _provider = services.BuildServiceProvider();
         _scope = _provider.CreateScope();
 

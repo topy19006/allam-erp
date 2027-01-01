@@ -50,6 +50,11 @@ public sealed class DecisionsTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAllamErpInfrastructure($"Data Source={path}");
+        // مخزن علامات في الذاكرة: SetTrialStart تحت كان بيكتب TrialStart في ريجستري الجهاز،
+        // فكل عملية تانية على الماكينة كانت بتفتكر إن التجربة بدأت من ١٥ يوم وتقفل الكتابة.
+        services.AddSingleton(new LicenseRecordStore(Path.Combine(_folder, name + "-license.dat"),
+            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)))
+        { MarkerStore = new InMemoryLicenseMarkerStore() });
         var provider = services.BuildServiceProvider();
         var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

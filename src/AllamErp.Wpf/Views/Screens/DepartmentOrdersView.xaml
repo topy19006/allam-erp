@@ -255,10 +255,10 @@
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldCap}" />
+                        <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="بضاعة العميل للوحدة" />
+                                 AutomationProperties.Name="خامة العميل للوحدة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,0,12">
                         <TextBlock Text="ألوان / شبلونات (طباعة)" Style="{StaticResource FieldCap}" />
@@ -560,10 +560,10 @@
                                      AutomationProperties.Name="تطبيع عند الغير على الأمر" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldCap}" />
+                            <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource FieldCap}" />
                             <TextBox Style="{StaticResource AppTextBox}"
                                      FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="بضاعة العميل على الأمر" />
+                                     AutomationProperties.Name="خامة العميل على الأمر" />
                         </StackPanel>
                     </Grid>
 

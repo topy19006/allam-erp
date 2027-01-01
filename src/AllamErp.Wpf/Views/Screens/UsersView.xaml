@@ -207,21 +207,21 @@
                                       MaxHeight="260" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول المستخدمين">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="110"
+                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="Auto" MinWidth="110"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="110"
+                                    <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="Auto" MinWidth="110"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}"
-                                                        Width="80" ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="120"
+                                                        Width="Auto" MinWidth="80" ElementStyle="{StaticResource TableCell}" />
+                                    <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="Auto" MinWidth="120"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="60"
+                                    <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="Auto" MinWidth="60"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="120"
+                                    <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="Auto" MinWidth="120"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="90"
+                                    <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
                                     <DataGridTemplateColumn Header="إجراءات" Width="250">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -312,17 +312,17 @@
                                       MaxHeight="220" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول الأدوار">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الدور" Binding="{Binding NameAr}" Width="130"
+                                    <DataGridTextColumn Header="الدور" Binding="{Binding NameAr}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="90"
+                                    <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="صلاحية حذف" Binding="{Binding DeleteModules}" Width="180"
+                                    <DataGridTextColumn Header="صلاحية حذف" Binding="{Binding DeleteModules}" Width="Auto" MinWidth="180"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="صلاحية تصدير" Binding="{Binding ExportModules}" Width="180"
+                                    <DataGridTextColumn Header="صلاحية تصدير" Binding="{Binding ExportModules}" Width="Auto" MinWidth="180"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"
+                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="110"
                                                         ElementStyle="{StaticResource MoneyText}" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -411,13 +411,13 @@
                                 <DataGrid ItemsSource="{Binding Attempts}" Margin="8,0,8,0" MaxHeight="240"
                                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="محاولات الدخول">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="120"
+                                        <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="Auto" MinWidth="120"
                                                             ElementStyle="{StaticResource TableCellStrong}" />
-                                        <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="140"
+                                        <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="Auto" MinWidth="140"
                                                             ElementStyle="{StaticResource MoneyText}" />
-                                        <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="80"
+                                        <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="Auto" MinWidth="80"
                                                             ElementStyle="{StaticResource TableCell}" />
-                                        <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="90"
+                                        <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="Auto" MinWidth="90"
                                                             ElementStyle="{StaticResource TableCell}" />
                                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*"
                                                             ElementStyle="{StaticResource TableCell}" />
@@ -466,13 +466,13 @@
                                       VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول الجلسات المفتوحة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="120"
+                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="Auto" MinWidth="120"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="الجهاز" Binding="{Binding Where}" Width="*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="بدأت" Binding="{Binding Started}" Width="130"
+                                    <DataGridTextColumn Header="بدأت" Binding="{Binding Started}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="آخر نشاط" Binding="{Binding LastSeen}" Width="130"
+                                    <DataGridTextColumn Header="آخر نشاط" Binding="{Binding LastSeen}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource MoneyText}" />
                                     <DataGridTemplateColumn Header="إجراء" Width="150">
                                         <DataGridTemplateColumn.CellTemplate>
