@@ -683,12 +683,9 @@ public sealed partial class ReportsInsightsService
 
     // ================= بند ١٦٨: مقارنة سنة بسنة =================
 
-    /// <summary>أسماء الشهور عربي والسنة أرقام غربية — نفس نمط SalesReps (مش ar-EG لأنها بتطلع أرقام هندية).</summary>
-    private static readonly string[] ArabicMonths =
-    {
-        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
-    };
+    // أسماء الشهور عربي والسنة أرقام غربية — المصدر الواحد AllamErp.Shared.MonthOptions:
+    // نسختين من نفس اللستة = واحدة بتتصلح والتانية لأ.
+    private static string[] ArabicMonths => AllamErp.Shared.MonthOptions.ArabicMonths;
 
     public async Task<YearOverYearReport> YearOverYearAsync(int? year = null, int? month = null,
         CancellationToken cancellationToken = default)
