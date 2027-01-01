@@ -124,7 +124,7 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -138,11 +138,11 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
             Show($"تعذّر تحميل تنبيه الصباح: {ex.Message}");
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
