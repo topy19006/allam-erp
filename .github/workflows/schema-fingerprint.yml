@@ -1,0 +1,32 @@
+name: schema-fingerprint
+
+# تشخيص مؤقت: يطبع بصمة المخطط اللي الموديل بيولّدها والفرق عن المسجّل في docs/schema-fingerprints.json.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/schema-version-18]
+    paths:
+      - ".github/workflows/schema-fingerprint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run the fingerprint test with full output
+        shell: pwsh
+        run: |
+          dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj `
+            --filter "FullyQualifiedName~UpgradePathTests.Schema_fingerprint_matches_declared_version" `
+            --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath fp.log
+          Write-Host "---- extract ----"
+          Get-Content fp.log | Select-String -Pattern 'fingerprint|البصمة|version|إصدار' | ForEach-Object { Write-Host $_.Line }
+          exit 0
