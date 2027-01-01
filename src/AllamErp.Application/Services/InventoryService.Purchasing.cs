@@ -205,6 +205,17 @@ public sealed partial class InventoryService
                     .ToListAsync(cancellationToken))
                 .ToDictionary(b => b.ItemId);
 
+        // كمية الصنف في **كل** المخازن قبل الاستلام — هي اللي متوسط الصنف بيتحسب عليها.
+        // قبل كده كان بياخد كمية المخزن المستلِم، فاستلام في مخزن تاني كان بيمسح كمية
+        // المخزن الأول من المعادلة (٥٠×٨٠ + ٥٠×١٢٠ كان يطلع ١٢٠ مش ١٠٠).
+        var itemQtyBefore = receiptItemIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _db.StockBalances
+                .Where(b => receiptItemIds.Contains(b.ItemId))
+                .GroupBy(b => b.ItemId)
+                .Select(g => new { ItemId = g.Key, Qty = g.Sum(b => b.Qty) })
+                .ToDictionaryAsync(x => x.ItemId, x => x.Qty, cancellationToken);
+
         // سطور الاستلام بتتضاف كلها مرة واحدة، وبعديها الدفعات، وبعديها الحركات:
         // كل سطر كان بياخد قفل كتابة لوحده (استلام ٢٠٠ سطر = ٤٠٠+ عملية حفظ)،
         // والمعاملة واحدة فالناتج نفسه بالظبط — بس الكتابة بتحصل ٤ مرات بدل ٤٠٠.
@@ -270,7 +281,10 @@ public sealed partial class InventoryService
             // الكيان نفسه بيقول إن العمود بيتحدّث مع كل استلام (Inventory.cs).
             balance.AvgCost = WacCalculator.NewAverage(balance.Qty, balance.AvgCost ?? item.AvgCost,
                 line.AcceptedQty, landedUnitCost);
-            item.AvgCost = WacCalculator.NewAverage(balance.Qty, item.AvgCost, line.AcceptedQty, landedUnitCost);
+            // متوسط الصنف بالكمية القديمة للصنف كله (كل المخازن)، ومتوسط المخزن بكمية المخزن.
+            var itemQtyOld = itemQtyBefore.TryGetValue(item.Id, out var known) ? known : 0m;
+            item.AvgCost = WacCalculator.NewAverage(itemQtyOld, item.AvgCost, line.AcceptedQty, landedUnitCost);
+            itemQtyBefore[item.Id] = itemQtyOld + line.AcceptedQty;
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.AcceptedQty);
             balance.UpdatedAt = _clock.UtcNow;
 
