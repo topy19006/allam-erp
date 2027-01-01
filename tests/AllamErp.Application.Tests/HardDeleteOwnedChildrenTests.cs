@@ -95,30 +95,36 @@ public sealed class HardDeleteOwnedChildrenTests : IDisposable
     [Fact]
     public async Task Deleting_a_parent_that_still_has_a_restrict_child_fails_with_an_arabic_message()
     {
-        var supplier = new Supplier { Code = "S-OWN-2", Name = "مورد عليه فاتورة" };
-        _db.Suppliers.Add(supplier);
+        // الأب والابن هنا على علاقة Restrict حقيقية في الموديل: IntegrityCheckIssue.RunId
+        // معرّفة OnDelete(Restrict) في AppDbContextModelSnapshot، فالقاعدة بترفض حذف الفحص
+        // وهو لسه عليه مشاكل. (اخترت الجدولين دول لأنهم بلا قيود نطاق وبلا RowVersion،
+        // فالتست بيقيس ترجمة رفض القاعدة بس، مش حاجة تانية.)
+        var run = new IntegrityCheckRun { At = new DateTime(2026, 3, 16, 10, 0, 0, DateTimeKind.Utc) };
+        _db.IntegrityCheckRuns.Add(run);
         await _db.SaveChangesAsync();
 
-        _db.SupplierBills.Add(new SupplierBill
+        _db.IntegrityCheckIssues.Add(new IntegrityCheckIssue
         {
-            BillNumber = "BILL-OWN-1",
-            SupplierId = supplier.Id,
-            BillDate = new DateOnly(2026, 3, 16),
-            Subtotal = 100m,
-            VatAmount = 0m,
-            VatTreatment = "standard",
-            Total = 100m,
-            BaseTotal = 100m,
-            CurrencyCode = CurrencyCodes.Base,
-            FxRate = 1m,
-            Status = "open",
-            CreatedAt = new DateTime(2026, 3, 16, 10, 0, 0, DateTimeKind.Utc)
+            RunId = run.Id,
+            Code = "OWN-1",
+            Severity = "warn",
+            Title = "مشكلة معلّقة على الفحص"
         });
         await _db.SaveChangesAsync();
 
+        // الشرط المسبق: القيود لازم تكون مفروضة فعلًا. لو الـPRAGMA ماشتغلتش، الحذف بينجح
+        // بصمت والتست بيبان «نجح» وهو مش بيقيس حاجة — فبنقيس الشرط قبل اللي بنقيسه.
+        _db.Database.OpenConnection();
+        using (var pragma = _db.Database.GetDbConnection().CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA foreign_keys;";
+            Convert.ToInt32(pragma.ExecuteScalar())
+                .Should().Be(1, "foreign_keys لازم تكون ON، وإلا القاعدة مش بتفرض القيود خالص");
+        }
+
         // الخدمة بتمنع الحذف قبل ما توصل للقاعدة، فبنجرب المسار اللي بيمسك رفض القاعدة نفسه:
         // مسح الأب مباشرة والـSaveChanges هي اللي بترفض.
-        _db.Suppliers.Remove(supplier);
+        _db.IntegrityCheckRuns.Remove(run);
         var act = async () => await _db.SaveChangesAsync();
 
         var thrown = await act.Should().ThrowAsync<DomainException>();
