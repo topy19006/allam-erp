@@ -1,4 +1,4 @@
-15:21:59.494 start
+23:03:04.152 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -56,13 +56,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-15:22:01.689 DB-READY attempt=1 max=6
+23:03:05.938 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
       LIMIT 1
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
 info: Microsoft.Hosting.Lifetime[0]
       Application started. Press Ctrl+C to shut down.
 info: Microsoft.Hosting.Lifetime[0]
@@ -251,10 +252,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
 APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
-APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
 APPXAML|error=App.xaml not readable|using fallback list
 APPXAML|dictionaries=5|resources=11|dark=False
-15:22:02.294 resolving shell window
+23:03:06.657 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -363,7 +363,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 RAIL|nav SelectedNav visible=False spring=False
-15:22:02.916 shell resolved
+23:03:07.175 shell resolved
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
 RAIL|snap visible=True animate=False spring=False
@@ -374,7 +374,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."OrderNumber", "p"."CustomerId", "p"."Qty", "p"."DueDate"
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
       ORDER BY "p"."DueDate"
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -463,7 +463,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "c"."Balance"
       FROM "CashBoxes" AS "c"
 RAIL|snap visible=True animate=False spring=False
-GATE|start|DashboardViewModel#43937658
+GATE|start|DashboardViewModel#58016196
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -529,17 +529,17 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 6)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 6)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 6), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -551,7 +551,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Customers" AS "c"
       WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@customerIds1, @customerIds2, @customerIds3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 6)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."CustomerId", "p"."Qty", "p"."SalePrice"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -640,12 +640,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
@@ -660,7 +660,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" >= @prevStart AND "p"."DueDate" <= @prevEnd AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" >= @prevStart AND "p"."DueDate" <= @prevEnd AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."Subtotal", "i"."AdditionAmount", "i"."FxRate"
@@ -724,15 +724,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "v"."VoucherDate" DESC, "v"."CreatedAt" DESC
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
       FROM "Customers" AS "c"
-      WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
+      WHERE NOT ("c"."IsDeleted") AND "c"."Id" = @partyIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."Address", "s"."Balance", "s"."Category", "s"."Code", "s"."CommRegNo", "s"."CreatedAt", "s"."DeletedAt", "s"."IsActive", "s"."IsDeleted", "s"."LastPurchasePrice", "s"."LeadTimeDays", "s"."Name", "s"."Notes", "s"."OpeningBalance", "s"."PaymentTermsDays", "s"."PaymentTermsText", "s"."Phone", "s"."Rating", "s"."RowVersion", "s"."TaxRegNo", "s"."WhtApplicable", "s"."WhtRatePct"
       FROM "Suppliers" AS "s"
-      WHERE NOT ("s"."IsDeleted") AND "s"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
+      WHERE NOT ("s"."IsDeleted") AND "s"."Id" = @partyIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today_Year='?' (DbType = Int32), @today_Month='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."CreatedAt", "m"."Month", "m"."ProductionTarget", "m"."SalesTarget", "m"."UpdatedAt", "m"."UpdatedByUserId", "m"."Year"
@@ -745,7 +745,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -783,7 +783,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."OrderNumber", "p"."CustomerId", "p"."Qty", "p"."DueDate"
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
       ORDER BY "p"."DueDate"
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -850,7 +850,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."OrderNumber", "p"."CustomerId", "p"."ProductName", "p"."Qty", "p"."Department", "p"."Status"
       FROM "ProductionOrders" AS "p"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" = @today AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" = @today AND "p"."Status" NOT IN ('delivered', 'cancelled', 'closed')
       ORDER BY "p"."OrderNumber"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -867,7 +867,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           WHERE NOT ("p"."IsDeleted")
       ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
       INNER JOIN "ProductionStages" AS "p1" ON "o"."StageId" = "p1"."Id"
-      WHERE NOT ("p0"."IsDeleted") AND "p0"."Status" NOT IN ('completed', 'delivered', 'cancelled') AND "o"."Status" <> 'done' AND "o"."Status" <> 'completed'
+      WHERE NOT ("p0"."IsDeleted") AND "p0"."Status" NOT IN ('delivered', 'cancelled', 'closed') AND "o"."Status" <> 'done' AND "o"."Status" <> 'completed'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@stageIds1='?' (Size = 5), @stageIds2='?' (Size = 2), @stageIds3='?' (Size = 5), @stageIds4='?' (Size = 5), @stageIds5='?' (Size = 2), @stageIds6='?' (Size = 5), @stageIds7='?' (Size = 5), @stageIds8='?' (Size = 5), @stageIds9='?' (Size = 5), @stageIds10='?' (Size = 5)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Name", "e1"."FullName", "e"."PieceRate"
@@ -879,10 +879,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-GATE|end|DashboardViewModel#43937658
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+GATE|end|DashboardViewModel#58016196
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -967,14 +964,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
       LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p1='?' (Size = 53), @p0='?' (Size = 463)], CommandType='Text', CommandTimeout='5']
-      UPDATE "AppSettings" SET "Value" = @p0
-      WHERE "Key" = @p1
-      RETURNING 1;
-15:22:06.020 DPI|scale=1|requested=1600x900|chrome=39|actual_client=1600x939
-15:22:06.020 window forced to 1600x931 (client 1600x900), actual 1600x939
-15:22:06.021 shell initialized after 0 ms (completed=True)
+23:03:10.117 DPI|scale=1|requested=1600x900|chrome=39|actual_client=1600x939
+23:03:10.118 window forced to 1600x931 (client 1600x900), actual 1600x939
+23:03:10.118 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -996,7 +988,7 @@ RAIL|snap visible=True animate=True spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-GATE|start|ItemCardViewModel#22598007
+GATE|start|ItemCardViewModel#40066523
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."Id", "i"."AvgCost", "i"."BaseUnit", "i"."CategoryId", "i"."CreatedAt", "i"."IsActive", "i"."IsDeleted", "i"."MaterialKind", "i"."MinQty", "i"."Name", "i"."NameEn", "i"."RowVersion", "i"."SalePrice", "i"."Sku"
@@ -1033,24 +1025,24 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "s0" ON "g0"."SupplierId" = "s0"."Id"
       WHERE "g"."ItemId" = @itemId AND "g"."AcceptedQty" > 0
       ORDER BY "g0"."ReceiptDate" DESC, "g0"."Id" DESC
-GATE|end|ItemCardViewModel#22598007
+GATE|end|ItemCardViewModel#40066523
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 DATACONTEXT ItemCard view=ItemCardView dc=ItemCardViewModel binding-errors=0
-15:22:09.658 DATACONTEXT ItemCard view=ItemCardView dc=ItemCardViewModel binding-errors=0
-15:22:09.659 window 1600x939 view ItemCardView
-15:22:09.967 title bar 39px — window 1600x939, content 900px requested
+23:03:13.779 DATACONTEXT ItemCard view=ItemCardView dc=ItemCardViewModel binding-errors=0
+23:03:13.780 window 1600x939 view ItemCardView
+23:03:14.085 title bar 39px — window 1600x939, content 900px requested
 RAIL|snap visible=True animate=False spring=False
-15:22:10.072 diag window=1600x939 ScreenHost=1288x549 page=1278x774
-15:22:10.075 diag window scroll[0] actual=15 viewport=15 extent=15 vbar=Collapsed
-15:22:10.076 diag window scroll[1] actual=15 viewport=15 extent=15 vbar=Collapsed
-15:22:10.076 diag window scroll[2] actual=132 viewport=132 extent=132 vbar=Collapsed
-15:22:10.126 captured 1600x900 content 96%
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+23:03:14.188 diag window=1600x939 ScreenHost=1288x549 page=1278x774
+23:03:14.190 diag window scroll[0] actual=15 viewport=15 extent=15 vbar=Collapsed
+23:03:14.191 diag window scroll[1] actual=15 viewport=15 extent=15 vbar=Collapsed
+23:03:14.191 diag window scroll[2] actual=132 viewport=132 extent=132 vbar=Collapsed
+23:03:14.245 captured 1600x900 content 96%
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-15:22:10.204 rendered ItemCard
-15:22:10.240 done 0
-15:22:10.242 process exit
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+23:03:14.304 rendered ItemCard
+23:03:14.335 done 0
+23:03:14.337 process exit
