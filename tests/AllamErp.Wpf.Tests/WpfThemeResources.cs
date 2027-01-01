@@ -52,5 +52,6 @@ internal static class WpfThemeResources
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
         app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
         app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
+        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
     }
 }
