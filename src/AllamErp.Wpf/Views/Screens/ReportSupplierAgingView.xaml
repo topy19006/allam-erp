@@ -114,7 +114,7 @@
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="8,0,8,0">
-                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" MaxHeight="430"
+                        <DataGrid controls:NumericColumns.FitWidths="True" ItemsSource="{Binding Table}" AutoGenerateColumns="True" MaxHeight="430"
                                   VerticalScrollBarVisibility="Auto"
                                   controls:NumericColumns.Enabled="True"
                                   Visibility="{Binding Table.Count, Converter={StaticResource FilledCollection}}"
