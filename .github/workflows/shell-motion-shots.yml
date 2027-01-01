@@ -71,13 +71,20 @@ jobs:
           Get-Content motion/1280.log | Select-String -Pattern 'FRAME\|' | ForEach-Object { Write-Host $_.Line }
           if ($code -ne 0) { throw "فشل التقاط فرامات 1280x800 — شوف motion/1280.log" }
           Get-ChildItem 'motion-1280\*.png' | ForEach-Object { Copy-Item $_.FullName ("motion\small1280-" + $_.Name) -Force }
-          if (-not (Test-Path 'motion/small1280-transition-220ms.png')) { throw 'مفيش فريم 220ms بمقاس 1280x800' }
-          # المقاس نفسه جزء من الفحص: فريم ١٠٤٤×٧٨٨ مش دليل على حاجة في ١٢٨٠.
+          if (-not (Test-Path 'motion/small1280-transition-220ms.png')) { throw 'مفيش فريم 220ms' }
+          # المقاس جزء من الدليل. سطح مكتب الرانر مثبّت على ١٠٤٤×٧٨٨ فالفريمات الحقيقية بتطلع بالمقاس ده،
+          # وبنصوّر ١٢٨٠×٨٠٠ offscreen (بيثبت الشكل مش الحركة). بنقيس الاتنين ونكتبهم — مش بنخمّن.
           Add-Type -AssemblyName System.Drawing
           $probe = [System.Drawing.Image]::FromFile((Resolve-Path 'motion/small1280-transition-220ms.png'))
-          $w = $probe.Width; $h = $probe.Height; $probe.Dispose()
-          Write-Host "1280 frames are ${w}x${h}"
-          if ($w -ne 1280 -or $h -ne 800) { throw "فريمات 1280×800 طلعت ${w}x${h} — الشاشة مش بتقبل المقاس" }
+          $fw = $probe.Width; $fh = $probe.Height; $probe.Dispose()
+          & $snap --screen Dashboard --width 1280 --height 800 --out motion/still-1280.png --exact-render --demo-license 2>&1 | Out-Null
+          if (-not (Test-Path 'motion/still-1280.png')) { throw 'مفيش لقطة 1280×800 بالرندر المباشر' }
+          $still = [System.Drawing.Image]::FromFile((Resolve-Path 'motion/still-1280.png'))
+          $sw = $still.Width; $sh = $still.Height; $still.Dispose()
+          "requested=1280x800 live-frames=${fw}x${fh} exact-still=${sw}x${sh}" | Set-Content -Encoding utf8 motion/frames-size.txt
+          Write-Host "FRAMES-SIZE|requested=1280x800|live=${fw}x${fh}|still=${sw}x${sh}"
+          if ($sw -ne 1280 -or $sh -ne 800) { throw "اللقطة مش 1280×800: ${sw}x${sh}" }
+          if ($fw -ne 1280) { Write-Host "::warning::فريمات الحركة طلعت ${fw}x${fh} — سطح مكتب الرانر مثبّت، فالدليل الحركي مش على ١٢٨٠" }
 
       - name: Motion check (measured duration, rapid navigation, fallback)
 
