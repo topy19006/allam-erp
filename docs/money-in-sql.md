@@ -46,6 +46,24 @@ var total = RoundingPolicy.Money((raw ?? 0m) / StorageFactor);                  
    محاولة تحسين الرئيسية (رجعت قبل الدمج)، ومرة قبلها في سيدر اللقطات (رصيد مورد ٩٫٣ مليار
    بدل ٩٢٩٬٩٧٨٫٧٣).
 
+## التجاوز: `Sum(a*b)` على جدول كبير بيرمي مش بس بيكبّر
+
+الضرب في SQL بيعدّي محوّل القيمة، فحاصل ضرب عمودين مخزّنين ×10^4 بيرجع **×10^8**. المجموع
+بيتجمّع في `int64`، و`int64` سقفه ٩٫٢٢×10^18 — يعني المجموع الآمن بالجنيه ≈ **٩٢٫٢ مليار**
+(٩٬٢٢٣٬٣٧٢٬٠٣٦٬٨٥٤٬٧٧٥٬٨٠٧ ÷ 10^8، حساب مش قياس). فوق الرقم ده الاستعلام بيرمي:
+
+```
+SELECT COALESCE(SUM("s"."Qty" * "i0"."AvgCost"), 0) FROM "StockBalances" ...
+Microsoft.Data.Sqlite.SqliteException: SQLite Error 1: 'integer overflow'
+```
+
+حصل فعلًا في `tools/AllamErp.UiSnapshot/Program.cs` (بذر اللقطات: `StockBalances` × `Items`)،
+والأداة ماتت على **٢٠ ألف صنف** قبل ما تولّد أي بيانات — الران كله رجع `missing`.
+
+**اللي لسه فيه نفس التعبير:** `tools/Allam.ReportsBench` بيكتب الـSQL خام —
+`Sum("b.Qty * i.AvgCost")` على `StockBalances`. أي قياس تقارير على قاعدة كبيرة هيقع بنفس الرسالة
+قبل ما يعدّ. القاعدة (٢) و(٣) بتنطبق عليه بالحرف.
+
 ## الحارس
 
 `tests/AllamErp.Integration.Tests/MoneyInSqlTests.cs` بيبني قاعدة SQLite حقيقية بنفس حاوية
