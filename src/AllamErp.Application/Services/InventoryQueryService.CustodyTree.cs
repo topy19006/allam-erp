@@ -176,11 +176,12 @@ public sealed partial class InventoryQueryService
                 WarehouseTreeRoles.CentralOwned));
         }
 
-        // أي مخزن نوعه مش متحدد: بسطر وبمعرّفه كمان، عشان مايفضلش رصيد من غير سطر.
+        // أي مخزن نوعه مش متحدد: بسطر وبمعرّفه كمان — حتى لو رصيده صفر. قبل كده كان بيتخطّى
+        // لو صفر، بينما التام والهالك والأمانة بيظهروا دايمًا، فالمستخدم يعمل مخزن ويشوفه في
+        // ضبط الشجرة والفلاتر ومايشوفوش في الأرصدة فيفتكر إن الإنشاء فشل. الإخفاء آخر حل.
         foreach (var warehouse in unclassified.OrderBy(w => w.Code, StringComparer.Ordinal))
         {
             var numbers = perWarehouse[warehouse.Id];
-            if (numbers.Items == 0 && numbers.Qty == 0m && numbers.Value == 0m) continue;
 
             rows.Add(new WarehouseTreeRow(warehouse.Id, warehouse.Code, warehouse.NameAr,
                 WarehouseTreeService.KindLabel(warehouse.Kind), 1, numbers.Items, numbers.Qty, numbers.Value,

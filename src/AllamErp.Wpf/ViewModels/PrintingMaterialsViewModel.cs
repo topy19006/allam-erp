@@ -42,6 +42,9 @@ public sealed class PrintingMaterialItem : ObservableObject
     public string ValueLabel => (Qty * AvgCost).ToString("N2", CultureInfo.InvariantCulture);
     public bool IsLow => ItemStockStatus.NeedsAttention(ItemStockStatus.Of(Qty, MinQty));
 
+    /// <summary>رصيد صفر — «نافد» بلون تحذير أقوى من «منخفض».</summary>
+    public bool IsOutOfStock => ItemStockStatus.Of(Qty, MinQty) == ItemStockState.OutOfStock;
+
     /// <summary>حالة الصنف من التعريف الواحد — نفس الاسم اللي في شاشة المخزون.</summary>
     public string StatusLabel => ItemStockStatus.Label(Qty, MinQty);
 

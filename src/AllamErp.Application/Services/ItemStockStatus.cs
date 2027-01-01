@@ -38,7 +38,9 @@ public static class ItemStockStatus
     {
         if (qty <= 0m) return ItemStockState.OutOfStock;
         if (minQty <= 0m) return ItemStockState.NoMinimum;
-        return qty < minQty ? ItemStockState.Low : ItemStockState.Available;
+        // الوصول للحد الأدنى بالظبط = وقت الطلب، مش «متاح» — عشان الخامة ما تخلصش
+        // قبل ما أمر الشراء يوصل.
+        return qty <= minQty ? ItemStockState.Low : ItemStockState.Available;
     }
 
     public static string Label(decimal qty, decimal minQty) => LabelOf(Of(qty, minQty));
