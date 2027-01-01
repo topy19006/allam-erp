@@ -93,7 +93,7 @@ public static class PaperCards
                     ("التاريخ", Day(model.Date)),
                     ("التسليم", model.DeliveryDate is { } due ? Day(due) : null)));
 
-                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات الأمر", "من أمر البيع"));
+                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات الأمر", null));
 
                 column.Item().Element(c => AllamPaperV2.CellRow(c,
                     ("العميل", model.CustomerName),
@@ -107,7 +107,7 @@ public static class PaperCards
 
                 if (model.OrderFacts.Rows.Count > 0)
                 {
-                    column.Item().Element(c => AllamPaperV2.Section(c, "02", "بيانات المنتج", "من أمر البيع"));
+                    column.Item().Element(c => AllamPaperV2.Section(c, "02", "بيانات المنتج", null));
                     column.Item().Element(c => AllamPaperV2.Table(c, Fit(model.OrderFacts, 100f, 420f)));
                 }
 
@@ -187,7 +187,9 @@ public static class PaperCards
     /// الارتفاع محسوب من عدد السطور الفعلية.
     /// </summary>
     private static void NotesFill(IContainer container, string title, string? text, int rows,
-        float ceilingMm, float rowMm = 5.2f, float minMm = 14f, float maxMm = 150f)
+        // السقف 45مم: الصندوق كان بيملأ الفراغ (لحد ٦٦مم في أمر التشغيل) فيزق التوقيعات
+        // لصفحة ٢ شبه فاضية — ورقة كاملة على ١٥٪ محتوى. الفراغ الميت أرحم من ورقة زيادة.
+        float ceilingMm, float rowMm = 5.2f, float minMm = 14f, float maxMm = 45f)
     {
         var height = Math.Clamp(ceilingMm - (rows * rowMm), minMm, maxMm);
         AllamPaperV2.Notes(container, title, text, height);
