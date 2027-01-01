@@ -1015,44 +1015,6 @@ public static class Program
             return TangibleFrames.Run(window, shell, args);
         }
 
-        // --load-probe <مجلد>: كام مرة الدخول على الشاشة بياخد قد إيه لحد ما تحميلها يخلص.
-        // الغرض: نفرّق بين «تحميل بطيء» و«تحميل معلّق» — الرقم بيتقاس من التشغيل مش بالتخمين.
-        if (ValueOf(args, "--load-probe") is { Length: > 0 } probeFolder)
-        {
-            Directory.CreateDirectory(probeFolder);
-            var entries = int.TryParse(ValueOf(args, "--probe-entries") ?? "4", out var parsedEntries)
-                ? parsedEntries
-                : 4;
-            var ceiling = int.TryParse(ValueOf(args, "--probe-ceiling-ms") ?? "60000", out var parsedCeiling)
-                ? parsedCeiling
-                : 60000;
-
-            var report = new System.Text.StringBuilder();
-            for (var entry = 1; entry <= entries; entry++)
-            {
-                // الدخول الأول هو أول عرض للشاشة؛ اللي بعده بيمر على Dashboard الأول عشان
-                // يبقى دخول جديد حقيقي زي ما المستخدم بيعمل.
-                if (entry > 1)
-                {
-                    shell.ShowScreen("Dashboard");
-                    Pump(900);
-                }
-
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                shell.ShowScreen(screen);
-                while (watch.ElapsedMilliseconds < ceiling && IsScreenBusy(shell)) Pump(100);
-
-                var busy = IsScreenBusy(shell);
-                var line = $"entry={entry} ms={watch.ElapsedMilliseconds} loaded={!busy} {DescribeScreen(shell)}";
-                report.AppendLine(line);
-                Console.WriteLine($"LOADPROBE|{screen}|{line}");
-                Pump(600);
-            }
-
-            File.WriteAllText(Path.Combine(probeFolder, $"{screen}-loads.txt"), report.ToString());
-            return 0;
-        }
-
         shell.ShowScreen(screen);
         Pump(3500);
         // نفس سبب الانتظار في --motion-ab: ٣٫٥ ثانية مش مضمونة على الـrunner، واللقطة
