@@ -121,7 +121,7 @@
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="قواعد ترقيم المستندات">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="المستند" Binding="{Binding Title}" Width="*" IsReadOnly="True"
+                                <DataGridTextColumn Header="المستند" Binding="{Binding Title}" Width="*" MinWidth="150" IsReadOnly="True"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="البادئة" Binding="{Binding Prefix}" Width="120"
                                                     ElementStyle="{StaticResource TableCell}" />

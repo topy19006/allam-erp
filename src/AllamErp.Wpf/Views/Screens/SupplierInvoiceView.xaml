@@ -186,7 +186,7 @@
                         <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*">
+                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding QtyDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
@@ -207,7 +207,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1*">
+                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding PriceDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
@@ -266,9 +266,9 @@
                           Visibility="{Binding Bills.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="جدول فواتير الموردين">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="180" />
+                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

@@ -274,13 +274,13 @@
                         <DataGrid ItemsSource="{Binding Transfers}" MaxHeight="{StaticResource TableMaxMd}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول التحويلات بين المخازن">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="رقم التحويل" Binding="{Binding Number}" Width="1.4*"
+                                <DataGridTextColumn Header="رقم التحويل" Binding="{Binding Number}" Width="1.4*" MinWidth="128"
                                                     ElementStyle="{StaticResource MoneyText}" />
                                 <DataGridTextColumn Header="من" Binding="{Binding From}" Width="1.4*"
                                                     ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="1.4*"
                                                     ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*"
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="128"
                                                     ElementStyle="{StaticResource MoneyText}" />
                                 <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />

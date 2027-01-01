@@ -166,9 +166,9 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="380"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المرتجعات">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم المرتجع" Binding="{Binding Number}" Width="150" />
+                        <DataGridTextColumn Header="رقم المرتجع" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

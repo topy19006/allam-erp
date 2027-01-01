@@ -387,8 +387,8 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="180" />
-                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
                             <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->

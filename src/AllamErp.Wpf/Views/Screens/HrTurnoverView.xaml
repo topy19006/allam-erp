@@ -67,7 +67,7 @@
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Height="360">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="100" />
+                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="100" />
                                 <!-- عدد داخلين (رقم صغير) — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="داخل" Binding="{Binding Hired}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True" />
                                 <!-- عدد خارجين (رقم صغير) — العمود ضيق عن قصد -->

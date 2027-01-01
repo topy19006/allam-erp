@@ -53,7 +53,7 @@
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="90" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="70" />
                         <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="120" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>

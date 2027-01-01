@@ -119,7 +119,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                        <DataGridTemplateColumn Header="الرصيد" Width="1*">
+                        <DataGridTemplateColumn Header="الرصيد" Width="1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding QtyLabel}" HorizontalAlignment="Stretch" TextAlignment="Center"

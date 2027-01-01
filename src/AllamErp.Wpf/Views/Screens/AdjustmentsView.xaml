@@ -149,7 +149,7 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
                         <DataGridTemplateColumn Header="إجراء" Width="170">
                             <DataGridTemplateColumn.CellTemplate>

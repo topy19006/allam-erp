@@ -355,7 +355,7 @@
                                           Background="Transparent" BorderThickness="0" MaxHeight="230" Margin="8,0,8,8"
                                           AutomationProperties.Name="جدول هوامش الربح">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" Width="1*" />
+                                        <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" Width="1*" MinWidth="128" />
                                         <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />

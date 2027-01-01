@@ -173,7 +173,7 @@
                             <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="الرصيد التراكمي" Width="150">
+                            <DataGridTemplateColumn Header="الرصيد التراكمي" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="RunningBalance" Text="{Binding BalanceLabel}"

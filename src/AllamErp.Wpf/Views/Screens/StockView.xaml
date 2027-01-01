@@ -432,15 +432,15 @@
                               Visibility="{Binding Movements.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول حركات المخزون في الفترة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.5*"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.5*" MinWidth="128"
                                                 ElementStyle="{StaticResource MoneyText}" />
-                            <DataGridTextColumn Header="نوع الحركة" Binding="{Binding Type}" Width="1.4*"
+                            <DataGridTextColumn Header="نوع الحركة" Binding="{Binding Type}" Width="1.4*" MinWidth="110"
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.3*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTemplateColumn Header="وارد" Width="1*">
+                            <DataGridTemplateColumn Header="وارد" Width="1*" MinWidth="128">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding InQty}" Style="{StaticResource MoneyText}"
@@ -449,7 +449,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="صادر" Width="1*">
+                            <DataGridTemplateColumn Header="صادر" Width="1*" MinWidth="128">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding OutQty}" Style="{StaticResource MoneyText}"
@@ -460,7 +460,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*"
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" MinWidth="150"
                                                 ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>

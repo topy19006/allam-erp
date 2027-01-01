@@ -113,9 +113,9 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Movements}" Margin="8,0,8,8" MaxHeight="330"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول حركة الخزينة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="100" />
-                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="140" />
+                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="Auto" MinWidth="140" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"

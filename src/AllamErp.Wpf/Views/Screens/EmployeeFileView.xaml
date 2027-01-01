@@ -249,7 +249,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding PayrollLines}" Margin="8,0,8,8" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="رواتب الموظف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="120" />
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="120" />
                         <DataGridTextColumn Header="الأساسي" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

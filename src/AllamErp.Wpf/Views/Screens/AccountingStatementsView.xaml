@@ -462,7 +462,7 @@
                                 <DataGridTextColumn Header="مخرجات (دفاتر)" Binding="{Binding LedgerOutput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
                                 <DataGridTextColumn Header="مدخلات (دفاتر)" Binding="{Binding LedgerInput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
                                 <DataGridTextColumn Header="صافي الدفاتر" Binding="{Binding LedgerNet}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTemplateColumn Header="الفرق" Width="110">
+                                <DataGridTemplateColumn Header="الفرق" Width="Auto" MinWidth="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Difference}" Style="{StaticResource VatDifferenceCell}" />
