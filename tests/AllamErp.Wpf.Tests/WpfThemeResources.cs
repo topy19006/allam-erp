@@ -53,5 +53,9 @@ internal static class WpfThemeResources
         app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
         app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
         app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
+        // كونفرترات الأرقام: نفس مفاتيح App.xaml (MoneyText افتراضي N2، MoneyText0 بـN0، ZoomText بـN1 و×).
+        app.Resources["MoneyText"] = new AllamErp.Wpf.Converters.NumberTextConverter();
+        app.Resources["MoneyText0"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N0" };
+        app.Resources["ZoomText"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N1", Suffix = "×" };
     }
 }

@@ -776,6 +776,9 @@ public static class Program
         app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
         app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
         app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
+        app.Resources["MoneyText"] = new AllamErp.Wpf.Converters.NumberTextConverter();
+        app.Resources["MoneyText0"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N0" };
+        app.Resources["ZoomText"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N1", Suffix = "×" };
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
