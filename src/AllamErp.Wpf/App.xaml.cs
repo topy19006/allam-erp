@@ -172,11 +172,16 @@ public partial class App : System.Windows.Application
             }
 
             _host = builder.Build();
-            await _host.StartAsync();
-            AllamErp.Wpf.Services.StartupTrace.Mark("host");
 
+            // ترتيب مقصود: القاعدة تتوجد وتترقّى **قبل** ما الـhost يبدأ.
+            // الخدمات الخلفية بتقرا إعدادات من الجدول في StartAsync (IdleSessionService بيقرا
+            // دقايق الخمول)، فلو بدأنا الـhost الأول على قاعدة جديدة أو قديمة ناقصة، أول استعلام
+            // بيرجع «no such table: AppSettings» — والخدمة كانت بتبلع الخطأ في صمت.
             await EnsureDatabaseAsync();
             AllamErp.Wpf.Services.StartupTrace.Mark("db");
+
+            await _host.StartAsync();
+            AllamErp.Wpf.Services.StartupTrace.Mark("host");
 
             // بند ١٩٤: واجهة التكامل المحلية (localhost) — بتفتح بس لو مفعّلة في الإعدادات.
             try
