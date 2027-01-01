@@ -45,17 +45,17 @@ public sealed class AppResourceCoverageTests
     }
 
     [Fact]
-    public void Snapshot_tool_loads_app_xaml_instead_of_rebuilding_its_resources()
+    public void Snapshot_tool_reads_app_xaml_instead_of_rebuilding_its_resources()
     {
         var source = File.ReadAllText(Path.Combine(
             SourceRoot(), "tools", "AllamErp.UiSnapshot", "Program.cs"));
 
-        source.Should().Contain("new AllamErp.Wpf.App()",
-            "أداة اللقطات لازم تحمّل App.xaml نفسه — القايمة اليدوية بتتخلّف عنه وبتوقع الشاشات في الجرد بس");
-        source.Should().Contain("InitializeComponent()",
-            "بدون InitializeComponent موارد App.xaml مش بتتحمّل");
-        source.Should().NotContain("app.Resources[",
-            "أي مفتاح بيتسجل بالإيد هنا هو مفتاح هيضيع من App.xaml لاحقًا — بنحمّل App.xaml بدل التكرار");
+        source.Should().Contain("AppXamlDocument()",
+            "أداة اللقطات لازم تقرا App.xaml نفسه — القايمة اليدوية بتتخلّف عنه وبتوقع الشاشات في الجرد بس");
+        source.Should().Contain("RegisterAppXamlResources(",
+            "الموارد بتتسجل من App.xaml بالانعكاس، مش من قايمة مكتوبة بإيد");
+        source.Should().NotContain("new AllamErp.Wpf.App()",
+            "بناء Application تاني جوه أداة القياس علّق الجرد — بنقرا الموارد من غير دورة حياة التطبيق");
     }
 
     [Fact]
