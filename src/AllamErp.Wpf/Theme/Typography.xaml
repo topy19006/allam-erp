@@ -30,9 +30,9 @@
 
     <!-- ===== رقم البطل: 44/700 جدولي (كارت المبيعات) ===== -->
     <Style x:Key="Display" TargetType="TextBlock">
-        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontFamily" Value="{DynamicResource NumFont}" />
         <Setter Property="FontSize" Value="{DynamicResource FontDisplay}" />
+        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
@@ -44,9 +44,9 @@
 
     <!-- ===== إجمالي الفاتورة: 36/700 جدولي ===== -->
     <Style x:Key="InvoiceTotal" TargetType="TextBlock">
-        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontFamily" Value="{DynamicResource NumFont}" />
         <Setter Property="FontSize" Value="{DynamicResource FontInvoiceTotal}" />
+        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
@@ -56,9 +56,9 @@
 
     <!-- ===== رقم KPI: 34/700 جدولي ===== -->
     <Style x:Key="KpiNumber" TargetType="TextBlock">
-        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontFamily" Value="{DynamicResource NumFont}" />
         <Setter Property="FontSize" Value="{DynamicResource FontKpi}" />
+        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
@@ -187,9 +187,9 @@
 
     <!-- ===== رقم أبيض فوق الكارت الداكن ===== -->
     <Style x:Key="HeroValue" TargetType="TextBlock">
-        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontFamily" Value="{DynamicResource NumFont}" />
         <Setter Property="FontSize" Value="{DynamicResource FontDisplay}" />
+        <Setter Property="controls:FitText.On" Value="True" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
