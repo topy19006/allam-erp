@@ -79,7 +79,7 @@ public sealed record SublimationCostResult(
     decimal CostPerMetre,
     decimal Revenue,
     decimal Profit,
-    decimal MarginPct,
+    decimal? MarginPct,
     // تكلفة الأمر لو القماش كان بتاعنا، والفرق بين التكلفتين للمقارنة على الشاشة.
     decimal CostIfFabricOwned,
     decimal FabricOwnedDelta);
@@ -189,10 +189,8 @@ public static class SublimationCosting
 
         var revenue = RoundingPolicy.Money(input.SalePricePerMetre * metres);
         var profit = RoundingPolicy.Money(revenue - total);
-        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة، زي السلك سكرين — مش «هامش ٠٪».
-        var margin = revenue > 0m
-            ? RoundingPolicy.Percent(profit / revenue * 100m)
-            : total > 0m ? -100m : 0m;
+        // تكلفة مش مسجّلة = هامش مش معروف (null)، مش ١٠٠٪. وإيراد صفر مع تكلفة = خسارة كاملة.
+        var margin = MarginMath.MarginPct(revenue, total, costRecorded: total > 0m);
 
         // «التكلفة لو القماش كان بتاعنا» بتتضاف لما القماش بتاع العميل بس؛ لما القماش بتاعنا
         // التكلفة أصلاً فيه، وكانت بتتحسب عليه تاني (ضعف تمن القماش في الرقم ده).

@@ -88,7 +88,7 @@ public sealed record SewingCostingResult(
     decimal Other,
     decimal TotalCost,
     decimal Profit,
-    decimal MarginPct,
+    decimal? MarginPct,
     decimal UnitCost,
     decimal UnitRevenue,
     decimal TotalMinutes,
@@ -182,10 +182,8 @@ public static class SewingCosting
             : RoundingPolicy.Money(feesTotal > 0m ? feesTotal : input.SalePricePerPiece * qty);
 
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة (‎-١٠٠٪)، مش «هامش ٠٪» — نفس قاعدة باقي الأقسام.
-        var margin = revenue > 0m
-            ? RoundingPolicy.Percent(profit / revenue * 100m)
-            : totalCost > 0m ? -100m : 0m;
+        // تكلفة مش مسجّلة = هامش مش معروف (null)، مش ١٠٠٪. وإيراد صفر مع تكلفة = خسارة كاملة (-١٠٠٪).
+        var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
         var unitCost = qty > 0 ? RoundingPolicy.Money(totalCost / qty) : 0m;
         var unitRevenue = qty > 0 ? RoundingPolicy.Money(revenue / qty) : 0m;
 

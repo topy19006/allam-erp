@@ -39,6 +39,14 @@ public static class ArFormat
         Isolate(value.ToString(format, CultureInfo.InvariantCulture) + "%" + Lrm);
 
     /// <summary>
+    /// نسبة ممكن تكون مش معروفة: <c>null</c> معناها «مفيش نسبة» وبتتعرض «—»، مش ٠٪.
+    /// الهامش بيتحسب في <see cref="AllamErp.Domain.Calculators.MarginMath"/> وبيرجع null لما
+    /// التكلفة مش مسجّلة أو السعر لسه ما اتحددش.
+    /// </summary>
+    public static string Percent(decimal? value, string format = "N0") =>
+        value is { } percent ? Percent(percent, format) : MoneyFormat.Placeholder;
+
+    /// <summary>
     /// شيل حروف الاتجاه من نص قبل ما يدخل ملف (Excel/PDF/Word). التضمين للشاشة بس،
     /// والمستند بيتعامل مع الاتجاه بنفسه.
     /// </summary>

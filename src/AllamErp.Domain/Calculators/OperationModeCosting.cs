@@ -36,7 +36,7 @@ public sealed record OperationModeCostResult(
     decimal TotalCost,
     decimal Revenue,
     decimal Profit,
-    decimal MarginPct,
+    decimal? MarginPct,
     decimal ExcludedCustomerGoodsPerUnit,
     decimal ExcludedValue,
     decimal MachineDifferencePerUnit,
@@ -95,10 +95,8 @@ public static class OperationModeCosting
         var totalCost = RoundingPolicy.Money(costPerUnitExact * qty);
         var revenue = RoundingPolicy.Money(qty * input.PricePerUnit);
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة، مش «هامش ٠٪».
-        var margin = revenue > 0m
-            ? RoundingPolicy.Percent(profit / revenue * 100m)
-            : totalCost > 0m ? -100m : 0m;
+        // تكلفة مش مسجّلة = هامش مش معروف (null)، مش ١٠٠٪. وإيراد صفر مع تكلفة = خسارة كاملة.
+        var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
 
         return new OperationModeCostResult(
             mode,

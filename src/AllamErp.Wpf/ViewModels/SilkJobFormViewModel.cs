@@ -451,14 +451,18 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
 
     private void AddMark(double x, double chipLeft, double chipWidth, decimal price, decimal unitCost, string tone)
     {
-        var margin = unitCost <= 0m ? 0m : decimal.Round((price - unitCost) / price * 100m, 0);
+        // تكلفة صفر = التكلفة مش مسجّلة: الشريحة كانت بتقول «هامش ٠٪» وجنبها ربح = السعر كله —
+        // تناقض في نفس الشاشة. دلوقتي بتقول «هامش —» في الحالتين.
+        var margin = MarginMath.MarginPct(price, unitCost, costRecorded: unitCost > 0m);
         var amber = tone == ToneAmber;
         RulerMarks.Add(new SilkRulerMark(
             x,
             chipLeft,
             chipWidth,
             Money(price),
-            "هامش " + margin.ToString("N0", CultureInfo.InvariantCulture) + "٪",
+            margin is { } marginValue
+                ? "هامش " + marginValue.ToString("N0", CultureInfo.InvariantCulture) + "٪"
+                : "هامش " + MoneyFormat.Placeholder,
             amber ? "#F6D79A" : "#8FE7C4",
             amber ? "#33E0A02B" : "#2E4FD1A5",
             amber ? "#73E0A02B" : "#734FD1A5"));
