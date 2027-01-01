@@ -22,10 +22,7 @@ concurrency:
   # main بياخد تشغيل كامل لكل دفعة — مفيش إلغاء. قبل كده كل push على main كان بيلغي
   # تشغيل اللي قبله (cancel-in-progress: true)، فمافيش تشغيل على main كان بيكمل،
   # و«main أخضر» مكانش قابل للتحقق أصلاً. الإلغاء بقى للفروع والـPRs بس.
-  # على main كل كوميت بياخد مجموعته الخاصة: مفيش إلغاء ومفيش إزاحة للران المنتظر.
-  # قبل كده الرانات المعلّقة على main كانت بتتلغي بـ«higher priority waiting request»
-  # كل ما push جديد يوصل، فمافيش لحظة نعرف فيها إن main سليم.
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || 'shared' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
