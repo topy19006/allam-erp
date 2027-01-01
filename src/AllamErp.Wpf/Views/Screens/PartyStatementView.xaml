@@ -177,7 +177,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="RunningBalance" Text="{Binding BalanceLabel}"
-                                                   Style="{StaticResource NumericCell}" FontWeight="SemiBold" />
+                                                   Style="{StaticResource NumericCellStandalone}" FontWeight="SemiBold" />
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsNegativeBalance}" Value="True">
                                                 <Setter TargetName="RunningBalance" Property="Foreground"

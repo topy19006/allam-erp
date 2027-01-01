@@ -103,7 +103,7 @@
         </Style>
         <!-- خلايا جدول «أحدث الفواتير»: الأرقام والتواريخ LTR بهوامش 4 مش 10، عشان
              العمود يبقى كفايته وما يتقصش أول خانة (1,000 كانت بتطلع ,000 و01/01/2027 كانت /01/2027). -->
-        <Style x:Key="InvoiceCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+        <Style x:Key="InvoiceCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
             <Setter Property="Margin" Value="4,0" />
         </Style>
         <Style x:Key="InvoiceDateCell" TargetType="TextBlock" BasedOn="{StaticResource MoneyText}">

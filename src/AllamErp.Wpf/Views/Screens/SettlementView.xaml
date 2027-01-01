@@ -169,7 +169,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الأجر المعتمد (أساسي + بدل)" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding LastWageLabel}" Style="{StaticResource NumericCell}"
+                        <TextBlock Grid.Column="1" Text="{Binding LastWageLabel}" Style="{StaticResource NumericCellStandalone}"
                                    Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
                     </Grid>
                 </Border>

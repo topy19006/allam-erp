@@ -21,7 +21,7 @@
                            FlowDirection="LeftToRight" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource Body}"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
-                <TextBlock Grid.Column="2" Text="{Binding RollupBalance}" Style="{StaticResource NumericCell}"
+                <TextBlock Grid.Column="2" Text="{Binding RollupBalance}" Style="{StaticResource NumericCellStandalone}"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="3" Text="{Binding KindLabel}" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" HorizontalAlignment="Center" />

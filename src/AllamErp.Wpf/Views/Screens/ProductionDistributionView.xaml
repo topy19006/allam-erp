@@ -186,10 +186,10 @@
                                                        FontWeight="SemiBold" />
                                             <TextBlock Grid.Column="1" Text="{Binding Worker}" Style="{StaticResource Body}"
                                                        TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
+                                            <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCellStandalone}"
                                                        FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
  />
-                                            <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                            <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCellStandalone}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}"
  />
                                             <TextBlock Grid.Column="4" Text="{Binding LoadLabel}" Style="{StaticResource Caption}"

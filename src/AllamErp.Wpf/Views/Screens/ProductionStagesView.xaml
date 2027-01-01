@@ -251,14 +251,14 @@
                                                                 </Border>
                                                             </StackPanel>
 
-                                                            <TextBlock Grid.Column="1" Text="{Binding CompletedLabel}" Style="{StaticResource NumericCell}"
+                                                            <TextBlock Grid.Column="1" Text="{Binding CompletedLabel}" Style="{StaticResource NumericCellStandalone}"
                                                                        FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                                        HorizontalAlignment="Stretch" />
-                                                            <TextBlock Grid.Column="2" Text="{Binding AvailableLabel}" Style="{StaticResource NumericCell}"
+                                                            <TextBlock Grid.Column="2" Text="{Binding AvailableLabel}" Style="{StaticResource NumericCellStandalone}"
                                                                        FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                                        HorizontalAlignment="Stretch"
                                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
-                                                            <TextBlock Grid.Column="3" Text="{Binding RemainingLabel}" Style="{StaticResource NumericCell}"
+                                                            <TextBlock Grid.Column="3" Text="{Binding RemainingLabel}" Style="{StaticResource NumericCellStandalone}"
                                                                        FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                                        HorizontalAlignment="Stretch"
                                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -274,7 +274,7 @@
                                                                            Margin="0,4,0,0" />
                                                             </StackPanel>
 
-                                                            <TextBlock Grid.Column="5" Text="{Binding DatesLabel}" Style="{StaticResource NumericCell}"
+                                                            <TextBlock Grid.Column="5" Text="{Binding DatesLabel}" Style="{StaticResource NumericCellStandalone}"
                                                                        FontSize="{StaticResource FontSmall}"
                                                                        Foreground="{DynamicResource SecondaryInkBrush}"
                                                                        TextAlignment="Right" HorizontalAlignment="Stretch"

@@ -224,7 +224,7 @@
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -235,7 +235,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ph:LateBadge Grid.Column="0" Days="{Binding Days}" VerticalAlignment="Center" />
                                     </Grid>
-                                    <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch" />
                                 </Grid>
@@ -291,14 +291,14 @@
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="2" Text="{Binding Remaining}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch" />
-                                    <TextBlock Grid.Column="3" Text="{Binding PerDay}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="3" Text="{Binding PerDay}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                                TextAlignment="Right" HorizontalAlignment="Stretch"
                                                Foreground="{DynamicResource PrimaryBrush}" />

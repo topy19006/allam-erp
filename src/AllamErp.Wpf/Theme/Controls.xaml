@@ -74,7 +74,6 @@
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <!-- نفس قاعدة MoneyText: LTR + محاذاة يمين عشان الخلية تقعد تحت رأس عمودها -->
         <Setter Property="TextAlignment" Value="Right" />
-        <Setter Property="Margin" Value="10,0" />
         <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -84,6 +83,14 @@
         <!-- شبكة أمان: الرقم اللي أطول من عموده بيبان «…» مش بيتقص من أوله.
              القص الصامت بيدي رقم صحيح الشكل غلط القيمة (9,299,749,869.00 → 749,869.00). -->
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- النسخة اللي بتتقعد على TextBlock برّه جدول.
+         جوه الجدول الخلية نفسها عندها Padding="10,0" (شوف ستايل DataGridCell تحت)،
+         فالهامش على النص كان بيتحسب مرتين = 20px من كل ناحية، والرقم كان بيتقص.
+         برّه الجدول مفيش Padding خلية، فالهامش هنا هو اللي بيفصل الرقم عن الحد. -->
+    <Style x:Key="NumericCellStandalone" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+        <Setter Property="Margin" Value="10,0" />
     </Style>
 
     <Style x:Key="ColumnHeader" TargetType="TextBlock">

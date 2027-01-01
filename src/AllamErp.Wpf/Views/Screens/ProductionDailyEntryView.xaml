@@ -223,7 +223,7 @@
                                                      ph:GridKeyboard.SelectAllOnFocus="True"
                                                      AutomationProperties.Name="{Binding Name, StringFormat=دقايق العمل للعامل {0}}" />
                                             <TextBlock Grid.Column="4" Text="{Binding RowTotalLabel}"
-                                                       Style="{StaticResource NumericCell}" FontWeight="Bold"
+                                                       Style="{StaticResource NumericCellStandalone}" FontWeight="Bold"
                                                        TextAlignment="Right" HorizontalAlignment="Stretch"
                                                        VerticalAlignment="Center" />
 
