@@ -170,19 +170,19 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="95"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="95" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="95"
+                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="95" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="85"
+                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="85" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
