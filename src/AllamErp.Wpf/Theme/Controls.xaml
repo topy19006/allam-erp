@@ -697,6 +697,8 @@
     </Style>
 
     <Style x:Key="SidebarItem" TargetType="RadioButton">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontNavItem}" />
         <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
@@ -756,6 +758,8 @@
 
     <!-- بند الشاشة جوه القسم: صف ٢٨px، بادئة ٣٨px من اليمين، نقطة ٣px، والنشط نقطة mint -->
     <Style x:Key="NavButton" TargetType="Button">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="11.6" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -797,6 +801,8 @@
 
     <!-- سطر «كل شاشات القسم» — بيظهر بس لما القسم فيه أكتر من ٥ شاشات -->
     <Style x:Key="NavMoreButton" TargetType="Button">
+        <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRingVisual}" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="11" />

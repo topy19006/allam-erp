@@ -137,6 +137,8 @@
                                 <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70">
                                     <DataGridCheckBoxColumn.ElementStyle>
                                         <Style TargetType="CheckBox">
+                                            <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                             <Setter Property="HorizontalAlignment" Value="Center" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                         </Style>
@@ -145,6 +147,8 @@
                                 <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70">
                                     <DataGridCheckBoxColumn.ElementStyle>
                                         <Style TargetType="CheckBox">
+                                            <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
+                                            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
                                             <Setter Property="HorizontalAlignment" Value="Center" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                         </Style>

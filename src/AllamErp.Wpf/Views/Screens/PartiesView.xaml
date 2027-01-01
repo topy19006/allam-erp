@@ -9,6 +9,8 @@
     <UserControl.Resources>
         <conv:InitialsBrushConverter x:Key="InitialsBrush" />
         <Style x:Key="KindChip" TargetType="RadioButton">
+            <!-- حلقة تركيز: القالب المخصص ده كان مابيعرضش أي إشارة للتركيز بالكيبورد -->
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
