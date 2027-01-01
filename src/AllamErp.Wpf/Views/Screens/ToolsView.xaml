@@ -228,7 +228,7 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" MinWidth="130" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
@@ -255,7 +255,7 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" MinWidth="130" />
                                     <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="Auto" MinWidth="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
