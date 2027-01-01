@@ -89,14 +89,6 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string totals = string.Empty;
 
-    /// <summary>
-    /// تنبيه «تكلفة مش مسجّلة»: لما تكلفة الفواتير صفر، الربح بيطلع = الإيراد والهامش 100% —
-    /// رقم صح حسابيًا ومضلل على الشاشة. السطر ده بيقول السبب بدل ما الهامش يبان نهائي.
-    /// </summary>
-    [ObservableProperty] private string costWarning = string.Empty;
-
-    [ObservableProperty] private bool hasCostWarning;
-
     public SalesAnalysisViewModel(SalesService sales)
     {
         _sales = sales;
@@ -117,7 +109,55 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
     [ObservableProperty] private bool isSearching;
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
@@ -161,17 +201,13 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
                  $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
 
-        var (noCostInvoices, noCostRevenue) = await _sales.InvoicesWithoutCostAsync(from, to);
-        CostWarning = CostWarningText(noCostInvoices, MoneyFormat.Amount(noCostRevenue));
-        HasCostWarning = CostWarning.Length > 0;
+        completed = true;
     }
-
-    /// <summary>نص التنبيه — دالة مستقلة عشان التيست يقيس النص المعروض نفسه.</summary>
-    internal static string CostWarningText(int invoices, string revenue) =>
-        invoices <= 0
-            ? string.Empty
-            : $"{invoices.ToString(CultureInfo.InvariantCulture)} فاتورة ({revenue}) من غير تكلفة بضاعة مسجّلة — " +
-              "الربح والنسبة فوق أعلى من الحقيقي: الربح = الإيراد.";
+    finally
+    {
+        EndLoadVisual(completed);
+    }
+    }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
 
