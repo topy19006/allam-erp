@@ -1,0 +1,56 @@
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\SewingPrints.cs(38,9): warning CS0618: 'Settings.UseEnvironmentFonts' is obsolete: 'This setting has been renamed since version 2026.9. Please use the UseSystemFonts property.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\AdminPdfDocuments.cs(29,9): warning CS0618: 'Settings.UseEnvironmentFonts' is obsolete: 'This setting has been renamed since version 2026.9. Please use the UseSystemFonts property.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\AppDbContext.cs(307,17): warning CS0618: 'IReadOnlyEntityType.GetQueryFilter()' is obsolete: 'Use GetDeclaredQueryFilters() instead.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ArabicFonts.cs(41,13): warning CS0618: 'Settings.UseEnvironmentFonts' is obsolete: 'This setting has been renamed since version 2026.9. Please use the UseSystemFonts property.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ArabicFonts.cs(63,13): warning CS0618: 'FontManager.RegisterFont(Stream)' is obsolete: 'Since version 2026.9 this method has been renamed. Please use the RegisterFontFromStream method.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Integrations\IntegrationRegistration.cs(24,28): warning CS0618: 'EtaInvoiceService' is obsolete: 'استخدم EtaInvoicingService مباشرة — الواجهة دي موجودة للتوافق بس.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ArabicFonts.cs(96,21): warning CS0618: 'FontManager.RegisterFont(Stream)' is obsolete: 'Since version 2026.9 this method has been renamed. Please use the RegisterFontFromStream method.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ProductionPrints.cs(40,9): warning CS0618: 'Settings.UseEnvironmentFonts' is obsolete: 'This setting has been renamed since version 2026.9. Please use the UseSystemFonts property.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ProductionPrints.cs(453,9): warning CS0618: 'Settings.UseEnvironmentFonts' is obsolete: 'This setting has been renamed since version 2026.9. Please use the UseSystemFonts property.' [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Reporting\ReportExporter.cs(641,36): warning CS8604: Possible null reference argument for parameter 'text' in 'string ReportExporter.Paragraph(string text, int halfPoints, bool bold = false, string? color = null, int spaceBefore = 0)'. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Backup\BackupService.cs(125,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Backup\BackupService.cs(296,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Backup\BackupService.cs(300,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Security\SqlCipherBootstrapper.cs(12,6): warning CA2255: The 'ModuleInitializer' attribute is only intended to be used in application code or advanced source generator scenarios (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2255) [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(221,36): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(329,40): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(533,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(534,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(806,32): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\Persistence\DatabaseUpgradeService.cs(865,22): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [D:\a\allam-erp\allam-erp\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj]
+samples\01-إذن-تسليم.pdf
+samples\02-كشف-مستحقات.pdf
+samples\03-توزيع-عمل.pdf
+samples\04-ملصقات.pdf
+samples\05-إيصال-حراري.pdf
+samples\06-كشف-حساب.pdf
+samples\07-سند-صرف.pdf
+samples\08-شهادة-خصم.pdf
+samples\09-فاتورة-ضريبية-بخصم.pdf
+samples\paper-01-invoice.pdf
+   01-invoice · فاتورة ضريبية · صفحات: 1
+samples\paper-02-workorder.pdf
+   02-workorder · أمر شغل · صفحات: 1
+samples\paper-03a-silk.pdf
+   03a-silk · كارت سلك سكرين · صفحات: 4
+samples\paper-03b-sewing.pdf
+   03b-sewing · كارت خياطة · صفحات: 1
+samples\paper-04-costsheet.pdf
+   04-costsheet · ورقة تكلفة · صفحات: 1
+samples\paper-05-warehouse.pdf
+   05-warehouse · إذن صرف مخزن · صفحات: 1
+samples\paper-06-voucher.pdf
+   06-voucher · قسيمة قبض · صفحات: 1
+samples\paper-06b-voucher-pay.pdf
+   06b-voucher-pay · قسيمة دفع · صفحات: 1
+samples\paper-07-report.pdf
+   07-report · تقرير المبيعات والإنتاج · صفحات: 1
+samples\paper-08-delivery.pdf
+   08-delivery · إذن تسليم · صفحات: 1
+samples\paper-09-separation-sheet.pdf
+   09-separation-sheet · ورقة شبلونات · صفحات: 4
+samples\paper-10-payslip.pdf
+   10-payslip · كشف راتب · صفحات: 1
+samples\12-ميزان-المراجعة.pdf
+   ميزان: 25 حساب · مدين 3,763,720.00 · دائن 3,763,720.00 · متوازن: True
+done
