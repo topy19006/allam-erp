@@ -144,7 +144,9 @@ public sealed class AppResourceCoverageTests
         var expectedKeys = KeyDefinition.Matches(original).Select(m => m.Groups[1].Value).Distinct().ToList();
         expectedKeys.Should().NotBeEmpty("App.xaml لازم يعرّف مفاتيح");
 
-        var injected = original.Replace(">", ">\f", 1);
+        var rootEnd = original.IndexOf('>');
+        rootEnd.Should().BeGreaterThan(0, "App.xaml لازم يبدأ بوسم");
+        var injected = original[..(rootEnd + 1)] + "\f" + original[(rootEnd + 1)..];
         injected.Should().Contain("\f", "التست لازم يحقن محرف تحكم فعلي");
 
         var temp = Path.Combine(Path.GetTempPath(), "app-xaml-0c-" + Guid.NewGuid().ToString("N") + ".xaml");
