@@ -36,7 +36,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 18;
+    public const int CurrentVersion = 17;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
