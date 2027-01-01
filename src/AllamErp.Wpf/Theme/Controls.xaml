@@ -1026,6 +1026,8 @@
 
     <!-- ===== منتقي التاريخ: نفس شكل باقي الحقول (٤٠px، نصف قطر ١١) بدل الشكل الخام ===== -->
     <Style x:Key="AppDatePickerText" TargetType="DatePickerTextBox">
+        <!-- الأرقام العربية بتتحوّل لأسكي قبل ما الـDatePicker يبارس — «٠١/٠١/٢٠٢٧» كانت بترجع للقيمة القديمة -->
+        <Setter Property="controls:DateInputNormalizer.Normalize" Value="True" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -1047,8 +1049,13 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Height" Value="{StaticResource ControlHeight}" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
-        <!-- التاريخ المعروض في الخانة يوم/شهر/سنة (ar-EG)، والقيمة جوه الكود تفضل تاريخ عادي -->
-        <Setter Property="Language" Value="ar-EG" />
+        <!--
+            صيغة العرض يوم/شهر/سنة **بأصفار بادئة**: ar-EG صيغتها القصيرة d/M/yyyy (بتطلع 1/1/2027
+            وبتحقن علامات RTL مخفية U+200F)، فبنستخدم en-GB للخانة نفسها (dd/MM/yyyy وبارس واضح:
+            03/04/2027 = ٣ أبريل). التقويم بيفضل عربي لأن Language بتتحط عليه لوحده في التمبلت.
+            القيمة جوه الكود تفضل DateTime عادي — التغيير في العرض والبارس بس.
+        -->
+        <Setter Property="Language" Value="en-GB" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -1098,8 +1105,11 @@
                                     <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSofter}"
                                             BorderThickness="1" CornerRadius="{StaticResource InnerRadius}" Padding="6" Margin="0,4,0,0"
                                             Effect="{DynamicResource PopoverShadow}">
+                                        <!-- التقويم عربي زي الأول — لو ورث en-GB من الـDatePicker
+                                             أسماء الشهور كانت بقت إنجليزي في واجهة عربية. -->
                                         <Calendar x:Name="PART_Calendar" BorderThickness="0"
                                                   Background="{DynamicResource CardBrush}"
+                                                  Language="ar-EG"
                                                   FlowDirection="RightToLeft" />
                                     </Border>
                                 </Popup>
