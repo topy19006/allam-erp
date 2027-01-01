@@ -28,8 +28,11 @@ public class JournalPostingTests
         (await db.Users.CountAsync(u => u.UserName == "admin")).Should().Be(1);
         (await db.Accounts.CountAsync()).Should().BeGreaterThan(20);
         (await db.AccountMappings.CountAsync()).Should().Be(AccountKeys.All.Length);
-        (await db.FiscalYears.CountAsync()).Should().Be(1);
-        (await db.FiscalPeriods.CountAsync()).Should().Be(12);
+        // سنة النهاردة تحديدًا: قاعدة الاختبار ممكن يكون فيها سنين تانية (تشغيل عدّى نص الليل)،
+        // والعدد الكلي مش معناه حاجة.
+        var currentYear = new SystemClock().Today.Year;
+        (await db.FiscalYears.CountAsync(y => y.YearCode == currentYear)).Should().Be(1);
+        (await db.FiscalPeriods.CountAsync(p => p.FiscalYear!.YearCode == currentYear)).Should().Be(12);
     }
 
     [SkippableFact]
@@ -88,7 +91,9 @@ public class JournalPostingTests
         Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
-        var period = await db.FiscalPeriods.SingleAsync(p => p.PeriodNo == 4);
+        // رقم الفترة مش فريد عبر السنين — لازم يتقيّد بالسنة اللي القيد بيقع فيها.
+        var year = await FiscalYearTestSeed.EnsureYearAsync(db, 2026);
+        var period = await db.FiscalPeriods.SingleAsync(p => p.FiscalYearId == year.Id && p.PeriodNo == 4);
         period.Status = FiscalStatus.Closed;
         await db.SaveChangesAsync();
 
@@ -106,7 +111,7 @@ public class JournalPostingTests
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("journal.periodClosed");
 
-        period = await db.FiscalPeriods.SingleAsync(p => p.PeriodNo == 4);
+        period = await db.FiscalPeriods.SingleAsync(p => p.FiscalYearId == year.Id && p.PeriodNo == 4);
         period.Status = FiscalStatus.Open;
         await db.SaveChangesAsync();
     }
