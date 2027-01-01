@@ -193,7 +193,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         ProgressPct = page.Summary.Total <= 0m
             ? 0d
             : Math.Round((double)(page.Summary.Collected / page.Summary.Total * 100m), 0);
-        PeriodLabel = $"{from:dd/MM} — {to:dd/MM}";
+        PeriodLabel = $"{from:dd/MM/yyyy} — {to:dd/MM/yyyy}";
 
         _allDebtors.Clear();
         // الترتيب في الذاكرة: الرصيد مخزّن نص على SQLite، فترتيب SQL بيطلع أبجدي

@@ -50,10 +50,13 @@ public partial class App : System.Windows.Application
 
         // الكولتور هو اللي بيحدد ترتيب يوم/شهر/سنة في DatePicker (مش Language)،
         // فبنثبته قبل أي واجهة عشان التواريخ تطلع يوم/شهر/سنة على أي جهاز.
-        System.Globalization.CultureInfo.DefaultThreadCurrentCulture =
-            new System.Globalization.CultureInfo("ar-EG");
-        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture =
-            new System.Globalization.CultureInfo("ar-EG");
+        // وصيغة التاريخ الموحّدة: يوم/شهر/سنة بأصفار بادئة (dd/MM/yyyy). ar-EG الأصلية
+        // صيغتها d/M/yyyy، فخانة التاريخ كانت بتقرا «1/1/2027» وسطور التقارير «01/01/2027» —
+        // صيغتين لنفس الحقل على نفس الشاشة.
+        var culture = (System.Globalization.CultureInfo)new System.Globalization.CultureInfo("ar-EG").Clone();
+        culture.DateTimeFormat.ShortDatePattern = "dd/MM/yyyy";
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
 
         // كل نافذة بتفتح بحركة دخول خفيفة (تلاشي + تكبير من ٠.٩٦).
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
