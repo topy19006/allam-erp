@@ -56,6 +56,7 @@ public sealed class CustomerStatementTests : IDisposable
             OpeningBalance = 1000m, Balance = 1000m
         };
         db.Customers.Add(customer);
+        db.CashBoxes.Add(new CashBox { Code = "CB-ST", Name = "خزينة كشف الحساب" });
         await db.SaveChangesAsync();
         return (db, customer, new ReportsAnalyticsService((IInsightsDbContext)db,
             _scope.ServiceProvider.GetRequiredService<IClock>()));
@@ -85,6 +86,7 @@ public sealed class CustomerStatementTests : IDisposable
         db.Vouchers.Add(new Voucher
         {
             VoucherNumber = "REC-DEC-1", VoucherType = "receipt", PartyType = "customer", PartyId = customer.Id,
+            CashBoxId = db.CashBoxes.Select(c => c.Id).First(),
             Amount = 200m, BaseAmount = 200m, VoucherDate = new DateOnly(2026, 12, 10), Status = "posted",
             CreatedAt = DateTime.UtcNow
         });
