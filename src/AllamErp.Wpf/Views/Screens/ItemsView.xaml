@@ -52,13 +52,13 @@
             <!-- ٣) أرقام المخزون -->
             <UniformGrid Columns="2" x:Name="SummaryCard">
                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
-                        Padding="{StaticResource CardPadding}">
+                        Padding="{StaticResource CardPadding}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                     <StackPanel>
                         <TextBlock Text="أصناف في المخازن" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding SummaryItems}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                     <StackPanel>
                         <TextBlock Text="صنف تحت الحد الأدنى" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding SummaryLow}" Style="{StaticResource KpiNumber}"
@@ -183,7 +183,7 @@
 
                     <!-- الجدول -->
                     <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}"
-                              VerticalScrollBarVisibility="Auto" MaxHeight="430" MinHeight="260"
+                              VerticalScrollBarVisibility="Auto" MaxHeight="430"
                               AutomationProperties.Name="جدول أصناف المخزون">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn MinWidth="124" Header="الكود" Width="1.1*">

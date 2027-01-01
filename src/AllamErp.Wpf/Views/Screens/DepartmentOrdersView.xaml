@@ -94,7 +94,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,16,0"
-                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}">
+                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -120,7 +120,7 @@
             </Border>
 
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,16,0"
-                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}">
+                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -146,7 +146,7 @@
             </Border>
 
             <Border Grid.Column="2" Style="{StaticResource MotionCard}"
-                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}">
+                    Padding="{StaticResource CardPadding}" MinHeight="{StaticResource KpiRowHeight}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -176,7 +176,7 @@
         <!-- ٣) نموذج أمر جديد -->
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}"
                 Margin="0,16,0,0"
-                Visibility="{Binding IsNewOrderOpen, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding IsNewOrderOpen, Converter={StaticResource BoolToVis}}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -255,10 +255,10 @@
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource FieldCap}" />
+                        <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="خامة العميل للوحدة" />
+                                 AutomationProperties.Name="بضاعة العميل للوحدة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,0,12">
                         <TextBlock Text="ألوان / شبلونات (طباعة)" Style="{StaticResource FieldCap}" />
@@ -295,7 +295,7 @@
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}"
                 Margin="0,16,0,0"
                 DataContext="{Binding DepartmentForm}"
-                Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
             <!-- البانل بيعرض فورم القسم عن طريق نوع الـViewModel مش فورم الخياطة بالاسم.
                  قسم السلك الـDataContext بتاعه SilkOrderFormViewModel، ولما الفورم يتحط بالاسم
                  كل الـbindings بتاعته بتفشل (٣٦ خطأ) وهو مخفي أصلاً — الـDataTemplate بيرسم
@@ -419,7 +419,7 @@
         <!-- ٥) الأمر المفتوح: نوع التشغيل والتكلفة والربح -->
         <Border Grid.Row="4" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}"
                 Margin="0,16,0,0"
-                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.2*" />
@@ -560,10 +560,10 @@
                                      AutomationProperties.Name="تطبيع عند الغير على الأمر" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource FieldCap}" />
+                            <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldCap}" />
                             <TextBox Style="{StaticResource AppTextBox}"
                                      FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="خامة العميل على الأمر" />
+                                     AutomationProperties.Name="بضاعة العميل على الأمر" />
                         </StackPanel>
                     </Grid>
 
