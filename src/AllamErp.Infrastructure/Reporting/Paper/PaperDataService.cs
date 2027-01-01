@@ -491,6 +491,22 @@ public sealed class PaperDataService
             new[] { "الأفلام جاهزة", job.FilmReady ? "أيوه" : "لأ" },
             new[] { "الشبلونات جاهزة", job.ScreensReady ? "أيوه" : "لأ" });
 
+        // المشاوير من سجلات أمر الإنتاج المربوط — نفس المصدر اللي المسير والتكلفة بيقروا منه.
+        // الأرقام زي ما كانت بالحرف: داخل = سليم + تالف، سليم = المنجز، تالف = الهالك.
+        var silkRuns = new List<(DateOnly WorkDate, string Stage, int QtyIn, int QtyOut, int QtyDefect)>();
+        if (job.ProductionOrderId is int runsOrderId)
+        {
+            silkRuns = (await (from log in _db.ProductionLogs.AsNoTracking()
+                               join stage in _db.ProductionStages.AsNoTracking() on log.StageId equals (int?)stage.Id
+                               where log.ProductionOrderId == runsOrderId
+                               orderby log.WorkDate
+                               select new { log.WorkDate, stage.Name, log.QtyGood, log.QtyDefect })
+                    .Take(8)
+                    .ToListAsync(cancellationToken))
+                .Select(x => (x.WorkDate, x.Name, x.QtyGood + x.QtyDefect, x.QtyGood, x.QtyDefect))
+                .ToList();
+        }
+
         var runs = Table(new[]
         {
             new PaperColumn("التاريخ", 80, true),
@@ -499,15 +515,10 @@ public sealed class PaperDataService
             new PaperColumn("سليم", 60, true),
             new PaperColumn("تالف", 60, true),
             new PaperColumn("توقيع", 110)
-        }, (await _db.PrintingStageLogs.AsNoTracking()
-                .Where(l => l.JobId == jobId)
-                .OrderBy(l => l.WorkDate)
-                .Take(8)
-                .ToListAsync(cancellationToken))
-            .Select(l => new[]
+        }, silkRuns.Select(r => new[]
             {
-                D(l.WorkDate), l.Stage, l.QtyIn.ToString(CultureInfo.InvariantCulture),
-                l.QtyOut.ToString(CultureInfo.InvariantCulture), l.QtyDefect.ToString(CultureInfo.InvariantCulture), ""
+                D(r.WorkDate), r.Stage, r.QtyIn.ToString(CultureInfo.InvariantCulture),
+                r.QtyOut.ToString(CultureInfo.InvariantCulture), r.QtyDefect.ToString(CultureInfo.InvariantCulture), ""
             }));
 
         var checks = await ChecksTableAsync("doc.silk.checks",

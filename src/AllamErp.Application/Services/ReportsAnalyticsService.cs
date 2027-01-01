@@ -191,6 +191,11 @@ public sealed class ReportsAnalyticsService
             var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
             var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
             var linkedJobs = printingJobs.Where(j => j.ProductionOrderId == order.Id && jobCosts.ContainsKey(j.Id)).ToList();
+            // العمالة اللي اتنسبت لشغلانة طباعة بتتحسب في حصتها (linkedCost تحت) — فبتتشال من
+            // أجر الأمر نفسه عشان مفيش سجل يتعدّد مرتين.
+            var jobLabour = RoundingPolicy.Money(linkedJobs.Sum(j =>
+                jobCosts[j.Id].Labour - jobCosts[j.Id].LinkedOrderLabour));
+            laborCost = Math.Max(0m, laborCost - jobLabour);
             // حصة الشغلانة المربوطة = التعريف الواحد ناقص أجور مراحل أمر الإنتاج، لأن الأجور دي
             // داخلة أصلاً في laborCost فوق — جمع الاتنين كان بيضخّم التكلفة ٣٠٠ على كل أمر مربوط.
             var linkedCost = RoundingPolicy.Money(linkedJobs.Sum(j =>

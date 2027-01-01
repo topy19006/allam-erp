@@ -186,11 +186,21 @@ public sealed class ProfitabilityService
                     ? PrintingJobCostService.OrderShare(linkedFigures)
                     : 0m)));
 
+        // العمالة اللي اتنسبت لشغلانة طباعة بتتحسب في تكلفة الشغلانة — فبتتشال من أجر الأمر
+        // نفسه عشان مفيش سجل يتعدّد مرتين.
+        var jobLabourByOrder = linkedJobs
+            .GroupBy(j => j.OrderId)
+            .ToDictionary(g => g.Key, g => g.Sum(j => jobCosts.TryGetValue(j.JobId, out var jc)
+                ? jc.Labour - jc.LinkedOrderLabour
+                : 0m));
+
         var orderProfits = new List<OrderProfit>(orders.Count);
         foreach (var order in orders)
         {
+            var ownWages = Math.Max(0m, sewingWages.GetValueOrDefault(order.Id)
+                                        - jobLabourByOrder.GetValueOrDefault(order.Id));
             var actual = RoundingPolicy.Money(sewingMaterials.GetValueOrDefault(order.Id)
-                                              + sewingWages.GetValueOrDefault(order.Id)
+                                              + ownWages
                                               + sewingWaste.GetValueOrDefault(order.Id));
             var (orderSewingCost, basis) = actual > 0m
                 ? (actual, "actual")
@@ -266,8 +276,8 @@ public sealed class ProfitabilityService
             .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.ProductionOrderId == orderId))
             .SumAsync(l => l.TotalCost, cancellationToken);
 
-        var wages = await _db.ProductionLogs.Where(l => l.ProductionOrderId == orderId)
-            .SumAsync(l => l.Wage, cancellationToken);
+        // أجر الأمر نفسه = كل سجلاته ناقص اللي اتنسب لشغلانة طباعة مربوطة (بيتحسب في تكلفة الشغلانة).
+        var wages = await PrintingJobLabour.OrderOwnLabourAsync(_db, orderId, cancellationToken);
 
         var waste = await _db.WasteLogs.Where(w => w.ProductionOrderId == orderId)
             .SumAsync(w => w.CostValue, cancellationToken);
@@ -289,10 +299,10 @@ public sealed class ProfitabilityService
         var costLines = await _db.PrintingCostLines.Where(c => jobIds.Contains(c.JobId))
             .SumAsync(c => c.Amount, cancellationToken);
         var materials = (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
-        var wages = await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
-            .SumAsync(s => s.Wage, cancellationToken);
-
-        return RoundingPolicy.Money(costLines + materials + wages);
+        // أجور الشغلانة من المصدر الواحد (ProductionLogs) بقاعدة PrintingJobLabour.
+        // اللي اتنسب للشغلانة هنا، واللي فضل بيتحسب على الأمر في SewingCostAsync — مفيش سجل مرتين.
+        var jobLabour = (await PrintingJobLabour.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum(v => v.Labour);
+        return RoundingPolicy.Money(costLines + materials + jobLabour);
     }
 
     private sealed class KeyAmount

@@ -650,8 +650,16 @@ public sealed partial class ReportsInsightsService
         var entered = logs.Sum(l => l.QtyGood + l.QtyDefect);
         var exited = await _db.DeliveryNotes.Where(d => d.DeliveryDate == day)
             .SumAsync(d => (int?)d.Qty, cancellationToken) ?? 0;
-        var printed = await _db.PrintingStageLogs.Where(s => s.WorkDate == day)
-            .SumAsync(s => (int?)s.QtyOut, cancellationToken) ?? 0;
+        // «المطبوع» = سجلات مرحلة الطباعة على أوامر إنتاج أوامر السلك — نفس الرقم القديم بالحرف.
+        var silkOrderIds = _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted && j.ProductionOrderId != null)
+            .Select(j => j.ProductionOrderId!.Value);
+        var printed = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.WorkDate == day && l.StageId != null && silkOrderIds.Contains(l.ProductionOrderId))
+            .Join(_db.ProductionStages.AsNoTracking(), l => l.StageId, stage => (int?)stage.Id,
+                (l, stage) => new { l.QtyGood, stage.Name })
+            .Where(x => x.Name == "طباعة")
+            .SumAsync(x => (int?)x.QtyGood, cancellationToken) ?? 0;
         var minutes = logs.Sum(l => l.MinutesWorked);
         var pieces = logs.Sum(l => l.QtyGood);
         var avgMinutes = pieces > 0 ? Math.Round((decimal)minutes / pieces, 1, MidpointRounding.AwayFromZero) : 0m;
