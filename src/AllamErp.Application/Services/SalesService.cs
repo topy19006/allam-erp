@@ -411,8 +411,20 @@ public sealed partial class SalesService
 
         // الفاتورة بتتحفظ الأول عشان القيد ياخد رقمها الحقيقي كمرجع (المطابقة بتعتمد على المرجع).
         _db.Invoices.Add(invoice);
+        var quoteStatusBefore = sourceQuote?.Status;
         if (sourceQuote is not null) sourceQuote.Status = "invoiced";
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // الحفظ فشل: الصف اترجع، بس الكيان بيفضل متتبَّع بالـId اللي القاعدة أدّته له قبل
+            // التراجع. أول فاتورة تانية في نفس الـcontext بتاخد نفس الـId، فبتقع برسالة تتبّع
+            // مش مفهومة بدل سبب الفشل الحقيقي. بنشيله قبل ما نرمي الاستثناء الأصلي زي ما هو.
+            DetachInvoice(invoice, sourceQuote, quoteStatusBefore);
+            throw;
+        }
 
         if (!zeroValueInvoice)
         {
@@ -422,6 +434,10 @@ public sealed partial class SalesService
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
+                // نفس الحكاية: الـrollback شال الصف والكيان لسه متتبَّع بـId مش موجود في القاعدة.
+                // من غير شيله، الفاتورة اللي بعدها بتاخد نفس الـId وتقع بخطأ تتبّع بدل
+                // «لا توجد فترة مالية تغطي تاريخ القيد» أو أي سبب حقيقي تاني.
+                DetachInvoice(invoice, sourceQuote, quoteStatusBefore);
                 return Result.Failure<Invoice>(posted.Error);
             }
 
@@ -453,6 +469,22 @@ public sealed partial class SalesService
             newValueJson: $"total={totals.Total};quote={sourceQuote?.Id}", cancellationToken: cancellationToken);
 
         return Result.Success(invoice);
+    }
+
+    /// <summary>
+    /// بيشيل الفاتورة وسطورها من الـChangeTracker بعد فشل الحفظ أو التراجع، ويرجّع حالة عرض
+    /// السعر زي ما كانت. السبب: الكيان بيفضل متتبَّع بالـId اللي القاعدة أدّته له قبل التراجع،
+    /// وفاتورة تانية في نفس الـcontext بتاخد نفس الـId وتقع بخطأ تتبّع بدل سبب الفشل الحقيقي.
+    /// </summary>
+    private void DetachInvoice(Invoice invoice, Quote? sourceQuote, string? quoteStatusBefore)
+    {
+        foreach (var line in invoice.Lines.ToList())
+            _db.Entry(line).State = EntityState.Detached;
+
+        _db.Entry(invoice).State = EntityState.Detached;
+
+        // عرض السعر كان بيتعلّم «invoiced» قبل الحفظ؛ لو الفاتورة ما اتحفظتش لازم يرجع لحالته.
+        if (sourceQuote is not null) sourceQuote.Status = quoteStatusBefore ?? sourceQuote.Status;
     }
 
     /// <summary>Collects on one invoice. Never more than the remaining balance; excess belongs to a receipt voucher.</summary>
