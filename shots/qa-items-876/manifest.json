@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\qa-items-876\\Items-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "dark",
+    "File": "shots\\qa-items-876\\Items-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]

@@ -1,0 +1,2 @@
+Items-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
