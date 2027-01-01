@@ -81,6 +81,8 @@ jobs:
             $db = Join-Path $env:GITHUB_WORKSPACE "perf-$screen.db"
             if (Test-Path $db) { Remove-Item $db -Force -ErrorAction SilentlyContinue }
             $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
+            # تشخيص «الشاشة فضلت بتحمّل»: مين فتح التحميل وامتى، وستاكه لو عدّى ١٠ ثواني.
+            $env:ALLAM_LOAD_TRACE = '1'
             $args = @('--screen', $screen, '--perf-entries', $entries, '--perf-cap-ms', $cap,
                       '--width', '1280', '--height', '800', '--out', "perf/$screen.png")
             $extra = '${{ inputs.extra }}'
