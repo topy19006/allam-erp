@@ -185,6 +185,7 @@
                                 <Grid Grid.Row="1">
 <DataGrid Grid.Row="1" ItemsSource="{Binding Channels}" Margin="8,0,8,0" AutoGenerateColumns="False"
                           IsReadOnly="False" MaxHeight="320" VerticalScrollBarVisibility="Auto"
+                          KeyboardNavigation.TabNavigation="Continue"
                           AutomationProperties.Name="قنوات التحصيل والعمولات">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Code}" IsReadOnly="True" Width="Auto" MinWidth="110" />

@@ -252,6 +252,7 @@
                     </StackPanel>
                 </Grid>
                 <DataGrid ItemsSource="{Binding BatchRows}" CanUserAddRows="False" IsReadOnly="False"
+                        KeyboardNavigation.TabNavigation="Continue"
                           AutomationProperties.Name="كشف دفعة الإنتاج">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="العامل" Width="1.3*">
