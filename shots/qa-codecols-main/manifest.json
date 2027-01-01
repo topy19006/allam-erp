@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "SalesCredit",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-main\\SalesCredit-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-main\\Items-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
