@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using AllamErp.Shared;
 
 namespace AllamErp.Infrastructure.Services;
 
@@ -160,8 +161,14 @@ public static class CsvCodec
     }
 
     /// <summary>
-    /// رقم من خلية: بيتقبل العربي والإنجليزي، الفاصلة الألفية، والسالبة بين قوسين.
+    /// رقم من خلية CSV: بيتقبل العربي والإنجليزي، الفاصلة الألفية، والسالبة بين قوسين.
     /// بيرجّع false لو الخلية فيها حاجة مش رقم — الاستيراد بيبلّغ عنها بدل ما يحطها صفر.
+    ///
+    /// التحليل نفسه مش هنا: الأرقام العربية والأقواس وحروف العزل بقت في
+    /// <see cref="ArabicInput.TryNumber"/> (١ يناير ٢٠٢٧) — كان في تلات نسخ من نفس المنطق
+    /// والفرق بينهم هو اللي خلّى «(8,352.50)» تتحوّل رقم في الـCSV ونص في إكسل.
+    /// اللي فاضل هنا حاجة واحدة خاصة بالـCSV ومش موجودة في المشترك: الخلية الأوروبية
+    /// «1.234,50» — الفاصل اللي على اليمين هو العشري.
     /// </summary>
     public static bool TryParseDecimal(string? text, out decimal value)
     {
@@ -169,40 +176,37 @@ public static class CsvCodec
         var normalized = NormalizeDigits(text).Trim();
         if (normalized.Length == 0) return true;   // فاضي = صفر (اختياري في القوالب)
 
-        var negative = false;
-        if (normalized.StartsWith('(') && normalized.EndsWith(')'))
-        {
-            negative = true;
-            normalized = normalized[1..^1].Trim();
-        }
+        var resolved = ResolveDecimalSeparator(normalized);
+        if (ArabicInput.TryNumber(resolved, out value)) return true;
 
-        // الفاصل اللي على اليمين هو العشري: «1.234,50» أوروبي و«1,234.50» إنجليزي،
-        // وفاصلة واحدة وبعدها رقمين أو أقل = عشرية عربية «1234,50».
+        // آخر محاولة: ثقافة الجهاز (لو المستخدم كتب بفواصل غريبة)
+        return decimal.TryParse(resolved, NumberStyles.Number, CultureInfo.CurrentCulture, out value);
+    }
+
+    /// <summary>
+    /// الفاصل اللي على اليمين هو العشري: «1.234,50» أوروبي و«1,234.50» إنجليزي،
+    /// وفاصلة واحدة وبعدها رقمين أو أقل = عشرية عربية «1234,50».
+    /// </summary>
+    private static string ResolveDecimalSeparator(string normalized)
+    {
         var lastComma = normalized.LastIndexOf(',');
         var lastDot = normalized.LastIndexOf('.');
         if (lastComma >= 0 && lastDot >= 0)
         {
-            if (lastComma > lastDot) normalized = normalized.Replace(".", string.Empty).Replace(',', '.');
-            else normalized = normalized.Replace(",", string.Empty);
+            return lastComma > lastDot
+                ? normalized.Replace(".", string.Empty).Replace(',', '.')
+                : normalized.Replace(",", string.Empty);
         }
-        else if (lastComma >= 0)
+
+        if (lastComma >= 0)
         {
             var parts = normalized.Split(',');
-            normalized = parts.Length == 2 && parts[1].Length is > 0 and <= 2
+            return parts.Length == 2 && parts[1].Length is > 0 and <= 2
                 ? parts[0] + "." + parts[1]
                 : normalized.Replace(",", string.Empty);
         }
 
-        if (!decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
-                CultureInfo.InvariantCulture, out value))
-        {
-            // آخر محاولة: ثقافة الجهاز (لو المستخدم كتب بفواصل غريبة)
-            if (!decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.CurrentCulture, out value))
-                return false;
-        }
-
-        if (negative) value = -value;
-        return true;
+        return normalized;
     }
 
     /// <summary>نص الخلية لرقم في التصدير: نقطة عشرية، من غير فواصل ألفية.</summary>

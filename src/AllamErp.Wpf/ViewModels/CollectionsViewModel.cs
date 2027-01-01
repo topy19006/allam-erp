@@ -54,7 +54,8 @@ public sealed partial class CollectionsViewModel : ObservableObject
     [ObservableProperty] private PartyPick? selectedCustomer;
     [ObservableProperty] private SilkPickOption? selectedCashBox;
     [ObservableProperty] private string method = "cash";
-    [ObservableProperty] private string amount = "0";
+    // الخانة بتفتح فاضية بدل «0» — الصفر الجاهز بيعدّي بسرعة، والفاضي بيوقفك.
+    [ObservableProperty] private string amount = "";
     [ObservableProperty] private string reference = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string date = string.Empty;

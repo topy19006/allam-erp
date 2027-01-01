@@ -55,6 +55,9 @@
                     <TextBlock Text="تكلفة الإنتاج" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding ProductionCostLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding ProductionCostNote}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding HasProductionCostNote, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">

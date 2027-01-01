@@ -55,16 +55,37 @@ public static class ArabicInput
             return true;
         }
 
+        // حروف العزل اللي الشاشة بتحطها حوالين الرقم (LRE/RLE/PDF/LRI/RLI/FSI/PDI).
+        // الشاشة بتعزل عشان الاتجاه، والرقم نفسه مش جزء من النص — فلازم تتشال قبل التحليل.
+        normalized = normalized
+            .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty)
+            .Replace("\u202C", string.Empty).Replace("\u202D", string.Empty)
+            .Replace("\u202E", string.Empty)
+            .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
+            .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty);
+
         // مسافات جوه الرقم بتتشال (١ ٢٥٠ مكتوبة غلط)، والكسر العشري ممكن يكون «٫» أو «.»
         normalized = normalized.Replace(" ", string.Empty).Replace("\u066B", ".");
 
-        // قراءة صريحة بـInvariant بعد التطبيع: النتيجة مش بتتغير مع كولتور الجهاز.
-        if (decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
-                CultureInfo.InvariantCulture, out value))
-            return true;
+        // السالب بين قوسين هو شكل العرض في البرنامج: (8,352.50). من غير ما نفكهم،
+        // الخلية بتتحوّل نص في إكسل والاستيراد بيعتبرها مش رقم.
+        var negative = false;
+        if (normalized.Length > 2 && normalized[0] == '(' && normalized[^1] == ')')
+        {
+            negative = true;
+            normalized = normalized[1..^1].Trim();
+        }
 
-        value = 0m;
-        return false;
+        // قراءة صريحة بـInvariant بعد التطبيع: النتيجة مش بتتغير مع كولتور الجهاز.
+        if (!decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out value))
+        {
+            value = 0m;
+            return false;
+        }
+
+        if (negative) value = -Math.Abs(value);
+        return true;
     }
 
     /// <summary>

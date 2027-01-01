@@ -17,8 +17,9 @@ public sealed partial class OpeningBalanceRowModel : ObservableObject
 {
     [ObservableProperty] private string kind = "customer";
     [ObservableProperty] private string name = string.Empty;
-    [ObservableProperty] private string debit = "0";
-    [ObservableProperty] private string credit = "0";
+    // الخانة بتفتح فاضية: «0» الجاهزة بتتقرا «مبلغ مسجل» واللي بيدوس حفظ بسرعة بيسجّل صفر.
+    [ObservableProperty] private string debit = "";
+    [ObservableProperty] private string credit = "";
 
     // سطور المخزون: الصنف والمخزن والكمية والتكلفة — المدين بيتحسب منها بدل ما يتكتب بالإيد
     // عشان القيد والكمية مايختلفوش.

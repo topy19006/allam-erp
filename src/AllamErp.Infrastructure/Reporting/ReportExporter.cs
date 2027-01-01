@@ -561,35 +561,9 @@ public static class ReportExporter
         return true;
     }
 
-    private static bool TryParseNumber(string value, out decimal number)
-    {
-        // المبالغ السالبة بتتطبع بين قوسين — «(8,352.50)». NumberStyles.Number مش بيعرف الأقواس،
-        // فالخلية كانت بتقع «نص»: مش بتتجمع في إكسل، ومعاها حروف اتجاه مخفية من العزل.
-        // نفس اللي TryParsePercent بيعمله — الأقواس معناها سالب، والقيمة جواها موجبة.
-        // حروف العزل اللي الشاشة بتحطها حوالين الرقم (LRE/RLE/PDF/LRI/RLI/FSI/PDI) —
-        // المحلل بيشيلها بنفسه. الاعتماد على إن اللي بينادي نضّف النص قبله ترتيب هش:
-        // أي مسار جديد بينادي من غير ScreenExporter بيرجع لنفس العيب، نص بدل رقم.
-        var text = ArabicInput.Normalize(value)
-            .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty)
-            .Replace("\u202C", string.Empty).Replace("\u202D", string.Empty)
-            .Replace("\u202E", string.Empty)
-            .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
-            .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty)
-            .Trim();
-        if (text.Length > 2 && text.StartsWith('(') && text.EndsWith(')'))
-        {
-            if (!ArabicNumbers.TryParseDecimal(text[1..^1], out var inner))
-            {
-                number = 0m;
-                return false;
-            }
-
-            number = -Math.Abs(inner);
-            return true;
-        }
-
-        return ArabicNumbers.TryParseDecimal(text, out number);
-    }
+    /// <summary>رقم من نص خلية — التحليل في مكان واحد: AllamErp.Shared.ArabicNumbers.</summary>
+    private static bool TryParseNumber(string value, out decimal number) =>
+        ArabicNumbers.TryParseDecimal(value, out number);
 
     private static string SafeSheetName(string title)
     {
