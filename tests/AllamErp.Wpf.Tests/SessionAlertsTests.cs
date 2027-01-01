@@ -175,6 +175,7 @@ public sealed class SessionAlertsTests
     [Fact]
     public void The_same_failure_twice_in_the_same_minute_is_one_updating_card()
     {
+        // كل اختبار بياخد دقيقة لوحده: عدّاد الفشل ستاتيك، ولازم مايتسرّبش بين الاختبارات.
         var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
 
         var first = SessionAlerts.BuildFailure("حفظ الفاتورة", "ERR-1", now);
@@ -189,7 +190,7 @@ public sealed class SessionAlertsTests
     [Fact]
     public void The_same_failure_in_two_minutes_is_two_cards()
     {
-        var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
+        var now = new DateTimeOffset(2026, 12, 31, 23, 40, 10, TimeSpan.FromHours(2));
 
         var first = SessionAlerts.BuildFailure("طباعة", "ERR-1", now);
         var second = SessionAlerts.BuildFailure("طباعة", "ERR-2", now.AddMinutes(2));
@@ -200,7 +201,7 @@ public sealed class SessionAlertsTests
     [Fact]
     public void Two_different_failure_types_in_the_same_minute_are_two_cards()
     {
-        var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
+        var now = new DateTimeOffset(2027, 1, 1, 0, 5, 10, TimeSpan.FromHours(2));
 
         var save = SessionAlerts.BuildFailure("حفظ الفاتورة", "ERR-1", now);
         var print = SessionAlerts.BuildFailure("طباعة الفاتورة", "ERR-2", now.AddSeconds(5));
