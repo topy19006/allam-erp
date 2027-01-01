@@ -428,6 +428,9 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (!HasCostInputs)
         {
             ResetResult();
+            // إرشاد محايد بدل صفر رسالة: المستخدم يعرف إن التكلفة مستنية الأمتار.
+            Message = "اكتب أمتار القماش وعرض الرول عشان التكلفة تتحسب";
+            MessageTone = "neutral";
             return;
         }
 

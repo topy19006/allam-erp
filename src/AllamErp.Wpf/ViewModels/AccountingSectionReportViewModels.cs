@@ -40,6 +40,14 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
 {
     private readonly AccountingSectionService _section;
 
+    /// <summary>
+    /// تحميل واحد بس في المرة. اختيار الحساب بيولّد تحميل جديد، وأول فتح للشاشة بيختار
+    /// الحساب الافتراضي جوه التحميل نفسه — فكان بيقوم تحميلين على نفس الـDbContext في نفس
+    /// اللحظة، وEF بيرمي «A second operation was started on this context instance»
+    /// (REF-20270101-074607-A82A). ونفس السبب بيخلّي الشاشة تقرا الدفتر مرتين كل فتح.
+    /// </summary>
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
+
     public GeneralLedgerViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings,
         AccountingService accounting, JournalPostingService posting, IAuditWriter audit)
         : base(new ReportCatalogService(db, clock, user), settings)
@@ -99,51 +107,60 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
 
     public override async Task LoadAsync()
     {
-        IsLoading = true;
+        await _loadGate.WaitAsync();
         try
         {
-            if (Accounts.Count == 0)
+            IsLoading = true;
+            try
             {
-                foreach (var account in await _section.PostableAccountsAsync()) Accounts.Add(account);
-                SelectedAccount ??= Accounts.FirstOrDefault(a => a.Code == "1210") ?? Accounts.FirstOrDefault();
-            }
+                if (Accounts.Count == 0)
+                {
+                    foreach (var account in await _section.PostableAccountsAsync()) Accounts.Add(account);
+                    SelectedAccount ??= Accounts.FirstOrDefault(a => a.Code == "1210") ?? Accounts.FirstOrDefault();
+                }
 
-            if (SelectedAccount is null)
+                if (SelectedAccount is null)
+                {
+                    IsEmpty = true;
+                    return;
+                }
+
+                var statement = await _section.LedgerAsync(SelectedAccount.Id, From, To);
+                if (statement is null)
+                {
+                    IsEmpty = true;
+                    return;
+                }
+
+                _allRows.Clear();
+                foreach (var row in statement.Lines) _allRows.Add(new LedgerLineItem(row));
+                ApplyFilter();
+
+                OpeningLabel = MoneyFormat.Amount(statement.Opening);
+                DebitLabel = MoneyFormat.Amount(statement.TotalDebit);
+                CreditLabel = MoneyFormat.Amount(statement.TotalCredit);
+                ClosingLabel = MoneyFormat.Amount(Math.Abs(statement.Closing));
+                ClosingSide = statement.Closing > 0m ? "مدين" : statement.Closing < 0m ? "دائن" : string.Empty;
+                AccountNature = statement.NormalSide == "debit" ? "طبيعة الحساب: مدين" : "طبيعة الحساب: دائن";
+                Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {(statement.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة في {PeriodLabel}";
+                IsEmpty = statement.Lines.Count == 0;
+                MarkUpdated();
+            }
+            finally
             {
-                IsEmpty = true;
-                return;
+                IsLoading = false;
             }
-
-            var statement = await _section.LedgerAsync(SelectedAccount.Id, From, To);
-            if (statement is null)
-            {
-                IsEmpty = true;
-                return;
-            }
-
-            _allRows.Clear();
-            foreach (var row in statement.Lines) _allRows.Add(new LedgerLineItem(row));
-            ApplyFilter();
-
-            OpeningLabel = MoneyFormat.Amount(statement.Opening);
-            DebitLabel = MoneyFormat.Amount(statement.TotalDebit);
-            CreditLabel = MoneyFormat.Amount(statement.TotalCredit);
-            ClosingLabel = MoneyFormat.Amount(Math.Abs(statement.Closing));
-            ClosingSide = statement.Closing > 0m ? "مدين" : statement.Closing < 0m ? "دائن" : string.Empty;
-            AccountNature = statement.NormalSide == "debit" ? "طبيعة الحساب: مدين" : "طبيعة الحساب: دائن";
-            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {(statement.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة في {PeriodLabel}";
-            IsEmpty = statement.Lines.Count == 0;
-            MarkUpdated();
         }
         finally
         {
-            IsLoading = false;
+            _loadGate.Release();
         }
     }
 
     partial void OnSelectedAccountChanged(AccountRef? value)
     {
-        if (value is not null) UiTask.Fire(LoadAsync, nameof(GeneralLedgerViewModel));
+        // التحميل الأول بيختار الحساب الافتراضي جوه نفسه — مش تحميل تاني متوازي.
+        if (value is not null && !IsLoading) UiTask.Fire(LoadAsync, nameof(GeneralLedgerViewModel));
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
