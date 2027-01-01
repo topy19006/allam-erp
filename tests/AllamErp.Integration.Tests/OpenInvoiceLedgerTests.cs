@@ -38,7 +38,10 @@ public sealed class OpenInvoiceLedgerTests : IDisposable
         var db = Db;
         await db.Database.EnsureCreatedAsync();
         var customer = new Customer { Code = "C1", Name = "عميل واحد", PaymentTermsDays = 30 };
+        // السند بقى بيشاور على خزنة موجودة.
+        var cashBox = new CashBox { Code = "CB-1", Name = "خزينة رئيسية" };
         db.Customers.Add(customer);
+        db.CashBoxes.Add(cashBox);
         await db.SaveChangesAsync();
 
         Invoice Make(string number, decimal subtotal, decimal fx, DateOnly? due, decimal paid = 0m) => new()
@@ -68,7 +71,7 @@ public sealed class OpenInvoiceLedgerTests : IDisposable
         var voucher = new Voucher
         {
             VoucherNumber = "RV-1", VoucherDate = Today.AddDays(-3), VoucherType = "receipt",
-            Amount = 1000m, Status = "posted", FxRate = 1m
+            Amount = 1000m, Status = "posted", FxRate = 1m, CashBoxId = cashBox.Id
         };
         db.Vouchers.Add(voucher);
         await db.SaveChangesAsync();

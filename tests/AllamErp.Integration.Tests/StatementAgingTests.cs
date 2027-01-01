@@ -35,6 +35,8 @@ public class StatementAgingTests : IDisposable
         {
             Id = 1, Code = "C-1", Name = "براند ستريت وير", PaymentTermsDays = 0, CreatedAt = DateTime.UtcNow
         });
+        // السندات بتشاور على الخزنة رقم ١ — لازم تكون موجودة.
+        _db.CashBoxes.Add(new CashBox { Id = 1, Code = "CB-1", Name = "خزينة رئيسية" });
         _db.SaveChanges();
     }
 
