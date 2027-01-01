@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Services;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -33,7 +34,7 @@ public partial class SupportViewModel : ObservableObject
 
     public string MachineCode { get; }
 
-    public string Version => $"{Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0"} · win-x64";
+    public string Version => ArFormat.Isolate(Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0") + " · win-x64";
 
     public string LicenseState { get; private set; } = "بيتم التحقق…";
 

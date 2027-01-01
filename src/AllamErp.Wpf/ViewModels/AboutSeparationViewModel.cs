@@ -2,6 +2,7 @@ using Allam.Separation.Separation;
 using Allam.Separation.Update;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -78,7 +79,7 @@ public sealed partial class AboutSeparationViewModel : ObservableObject
         var endpoint = SeparationSettings.Load().UpdateManifestUrl;
         var status = await SeparationUpdate.CheckAsync(Version, endpoint, _manifestPath);
         Checking = false;
-        LastCheckedLabel = DateTime.Now.ToString("HH:mm:ss");
+        LastCheckedLabel = ArFormat.Isolate(DateTime.Now.ToString("HH:mm:ss"));
         Status = status;
     }
 

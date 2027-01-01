@@ -305,7 +305,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
 
         Title = $"فاتورة بيع {detail.Number}";
         CustomerName = detail.Customer;
-        CustomerCode = detail.CustomerCode;
+        CustomerCode = ArFormat.Isolate(detail.CustomerCode);
         CustomerPhone = detail.Phone ?? "—";
         CustomerAddress = detail.Address ?? "—";
         InvoiceDate = detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

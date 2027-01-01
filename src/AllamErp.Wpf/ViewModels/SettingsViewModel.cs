@@ -9,6 +9,7 @@ using AllamErp.Wpf.Theme;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -246,7 +247,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (last is not null)
             {
                 LastBackupLabel = last.At.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
-                LastBackupSize = SizeLabels.SizeLabel(last.SizeBytes, last.FilePath);
+                LastBackupSize = ArFormat.Isolate(SizeLabels.SizeLabel(last.SizeBytes, last.FilePath));
                 LastBackupPlace = last.FilePath;
             }
             else

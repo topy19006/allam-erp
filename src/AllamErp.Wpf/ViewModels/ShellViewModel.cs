@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -1124,12 +1125,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public void ShowError(string message, Action? retry = null, string? reference = null, string? logPath = null)
     {
-        ErrorLogPath = logPath ?? ErrorLogPath;
+        ErrorLogPath = ArFormat.Isolate(logPath ?? ErrorLogPath);
         RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
         // نفس الرقم اللي في السجل — مش رقم تاني بيتولد في الشاشة، عشان الدعم يلاقي السطر.
-        ErrorReference = string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference;
+        ErrorReference = ArFormat.Isolate(string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference);
         HasError = true;
     }
 
