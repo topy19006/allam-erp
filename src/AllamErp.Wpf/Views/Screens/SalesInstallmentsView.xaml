@@ -96,7 +96,14 @@
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding DueDate}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -122,13 +129,27 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأقساط المتأخرة">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="180" />
+                                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="Auto" MinWidth="180">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Invoice}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                                         <!-- رقم القسط — العمود ضيق عن قصد -->
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding DueDate}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -158,7 +179,14 @@
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding DueDate}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

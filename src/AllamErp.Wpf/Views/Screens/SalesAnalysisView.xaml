@@ -170,7 +170,14 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="Auto" MinWidth="80">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Category}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

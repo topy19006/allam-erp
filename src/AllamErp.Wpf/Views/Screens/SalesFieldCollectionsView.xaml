@@ -102,14 +102,41 @@
                           VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول وصولات التحصيل">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الوصل" Binding="{Binding Receipt}" Width="120" />
+                        <DataGridTextColumn Header="الوصل" Binding="{Binding Receipt}" Width="Auto" MinWidth="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Receipt}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="90" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
-                        <DataGridTextColumn Header="وقت التوريد" Binding="{Binding Deposited}" Width="140" />
+                        <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="Auto" MinWidth="90">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Method}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="وقت التوريد" Binding="{Binding Deposited}" Width="Auto" MinWidth="140">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Deposited}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 

@@ -119,7 +119,14 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
+                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="110">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Phone}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -132,7 +139,13 @@
                                         <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
+                                        <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center"
@@ -157,12 +170,33 @@
                                               AutomationProperties.Name="جدول تذكيرات التحصيل">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
-                                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
+                                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="110">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    <Setter Property="ToolTip" Value="{Binding Phone}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
                                             <DataGridTextColumn Header="المتأخر" Binding="{Binding Overdue}" Width="128" MinWidth="128"
                                                                 ElementStyle="{StaticResource NumericCell}"
                                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                            <DataGridTextColumn Header="التذكير" Binding="{Binding Bucket}" Width="100" />
-                                            <DataGridTextColumn Header="آخر تواصل" Binding="{Binding LastContact}" Width="110" />
+                                            <DataGridTextColumn Header="التذكير" Binding="{Binding Bucket}" Width="Auto" MinWidth="100">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    <Setter Property="ToolTip" Value="{Binding Bucket}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="آخر تواصل" Binding="{Binding LastContact}" Width="Auto" MinWidth="110">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    <Setter Property="ToolTip" Value="{Binding LastContact}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
                                             <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="2*" MinWidth="160" />
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -196,14 +230,28 @@
                                           AutomationProperties.Name="جدول كشوف الحساب">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
-                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
+                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="110">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Phone}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="فواتير مفتوحة" Binding="{Binding OpenInvoices}" Width="110" MinWidth="96"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="آخر إرسال" Binding="{Binding LastSent}" Width="110" />
+                                        <DataGridTextColumn Header="آخر إرسال" Binding="{Binding LastSent}" Width="Auto" MinWidth="110">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding LastSent}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="2*" MinWidth="160" />
                                     </DataGrid.Columns>
                                 </DataGrid>
