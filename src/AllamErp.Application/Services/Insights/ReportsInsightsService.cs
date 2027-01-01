@@ -336,7 +336,7 @@ public sealed partial class ReportsInsightsService
             var taxesOut = w == 0 ? taxes : 0m;
             if (taxesOut > 0m) notes.Add("فرق ض.ق.م الشهر اللي فات");
 
-            weekRows.Add(new CashForecastWeek(w + 1, from, to, $"{from:dd/MM} — {to:dd/MM}",
+            weekRows.Add(new CashForecastWeek(w + 1, from, to, $"من {from:dd/MM} إلى {to:dd/MM}",
                 RoundingPolicy.Money(receivablesIn), RoundingPolicy.Money(payablesOut), RoundingPolicy.Money(payrollOut),
                 RoundingPolicy.Money(rentOut), RoundingPolicy.Money(taxesOut), notes));
         }

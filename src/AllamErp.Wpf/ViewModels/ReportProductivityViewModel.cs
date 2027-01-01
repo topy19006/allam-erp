@@ -62,11 +62,11 @@ public sealed partial class ReportProductivityViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private ProductivityReport? _report;
 
-    [ObservableProperty] private string totalPerDay = "0.0";
-    [ObservableProperty] private string previousPerDay = "0.0";
+    [ObservableProperty] private string totalPerDay = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string previousPerDay = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string previousLabel = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
-    [ObservableProperty] private string days = "0";
+    [ObservableProperty] private string days = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     public ReportProductivityViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
         : base(new ReportCatalogService(db, clock, user), settings)

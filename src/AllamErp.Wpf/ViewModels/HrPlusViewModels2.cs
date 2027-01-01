@@ -66,7 +66,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
     [ObservableProperty] private string intervalDays = "30";
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
-    [ObservableProperty] private string remainingTotalLabel = "0.00";
+    [ObservableProperty] private string remainingTotalLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 

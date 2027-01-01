@@ -46,8 +46,8 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
     [ObservableProperty] private DateTime? secondFromDate;
     [ObservableProperty] private DateTime? secondToDate;
     [ObservableProperty] private string level = "department";
-    [ObservableProperty] private string firstTotal = "0.00";
-    [ObservableProperty] private string secondTotal = "0.00";
+    [ObservableProperty] private string firstTotal = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string secondTotal = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string firstLabel = string.Empty;
     [ObservableProperty] private string secondLabel = string.Empty;

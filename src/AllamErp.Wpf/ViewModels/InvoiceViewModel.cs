@@ -139,9 +139,9 @@ public sealed partial class InvoiceViewModel : ObservableObject
     partial void OnDiscountChanged(string value) => OnPropertyChanged(nameof(DiscountDisplay));
     [ObservableProperty] private string net = "—";
     [ObservableProperty] private string vat = "0.00";
-    [ObservableProperty] private string total = "0.00";
-    [ObservableProperty] private string paid = "0.00";
-    [ObservableProperty] private string remaining = "0.00";
+    [ObservableProperty] private string total = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string paid = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string remaining = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string linesTotalQty = "—";
     [ObservableProperty] private string linesTotalAmount = "—";
     [ObservableProperty] private double paidPercent;

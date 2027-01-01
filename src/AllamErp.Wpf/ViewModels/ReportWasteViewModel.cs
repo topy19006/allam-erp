@@ -51,8 +51,8 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private WasteReport? _report;
 
-    [ObservableProperty] private string totalQty = "0";
-    [ObservableProperty] private string totalValue = "0.00";
+    [ObservableProperty] private string totalQty = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalValue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string topReason = "—";
 
