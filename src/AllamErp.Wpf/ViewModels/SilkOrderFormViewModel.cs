@@ -60,6 +60,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     private readonly SilkScreenService _silk;
     private readonly PartiesQueryService _parties;
     private readonly IPricingCalculator _pricing;
+    private readonly SalesService _sales;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string departmentTitle = Departments.TitleAr(Departments.Silk);
@@ -131,11 +132,13 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string marginTone = "success";
     [ObservableProperty] private bool isLoss;
 
-    public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties, IPricingCalculator pricing)
+    public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties, IPricingCalculator pricing,
+        SalesService sales)
     {
         _silk = silk;
         _parties = parties;
         _pricing = pricing;
+        _sales = sales;
     }
 
     // سلّم الربحية: المستخدم يدخل تكلفته والبرنامج يقول له السعر لكل نسبة
@@ -568,6 +571,55 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
 
     [RelayCommand]
     private Task SaveOrder() => SaveCoreAsync();
+
+    /// <summary>
+    /// فاتورة من أمر السِلك. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromProductionOrderAsync)
+    /// وبتسجّل قيد اليومية، بس مكانش فيه زرار بيوصلها من الشاشة — فالأمر كان بيتقفل وميتفوترش،
+    /// وإيراده مايدخلش الحسابات. الزرار ده هو الوصلة، زي زرار DTF بالظبط.
+    /// الخدمة نفسها بترفض الأمر المتفوتر (sales.prodInvoiced)، فدوسة تانية مش بتعمل فاتورة تانية.
+    /// </summary>
+    [RelayCommand]
+    private async Task IssueInvoiceAsync()
+    {
+        if (_jobId <= 0)
+        {
+            Message = "احفظ الأمر الأول، وبعدها اعمل الفاتورة.";
+            MessageTone = "warning";
+            HasMessage = true;
+            return;
+        }
+
+        try
+        {
+            var orderId = await _silk.ProductionOrderIdAsync(_jobId);
+            if (orderId is null)
+            {
+                Message = "الأمر مش مربوط بأمر إنتاج — مفيش حاجة تتفوتر.";
+                MessageTone = "warning";
+                HasMessage = true;
+                return;
+            }
+
+            var issued = await _sales.CreateInvoiceFromProductionOrderAsync(orderId.Value);
+            if (issued.IsFailure)
+            {
+                Message = issued.Error.Message;
+                MessageTone = "warning";
+                HasMessage = true;
+                return;
+            }
+
+            Message = $"اتعملت فاتورة {issued.Value.InvoiceNumber} — والقيد اتسجل في اليومية.";
+            MessageTone = "success";
+            HasMessage = true;
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "السلك سكرين");
+            MessageTone = "danger";
+            HasMessage = true;
+        }
+    }
 
     private async Task SaveCoreAsync()
     {

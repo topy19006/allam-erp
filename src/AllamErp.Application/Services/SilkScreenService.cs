@@ -111,6 +111,13 @@ public sealed partial class SilkScreenService
         _settings = settings;
     }
 
+    /// <summary>أمر الإنتاج المربوط بأمر السلك — لازم لفاتورة الأمر. null = الأمر مش مربوط.</summary>
+    public async Task<int?> ProductionOrderIdAsync(int jobId, CancellationToken cancellationToken = default) =>
+        await _db.PrintingJobs.AsNoTracking()
+            .Where(j => j.Id == jobId && !j.IsDeleted)
+            .Select(j => j.ProductionOrderId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     /// <summary>
     /// أوامر المصنع المفتوحة للربط الاختياري (زي dropdown «ربط بأوردر» في القديم).
     /// السقف ٢٠٠ لأنها قايمة اختيار مش تقرير — و<b>search</b> بيخلّي اللي بعد الـ٢٠٠ يوصل.
