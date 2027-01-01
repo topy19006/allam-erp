@@ -41,7 +41,8 @@ def parse(path):
         xy, actual, natural, clip, direction, align, font, size, text = parts[:COLUMNS]
         # العمود العاشر اختياري: الـdumps القديمة مفيهاش. العنصر اللي برّه الشاشة ليه قياس
         # تخطيط سليم بس مفيش صورة تتأكد منه، فبيتعلّم وبيتعدّ — مش بيتحسب «مقصوص».
-        onscreen = parts[COLUMNS].strip() != "offscreen" if len(parts) > COLUMNS else True
+        render = parts[COLUMNS].strip() if len(parts) > COLUMNS else "onscreen"
+        onscreen = render == "onscreen"
         # الوحدة جزء من الرقم: 45w = قص بالعرض، 45h = قص بالارتفاع (TextBlock بيلف).
         # من غير الوحدة، فقرة ملفوفة بتطلع «مقصوصة» برقم كبير وبتولّد عيوب وهمية.
         try:
@@ -67,6 +68,7 @@ def parse(path):
             "size": size,
             "text": text,
             "onscreen": onscreen,
+            "render": render,
         })
     return rows
 
@@ -105,10 +107,16 @@ def report(folder, numbers_only=False, limit=0):
     clipped = []
     ellipsis = []
     offscreen = 0
+    notrendered = 0
     for path in files:
         for row in parse(path):
             if not row["onscreen"]:
-                offscreen += 1
+                # بنعدّ اللي كان هيتحسب «مقصوص» بس — العناصر السليمة برّه الشاشة مش مشكلة.
+                if row["overflow"] > 0:
+                    if row.get("render") == "notrendered":
+                        notrendered += 1
+                    else:
+                        offscreen += 1
                 continue
             if row["overflow"] > 0:
                 if numbers_only and not NUMBER.match(row["text"]):
@@ -120,6 +128,8 @@ def report(folder, numbers_only=False, limit=0):
     print(f"ملفات: {len(files)}   نصوص مقصوصة: {len(clipped)}   نصوص فيها «…» أصلاً: {len(ellipsis)}")
     if offscreen:
         print(f"برّه الشاشة (مش محسوبة، ومش متأكدة من صورة): {offscreen} عنصر — القياس بتاعها تخطيط، مش بكسل")
+    if notrendered:
+        print(f"مش مرسومة أصلًا (حاوية افتراضية/تاب مقفول): {notrendered} عنصر — مفيش صورة تتأكد منها")
     print()
 
     if clipped:

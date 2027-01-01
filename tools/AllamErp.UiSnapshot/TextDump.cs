@@ -47,6 +47,11 @@ internal static class TextDump
             var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
             Collect(root, root, lines, bounds);
 
+            // «شافت كام من كام»: عدد الصفوف اللي مش مرسومة. بيتكتب في الهيدر عشان أي حد يقرا
+            // الملف يعرف إن فيه صفوف مالها صورة تتأكد منها.
+            var notRendered = lines.Count(l => l.EndsWith("\tnotrendered", StringComparison.Ordinal));
+            lines.Insert(1, $"# notrendered: {notRendered}");
+
             File.WriteAllLines(Path.ChangeExtension(imagePath, ".text.txt"), lines, Encoding.UTF8);
         }
         catch (Exception ex)
@@ -142,7 +147,7 @@ internal static class TextDump
                         block.FontFamily.Source,
                         $"{block.FontSize:0.#}",
                         Visible(text),
-                        OnScreen(block, x, y, window) ? "onscreen" : "offscreen"));
+                        RenderState(block, root, x, y, window)));
                 }
             }
             // حقول التاريخ مش TextBlock: الـDatePicker بيرسم نصه في DatePickerTextBox،
@@ -176,7 +181,7 @@ internal static class TextDump
                     "DatePickerTextBox",
                     $"{dateBox.FontSize:0.#}",
                     Visible(dateBox.Text),
-                    OnScreen(dateBox, dx, dy, window) ? "onscreen" : "offscreen"));
+                    RenderState(dateBox, root, dx, dy, window)));
             }
 
             Collect(child, root, lines, window);
@@ -188,6 +193,22 @@ internal static class TextDump
     /// بس مفيش صورة تقدر تتأكد منه — والكروب بيرجع خلفية أو حاجة تانية فوقه، فالواحد بيفسّره غلط.
     /// بنعلّمه بدل ما نشيله: وجوده برّه الشاشة معلومة في حد ذاتها (حاوية بتبني أطول من النافذة).
     /// </summary>
+    /// <summary>
+    /// حالة الرسم: `notrendered` / `offscreen` / `onscreen`.
+    /// `notrendered`: العنصر متصلش بنافذة (حاوية افتراضية، DataGrid بيفرّغ صفوفه) — الدامب بيبلّغه
+    /// بإحداثيات تخطيط، والكروب بيرجع خلفية أو عنصر تاني فوقه، فالواحد يفسّره «سليم» أو «مقصوص»
+    /// غلط. الكروب الفاضي أسوأ من الصف الموسوم.
+    /// </summary>
+    private static string RenderState(FrameworkElement element, Visual root, double x, double y, Rect window)
+    {
+        if (!element.IsVisible
+            || PresentationSource.FromVisual(element) is null
+            || !element.IsDescendantOf(root))
+            return "notrendered";
+
+        return OnScreen(element, x, y, window) ? "onscreen" : "offscreen";
+    }
+
     private static bool OnScreen(FrameworkElement block, double x, double y, Rect window)
     {
         var centerX = x + block.ActualWidth / 2;
