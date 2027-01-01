@@ -1,0 +1,45 @@
+﻿# window: الترخيص والتفعيل 1044x720
+574,48	9.7	9.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	ع
+542,42	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل
+542,60	97.9	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP
+938,162	493.6	52.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	يعمل النسخة
+938,186	493.6	665.9	172	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	44	سيريال واحد. كل أجهزة المصنع.
+938,307	493.6	575.8	82	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الترخيص مربوط بالسيريال ووصلة كل جهاز \u2014 تقدر ترفع حد 5 أجهزة على نفس الاشتراك\u060C وكل جهاز بيبصمته.
+919,376	455.6	62	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	خطة الترخيص
+919,393	455.6	171.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	اشتراك سنوي \u2014 5 أجهزة
+919,436	455.6	179.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	4,800 ج.م سنوي
+919,469	455.6	131.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	1,500 ج.م لكل جهاز إضافي
+919,486	455.6	127.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	600 ج.م تفعيل جهاز واحد
+807,602	181.3	71.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	22	98.6%
+988,629	181.3	43.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	دقة القيد
+807,602	181.3	42.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	22	386
+807,629	181.3	67.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مصنّف أقمشة
+625,602	181.3	60	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	22	1,240
+625,629	181.3	93.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	أمر تشغيل هذا الشهر
+384,20	354	315	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	الترخيص والتفعيل
+384,64	354	312.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حالة الترخيص على الجهاز ده\u060C وكود الجهاز اللي بيتحول لسيريال تفعيل
+365,108	316	61.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حالة الترخيص
+365,127	316	169.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	نسخة تجريبية \u2014 باقي 14 يوم
+365,170	316	496.5	180	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	البرنامج شغال تجربة 14 يوم كاملة المزايا. بعد كده بيبقى قراءة وطباعة بس. ابعت كود الجهاز للمالك لتفعيله.
+365,244	316	51.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كود الجهاز
+100,277	26.4	26.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	نسخ
+365,305	316	322	6	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	ابعت الكود ده على واتساب للمالك\u060C وهو بيبعتلك كود التفعيل المقابل له.
+365,374	316	88.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السيريال السحابي
+306,407	43.8	43.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	السيريال
+155,407	81.9	81.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل أونلاين
+365,435	316	647.2	331	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السيريال بيتبعت لسيرفر التراخيص\u060C والسيرفر بيرد بترخيص موقّع بيتحقق منه البرنامج أوفلاين. بعد التفعيل البرنامج بيشتغل من غير نت لمهلة السماح.
+344,494	88.3	88.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فحص السيريال
+225,494	179.6	179.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفيش سيريال سحابي على الجهاز
+365,528	316	424	108	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	لو المالك بعتلك سيريال (ALLAM-XXXX-XXXX-XXXX)\u060C اكتبه فوق واضغط «تفعيل أونلاين».
+365,602	316	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كود التفعيل
+290,635	59.7	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	كود التفعيل
+116,635	38.2	38.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل
+365,663	316	382.2	66	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الصق الكود كامل واضغط «تفعيل». لو ظهر «الكود ده لجهاز تاني»\u060C ابعت كود الجهاز تاني.
+365,688	316	409.1	93	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الكود ده للتراخيص القديمة اللي من غير نت. لو المالك بعتلك سيريال\u060C استخدم الخانة اللي فوق.
+370,751	326	457.3	131	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك\u060C أو استورد ملف .lic.
+365,820	316	160.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	محتاج ترخيص أو مساعدة\u061F
+365,846	316	329.9	14	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	واتساب بيفتح في المتصفح الافتراضي\u060C والرسالة جاهزة وفيها كود الجهاز.
+324,901	137.7	137.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كلّم المالك على واتساب
+101,901	42	42	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الأسعار
+-7,901	65.2	65.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	في مشكلة
+49,938	316	143.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	01012379950 · 01551659399

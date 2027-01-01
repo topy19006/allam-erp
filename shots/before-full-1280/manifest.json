@@ -1,0 +1,1220 @@
+[
+  {
+    "Screen": "HomeAlerts",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HomeAlerts-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ItemCard",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ItemCard-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PriceChange",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PriceChange-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Warehouses",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Warehouses-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "CustomerFabricCustody",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\CustomerFabricCustody-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\WarehouseTreeSetup-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Stock-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\StockCount-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "StockTransfer",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\StockTransfer-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "WorkshopCustody",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\WorkshopCustody-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\StockReports-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportStockAging",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportStockAging-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SewingOrders",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SewingOrders-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionOrderSheet",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionOrderSheet-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionDailyEntry",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionDailyEntry-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionLog",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionLog-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionSchedule",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionSchedule-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionStages",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionStages-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionCapacity",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionCapacity-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionDistribution",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionDistribution-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionDelivery-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionWaste-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionVariance",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionVariance-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ProductionReopen",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ProductionReopen-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "StagePayments",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\StagePayments-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Production-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Printing-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkOrders",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkOrders-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkJob-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkTicket-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkReceipt",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkReceipt-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkCalculator-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkTech",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkTech-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkMaterials-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkQuality",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkQuality-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkProfit-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkScreens",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkScreens-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SeparationWorkspace",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SeparationWorkspace-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkChangeLog",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkChangeLog-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DesignLibrary",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DesignLibrary-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DtfOrders",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DtfOrders-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Dtf",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Dtf-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DtfOrder",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DtfOrder-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DtfSheets",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DtfSheets-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DtfCalculator",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DtfCalculator-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SubOrders",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SubOrders-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SublimationBoard",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SublimationBoard-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SublimationOrder-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SublimationCalculator-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SublimationRolls-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PaperCenter-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Invoice-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\InvoiceEditor-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Quotes-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "CreditNotes",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\CreditNotes-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Collections-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "CustomerStatement",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\CustomerStatement-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PartyStatement",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PartyStatement-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PartyAging",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PartyAging-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesCredit",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesCredit-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesReps-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesFieldCollections",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesFieldCollections-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesInstallments",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesInstallments-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesProfitLost",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesProfitLost-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesReturnsQuality",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesReturnsQuality-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesQuoteFollowUp",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesQuoteFollowUp-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SalesAnalysis-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "TopCustomers",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\TopCustomers-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PurchaseOrderEditor-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "GoodsReceiptEntry",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\GoodsReceiptEntry-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SupplierInvoice-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SupplierReturn",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SupplierReturn-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PurchaseRequest",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PurchaseRequest-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PurchaseReports",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PurchaseReports-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PurchaseMatch-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PrintingMaterials",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PrintingMaterials-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Vouchers-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "JournalEntry",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\JournalEntry-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "CashBoxes",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\CashBoxes-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Cheques",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Cheques-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Expenses",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Expenses-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Assets",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Assets-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "BankReconciliation",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\BankReconciliation-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Statements",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Statements-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "FinancialReport",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\FinancialReport-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "CashCount",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\CashCount-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ManualJournals",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ManualJournals-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "OpeningBalances",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\OpeningBalances-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PeriodClose",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PeriodClose-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "AccountingStatements",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\AccountingStatements-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\AccountingReports-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PartyProfile-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PartyMerge",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PartyMerge-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PartyDuplicates",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PartyDuplicates-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "EmployeeEditor",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\EmployeeEditor-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "WorkerDues",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\WorkerDues-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Attendance",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Attendance-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PayrollRun",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PayrollRun-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Payroll-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "PieceRates",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\PieceRates-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "LabourCost",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\LabourCost-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Loans",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Loans-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Leaves",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Leaves-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrLeaves",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrLeaves-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrBadgeAttendance",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrBadgeAttendance-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrContracts",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrContracts-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrLoans",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrLoans-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrAdjustmentRules",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrAdjustmentRules-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrEvaluations",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrEvaluations-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrPayslips-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrTurnover",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrTurnover-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrSettlementCalc",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrSettlementCalc-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrTimeline",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrTimeline-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "HrDailyAlerts",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\HrDailyAlerts-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Adjustments",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Adjustments-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "EmployeeFile",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\EmployeeFile-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Settlement",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Settlement-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportProfitability-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportProductivity",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportProductivity-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportWaste-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportIdleStock",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportIdleStock-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportQuality",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportQuality-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportComparison-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\OwnerDashboard-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportDailyOps-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportCashForecast",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportCashForecast-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportSupplierAging",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportSupplierAging-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportOrderActualCost",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportOrderActualCost-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportOnTimeDelivery",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportOnTimeDelivery-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportMaterialUse",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportMaterialUse-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportPlanVsActual",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportPlanVsActual-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportDepartments",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportDepartments-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DepartmentProfits",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DepartmentProfits-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "OperationModes",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\OperationModes-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "MarginLadder",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\MarginLadder-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportTopItems",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportTopItems-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportLostSales",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportLostSales-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportPurchaseUse",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportPurchaseUse-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportYearOverYear",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportYearOverYear-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportManagement-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ReportDeliveries-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Integrations",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Integrations-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "EtaInvoicing",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\EtaInvoicing-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DataExchange",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DataExchange-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Users",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Users-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Permissions",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Permissions-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "AuditLog",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\AuditLog-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Approvals",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Approvals-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "AdminSettings",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\AdminSettings-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Branches",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Branches-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DeviceSettings",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DeviceSettings-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "FirstRunImport",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\FirstRunImport-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SystemStatus-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Tools-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Activation",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Activation-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "RegistrationMarkers",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\RegistrationMarkers-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SeparationPreferences",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SeparationPreferences-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SeparationRecovery",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SeparationRecovery-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Dashboard-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Sales-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Purchases-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Items-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Parties-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Employees",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Employees-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Settings-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Reports-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Accounting-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "AccountingHub",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\AccountingHub-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "ChartOfAccounts",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\ChartOfAccounts-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\GeneralLedger-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "DebtAging",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\DebtAging-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "VatReturn",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\VatReturn-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "Silk",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\Silk-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  },
+  {
+    "Screen": "SilkOrder",
+    "Theme": "light",
+    "File": "shots\\before-full-1280\\SilkOrder-light-1280x720.png",
+    "Ok": true,
+    "Note": "1280x720"
+  }
+]
