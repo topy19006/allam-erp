@@ -563,8 +563,26 @@ public static class ReportExporter
         return true;
     }
 
-    private static bool TryParseNumber(string value, out decimal number) =>
-        ArabicNumbers.TryParseDecimal(value, out number);
+    private static bool TryParseNumber(string value, out decimal number)
+    {
+        // المبالغ السالبة بتتطبع بين قوسين — «(8,352.50)». NumberStyles.Number مش بيعرف الأقواس،
+        // فالخلية كانت بتقع «نص»: مش بتتجمع في إكسل، ومعاها حروف اتجاه مخفية من العزل.
+        // نفس اللي TryParsePercent بيعمله — الأقواس معناها سالب، والقيمة جواها موجبة.
+        var text = ArabicInput.Normalize(value).Trim();
+        if (text.Length > 2 && text.StartsWith('(') && text.EndsWith(')'))
+        {
+            if (!ArabicNumbers.TryParseDecimal(text[1..^1], out var inner))
+            {
+                number = 0m;
+                return false;
+            }
+
+            number = -Math.Abs(inner);
+            return true;
+        }
+
+        return ArabicNumbers.TryParseDecimal(value, out number);
+    }
 
     private static string SafeSheetName(string title)
     {
