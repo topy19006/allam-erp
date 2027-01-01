@@ -37,6 +37,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // التكبير (DPI) لازم يتعرف قبل أي نافذة: WPF بيشتغل بالـDIP وSetWindowPos بالبكسل
+        // الفيزيائي، وعلى runner بتكبير ١٢٠٪ كان الطلب ١٩٢٠ بينفّذ ١٩٢٠ بكسل = ١٦٠٠ DIP،
+        // فاللقطة بتطلع أصغر من اللي مكتوب عليها وكل حكم بصري بيتبني على مقاس غلط.
+        TryEnablePerMonitorDpiAwareness();
+
         // السجل بيتقرأ في CI وفي المراجعة، والعربي لازم يطلع عربي مش علامات استفهام.
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -1015,11 +1020,18 @@ public static class Program
         // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
         // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var dpiScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+        var chromeDip = MeasureChrome(window);
         // المقاس المطلوب هو مقاس **المحتوى** (زي ما المستخدم شايفه)، والنافذة بتحمل شريط عنوان
         // فوقه. من غير التعويض ده كانت اللقطة بتطلع أقل من المطلوب بـChromeHeight (١٠٤٩ بدل ١٠٨٠)
         // والباقي بيتقص من تحت. بنزوّد ارتفاع النافذة بقدر الشريط عشان المحتوى يبقى بالمقاس بالظبط.
-        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height + ChromeHeight, 0x0004 | 0x0010);
+        // SetWindowPos بياخد بيكسل فيزيائي، والمقاسات اللي فوق بالـDIP — بنحوّل صريح.
+        var physicalWidth = (int)Math.Round(width * dpiScale);
+        var physicalHeight = (int)Math.Round((height + chromeDip) * dpiScale);
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, physicalWidth, physicalHeight, 0x0004 | 0x0010);
         Pump(500);
+        Log($"DPI|scale={dpiScale:0.###}|requested={width}x{height}|chrome={chromeDip}|"
+            + $"actual_client={(int)Math.Round(window.ActualWidth)}x{(int)Math.Round(window.ActualHeight)}");
         Log($"window forced to {width}x{height + ChromeHeight} (client {width}x{height}), "
             + $"actual {window.ActualWidth}x{window.ActualHeight}");
 
@@ -2286,7 +2298,10 @@ public static class Program
                 if (Math.Abs(window.ActualHeight - (height + chrome)) > 1)
                 {
                     var forceHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0, width, height + chrome, 0x0004 | 0x0010);
+                    var forceScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0,
+                        (int)Math.Round(width * forceScale), (int)Math.Round((height + chrome) * forceScale),
+                        0x0004 | 0x0010);
                     Pump(300);
                 }
             }
@@ -2362,6 +2377,17 @@ public static class Program
                 var host = exactHost;
                 host.Measure(new Size(width, height));
                 host.Arrange(new Rect(0, 0, width, height));
+
+                var actualW = (int)Math.Round(host.ActualWidth);
+                var actualH = (int)Math.Round(host.ActualHeight);
+                Log($"SIZE|exact|requested={width}x{height}|actual={actualW}x{actualH}|dpi={VisualTreeHelper.GetDpi(host).DpiScaleX:0.###}");
+                if (Math.Abs(actualW - width) > 2 || Math.Abs(actualH - height) > 2)
+                {
+                    // الران يفشل بدل ما يطلع لقطة مضلّلة — الحكم على مقاس غلط أسوأ من مفيش لقطة.
+                    throw new InvalidOperationException(
+                        $"SIZE|mismatch|requested={width}x{height}|actual={actualW}x{actualH} — "
+                        + "اللقطة مش بالمقاس المطلوب، فالحكم البصري عليها مش موثوق");
+                }
                 host.UpdateLayout();
                 Pump(200);
 
@@ -4426,6 +4452,41 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
+
+    /// <summary>
+    /// بيسجّل التطبيق Per-Monitor DPI Aware V2. من غيره ويندوز بيكبّر النافذة بنفسه،
+    /// والمقاسات اللي بنحسبها بالـDIP مش بتطابق البكسل اللي بيتصور.
+    /// </summary>
+    private static void TryEnablePerMonitorDpiAwareness()
+    {
+        try
+        {
+            // -4 = DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+        }
+        catch (Exception ex) { Log("DPI|awareness failed|" + ex.Message); }
+
+        try { SetProcessDPIAware(); }
+        catch (Exception ex) { Log("DPI|system awareness failed|" + ex.Message); }
+    }
+
+    /// <summary>شريط العنوان بالسنتيمتر الحقيقي — الثابت ٣١ كان مقاس جهاز واحد بتكبير ١٠٠٪.</summary>
+    private static int MeasureChrome(Window window)
+    {
+        if (window.Content is FrameworkElement content && content.ActualHeight > 0 && window.ActualHeight > 0)
+        {
+            var measured = (int)Math.Round(window.ActualHeight - content.ActualHeight);
+            if (measured is > 0 and < 200) return measured;
+        }
+
+        return ChromeHeight;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetProcessDPIAware();
     /// <summary>ديكشنريّات الثيم اللي App.xaml بيدمجها — بتتقري من الملف نفسه مش من قايمة مكتوبة بإيد.</summary>
     private static List<string> AppXamlThemeDictionaries()
     {
