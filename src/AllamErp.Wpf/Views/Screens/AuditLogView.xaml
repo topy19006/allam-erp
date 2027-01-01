@@ -28,7 +28,7 @@
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Border Width="240" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                    <Border Width="270" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                             CornerRadius="{StaticResource ControlRadius}"
                             Background="{DynamicResource Surface2Brush}"
                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
