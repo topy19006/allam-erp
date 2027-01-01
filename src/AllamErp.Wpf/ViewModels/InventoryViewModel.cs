@@ -25,7 +25,8 @@ public sealed class InventoryRowItem
         AvgCost = MoneyFormat.Amount(row.AvgCost);
         Value = row.Value.ToString("N0", CultureInfo.InvariantCulture);
         Status = row.Status;
-        IsLow = row.Status != "متاح";
+        // «مفيش حد أدنى محدد» مش حالة نقص: الرصيد موجود، اللي ناقص هو الحد نفسه.
+        IsLow = row.Status is ItemStockStatus.LowLabel or ItemStockStatus.OutOfStockLabel;
 
         // لون الرصيد: أحمر تحت الحد، برتقالي قريب منه (أقل من ١٢٠٪ من الحد)، عادي غير كده.
         Level = row.Qty <= 0m || (row.MinQty > 0m && row.Qty < row.MinQty)
@@ -36,8 +37,9 @@ public sealed class InventoryRowItem
 
         (PillBackground, PillForeground) = row.Status switch
         {
-            "منعدم" => ("#F7E3DC", "#A84A32"),
-            "منخفض" => ("#F7EDD6", "#B07A1E"),
+            "منعدم" or ItemStockStatus.OutOfStockLabel => ("#F7E3DC", "#A84A32"),
+            ItemStockStatus.LowLabel => ("#F7EDD6", "#B07A1E"),
+            ItemStockStatus.NoMinimumLabel => ("#EEF1F4", "#5A6472"),
             _ => ("#EAF2ED", "#0B4A38")
         };
     }
