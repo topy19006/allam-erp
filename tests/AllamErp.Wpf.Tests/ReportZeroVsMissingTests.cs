@@ -1,6 +1,5 @@
 using System.Data;
 using System.Windows.Threading;
-using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Wpf.ViewModels;
@@ -29,7 +28,7 @@ public sealed class ReportZeroVsMissingTests
 
             using var scope = host.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var today = scope.ServiceProvider.GetRequiredService<IClock>().Today;
+            var today = DateOnly.FromDateTime(DateTime.Today);
 
             var supplier = new Supplier { Code = "SUP-AGE-1", Name = "مورد متأخر 21 يوم", Balance = 7_320m };
             db.Suppliers.Add(supplier);
