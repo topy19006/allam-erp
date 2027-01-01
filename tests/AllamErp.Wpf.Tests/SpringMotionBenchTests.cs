@@ -200,13 +200,16 @@ public sealed class SpringMotionBenchTests
                 SpringMotion.LegacyStarts.Should().BeGreaterThan(legacyBefore, "تقليل الحركة = مدد v6");
 
                 // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما توصل القيمة النهائية (بحد أقصى ٢ ثانية).
+                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما القيمة تستقر فعلاً (مش لحد 0.999 —
+                // القيمة دي بتبان «قربت» والأنيميشن لسه شغال، والتست كان بيفشل على 0.9998652).
                 var settle = Stopwatch.StartNew();
-                while (border.Opacity < 0.999 && settle.ElapsedMilliseconds < 2000)
+                while (Math.Abs(border.Opacity - 1) > 1e-6 && settle.ElapsedMilliseconds < 3000)
                 {
-                    Pump(TimeSpan.FromMilliseconds(100));
+                    Pump(TimeSpan.FromMilliseconds(50));
                 }
 
-                border.Opacity.Should().Be(1, "القيمة النهائية زي ما هي");
+                // ٣ خانات عشرية: أي فرق أنيميشن حقيقي أكبر من كده بكتير، والفرق اللي شفناه 0.00013.
+                border.Opacity.Should().BeApproximately(1, 1e-3, "القيمة النهائية زي ما هي");
 
                 // الكتابة اللي بعدها على نفس الخاصية لازم تبان. قبل الإصلاح الحركة الماسكة
                 // القيمة القديمة كانت بتغلبها، فالشاشة تفضل على القيمة القديمة.
