@@ -110,9 +110,10 @@ public sealed class InvoiceCostingService
 
         if (total <= 0m)
         {
-            invoice.CogsPosted = true;
-            await _db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            // مفيش تكلفة اترحّلت: الفاتورة بتفضل «ناقصة تكلفة» لحد ما متوسط تكلفة الأصناف يتسجل.
+            // قبل كده كانت بتتحط CogsPosted = true هنا، فبتختفي من MissingCostInvoicesAsync
+            // ومحدش يقدر يصلّحها بعدين — صفر اتقفل بدل ما يفضل سؤال مفتوح.
+            await transaction.RollbackAsync(cancellationToken);
             return Result.Success(0m);
         }
 
