@@ -70,7 +70,16 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
                             <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="150" />
-                            <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2*" MinWidth="200" />
+                            <!-- القص من الآخر (…) مش من الأول: النص الطويل زي «الراتب 4,500.00» كان
+                                 بيتقص من أوله فيبان رقم غلط. الـToolTip بيعرض النص كامل. -->
+                            <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2*" MinWidth="200">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Detail}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
 

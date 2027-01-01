@@ -144,7 +144,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="460"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تقرير المشتريات">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Binding="{Binding A}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Binding="{Binding A}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>
@@ -163,7 +163,7 @@
                                 <TextBlock Text="{Binding DataContext.H3, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Binding="{Binding D}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Binding="{Binding D}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}">
                             <DataGridTextColumn.Header>

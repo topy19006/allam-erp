@@ -20,6 +20,14 @@ import re
 import subprocess
 import sys
 
+# على ويندوز الكونسول بيبقى cp1252، وطباعة أي حرف عربي بتكسر السكربت بـUnicodeEncodeError
+# (حصل فعلاً لما البوابة اتنقلت من رانر لينكس لرانر ويندوز جوه ci).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 FACT = re.compile(r"^[+-]\s*\[(Fact|Theory)\]")
 
 

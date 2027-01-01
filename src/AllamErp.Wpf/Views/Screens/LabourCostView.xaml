@@ -143,13 +143,13 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="*" MinWidth="120" />
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" MinWidth="120" />
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Current}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Current}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="اللي فات" Binding="{Binding Previous}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="اللي فات" Binding="{Binding Previous}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الفرق" Binding="{Binding Change}" Width="120" MinWidth="128"
+                        <DataGridTextColumn Header="الفرق" Binding="{Binding Change}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- نسبة مئوية — العمود ضيق عن قصد -->

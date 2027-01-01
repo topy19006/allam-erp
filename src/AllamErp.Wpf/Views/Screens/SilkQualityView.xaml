@@ -278,10 +278,10 @@
                                 <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="60" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60" MinWidth="128"
+                                <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="90" MinWidth="128"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
