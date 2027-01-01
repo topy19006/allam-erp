@@ -42,7 +42,7 @@ public static class ScreenshotMode
         // بيتقال عليه «الزراير بتدخل في بعض». الارتفاع SizeToContent، فبنقيسه.
         var confirm = new ConfirmDialog { Title = "متأكد من حذف صنف؟" };
         confirm.TitleText.Text = "متأكد من حذف صنف؟";
-        confirm.BodyText.Text = "«شيفون ١٢٠» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.";
+        confirm.BodyText.Text = "«شيفون 120» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.";
         confirm.ConfirmButton.Content = "احذف";
         confirm.CancelButton.IsDefault = true;
         CaptureAutoHeight(confirm, Path.Combine(folder, "confirm-delete.png"));
