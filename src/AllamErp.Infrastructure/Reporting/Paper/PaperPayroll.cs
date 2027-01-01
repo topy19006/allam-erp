@@ -93,7 +93,6 @@ public static class PaperPayroll
 
             column.Item().PaddingTop(1.6f, Unit.Millimetre).Element(c => AllamPaperV2.FactRows(c,
                 ("تاريخ التعيين", model.HireDate),
-                ("نوع الأجر", model.PayTypeLabel),
                 ("شهر المسير", model.Month)));
 
             // ===== ٠٢ الحضور والغياب =====
@@ -134,7 +133,7 @@ public static class PaperPayroll
                 })));
 
             // ===== الصافي + ملخص الأرقام =====
-            column.Item().PaddingTop(4f, Unit.Millimetre).Row(row =>
+            column.Item().PaddingTop(2.5f, Unit.Millimetre).Row(row =>
             {
                 row.RelativeItem().Column(col =>
                 {
@@ -165,7 +164,9 @@ public static class PaperPayroll
                     .Element(c => AllamPaperV2.Caption(c, model.FooterNote));
 
             // خانة الملاحظات بتاخد الفراغ الفاضل فوق التوقيعات — مفيش فراغ ميت في آخر الكشف.
-            column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات", null, 28f));
+            // خانة الملاحظات ٨ مم بس: بـ٢٨ مم التوقيعات كانت بتنزل صفحة تانية،
+            // وكشف الراتب لازم يبقى ورقة واحدة (البوابة بتقيس عدد الصفحات).
+            column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات", null, 8f));
 
             column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
         });
