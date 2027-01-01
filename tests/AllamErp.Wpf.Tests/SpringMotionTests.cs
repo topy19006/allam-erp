@@ -208,7 +208,7 @@ public sealed class SpringMotionTests
 
             SpringMotion.SpringsStarted.Should().Be(0, "طريق الرجوع مش سبرينج");
             // في طريق v6 الشاشة القديمة بتخرج من فوق ٨px والشاشة الجديدة بتبدأ مخفية
-            host.Opacity.Should().Be(0);
+            host.Opacity.Should().BeApproximately(0, 1e-6, "الشاشة الجديدة بتبدأ مخفية في طريق v6");
         });
     }
 

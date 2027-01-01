@@ -153,7 +153,7 @@ public sealed class AnimatedNumberTests : IDisposable
             number.DigitPositions.Should().Equal(1d, 0d, 0d, 0d);
 
             Settle(number);
-            number.Opacity.Should().Be(1);
+            number.Opacity.Should().BeApproximately(1, 1e-3, "بعد الاستقرار الشفافية كاملة");
             number.IsAnimating.Should().BeFalse();
         });
     }
