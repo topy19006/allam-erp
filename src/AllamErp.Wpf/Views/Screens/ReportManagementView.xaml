@@ -96,6 +96,7 @@
                     </Grid>
                     <Grid Grid.Row="1">
                         <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" Margin="8,0,8,8"
+                                  Style="{StaticResource AutoHeightCardGrid}"
                                   MaxHeight="520" VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
                                   AutomationProperties.Name="جدول نتائج التقرير" />
