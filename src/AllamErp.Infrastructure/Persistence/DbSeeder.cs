@@ -781,9 +781,19 @@ public sealed class DbSeeder
 
     private async Task SeedFiscalYearAsync(CancellationToken cancellationToken)
     {
-        var year = _clock.Today.Year;
-        if (await _db.FiscalYears.AnyAsync(y => y.YearCode == year, cancellationToken)) return;
+        // السنة الحالية **واللي فاتت**: محمد بيثبّت البرنامج أول يوم في السنة وبيسجّل شغل إمبارح،
+        // وقيد بتاريخ من سنة مش موجودة بيترفض «لا توجد سنة مالية تغطي تاريخ القيد». الدالة
+        // بتعمل السنة **لو مش موجودة بس**، فقاعدة فيها السنوات دي أصلًا مبتتلمسش.
+        var today = _clock.Today.Year;
+        foreach (var year in new[] { today - 1, today })
+        {
+            if (await _db.FiscalYears.AnyAsync(y => y.YearCode == year, cancellationToken)) continue;
+            await AddFiscalYearAsync(year, cancellationToken);
+        }
+    }
 
+    private async Task AddFiscalYearAsync(int year, CancellationToken cancellationToken)
+    {
         var fiscalYear = new FiscalYear
         {
             YearCode = year,
