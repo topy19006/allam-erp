@@ -1,0 +1,208 @@
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+             x:Class="AllamErp.Wpf.Views.Screens.PieceRatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid>
+    <StackPanel Margin="{StaticResource StackGap}">
+
+        <!-- ١) الهيدر -->
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="أسعار القطعة لكل عامل" Style="{StaticResource PageTitle}"
+                           TextTrimming="CharacterEllipsis" ToolTip="أسعار القطعة لكل عامل" />
+                <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في أسعار القطعة بالعامل أو المرحلة" />
+                <Button Content="مرحلة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding NewStageCommand}" AutomationProperties.Name="إضافة مرحلة إنتاج" />
+                <Button Content="تعديل المرحلة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding EditStageCommand}" AutomationProperties.Name="تعديل المرحلة المختارة" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث أسعار القطعة" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ٢) سعر جديد -->
+        <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="175" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="العامل" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,0" ItemsSource="{Binding Employees}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}"
+                              AutomationProperties.Name="العامل" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,0" ItemsSource="{Binding Stages}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}"
+                              AutomationProperties.Name="المرحلة" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <TextBlock Text="سعر القطعة" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding RateText}"
+                             FlowDirection="LeftToRight" TextAlignment="Right" ui:Input.NumericOnly="True"
+                             AutomationProperties.Name="سعر القطعة" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                    <TextBlock Text="ساري من" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding EffectiveFromText}"
+                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             AutomationProperties.Name="تاريخ سريان السعر" />
+                </StackPanel>
+                <Button Grid.Column="4" Content="حفظ السعر" Style="{StaticResource PrimaryButton}"
+                        VerticalAlignment="Bottom" Command="{Binding SaveRateCommand}"
+                        AutomationProperties.Name="حفظ سعر القطعة" />
+                <TextBlock Grid.Column="5" Text="{Binding Message}" Style="{StaticResource Caption}"
+                           Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Bottom" Margin="12,0,0,8"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <!-- ٣) بلوك الجدول: عنوان + سطور + فوتر ثابت -->
+        <Border Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="الأسعار السارية" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="تعديل السعر هنا بيتسجل بتاريخ سريان، والأجور المحسوبة قبل كده بتفضل زي ما هي"
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Rows.Count, StringFormat=أسعار: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="20,0,20,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="العامل" Style="{StaticResource ColumnHeader}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" Text="المرحلة" Style="{StaticResource ColumnHeader}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="2" Text="السعر" Style="{StaticResource ColumnHeader}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="3" Text="ساري من" Style="{StaticResource ColumnHeader}" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="4" Text="المصدر" Style="{StaticResource ColumnHeader}" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="2" MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Rows}" Margin="20,0,20,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,8" MinHeight="44">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="140" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Employee}" Style="{StaticResource Body}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Stage}" Style="{StaticResource Body}"
+                                               VerticalAlignment="Center" Margin="0,0,8,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <TextBox Style="{StaticResource AppTextBox}" Height="32"
+                                                 Text="{Binding RateText, UpdateSourceTrigger=PropertyChanged}"
+                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                 ph:GridKeyboard.SelectAllOnFocus="True"
+                                                 AutomationProperties.Name="{Binding Employee, StringFormat=سعر {0}}"
+                                                 ui:Input.NumericOnly="True" />
+                                        <TextBlock Text="{Binding RowMessage}" Style="{StaticResource Caption}"
+                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                   Visibility="{Binding HasRowMessage, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="3" Text="{Binding EffectiveFrom}" Style="{StaticResource NumericCell}"
+                                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="4" Text="{Binding Source}" Style="{StaticResource Caption}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- الحالة الفاضية بكلام مش أيقونة: كانت بتطلع أيقونة بس والنص مش باين،
+                     فالمستخدم مش عارف دي شاشة فاضية ولا بايظة. النص دلوقتي سطر واحد بيقول يعمل إيه -->
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Top" Margin="14,16,14,10"
+                               Title="مفيش أسعار مسجّلة للقطعة دي — ضيف سعر من الخانات فوق"
+                               Hint="اختار العامل والمرحلة، اكتب سعر القطعة وتاريخ السريان، واضغط «حفظ السعر»."
+                               Filtered="{Binding HasSearchFilter}"
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="عدد الأسعار السارية" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Rows.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>
