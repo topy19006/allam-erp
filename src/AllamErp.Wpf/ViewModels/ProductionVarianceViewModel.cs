@@ -36,6 +36,8 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
     [ObservableProperty] private string totalActualLabel = "0.00";
     [ObservableProperty] private string totalVarianceLabel = "0.00";
     [ObservableProperty] private string overCountLabel = "0";
+    /// <summary>سبب الشرطة جنب التكلفة الفعلية: «مفيش فعلي مسجّل على ١٢٠ من ١٢٠ أمر».</summary>
+    [ObservableProperty] private string actualNote = string.Empty;
     /// <summary>لون «إجمالي الفرق»: أحمر فوق المقدر، أخضر تحته، محايد لو اتساوى.</summary>
     [ObservableProperty] private string totalVarianceBrush = "#1F1B16";
 
@@ -100,6 +102,7 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
         var totalEstimated = 0m;
         var totalActual = 0m;
         var over = 0;
+        var missingActual = 0;
 
         foreach (var order in orders)
         {
@@ -108,12 +111,16 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
             var actual = OrderSheetMath.ActualCost(lines.Select(l => l.Actual), order.ActualCost);
             if (estimated == 0m && actual == 0m) continue;
 
-            var variance = OrderSheetMath.Variance(actual, estimated);
-            var percent = OrderSheetMath.VariancePercent(actual, estimated);
-            if (variance > 0m) over++;
+            // التكلفة الفعلية مش مسجّلة = مجهولة، مش صفر. قبل كده الفرق كان بيطلع −١٠٠٪ على كل أمر
+            // وكأن كل أمر خسر كل تكلفته، والكارت «أوامر زادت عن المقدر 0» كان صح — لأن مفيش فعلي يزيد.
+            var actualKnown = CostTruth.Known(estimated, actual);
+            var variance = actualKnown is null ? 0m : OrderSheetMath.Variance(actualKnown.Value, estimated);
+            var percent = actualKnown is null ? 0m : OrderSheetMath.VariancePercent(actualKnown.Value, estimated);
+            if (actualKnown is null) missingActual++;
+            else if (variance > 0m) over++;
 
             totalEstimated += estimated;
-            totalActual += actual;
+            if (actualKnown is not null) totalActual += actualKnown.Value;
 
             // الشريط بيتقاس على أكبر رقم في السطر: المقدر رمادي والفعلي أخضر/أحمر بنفس المقياس.
             var scale = Math.Max(estimated, actual);
@@ -122,14 +129,20 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
 
             _allRows.Add(new VarianceRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
-                Money(estimated), Money(actual), Money(variance),
-                ArFormat.Percent(percent, "0.##"),
+                Money(estimated), actualKnown is null ? CostTruth.Placeholder : Money(actual),
+                actualKnown is null ? CostTruth.Placeholder : Money(variance),
+                actualKnown is null ? CostTruth.Placeholder : ArFormat.Percent(percent, "0.##"),
                 variance > 0m, variance < 0m, plannedRatio, actualRatio));
         }
         ApplyRowFilter();
 
         TotalEstimatedLabel = Money(totalEstimated);
-        TotalActualLabel = Money(totalActual);
+        // الكارت بيقول الحقيقة: مفيش فعلي مسجّل على كام أمر، مش إجمالي أصفار.
+        var rowsCount = _allRows.Count;
+        TotalActualLabel = rowsCount > 0 && missingActual == rowsCount
+            ? CostTruth.Placeholder
+            : Money(totalActual);
+        ActualNote = CostTruth.Note(missingActual, rowsCount);
         var totalVariance = OrderSheetMath.Variance(totalActual, totalEstimated);
         TotalVarianceLabel = Money(totalVariance);
         // الفرق مش دايمًا خسارة: أحمر لما الفعلي يزيد عن المقدر، أخضر لما يقل، محايد لما يتساوى
