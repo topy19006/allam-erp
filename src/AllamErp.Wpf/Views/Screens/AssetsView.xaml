@@ -148,7 +148,7 @@
                             <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
-                            <DataGridTemplateColumn Header="القيمة الدفترية" Width="170">
+                            <DataGridTemplateColumn Header="القيمة الدفترية" Width="Auto" MinWidth="170">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel VerticalAlignment="Center" Margin="0,4">

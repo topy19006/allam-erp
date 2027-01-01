@@ -111,7 +111,7 @@
                             <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="65">
+                            <DataGridTemplateColumn Header="التغيير" Width="Auto" MinWidth="65">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DeltaLabel}" HorizontalAlignment="Center">

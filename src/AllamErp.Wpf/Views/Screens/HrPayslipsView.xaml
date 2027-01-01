@@ -117,7 +117,7 @@
                             <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                             <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                             <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
-                            <DataGridTemplateColumn Header="كشف الراتب" Width="140">
+                            <DataGridTemplateColumn Header="كشف الراتب" Width="Auto" MinWidth="140">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
