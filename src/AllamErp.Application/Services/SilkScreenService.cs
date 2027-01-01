@@ -384,23 +384,28 @@ public sealed partial class SilkScreenService
         job.DefectQty += defects;
         job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
 
-        // الأجر بيتحسب على السليم بس (نفس قاعدة الطباعة): WageCalculator.PieceWage.
-        // من غير PieceRate الأجر صفر — والربحية بتعلّم الأمر إن العمالة مش مسجّلة بدل ما تطلع هامش مبالغ فيه.
-        var wage = WageCalculator.PieceWage(produced, defects, pieceRate, deductDefects: false);
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-        {
-            JobId = job.Id,
-            Stage = "printing",
-            WorkDate = _clock.Today,
-            QtyIn = produced + defects,
-            QtyOut = produced,
-            QtyDefect = defects,
-            EmployeeId = employeeId,
-            MinutesWorked = minutesWorked,
-            PieceRate = pieceRate,
-            Wage = wage,
-            CreatedAt = _clock.UtcNow
-        });
+        // الأجر بقى على ProductionLog — نفس مصدر المسير والتكلفة.
+        // الجدول القديم (PrintingStageLogs) المسير مابيقراهوش، فأي أجر يتكتب فيه
+        // يفضل في التكلفة لوحده من غير صاحب. التحويل ده بيوحّد المصدر.
+        var order = await new SilkProductionOrderLinker(_db, _clock, _numbers).EnsureAsync(job, cancellationToken);
+        var stageEntity = await _db.ProductionStages
+            .FirstOrDefaultAsync(s => s.Name == "طباعة", cancellationToken);
+        if (stageEntity is null)
+            return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة الطباعة مش مسجلة في مراحل الإنتاج"));
+
+        var rate = pieceRate;
+        if (rate <= 0m && employeeId is int rateWorker)
+            rate = await ResolveStageRateAsync(rateWorker, "طباعة", cancellationToken);
+
+        var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
+        var batch = await production.LogBatchAsync(order.Id, _clock.Today,
+            new[]
+            {
+                new ProductionLogRow(employeeId, stageEntity.Id, produced, defects, 0, minutesWorked,
+                    rate > 0m ? rate : null)
+            },
+            cancellationToken: cancellationToken);
+        if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("silk.production", nameof(PrintingJob), job.Id.ToString(),
