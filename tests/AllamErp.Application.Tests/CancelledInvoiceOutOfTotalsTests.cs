@@ -78,7 +78,8 @@ public sealed class CancelledInvoiceOutOfTotalsTests
             Status = status,
             Total = total,
             Subtotal = total,
-            PaidAmount = 0m,
+            // المحصّل بقى من PaidAmount مش من الحالة — فاتورة «مدفوعة» لازم يكون لها مبلغ مدفوع
+            PaidAmount = status == InvoiceStatus.Paid ? total : 0m,
             BaseTotal = total
         };
         db.Invoices.Add(invoice);
