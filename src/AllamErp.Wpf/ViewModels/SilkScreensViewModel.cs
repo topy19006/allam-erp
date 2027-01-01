@@ -52,7 +52,55 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     [ObservableProperty] private string readyCount = "0";
     [ObservableProperty] private string refreshCount = "0";
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
+    {
+        var loadOk = false;
+        BeginLoadVisual();
+    try
     {
         var rows = await _silk.ListScreensAsync();
         _allScreens.Clear();
@@ -75,6 +123,13 @@ public sealed partial class SilkScreensViewModel : ObservableObject
             Jobs.Add(new SilkJobOption(job.Id, $"{job.JobNumber} — {job.DesignName}"));
         if (jobPicks.Total > jobPicks.Rows.Count)
             Jobs.Add(new SilkJobOption(0, $"فيه {jobPicks.Total - jobPicks.Rows.Count} أمر تاني مش في القايمة — استخدم البحث"));
+
+        loadOk = true;
+    }
+    finally
+    {
+        EndLoadVisual(loadOk);
+    }
     }
 
     [RelayCommand]

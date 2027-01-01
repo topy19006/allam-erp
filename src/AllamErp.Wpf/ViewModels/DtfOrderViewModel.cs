@@ -56,12 +56,14 @@ public sealed record DtfOption(int Id, string Label)
 public sealed partial class DtfOrderViewModel : ObservableObject
 {
     private readonly DtfService _dtf;
+    private readonly SalesService _sales;
     private int? _orderId;
     private int? _filmConsumableId;
 
-    public DtfOrderViewModel(DtfService dtf)
+    public DtfOrderViewModel(DtfService dtf, SalesService sales)
     {
         _dtf = dtf;
+        _sales = sales;
         ModeOptions = new ObservableCollection<DtfOption>(OperationModes.All
             .Select(m => new DtfOption((int)m, OperationModes.TitleAr(m))));
         QualityOptions = new ObservableCollection<DtfOption>(DtfQualityMode.All
@@ -228,6 +230,34 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     }
     }
 
+
+    /// <summary>عامل في المرحلة الجاية: اسمه وسعر القطعة بتاعه فيها.</summary>
+    public sealed record DtfStageWorker(int Id, string Name, decimal Rate);
+
+    [ObservableProperty] private IReadOnlyList<DtfStageWorker> stageWorkers = Array.Empty<DtfStageWorker>();
+    [ObservableProperty] private DtfStageWorker? stageWorker;
+
+    /// <summary>
+    /// عمال المرحلة الجاية بأسعارهم. الفشل مش بيمنع نقل المرحلة — بس بنقول للمستخدم
+    /// إن القايمة ماتجابتش بدل ما يفتكر إن مفيش عمال.
+    /// </summary>
+    private async Task LoadStageWorkersAsync(int orderId)
+    {
+        try
+        {
+            var workers = await _dtf.StageWorkersAsync(orderId);
+            StageWorkers = workers.Select(w => new DtfStageWorker(w.EmployeeId, w.Name, w.PieceRate)).ToList();
+        }
+        catch (Exception)
+        {
+            StageWorkers = Array.Empty<DtfStageWorker>();
+            Message = "مش قادر أجيب عمال المرحلة — نقل المرحلة هيتسجل من غير أجر.";
+            MessageTone = "warning";
+        }
+
+        StageWorker = null;
+    }
+
     private async Task LoadExistingAsync(int orderId)
     {
         var detail = await _dtf.GetAsync(orderId);
@@ -240,6 +270,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
 
         _orderId = orderId;
         IsExisting = true;
+        await LoadStageWorkersAsync(orderId);
         Title = $"أمر {detail.Order.OrderNumber}";
         Subtitle = $"{detail.Order.JobName} · {DtfStage.Label(detail.Order.Stage)} · " +
                    OperationModes.TitleAr(detail.Order.Mode);
@@ -470,8 +501,48 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         if (_orderId is not { } id) return;
         try
         {
-            var next = await _dtf.AdvanceStageAsync(id);
-            Message = $"اتنقل لمرحلة {DtfStage.Label(next)}.";
+            var next = await _dtf.AdvanceStageAsync(id, employeeId: StageWorker?.Id,
+                pieceRate: StageWorker?.Rate ?? 0m);
+            Message = StageWorker is null
+                ? $"اتنقل لمرحلة {DtfStage.Label(next)} — من غير عامل، فالأجر ماتسجلش."
+                : $"اتنقل لمرحلة {DtfStage.Label(next)} — وأجر {StageWorker.Name} اتسجل.";
+            MessageTone = StageWorker is null ? "warning" : "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
+            MessageTone = "danger";
+        }
+    }
+
+
+    /// <summary>
+    /// فاتورة من أمر DTF. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromDtfAsync) وبتسجّل
+    /// قيد اليومية (مدينين · إيراد · ضريبة مخرجات)، بس مكانش فيه زرار بيوصلها من الشاشة —
+    /// فالأمر كان بيتسلّم وميتفوترش، وإيراده مايدخلش الحسابات. الزرار ده هو الوصلة.
+    /// </summary>
+    [RelayCommand]
+    private async Task IssueInvoiceAsync()
+    {
+        if (_orderId is not { } id)
+        {
+            Message = "احفظ الأمر الأول، وبعدها اعمل الفاتورة.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var issued = await _sales.CreateInvoiceFromDtfAsync(id);
+            if (issued.IsFailure)
+            {
+                Message = issued.Error.Message;
+                MessageTone = "warning";
+                return;
+            }
+
+            Message = $"اتعملت فاتورة {issued.Value.InvoiceNumber} — والقيد اتسجل في اليومية.";
             MessageTone = "success";
             await LoadExistingAsync(id);
         }

@@ -139,7 +139,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                             <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="110" />
                             <DataGridTemplateColumn Header="العملية" Width="160">
                                 <DataGridTemplateColumn.CellTemplate>

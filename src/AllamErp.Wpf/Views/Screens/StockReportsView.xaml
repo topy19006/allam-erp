@@ -194,13 +194,14 @@
         </Border>
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
-        <Border Grid.Row="0" Grid.RowSpan="3" Background="{DynamicResource BackgroundBrush}"
+        <Border Grid.RowSpan="3" Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="7" />
         </Border>
 
-        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
-        <Border Grid.Row="0" Grid.RowSpan="3" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="3" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
                 Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
             <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
                     VerticalAlignment="Bottom" Margin="0,0,0,14">

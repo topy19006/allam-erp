@@ -160,7 +160,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
                             <DataGridTextColumn Header="الاتجاه" Binding="{Binding Direction}" Width="90" />
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
                             <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="180" />
@@ -195,7 +195,7 @@
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
                             <DataGridTemplateColumn Header="تحصيل" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
