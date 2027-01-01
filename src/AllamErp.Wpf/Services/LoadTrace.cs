@@ -52,7 +52,7 @@ public static class LoadTrace
         lock (Sync) stillBusy = Live.TryGetValue(screen, out var current) && ReferenceEquals(current, entry);
         if (!stillBusy) return;
 
-        Console.WriteLine($"LOAD-STUCK|{screen.GetType().Name}|لسه مفتوح بعد ١٠ ثواني|since {entry.StartedAt:HH:mm:ss}");
+        Console.WriteLine($"LOAD-STUCK|{screen.GetType().Name}|لسه مفتوح بعد 10 ثواني|since {entry.StartedAt:HH:mm:ss}");
         Console.WriteLine(entry.Stack);
     }
 
