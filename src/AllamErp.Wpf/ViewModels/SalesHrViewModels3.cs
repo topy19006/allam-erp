@@ -11,7 +11,12 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet);
+/// <summary>
+/// سطر مسير في قايمة «قسايم الرواتب». بيحمل إجماليات المسير نفسه (صافي/ضريبة/تأمينات) عشان
+/// الكروت التلاتة تعرضها من أول ما المسير يتختار — مش تستنى «عرض القسايم».
+/// </summary>
+public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet,
+    decimal Net, decimal Tax, decimal Insurance);
 
 public sealed record PayslipUiRow(int EmployeeId, string Code, string Name, string Gross, string Tax,
     string Insurance, string Net, string Leave, string LoanRemaining);
@@ -77,10 +82,23 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         foreach (var run in runs)
         {
             Runs.Add(new PayrollRunUiRow(run.Id, run.Month, run.Status == "locked" ? "مقفل" : "محسوب",
-                Money(run.TotalNet)));
+                Money(run.TotalNet), run.TotalNet, run.TotalTax,
+                run.TotalEmployeeInsurance + run.TotalEmployerInsurance));
         }
 
         if (SelectedRun is null && Runs.Count > 0) SelectedRun = Runs[0];
+    }
+
+    /// <summary>
+    /// الكروت التلاتة (صافي/ضريبة/تأمينات) بتتملى من إجماليات المسير المختار لحظة اختياره.
+    /// قبل كده كانت بتفضل «0.00» لحد ما المستخدم يضغط «عرض القسايم» — رقم غلط على الشاشة.
+    /// </summary>
+    partial void OnSelectedRunChanged(PayrollRunUiRow? value)
+    {
+        if (value is null) return;
+        TotalNetLabel = Money(value.Net);
+        TotalTaxLabel = Money(value.Tax);
+        TotalInsuranceLabel = Money(value.Insurance);
     }
 
     [RelayCommand]
