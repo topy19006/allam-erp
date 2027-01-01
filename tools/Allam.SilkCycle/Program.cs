@@ -115,7 +115,10 @@ Check("٣) تكلفة الشبلونة (فيها الإيمولشن) محمّل�
 // ٤) الإنتاج والهالك
 var prod = await silk.LogProductionAsync(jobId, 1200, 24, pieceRate: 1.5m);
 Check("٤) تسجيل الإنتاج (١٢٠٠ سليم + ٢٤ هالك)", "تم", prod.IsSuccess ? "تم" : prod.Error.Message);
-var stageLogs = await db.PrintingStageLogs.Where(l => l.JobId == jobId).ToListAsync();
+// بعد توحيد المصدر: الإنتاج بيتسجل على ProductionLog (مرحلة «طباعة») على أمر الإنتاج المربوط،
+// مش على PrintingStageLogs. نفس المعنى بالحرف: تسجيل واحد = سطر واحد، والأجر مسجّل عليه.
+var silkJob = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == jobId);
+var stageLogs = await db.ProductionLogs.Where(l => l.ProductionOrderId == silkJob.ProductionOrderId).ToListAsync();
 // تسجيل إنتاج واحد = سطر مرحلة واحد. الفحص القديم كان بيتوقع ٤ سطور من تسجيل واحد،
 // وده توقّع غلط مش عيب في الكود.
 Check("٤) تسجيل إنتاج واحد بيكتب سطر مرحلة واحد", 1, stageLogs.Count, null);
