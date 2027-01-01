@@ -117,7 +117,7 @@ public sealed partial class SublimationViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -147,11 +147,11 @@ public sealed partial class SublimationViewModel : ObservableObject
         else if (InPrinting.Count > 0)
             await ShowPressCardAsync(InPrinting[0].Id);
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

@@ -111,7 +111,7 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -143,11 +143,11 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
         var unclassified = rows.Count(r => r.RoleLabel == "غير مصنف");
         Summary = $"{(central).ToString("N0", CultureInfo.InvariantCulture)} مخزن مركزي · {(departments).ToString("N0", CultureInfo.InvariantCulture)} مخزن قسم · {(unclassified).ToString("N0", CultureInfo.InvariantCulture)} غير مصنف";
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

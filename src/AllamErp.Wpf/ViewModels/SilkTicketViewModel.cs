@@ -116,7 +116,7 @@ public sealed partial class SilkTicketViewModel : ObservableObject
     /// </summary>
     public async Task LoadAsync(int? jobId = null)
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -182,11 +182,11 @@ public sealed partial class SilkTicketViewModel : ObservableObject
         HasGarments = Garments.Count > 0;
         DesignImage = string.IsNullOrWhiteSpace(ticket.DesignImage) ? null : ticket.DesignImage;
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

@@ -129,7 +129,7 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -154,11 +154,11 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
         foreach (var order in await _service.ListAsync("all")) Orders.Add(order);
         ConsumeOrder ??= Orders.FirstOrDefault();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

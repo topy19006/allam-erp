@@ -115,7 +115,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -146,11 +146,11 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
 
         await RefreshAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -177,7 +177,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -218,11 +218,11 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             .Sum(r => r.Lines.Sum(l => (l.Qty - l.ReturnedQty - l.ConsumedQty) * l.UnitCost))
             .ToString("N2", CultureInfo.InvariantCulture);
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
