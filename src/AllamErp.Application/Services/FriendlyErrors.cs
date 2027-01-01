@@ -9,8 +9,16 @@ namespace AllamErp.Application.Services;
 /// </summary>
 public sealed record FriendlyError(string Message, string Action, string Reference, string Technical)
 {
-    public string Display =>
-        $"{Message} — {Action} (رقم مرجعي {Reference})";
+    /// <summary>
+    /// قاعدة عمل («اكتب الأمتار»، «الكمية لازم تكون أكبر من صفر») مش عطل برمجي: مفيش سطر في
+    /// السجل يتبعت للدعم، ورقم المرجع في النص كان بيخلّي المستخدم يفتكره انهيار ويبعت رقم.
+    /// الرقم بيتولّد ويتسجل زي أي خطأ، بس مابيتعرضش.
+    /// </summary>
+    public bool IsBusinessRule { get; init; }
+
+    public string Display => IsBusinessRule
+        ? $"{Message} — {Action}"
+        : $"{Message} — {Action} (رقم مرجعي {Reference})";
 }
 
 /// <summary>
@@ -116,7 +124,7 @@ public static class FriendlyErrors
         if (exception is AllamErp.Domain.Common.DomainException domain)
         {
             return new FriendlyError(domain.Message, "ظبط القيمة اللي الرسالة بتقول عليها وجرّب تاني",
-                reference, technical);
+                reference, technical) { IsBusinessRule = true };
         }
 
         if (exception is OperationCanceledException)
