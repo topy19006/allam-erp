@@ -177,12 +177,10 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <!-- عدد ألوان التصميم رقم صغير — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- عدد الشبكة رقم صغير — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100"
