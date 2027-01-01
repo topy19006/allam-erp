@@ -7,7 +7,9 @@ namespace AllamErp.Application.Services;
 /// أي قسم بياناته مش في أوامر التشغيل أو أوامر الطباعة بيقدّم الأرقام دي من مصدر خارجي.
 /// </summary>
 public sealed record DepartmentLedger(string Department, decimal Revenue, decimal Materials, decimal Labour,
-    decimal Waste, decimal DirectExpenses, decimal OperatingMinutes);
+    decimal Waste, decimal DirectExpenses, decimal OperatingMinutes,
+    // مصدر العمالة: actual (أجر مسجّل) · estimated (تقديري) · "" (مش محدد)
+    string LabourSource = "");
 
 /// <summary>نوع مصدر أرقام القسم — بيحدد إذا كان بيستبدل الأرقام المحسوبة من الأوامر ولا بيضيف عليها.</summary>
 public enum DepartmentLedgerSourceKind

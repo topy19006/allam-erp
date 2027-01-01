@@ -201,6 +201,61 @@ public sealed class DtfDepartmentTests : IDisposable
     }
 
     /// <summary>
+    /// نفس أمر DTF: رقم العمالة لازم يبقى واحد في ربحية الأوامر وأرباح الأقسام.
+    /// مفيش أجر مسجّل → التقديري في الاتنين ومعلّم «تقديري». فيه أجر مسجّل → الفعلي في الاتنين.
+    /// </summary>
+    [Fact]
+    public async Task Dtf_labour_is_one_number_in_order_profitability_and_department_profit()
+    {
+        var seed = await SeedAsync();
+        var orderId = await Dtf().CreateAsync(Request(seed.CustomerId, approve: true));
+
+        var analytics = new ReportsAnalyticsService(Db(), _clock);
+        var sections = _scope.ServiceProvider.GetRequiredService<DepartmentProfitService>();
+
+        // ١) مفيش أجر مسجّل: التقديري في التقريرين، ومعلّم في الاتنين.
+        var first = await analytics.ProfitabilityAsync(_clock.Today, _clock.Today);
+        var number = (await Dtf().GetAsync(orderId))!.Order.OrderNumber;
+        var row = first.Rows.Single(r => r.OrderNumber == number);
+        var section = (await sections.BuildAsync(_clock.Today, _clock.Today))
+            .Rows.Single(r => r.Department == Departments.Dtf);
+
+        row.Labor.Should().BeGreaterThan(0m, "أمر فيه بند عمالة تقديري");
+        section.Labour.Should().Be(row.Labor, "نفس الأمر لازم يطلع نفس رقم العمالة في التقريرين");
+        row.CostBasis.Should().Be("estimated");
+        section.LabourSource.Should().Be("estimated");
+
+        // ٢) أجر مسجّل على مرحلة: الفعلي في التقريرين.
+        var worker = new Employee
+        {
+            Code = "EMP-DTF-1", FullName = "عامل كبس", Department = Departments.Dtf,
+            HireDate = _clock.Today, PayType = "piece", BaseSalaryOrRate = 2m
+        };
+        Db().Employees.Add(worker);
+        await Db().SaveChangesAsync();
+
+        await Dtf().AdvanceStageAsync(orderId, null, null, null, worker.Id, 2m);
+
+        var second = await analytics.ProfitabilityAsync(_clock.Today, _clock.Today);
+        var rowAfter = second.Rows.Single(r => r.OrderNumber == number);
+        var sectionAfter = (await sections.BuildAsync(_clock.Today, _clock.Today))
+            .Rows.Single(r => r.Department == Departments.Dtf);
+
+        var poId = await Db().DtfOrders.AsNoTracking().Where(o => o.Id == orderId)
+            .Select(o => o.ProductionOrderId).FirstAsync();
+        poId.Should().NotBeNull("الأجر بيتسجل على أمر إنتاج مربوط");
+        var wages = await Db().ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == poId!.Value).SumAsync(l => l.Wage);
+        var figures = await DtfLabour.ByOrderAsync(Db(), new[] { (orderId, poId) }, _clock.Today, _clock.Today);
+        // بعد ما الأجر يتسجل: الفعلي هو الرقم في الاتنين (الخامات لسه تقديرية، فالصف بيفضل «estimated»).
+        figures[orderId].Source.Should().Be(DtfLabourFigure.Actual);
+        rowAfter.Labor.Should().Be(wages);
+        sectionAfter.Labour.Should().Be(rowAfter.Labor, "بعد ما الأجر يتسجل، الاتنين بيقروا الفعلي");
+        // قاموس الشاشة: payroll / production / estimated / missing — الفعلي من سجلات الإنتاج = production.
+        sectionAfter.LabourSource.Should().Be("production");
+    }
+
+    /// <summary>
     /// السبليميشن في جدول مستقل زي DTF — لازم يبقى له صف في تقرير الربحية، وميكنش مكتوب
     /// في «أقسام مش داخلة التقرير» وهو داخل.
     /// </summary>
