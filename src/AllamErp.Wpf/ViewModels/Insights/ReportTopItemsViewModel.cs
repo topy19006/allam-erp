@@ -53,7 +53,7 @@ public sealed class ReportTopItemsViewModel : InsightTableViewModel
             : null;
         return new[]
         {
-            new KpiCard("إجمالي الإيراد", Money(_data.TotalRevenue)),
+            new KpiCard("إيراد أعلى 50 صنف", Money(_data.TotalRevenue)),
             new KpiCard("ربح أعلى 50 صنف", Money(_data.TotalProfit), "good", knownNote),
             new KpiCard("أصناف بتبيع وب تكسب قليل", Number(weak), weak > 0 ? "warning" : "good"),
             new KpiCard("أصناف في التقرير", Number(_data.Rows.Count))
