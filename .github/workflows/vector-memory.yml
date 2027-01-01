@@ -1,0 +1,76 @@
+name: vector-memory
+
+# قياس ذاكرة راسم المتجه على المقاس اليومي لمحمد: ٢٨٠ مم على ٧٢٠ دي بي آي.
+# الرقم المطلوب: أعلى ذاكرة والوقت ونجح/فشل — من غير صور ولا مقاييس، عشان نقيس الراسم.
+# بيقيس مرتين: بالشرايح (١٠٢٤ صف) وبشريحة واحدة (السلوك قبل الشرايح).
+on:
+  workflow_dispatch:
+    inputs:
+      width_mm:
+        description: "عرض الطباعة بالمليمتر"
+        required: false
+        default: "280"
+      dpi:
+        description: "الدقة (بتتغيّر لو الميزانية نزّلتها)"
+        required: false
+        default: "720"
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release
+
+      # بعد الشرايح: السلوك الحالي
+      - name: 280mm · banded
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $w = "${{ inputs.width_mm }}"
+          if ([string]::IsNullOrWhiteSpace($w)) { $w = "280" }
+          dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release --no-build `
+            -- svg-check tools/AllamErp.UiSnapshot/designs/vector-proof.svg artifacts/banded $w vector-only band=1024 2>&1 |
+            Tee-Object -FilePath artifacts/banded.log
+          Get-Content artifacts/banded.log | Select-String -Pattern "^SVG-CHECK" | Write-Host
+
+      # قبل الشرايح: شريحة واحدة بحجم الشكل كله
+      - name: 280mm · single bitmap (before banding)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $w = "${{ inputs.width_mm }}"
+          if ([string]::IsNullOrWhiteSpace($w)) { $w = "280" }
+          dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release --no-build `
+            -- svg-check tools/AllamErp.UiSnapshot/designs/vector-proof.svg artifacts/single $w vector-only band=100000 2>&1 |
+            Tee-Object -FilePath artifacts/single.log
+          Get-Content artifacts/single.log | Select-String -Pattern "^SVG-CHECK" | Write-Host
+
+      - name: Summary
+        shell: pwsh
+        run: |
+          Write-Host "===== vector memory ====="
+          foreach ($name in @("banded", "single")) {
+            $line = Get-Content "artifacts/$name.log" -ErrorAction SilentlyContinue |
+              Select-String -Pattern "^SVG-CHECK" | Select-Object -First 1
+            if ($line) { Write-Host "${name}: $($line.Line)" }
+            else { Write-Host "${name}: FAILED (شوف artifacts/$name.log)" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vector-memory-logs
+          path: artifacts/
+          if-no-files-found: warn
