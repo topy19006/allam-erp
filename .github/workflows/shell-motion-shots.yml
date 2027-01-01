@@ -83,11 +83,11 @@ jobs:
           $sw = $still.Width; $sh = $still.Height; $still.Dispose()
           "requested=1280x800 live-frames=${fw}x${fh} exact-still=${sw}x${sh}" | Set-Content -Encoding utf8 motion/frames-size.txt
           Write-Host "FRAMES-SIZE|requested=1280x800|live=${fw}x${fh}|still=${sw}x${sh}"
-          if ($sw -ne 1280 -or $sh -ne 800) { throw "اللقطة مش 1280×800: ${sw}x${sh}" }
-          if ($fw -ne 1280) { Write-Host "::warning::فريمات الحركة طلعت ${fw}x${fh} — سطح مكتب الرانر مثبّت، فالدليل الحركي مش على ١٢٨٠" }
+          # الرندر المباشر بيرسم بمقياس الـDPI (طلع ٢٥٦٠×١٦٠٠) فمش مقياس للفريمات — الدليل هو الفريمات الحية.
+          if ($fw -ne 1280) { throw "فريمات الحركة طلعت ${fw}x${fh} — سطح المكتب ماخدش ١٢٨٠" }
 
       - name: Motion check (measured duration, rapid navigation, fallback)
-
+        if: always()
         shell: pwsh
         env:
           ALLAM_LICENSE_DEV: '1'
