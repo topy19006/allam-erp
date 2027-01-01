@@ -189,20 +189,20 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Code}" IsReadOnly="True" Width="110" />
                         <DataGridTextColumn Header="القناة" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
-                        <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المحصّل" Binding="{Binding Collected}" IsReadOnly="True" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="المحصّل" Binding="{Binding Collected}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- نسبة مئوية (٪١٠٠ حد أقصى) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="نسبة %" Binding="{Binding CommissionPct}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="نسبة %" Binding="{Binding CommissionPct}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridCheckBoxColumn Header="مفعّلة" Binding="{Binding IsActive}" Width="80" />

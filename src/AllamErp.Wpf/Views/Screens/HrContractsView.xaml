@@ -87,12 +87,12 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="95" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="الأيام المتبقية" Binding="{Binding Days}" Width="Auto" MinWidth="95" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
@@ -149,9 +149,9 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="110">
                                     <DataGridTextColumn.ElementStyle>

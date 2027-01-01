@@ -103,19 +103,19 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.8*" MinWidth="120" />
                             <!-- أيام إجازة — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="المستحق" Binding="{Binding Entitlement}" Width="90" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="المستحق" Binding="{Binding Entitlement}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- أيام إجازة — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="مرحّل" Binding="{Binding Carried}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="مرحّل" Binding="{Binding Carried}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- أيام إجازة — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="مستخدم" Binding="{Binding Used}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="مستخدم" Binding="{Binding Used}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- أيام إجازة — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="90" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -172,12 +172,12 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="100" />
-                            <DataGridTextColumn Header="من" Binding="{Binding From}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="من" Binding="{Binding From}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <!-- عدد أيام (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />

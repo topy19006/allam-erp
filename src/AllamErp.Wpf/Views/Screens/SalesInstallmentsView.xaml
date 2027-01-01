@@ -93,7 +93,7 @@
                                           AutomationProperties.Name="جدول الأقساط القريبة">
                                     <DataGrid.Columns>
                                         <!-- رقم القسط — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
@@ -104,11 +104,11 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>
@@ -139,7 +139,7 @@
                                         </DataGridTextColumn>
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                                         <!-- رقم القسط — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
@@ -150,11 +150,11 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>
@@ -176,7 +176,7 @@
                                           AutomationProperties.Name="جدول أقساط الفاتورة المختارة">
                                     <DataGrid.Columns>
                                         <!-- رقم القسط — العمود ضيق عن قصد -->
-                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" controls:ColumnFloor.Ignore="True"
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180">
@@ -187,7 +187,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>

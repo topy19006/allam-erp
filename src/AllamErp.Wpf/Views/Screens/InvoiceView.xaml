@@ -297,16 +297,16 @@
                                       AutomationProperties.Name="بنود الفاتورة">
                                 <DataGrid.Columns>
                                     <!-- عمود الترقيم — ضيق عن قصد -->
-                                    <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="50" controls:ColumnFloor.Ignore="True" IsReadOnly="True"
+                                    <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="Auto" MinWidth="50" controls:ColumnFloor.Ignore="True" IsReadOnly="True"
                                                         ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="*" />
-                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="128" MinWidth="128"
+                                    <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTemplateColumn Header="" Width="70">

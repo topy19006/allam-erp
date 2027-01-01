@@ -159,7 +159,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="140" MinWidth="140"
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="140"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
@@ -248,24 +248,24 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الفرع" Binding="{Binding Name}" Width="*" />
                         <!-- عدد المخازن رقم صغير (١–٣ أرقام) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="مخازن" Binding="{Binding Warehouses}" Width="80" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="مخازن" Binding="{Binding Warehouses}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- عدد الخزائن رقم صغير — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="خزائن" Binding="{Binding CashBoxes}" Width="80" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="خزائن" Binding="{Binding CashBoxes}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="130" MinWidth="130"
+                        <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="رصيد الخزائن" Binding="{Binding CashBalance}" Width="130" MinWidth="130"
+                        <DataGridTextColumn Header="رصيد الخزائن" Binding="{Binding CashBalance}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- عدد الحركات رقم صغير — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="80" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>

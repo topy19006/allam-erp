@@ -179,17 +179,17 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70"
+                            <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                            <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70"
+                            <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                            <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100"
+                            <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="Auto" MinWidth="100"
                                                 ElementStyle="{StaticResource MoneyText}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="110"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100"
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="100"
                                                 ElementStyle="{StaticResource MoneyText}" />
                             <DataGridTextColumn Header="الأمر" Binding="{Binding Job}" Width="*"
                                                 ElementStyle="{StaticResource TableCell}" />

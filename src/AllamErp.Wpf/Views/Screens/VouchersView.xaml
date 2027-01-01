@@ -206,7 +206,7 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                             <DataGridTextColumn Header="الطرف" Binding="{Binding PartyName}" Width="*" />
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding BoxName}" Width="Auto" MinWidth="160"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                             <DataGridTemplateColumn Header="طباعة" Width="110">

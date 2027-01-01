@@ -66,11 +66,11 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الإشعار" Binding="{Binding Note}" Width="120" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="1.6*" MinWidth="140" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" MinWidth="64"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="القرار" Binding="{Binding Action}" Width="110" />
-                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="تكلفة التالف" Binding="{Binding ScrapCost}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

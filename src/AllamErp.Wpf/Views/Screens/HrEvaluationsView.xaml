@@ -68,9 +68,9 @@
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.8*" MinWidth="130" />
-                                <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
-                                <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True" />
+                                <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True">
                                     <DataGridTextColumn.ElementStyle>
                                         <!-- الخلية بتعرض «بدون بيانات» لما مفيش سجلات إنتاج/حضور —

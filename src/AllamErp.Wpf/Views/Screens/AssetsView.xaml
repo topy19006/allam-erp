@@ -139,13 +139,13 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الأصل" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
-                            <DataGridTextColumn Header="إهلاك شهري" Binding="{Binding Monthly}" Width="110"
+                            <DataGridTextColumn Header="إهلاك شهري" Binding="{Binding Monthly}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
-                            <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="120"
+                            <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
                             <DataGridTemplateColumn Header="القيمة الدفترية" Width="170">
