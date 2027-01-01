@@ -1,0 +1,58 @@
+[
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\printing-check\\Printing-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "dark",
+    "File": "shots\\printing-check\\Printing-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "light",
+    "File": "shots\\printing-check\\SilkJob-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "dark",
+    "File": "shots\\printing-check\\SilkJob-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\printing-check\\Sales-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\printing-check\\Sales-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "light",
+    "File": "shots\\printing-check\\InvoiceEditor-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "dark",
+    "File": "shots\\printing-check\\InvoiceEditor-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]

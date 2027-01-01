@@ -1,0 +1,8 @@
+Printing-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Printing-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkJob-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkJob-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sales-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sales-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+InvoiceEditor-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+InvoiceEditor-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
