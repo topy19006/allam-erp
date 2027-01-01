@@ -63,6 +63,7 @@ public sealed class PrintSalesPartiesTests : IDisposable
     {
         await Db.Database.EnsureCreatedAsync();
         await _scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+        await FiscalYearTestSeed.EnsurePreviousAndCurrentYearAsync(Db, _scope.ServiceProvider.GetRequiredService<IClock>());
 
         var customer = new Customer { Code = "C-100", Name = "مصنع النور", CreditLimit = 0m };
         Db.Customers.Add(customer);
