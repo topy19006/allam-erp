@@ -56,6 +56,13 @@ public sealed class TransformOwnershipTests : IDisposable
             engine.Should().NotBeSameAs(designed, "الإزاحة المصمّمة ملك الشاشة مش ملك المحرك");
             designed.Y.Should().Be(40, "قيمة التمركز المصمّمة ممنوع تتغيّر");
             element.RenderTransform.Should().BeOfType<TransformGroup>("الاتنين لازم يفضلوا شغالين مع بعض");
+
+            // القياس الحقيقي: إزاحة العنصر الفعلية = المصمّمة + بتاعة المحرك.
+            engine!.Y = 12;
+            element.RenderTransform!.Value.OffsetY.Should().BeApproximately(52, 0.001,
+                "الترانسفورم اللي بيتحرّك هو بتاع المحرك، والمصمّم بيفضل مكانه");
+            engine.Y = 0;
+            element.RenderTransform.Value.OffsetY.Should().BeApproximately(40, 0.001);
         });
     }
 
@@ -72,7 +79,16 @@ public sealed class TransformOwnershipTests : IDisposable
             first.Should().NotBeNull();
             second.Should().BeSameAs(first, "المحرك بيرجع ترانسفورم بتاعه هو، مش واحد جديد كل مرة");
             SpringMotion.OwnedTranslate(element).Should().BeSameAs(first, "المحرك بيسجّل اللي ركّبه على العنصر");
-            element.RenderTransform.Should().BeAssignableTo<TranslateTransform>("المحرك ركّب ترانسفورم على العنصر");
+
+            // القياس الحقيقي: العنصر بيتزح فعلاً بقيمة ترانسفورم المحرك — سواء الترانسفورم
+            // اتحط لوحده أو جوه TransformGroup.
+            var baseline = element.RenderTransform!.Value.OffsetY;
+            first!.Y = 24;
+            element.RenderTransform!.Value.OffsetY.Should().BeApproximately(baseline + 24, 0.001,
+                "الإزاحة الفعلية للعنصر لازم تتبع ترانسفورم المحرك");
+            first.Y = 0;
+            element.RenderTransform!.Value.OffsetY.Should().BeApproximately(baseline, 0.001,
+                "والعنصر بيرجع لمكانه لما المحرك يرجع لصفر");
         });
     }
 
@@ -123,6 +139,8 @@ public sealed class TransformOwnershipTests : IDisposable
             for (var i = 0; i < 80; i++) SpringMotion.Advance(TimeSpan.FromMilliseconds(16));
 
             designed.Y.Should().Be(40, "الكارت بيفضل في مكانه المصمّم بعد حركة الدخول");
+            card.RenderTransform!.Value.OffsetY.Should().BeApproximately(40, 0.5,
+                "الإزاحة الفعلية للكارت هي المصمّمة بس — المحرك رجع بتاعه لصفر");
             card.Opacity.Should().BeApproximately(1, 0.001);
             var engine = SpringMotion.OwnedTranslate(card);
             engine.Should().NotBeNull();
