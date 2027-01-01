@@ -627,8 +627,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         foreach (var shortage in snapshot.Shortages.Take(2))
         {
             Decisions.Add(new DecisionItem(shortage.Item, shortage.Detail,
-                shortage.Level == "حد" ? "منعدم" : "منخفض", shortage.Level == "حد" ? "danger" : "warning",
-                shortage.Level == "حد" ? "0" : "—"));
+                shortage.Status, shortage.Tone, shortage.Coverage));
         }
 
         // العدّاد ده لازم يطابق بادج «تنبيه معلّق» فوق، وإلا الشاشة بتقول رقمين مختلفين
