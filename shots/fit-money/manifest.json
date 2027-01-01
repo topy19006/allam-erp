@@ -1,0 +1,58 @@
+[
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\fit-money\\Stock-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "dark",
+    "File": "shots\\fit-money\\Stock-dark-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "light",
+    "File": "shots\\fit-money\\StockCount-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "dark",
+    "File": "shots\\fit-money\\StockCount-dark-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\fit-money\\Sales-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\fit-money\\Sales-dark-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\fit-money\\Reports-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "dark",
+    "File": "shots\\fit-money\\Reports-dark-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]

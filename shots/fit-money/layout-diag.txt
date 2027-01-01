@@ -1,0 +1,8 @@
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+StockCount-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+StockCount-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sales-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sales-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Reports-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Reports-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
