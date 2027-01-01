@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "AccountingHub",
+    "Theme": "light",
+    "File": "shots\\code-1280\\AccountingHub-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "AccountingStatements",
+    "Theme": "light",
+    "File": "shots\\code-1280\\AccountingStatements-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\code-1280\\AccountingReports-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  }
+]
