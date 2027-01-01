@@ -1,4 +1,4 @@
 MOTION|systemAnimations=False
-MOTION|transitions=3|wall=291,280,241|frames=4|midGhost=True|midPixels=988x677|afterGhost=Collapsed|afterSource=null|afterOpacity=1|fallbackGhost=Visible|fallbackOpacity=1|reduceGhost=False|reduceOpacity=1|reduceMs=154
-MOTION-FAIL: تقليل الحركة خدت 154ms — المفروض فورية
+MOTION|transitions=3|wall=279,268,239|frames=5|midGhost=True|midPixels=988x677|afterGhost=Collapsed|afterSource=null|afterOpacity=1|fallbackGhost=Visible|fallbackOpacity=1|reduceGhost=False|reduceOpacity=1|reduceMs=0
+MOTION-FAIL: ساعة الحركة خلصت عند 239ms — أقل من 260ms (الحركة بتتقص)
 MOTION-CHECK: FAIL (1)
