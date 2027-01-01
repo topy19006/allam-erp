@@ -30,7 +30,15 @@ public sealed record StageEfficiencyRow(int StageId, string StageName, decimal S
 
 /// <summary>مقارنة الأداء بين الأقسام: كفاءة وهالك وتأخير وتكلفة القطعة.</summary>
 public sealed record DepartmentPerformanceRow(string Department, int Orders, int Qty, int DeliveredQty,
-    decimal EfficiencyPct, decimal WastePct, int LateOrders, decimal CostPerPiece, decimal MarginPct);
+    decimal EfficiencyPct, decimal WastePct, int LateOrders, decimal CostPerPiece, decimal MarginPct,
+    decimal Revenue)
+{
+    /// <summary>
+    /// القسم باع فعلًا؟ بيتحسب من الإيراد نفسه، مش من الهامش: قسم مبيعاته صفر وربحه صفر
+    /// حاجة، وقسم لسه مابدأش حاجة تانية — والفرق بينهم هو اللي بيقول لمحمد يفتح القسم ولا لأ.
+    /// </summary>
+    public bool HasSales => Revenue > 0m;
+}
 
 /// <summary>
 /// تخطيط الإنتاج: الطاقة اليومية لكل مرحلة (١٠٩)، إعادة الجدولة التلقائية للمتأخر (١١٦)،
