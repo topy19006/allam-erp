@@ -101,6 +101,8 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     [ObservableProperty] private string cost = "0.00";
     [ObservableProperty] private string profit = "0.00";
     [ObservableProperty] private string margin = "0.0٪";
+    /// <summary>شرح علامة «غير مكتملة» على كارت التكلفة والربح (tooltip).</summary>
+    [ObservableProperty] private string costIncompleteNote = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private bool isEmpty;
 
@@ -196,11 +198,14 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             var totalProfit = totalRevenue - totalCost;
             var unrecorded = _allRows.Count(r => r.CostUnrecorded);
             Revenue = MoneyFormat.Amount(totalRevenue);
-            // تكلفة وربح ناقصين مايتعرضوش كأرقام نهائية: لو فيه أمر تكلفته غير مسجّلة،
-            // المجموع ده مش التكلفة — هو صفر/أقل من الحقيقة. «0.00» جنب نسبة «—» كان تناقض
-            // بيقرأ كأن الشغل كله مجاني. نفس قاعدة النسبة، بتتطبق على الرقمين اللي بيتبنوا عليها.
-            Cost = unrecorded > 0 ? "—" : MoneyFormat.Amount(totalCost);
-            Profit = unrecorded > 0 ? "—" : MoneyFormat.Amount(totalProfit);
+            // التكلفة والربح أرقام حقيقية عن جزء من الحقيقة: بتتعرض كاملة، ومعاها علامة
+            // «غير مكتملة» (⚠ + tooltip) لما يكون فيه أمر تكلفته مش مسجّلة. إخفاؤها كان
+            // بيخسّر صاحب الشغل رقم هو محتاجه. النسبة بس هي اللي مستحيلة رياضيًا فبتتشال.
+            Cost = unrecorded > 0 ? MoneyFormat.Amount(totalCost) + " ⚠" : MoneyFormat.Amount(totalCost);
+            Profit = unrecorded > 0 ? MoneyFormat.Amount(totalProfit) + " ⚠" : MoneyFormat.Amount(totalProfit);
+            CostIncompleteNote = unrecorded > 0
+                ? $"{unrecorded.ToString("N0", CultureInfo.InvariantCulture)} أمر تكلفته مش مسجّلة — التكلفة والربح دول أقل من الحقيقي، والنسبة مش محسوبة."
+                : string.Empty;
             // مجموع ناقص مايطلعش نسبة نهائية: لو فيه أمر تكلفته غير مسجّلة النسبة بتتخفي.
             Margin = unrecorded > 0
                 ? "—"
