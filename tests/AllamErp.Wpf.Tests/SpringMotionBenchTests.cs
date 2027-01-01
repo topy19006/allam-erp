@@ -169,47 +169,24 @@ public sealed class SpringMotionBenchTests
             ReducedMotion.Force(true);
             SpringMotion.Reset();
 
-            Window? window = null;
             try
             {
-                window = new Window
-                {
-                    Width = 240,
-                    Height = 120,
-                    ShowActivated = false,
-                    ShowInTaskbar = false,
-                    WindowStyle = WindowStyle.None,
-                    Title = "legacy-fallback"
-                };
+                // التست بيقيس العقد مش التوقيت: مفيش Stopwatch، مفيش انتظار رندر، ومفيش نافذة.
+                ThemeService.AnimationsEnabled.Should().BeTrue("الحركة لازم تكون مفعّلة عشان نوصل لمسار v6");
+                ReducedMotion.IsEnabled.Should().BeTrue("التست بيفرض «تقليل الحركة»");
 
                 var border = new Border { Width = 40, Height = 40, Background = Brushes.Black, Opacity = 0 };
-                window.Content = border;
-
-                try
-                {
-                    window.Show();
-                }
-                catch (InvalidOperationException)
-                {
-                    return; // مفيش سطح مكتب تفاعلي — القياس مش سبب فشل بناء.
-                }
-
-                Pump(TimeSpan.FromMilliseconds(250));
 
                 var legacyBefore = SpringMotion.LegacyStarts;
                 SpringMotion.Attach(border, SpringProperty.Opacity, 1);
                 SpringMotion.LegacyStarts.Should().BeGreaterThan(legacyBefore, "تقليل الحركة = مدد v6");
 
-                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما توصل القيمة النهائية (بحد أقصى ٢ ثانية).
-                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما القيمة تستقر فعلاً (مش لحد 0.999 —
-                // القيمة دي بتبان «قربت» والأنيميشن لسه شغال، والتست كان بيفشل على 0.9998652).
-                var settle = Stopwatch.StartNew();
-                while (Math.Abs(border.Opacity - 1) > 1e-6 && settle.ElapsedMilliseconds < 3000)
-                {
-                    Pump(TimeSpan.FromMilliseconds(50));
-                }
+                // مسار v6 بيسجّل تحرير معلّق واحد لكل هدف. بننادي نفس الدالة اللي الحركة
+                // بتناديها عند الخلاص (Completed أو المؤقت الاحتياطي) — بشكل متزامن.
+                SpringMotion.PendingReleaseCount.Should().Be(1, "مسار v6 لازم يعلّق تحرير واحد");
+                SpringMotion.ReleasePendingForTest();
+                SpringMotion.PendingReleaseCount.Should().Be(0, "التحرير بيشيل نفسه من القايمة");
 
-                // ٣ خانات عشرية: أي فرق أنيميشن حقيقي أكبر من كده بكتير، والفرق اللي شفناه 0.00013.
                 border.Opacity.Should().BeApproximately(1, 1e-3, "القيمة النهائية زي ما هي");
 
                 // الكتابة اللي بعدها على نفس الخاصية لازم تبان. قبل الإصلاح الحركة الماسكة
@@ -219,7 +196,6 @@ public sealed class SpringMotionBenchTests
             }
             finally
             {
-                window?.Close();
                 SpringMotion.Reset();
                 ReducedMotion.Force(previousReduced);
                 PerformanceGuard.Override = previousSlow;
