@@ -140,6 +140,8 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string totalRevenue = "0.00";
     [ObservableProperty] private string totalProfit = "0.00";
+    /// <summary>لقب رقم الربح: بيقول صريح إنه على أوامر معروفة بس لما فيه أوامر تكلفتها ناقصة.</summary>
+    [ObservableProperty] private string profitLabel = "ربح الفترة";
     [ObservableProperty] private string orderCount = "0";
     [ObservableProperty] private bool hasProfitWarning;
     [ObservableProperty] private string profitNote = string.Empty;
@@ -309,6 +311,12 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
                 : missingCost == Rows.Count
                     ? "كل الأوامر المعروضة تكلفتها غير مسجّلة — مفيش ربح محسوب"
                     : $"{missingCost.ToString("N0", CultureInfo.InvariantCulture)} من {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر تكلفته غير مسجّلة — الربح محسوب على الباقي";
+            // الرقم بيفضل معروض (مجموع اللي معروف) — بس لقبه لازم يقول إنه ناقص،
+            // وإلا «ربح الفترة» بيتقري كإنه ربح كل الأوامر ومحمد بيسعّر عليه.
+            var knownCount = Rows.Count - missingCost;
+            ProfitLabel = Rows.Count > 0 && missingCost > 0 && missingCost < Rows.Count
+                ? $"ربح {knownCount.ToString("N0", CultureInfo.InvariantCulture)} من {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} أوامر"
+                : "ربح الفترة";
             ProfitPillText = missingCost == 0 ? "بعد التكلفة الفعلية" : "تكلفة ناقصة";
             PeriodLabel = $"{DepartmentTitle} — أوامر {from:dd/MM/yyyy} إلى {to:dd/MM/yyyy}";
 
