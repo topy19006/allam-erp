@@ -1,0 +1,58 @@
+[
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "light",
+    "File": "shots\\diag\\SublimationOrder-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "dark",
+    "File": "shots\\diag\\SublimationOrder-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\diag\\Items-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "dark",
+    "File": "shots\\diag\\Items-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "light",
+    "File": "shots\\diag\\Production-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "dark",
+    "File": "shots\\diag\\Production-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionSchedule",
+    "Theme": "light",
+    "File": "shots\\diag\\ProductionSchedule-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionSchedule",
+    "Theme": "dark",
+    "File": "shots\\diag\\ProductionSchedule-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
