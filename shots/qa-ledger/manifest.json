@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "light",
+    "File": "shots\\qa-ledger\\GeneralLedger-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "dark",
+    "File": "shots\\qa-ledger\\GeneralLedger-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
