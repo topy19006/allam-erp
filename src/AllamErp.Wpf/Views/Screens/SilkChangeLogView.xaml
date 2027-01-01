@@ -138,13 +138,41 @@
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="الموافقات المسجلة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="180" />
-                        <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="160" />
-                        <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="170" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="Auto" MinWidth="180">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding At}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="Auto" MinWidth="160">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding KindLabel}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="Auto" MinWidth="170">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Entity}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
-                        <DataGridTextColumn Header="المعتمد" Binding="{Binding ApprovedByName}" Width="140" />
+                        <DataGridTextColumn Header="المعتمد" Binding="{Binding ApprovedByName}" Width="Auto" MinWidth="140">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding ApprovedByName}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
