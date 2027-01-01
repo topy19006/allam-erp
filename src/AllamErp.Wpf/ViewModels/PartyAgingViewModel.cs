@@ -139,7 +139,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -160,11 +160,11 @@ public sealed partial class PartyAgingViewModel : ObservableObject
         Days90Label = result.Total.Days61To90.ToString("N2", CultureInfo.InvariantCulture);
         Over90Label = result.Total.Over90.ToString("N2", CultureInfo.InvariantCulture);
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
