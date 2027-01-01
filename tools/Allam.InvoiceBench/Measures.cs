@@ -93,10 +93,10 @@ public static class Measures
         await MeasureAsync("شاشة المبيعات · الصفحة الأولى (٣٠ صف)", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, 1, pageSize));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
-        await MeasureAsync($"شاشة المبيعات · آخر صفحة ({lastPage:N0})", async () =>
+        await MeasureAsync($"شاشة المبيعات · آخر صفحة ({lastPage.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)})", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, lastPage, pageSize));
             return $"{page.Rows.Count} صف";
@@ -117,13 +117,13 @@ public static class Measures
             if (!result.IsSuccess) return "فشل: " + result.Error.Message;
             fiftyId = result.Value.Id;
             fiftyTotal = result.Value.Total;
-            return $"{result.Value.InvoiceNumber} · {result.Value.Total:N2}";
+            return $"{result.Value.InvoiceNumber} · {result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
         }, 3);
 
         await MeasureAsync("فتح تفاصيل فاتورة ٥٠ بند", async () =>
         {
             var detail = await WithServiceAsync(s => s.InvoiceDetailAsync(fiftyId));
-            return detail is null ? "مفيش" : $"{detail.Lines.Count} سطر · إجمالي {detail.Total:N2} · متبقي {detail.Remaining:N2}";
+            return detail is null ? "مفيش" : $"{detail.Lines.Count} سطر · إجمالي {detail.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} · متبقي {detail.Remaining.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
         }, 3);
 
         // أرقام كبيرة: ٣ سطور × ٣ × ٣٣٣٬٣٣٣٬٣٣٣٫٣٣ — قرب سقف المستند (١٠١٢).
@@ -138,7 +138,7 @@ public static class Measures
             if (!result.IsSuccess) return "فشل: " + result.Error.Message;
             bigId = result.Value.Id;
             bigTotal = result.Value.Total;
-            return $"{result.Value.Total:N2}";
+            return $"{result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         // كسور: كمية ٠٫٣٣٣٣ وسعر ٣٣٫٣٣٣٣ — الحساب لازم يمشي على الأرقام المطبوعة.
@@ -153,7 +153,7 @@ public static class Measures
             if (!result.IsSuccess) return "فشل: " + result.Error.Message;
             fractionId = result.Value.Id;
             fractionTotal = result.Value.Total;
-            return $"{result.Value.Total:N4}";
+            return $"{result.Value.Total.ToString("N4", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         // خصم بنسبة ٧٫٥٪ على ٤ سطور.
@@ -170,14 +170,14 @@ public static class Measures
             pctTotal = result.Value.Total;
             pctDiscount = result.Value.DiscountAmount;
             pctSubtotalBefore = result.Value.Subtotal + result.Value.DiscountAmount;
-            return $"{result.Value.Total:N2} · خصم {result.Value.DiscountAmount:N2}";
+            return $"{result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} · خصم {result.Value.DiscountAmount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("تحصيل جزئي ٣٥٪ على فاتورة ٥٠ بند", async () =>
         {
             var amount = RoundingPolicy.Money(fiftyTotal * 0.35m);
             var result = await WithServiceAsync(s => s.AddPaymentAsync(fiftyId, amount, new DateOnly(2026, 12, 30)));
-            return result.IsSuccess ? $"تحصيل {result.Value.Amount:N2}" : "فشل: " + result.Error.Message;
+            return result.IsSuccess ? $"تحصيل {result.Value.Amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}" : "فشل: " + result.Error.Message;
         }, 0);
 
         decimal creditAmount = 0m;
@@ -186,7 +186,7 @@ public static class Measures
             creditAmount = RoundingPolicy.Money(fiftyTotal * 0.10m);
             var result = await WithServiceAsync(s => s.CreateCreditNoteAsync(fiftyId, creditAmount,
                 new DateOnly(2026, 12, 30), "مرتجع قياس"));
-            return result.IsSuccess ? $"{result.Value.NoteNumber} · {result.Value.Total:N2}" : "فشل: " + result.Error.Message;
+            return result.IsSuccess ? $"{result.Value.NoteNumber} · {result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}" : "فشل: " + result.Error.Message;
         }, 0);
 
         await checks_build(options, checks, new EdgeCases(fiftyId, fiftyTotal, bigId, bigTotal, fractionId, fractionTotal,
@@ -216,7 +216,7 @@ public static class Measures
         // ١) هوية الإجمالي على كل فاتورة قياس.
         var brokenInvoices = invoices
             .Where(i => RoundingPolicy.Cash(i.Subtotal + i.AdditionAmount + i.VatAmount) != i.Total)
-            .Select(i => $"{i.InvoiceNumber}: {i.Subtotal:N4} + {i.AdditionAmount:N4} + {i.VatAmount:N4} ≠ {i.Total:N4}")
+            .Select(i => $"{i.InvoiceNumber}: {i.Subtotal.ToString("N4", System.Globalization.CultureInfo.InvariantCulture)} + {i.AdditionAmount.ToString("N4", System.Globalization.CultureInfo.InvariantCulture)} + {i.VatAmount.ToString("N4", System.Globalization.CultureInfo.InvariantCulture)} ≠ {i.Total.ToString("N4", System.Globalization.CultureInfo.InvariantCulture)}")
             .ToList();
         // Subtotal مخزّن صافي بعد خصم الفاتورة، فالخصم مش بيتطرح تاني في الهوية.
         checks.Add(new NumberCheck("الإجمالي = الصافي + الإضافة + الضريبة", "٠ فاتورة",
@@ -249,20 +249,20 @@ public static class Measures
         var bigNet = RoundingPolicy.Money(3m * 333_333_333.33m);
         var bigVat = RoundingPolicy.Cash(bigNet * 0.14m);
         var bigExpected = RoundingPolicy.Cash((bigNet + bigVat) * 3m);
-        checks.Add(new NumberCheck("أرقام كبيرة: الإجمالي = مرجع decimal", bigExpected.ToString("N2"),
-            edge.BigTotal.ToString("N2"), bigExpected == edge.BigTotal, "٣ سطور × ٣ قطع × ٣٣٣٬٣٣٣٬٣٣٣٫٣٣"));
+        checks.Add(new NumberCheck("أرقام كبيرة: الإجمالي = مرجع decimal", bigExpected.ToString("N2", System.Globalization.CultureInfo.InvariantCulture),
+            edge.BigTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), bigExpected == edge.BigTotal, "٣ سطور × ٣ قطع × ٣٣٣٬٣٣٣٬٣٣٣٫٣٣"));
 
         // ٧) كسور: الكمية ٠٫٣٣٣٣ تتقرّب لـ٠٫٣٣٣ والسعر لـ٣٣٫٣٣ قبل الضرب.
         var lineNet = RoundingPolicy.Money(0.333m * 33.33m);
         var lineVat = RoundingPolicy.Cash(lineNet * 0.14m);
         var fractionExpected = RoundingPolicy.Cash((lineNet + lineVat) * 3m);
-        checks.Add(new NumberCheck("كسور: الإجمالي = مرجع decimal", fractionExpected.ToString("N4"),
-            edge.FractionTotal.ToString("N4"), fractionExpected == edge.FractionTotal, "٣ × (٠٫٣٣٣ × ٣٣٫٣٣)"));
+        checks.Add(new NumberCheck("كسور: الإجمالي = مرجع decimal", fractionExpected.ToString("N4", System.Globalization.CultureInfo.InvariantCulture),
+            edge.FractionTotal.ToString("N4", System.Globalization.CultureInfo.InvariantCulture), fractionExpected == edge.FractionTotal, "٣ × (٠٫٣٣٣ × ٣٣٫٣٣)"));
 
         // ٨) خصم النسبة: ٧٫٥٪ من صافي البنود قبل الخصم.
         var pctExpected = RoundingPolicy.Cash(edge.PctSubtotalBefore * 7.5m / 100m);
-        checks.Add(new NumberCheck("خصم ٧٫٥٪ = ٧٫٥٪ من صافي البنود", pctExpected.ToString("N2"),
-            edge.PctDiscount.ToString("N2"), Math.Abs(pctExpected - edge.PctDiscount) <= 0.01m, "قبل الضريبة"));
+        checks.Add(new NumberCheck("خصم ٧٫٥٪ = ٧٫٥٪ من صافي البنود", pctExpected.ToString("N2", System.Globalization.CultureInfo.InvariantCulture),
+            edge.PctDiscount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), Math.Abs(pctExpected - edge.PctDiscount) <= 0.01m, "قبل الضريبة"));
 
         // ٩) المتبقي بعد التحصيل والمرتجع = الإجمالي − المدفوع − الإشعار.
         var invoice = await db.Invoices.AsNoTracking().Include(i => i.Lines)
@@ -273,7 +273,7 @@ public static class Measures
         var expectedRemaining = RoundingPolicy.Cash(invoice.Total - paid - credited);
         var remainingFromDetail = await RemainingFromDetailAsync(options, edge.FiftyId);
         checks.Add(new NumberCheck("المتبقي = الإجمالي − المدفوع − المرتجع",
-            expectedRemaining.ToString("N2"), remainingFromDetail.ToString("N2"),
+            expectedRemaining.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), remainingFromDetail.ToString("N2", System.Globalization.CultureInfo.InvariantCulture),
             Math.Abs(expectedRemaining - remainingFromDetail) <= 0.01m, "بعد تحصيل ٣٥٪ ومرتجع ١٠٪"));
 
         // ١٠) مفيش فاتورة مدفوعة أكتر من إجماليها ولا مرتجع أكتر من المتبقي.
