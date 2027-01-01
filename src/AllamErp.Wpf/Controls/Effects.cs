@@ -27,7 +27,12 @@ public static class Effects
     /// (٩٠/١٤٠/٢٢٠) من ورقة EffectsOff.xaml.
     /// </summary>
     public static bool ReducedMotion =>
-        !ThemeService.AnimationsEnabled || (SlowDeviceOverride ?? (RenderCapability.Tier >> 16) == 0);
+        // قرار الشل هو مصدر الحقيقة لتقليل الحركة: التجاوز (ReducedMotionOverride) بيقفل
+        // المؤثرات كمان، مش الانتقال بس. وبنحتفظ بـ!AnimationsEnabled لأن مسار الـfallback
+        // (AnimationOverride=false) بيقفل حركة الشل هنا ويسيب المؤثرات على مدد v6.
+        AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride is true ||
+        !ThemeService.AnimationsEnabled ||
+        (SlowDeviceOverride ?? (RenderCapability.Tier >> 16) == 0);
 
     /// <summary>
     /// تجاوز فحص «الجهاز البطيء» (null = حسب Tier زي ما هو). بيستخدمه الفحص وأداة لقطات الدليل
