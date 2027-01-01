@@ -231,7 +231,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="*" MinWidth="120" />
-                            <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="140" />
+                            <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="*" MinWidth="140" />
                         </DataGrid.Columns>
                     </DataGrid>
