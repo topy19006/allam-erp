@@ -155,7 +155,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="90" IsReadOnly="True"
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="110" IsReadOnly="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="المستلم" Width="100" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
