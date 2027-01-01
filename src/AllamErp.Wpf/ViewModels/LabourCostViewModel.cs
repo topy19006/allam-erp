@@ -232,14 +232,16 @@ public sealed partial class LabourCostViewModel : ObservableObject
 
         var productionCost = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= monthEnd)
-            .SumAsync(o => (decimal?)o.ActualCost) ?? 0m;
+            .SumAsync(o => (decimal?)o.ActualCost);
 
         TotalCurrentLabel = Money(currentTotal);
         TotalPreviousLabel = Money(previousTotal);
-        ProductionCostLabel = Money(productionCost);
-        ShareLabel = productionCost == 0m
-            ? "—"
-            : ArFormat.Percent(currentTotal / productionCost * 100m, "0.#");
+        // نفس المنطق للاتنين: صفر أو مش مسجل = «—». قبل كده النسبة كانت «—» والرقم 0.00
+        // في نفس الشاشة، يعني الكود عارف إنه مش رقم وبيعرضه كرقم برضه.
+        ProductionCostLabel = productionCost is { } cost && cost != 0m ? Money(cost) : Formatting.HonestNumber.None;
+        ShareLabel = productionCost is { } basis && basis != 0m
+            ? ArFormat.Percent(currentTotal / basis * 100m, "0.#")
+            : Formatting.HonestNumber.None;
     }
 
     [RelayCommand]

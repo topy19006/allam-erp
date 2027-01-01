@@ -10,7 +10,9 @@ public sealed record PriceChangeRow(int ItemId, string Sku, string Name, string 
     decimal NewValue, string? ChangedByName, DateTime ChangedAt, string? Reason)
 {
     public string KindLabel => Kind == "cost" ? "تكلفة" : "سعر بيع";
-    public decimal ChangePct => OldValue == 0m ? 0m : RoundingPolicy.Percent((NewValue - OldValue) / OldValue * 100m);
+    /// <summary>فيه سعر قديم نقيس عليه؟ لو صفر، النسبة مش ٠٪ — مفيش أساس.</summary>
+    public bool HasBaseline => OldValue != 0m;
+    public decimal ChangePct => HasBaseline ? RoundingPolicy.Percent((NewValue - OldValue) / OldValue * 100m) : 0m;
 }
 
 /// <summary>

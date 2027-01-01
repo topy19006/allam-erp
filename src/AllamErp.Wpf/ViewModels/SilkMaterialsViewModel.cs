@@ -250,7 +250,10 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         var job = SelectedJob is null
             ? null
             : await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == SelectedJob.Id);
-        JobCostLabel = (job?.MaterialActualCost ?? 0m).ToString("N2", CultureInfo.InvariantCulture);
+        // مفيش أمر مختار (أو الأمر مش موجود) = مفيش رقم. مش صفر تكلفة.
+        JobCostLabel = job?.MaterialActualCost is { } cost
+            ? cost.ToString("N2", CultureInfo.InvariantCulture)
+            : Formatting.HonestNumber.None;
 
         await UpdateAvailabilityCoreAsync(); // جوه القفل أصلاً
     }
