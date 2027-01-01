@@ -204,6 +204,33 @@ public sealed partial class SilkScreenService
             cancellationToken: cancellationToken);
     }
 
+    /// <summary>مدى حرارة فرن السلك: ١٤٠–١٨٠°م عمليًا، والمسموح ٦٠–٣٠٠.</summary>
+    public const int MinDryerTemp = 60;
+    public const int MaxDryerTemp = 300;
+
+    /// <summary>
+    /// حرارة الفرن بتتكتب مرة على الأمر، والكارت بيتطبع ويروح الورشة ومحدش بيراجع الورقة تاني.
+    /// غلطة رقم واحد (١٧٧ → ٧٧٧) كانت بتتطبع على كارت العامل زي ما هي. الفاضي مسموح
+    /// («تُكتب يدوي»)، وأي رقم بره ٦٠–٣٠٠ بيترفض قبل الحفظ.
+    /// </summary>
+    private static Error? ValidateDryerTemp(string? raw, out int? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var digits = raw.Trim().TrimEnd('C', 'c', '°').Trim();
+        if (!int.TryParse(digits, out var temp))
+            return new Error("silk.dryerTemp", "حرارة الفرن لازم تكون رقم بالدرجات المئوية — مثال: 160");
+
+        if (temp < MinDryerTemp || temp > MaxDryerTemp)
+            return new Error("silk.dryerTempRange",
+                $"حرارة الفرن {temp}°م بره المدى المسموح ({MinDryerTemp}–{MaxDryerTemp}°م) — " +
+                "راجع الرقم قبل ما الكارت يتطبع وتوديه الورشة");
+
+        value = temp;
+        return null;
+    }
+
     public async Task<Result<PrintingJob>> CreateAsync(SilkJobRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -231,6 +258,9 @@ public sealed partial class SilkScreenService
                                     ?? (defaults.EmulsionCostPerScreen > 0m ? defaults.EmulsionCostPerScreen : null)
         };
 
+        var dryerError = ValidateDryerTemp(request.DryerTemp, out var dryerTemp);
+        if (dryerError is not null) return Result.Failure<PrintingJob>(dryerError);
+
         var cost = SilkScreenCosting.Calculate(settingsCosting with
         {
             Quantity = request.QtyRequired,
@@ -251,7 +281,7 @@ public sealed partial class SilkScreenService
             InkType = request.InkType,
             PrintLocation = request.PrintLocation,
             MeshCount = int.TryParse(request.MeshCount?.TrimEnd('T', 't'), out var mesh) ? mesh : null,
-            DryerTemp = int.TryParse(request.DryerTemp?.TrimEnd('C', 'c', '°'), out var temp) ? temp : null,
+            DryerTemp = dryerTemp,
             DesignImage = request.DesignImage,
             FilmReady = request.FilmReady,
             ScreensReady = request.ScreensReady,
@@ -298,6 +328,9 @@ public sealed partial class SilkScreenService
         var (minimumError, minimum) = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
+        var updateDryerError = ValidateDryerTemp(request.DryerTemp, out var updatedDryerTemp);
+        if (updateDryerError is not null) return Result.Failure<PrintingJob>(updateDryerError);
+
         var cost = SilkScreenCosting.Calculate(request.Costing with
         {
             Quantity = request.QtyRequired,
@@ -315,7 +348,7 @@ public sealed partial class SilkScreenService
         job.InkType = request.InkType;
         job.PrintLocation = request.PrintLocation;
         job.MeshCount = int.TryParse(request.MeshCount?.TrimEnd('T', 't'), out var mesh) ? mesh : job.MeshCount;
-        job.DryerTemp = int.TryParse(request.DryerTemp?.TrimEnd('C', 'c', '°'), out var temp) ? temp : job.DryerTemp;
+        if (!string.IsNullOrWhiteSpace(request.DryerTemp)) job.DryerTemp = updatedDryerTemp;
         job.DesignImage = request.DesignImage;
         job.FilmReady = request.FilmReady;
         job.ScreensReady = request.ScreensReady;
