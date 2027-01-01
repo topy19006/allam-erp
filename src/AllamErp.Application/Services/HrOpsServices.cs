@@ -11,8 +11,13 @@ namespace AllamErp.Application.Services;
 public sealed record ContractRow(int Id, int EmployeeId, string EmployeeName, string ContractType, DateOnly StartDate,
     DateOnly? EndDate, decimal? Salary, string Status, int? DaysToExpiry);
 
+/// <summary>
+/// صف تقييم شهر. <paramref name="HasData"/> = الموظف عنده سجل إنتاج أو حضور في الشهر.
+/// اللي مالوش أي حركة بياخد درجة افتراضية (٧٩) من معادلة التقييم، والدرجة دي **مش** أداء —
+/// بتتعرض «بدون بيانات» وبتتستبعد من ترتيب أفضل/أضعف.
+/// </summary>
 public sealed record EvaluationRow(int Id, int EmployeeId, string EmployeeName, string Period, decimal Efficiency,
-    decimal Punctuality, decimal Quality, decimal Total, string? Notes);
+    decimal Punctuality, decimal Quality, decimal Total, string? Notes, bool HasData = true);
 
 public sealed record DailyHrAlert(DateOnly Date, IReadOnlyList<string> Absent, IReadOnlyList<string> Late,
     IReadOnlyList<string> CustodyOverdue, IReadOnlyList<string> MissingCheckout, IReadOnlyList<string> ContractsExpiring);
@@ -236,6 +241,9 @@ public sealed class EvaluationService
 
             var efficiency = ownLogs.Count == 0 ? 60m : Math.Min(100m, 50m + ownLogs.Count * 2m);
             var total = RoundingPolicy.Round(efficiency * 0.3m + punctuality * 0.4m + quality * 0.3m, 2);
+            // موظف مالهوش سجل إنتاج ولا حضور: الأرقام دي افتراضات المعادلة مش أداء. الرقم مايتغيّرش
+            // (ممكن يكون مربوط بحافز أو مسير)، بس الصف بيتعلّم إنه بدون بيانات.
+            var hasData = ownLogs.Count > 0 || ownAttendance.Count > 0;
 
             if (!existingEvaluations.TryGetValue(employee.Id, out var existing))
             {
@@ -252,7 +260,7 @@ public sealed class EvaluationService
 
             rows.Add(new EvaluationRow(existing.Id, employee.Id, employee.FullName, month,
                 existing.EfficiencyScore, existing.PunctualityScore, existing.QualityScore, existing.TotalScore,
-                existing.Notes));
+                existing.Notes, hasData));
         }
 
         if (changeTracker is not null && autoDetect is not null)
@@ -276,7 +284,25 @@ public sealed class EvaluationService
                 evaluation.EfficiencyScore, evaluation.PunctualityScore, evaluation.QualityScore,
                 evaluation.TotalScore, evaluation.Notes)).ToListAsync(cancellationToken);
 
-        var ordered = rows.OrderByDescending(r => r.Total).ToList();
+        // الترتيب بيستبعد اللي مالوش سجلات ولا حضور في الشهر: درجة ٧٩ الافتراضية بتخليه يظهر
+        // في «أفضل ١٠» على حساب موظف شغال فعلًا. الرقم نفسه مايتغيّرش — الترتيب بس.
+        var from = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd");
+        var to = from.AddMonths(1).AddDays(-1);
+        var workedIds = (await _db.ProductionLogs.AsNoTracking()
+                .Where(l => l.EmployeeId != null && l.WorkDate >= from && l.WorkDate <= to)
+                .Select(l => l.EmployeeId!.Value)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+        foreach (var id in await _db.Attendance.AsNoTracking()
+                     .Where(a => a.WorkDate >= from && a.WorkDate <= to)
+                     .Select(a => a.EmployeeId)
+                     .Distinct()
+                     .ToListAsync(cancellationToken))
+            workedIds.Add(id);
+
+        var ordered = rows.Where(r => r.HasData || workedIds.Contains(r.EmployeeId))
+            .OrderByDescending(r => r.Total).ToList();
         return (ordered.Take(count).ToList(), ordered.AsEnumerable().Reverse().Take(count).ToList());
     }
 
