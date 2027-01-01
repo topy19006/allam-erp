@@ -1041,11 +1041,11 @@ public static class Program
             var perfPreviousContext = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(
                 new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-            try
-            {
             var perfMonitor = host.Services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
                 as AllamErp.Application.Abstractions.IPerformanceMonitor;
-            Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
+            try
+            {
+                Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
             for (var entry = 1; entry <= perfEntries; entry++)
             {
                 var perfWatch = System.Diagnostics.Stopwatch.StartNew();
