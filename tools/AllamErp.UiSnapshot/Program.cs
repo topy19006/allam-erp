@@ -3529,7 +3529,7 @@ public static class Program
                 ? new List<(decimal Qty, decimal Price)>()
                 : (await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
                         .Select(l => new { l.AcceptedQty, l.UnitPrice }).ToListAsync())
-                    .Select(l => (l.AcceptedQty, l.UnitPrice)).ToList();
+                    .Select(l => (Qty: l.AcceptedQty, Price: l.UnitPrice)).ToList();
             supplier.Balance = receiptLines.Sum(l => l.Qty * l.Price);
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
