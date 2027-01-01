@@ -188,9 +188,11 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <!-- سقف الارتفاع هنا كان بيقص الصف الأخير من غير ما يبان شريط تمرير: العدّاد
-                         بيقول ٤ والجدول بيرسم ٣. الجدول بيسيب طوله للمحتوى، والصفحة هي اللي بتتمرّر. -->
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0"
+                    <!-- العدّاد بيقول ٤ والجدول بيرسم ٣ مع إن فيه مساحة فاضية تحته: دي مش قص ارتفاع،
+                         دي الـvirtualization مابتعملش realis للصف الأخير جوه DataGrid بسقف ارتفاع
+                         في StackPanel. إطفاؤها بسيط وآمن لقايمة سقفها ٥٠ صف. -->
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
+                              EnableRowVirtualization="False"
                               VerticalScrollBarVisibility="Auto"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
