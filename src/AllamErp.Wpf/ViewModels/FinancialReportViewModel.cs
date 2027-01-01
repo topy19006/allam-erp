@@ -120,12 +120,11 @@ public sealed partial class FinancialReportViewModel : ObservableObject
 
         // تكلفة مش مسجّلة = مفيش ربح ولا هامش يتحسبوا. ١٠٠٪ من إيراد بتقرأ «ربح كامل» وهو مش ربح.
         Profit = CostMissing ? "—" : Money(net);
-        Margin = CostMissing
+        // «0.0٪» على إيراد صفر كانت نسبة مخترعة لمقام مش موجود — الشرطة هي الجواب الصح.
+        Margin = CostMissing || revenue <= 0m
             ? "—"
-            : revenue > 0m
-                ? (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
-                    .ToString("0.0", CultureInfo.InvariantCulture) + "٪"
-                : "0.0٪";
+            : (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
+                .ToString("0.0", CultureInfo.InvariantCulture) + "٪";
         completed = true;
     }
     finally

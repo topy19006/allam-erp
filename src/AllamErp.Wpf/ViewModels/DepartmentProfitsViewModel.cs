@@ -16,13 +16,23 @@ public sealed class DepartmentProfitRowItem
 {
     private const double BarBudget = 420;
 
-    public DepartmentProfitRowItem(DepartmentProfitRow row, decimal maxAbsoluteAfter, bool isTotal)
+    public DepartmentProfitRowItem(DepartmentProfitRow row, decimal maxAbsoluteAfter, bool isTotal,
+        bool anyLabourMissing = false)
     {
         Title = row.Title;
         ModeLabel = row.ModeLabel;
         Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = MoneyFormat.Amount(row.Materials);
-        Labour = MoneyFormat.Amount(row.Labour);
+        // عمالة مش مسجّلة خالص = مفيش رقم، مش صفر. والرقم اللي جاي من سجلات الإنتاج تقديري،
+        // فبياخد علامة «غير مكتملة» بدل ما يعدّي كأنه أجور فعلية.
+        var labourMissing = row.LabourSource == "missing";
+        var labourEstimated = row.LabourSource == "production";
+        Labour = labourMissing
+            ? "غير مسجّلة"
+            : MoneyFormat.Amount(row.Labour) + (labourEstimated ? " ⚠" : string.Empty);
+        // أساس النسبة: إيراد القسم + التحويل الداخل. صفر = مفيش نسبة تتحسب أصلًا.
+        var basis = row.Revenue + row.TransferIn;
+        var marginHidden = labourMissing || basis <= 0m;
         LabourSource = row.LabourSource switch
         {
             "payroll" => "من المسير",
@@ -37,12 +47,18 @@ public sealed class DepartmentProfitRowItem
         };
         Waste = MoneyFormat.Amount(row.Waste);
         DirectExpenses = MoneyFormat.Amount(row.DirectExpenses);
-        DirectProfit = MoneyFormat.Amount(row.DirectProfit);
-        DirectMargin = Percent(row.DirectMarginPct);
+        // الربح محسوب على أجور صفر لما العمالة مش مسجّلة — ده مش ربح ناقص، ده ربح مش موجود.
+        // أما سطر الإجمالي فبعض أقسامه مسجّلة، فالرقم قريب من الصح وبياخد تحذير بس.
+        DirectProfit = labourMissing
+            ? "—"
+            : MoneyFormat.Amount(row.DirectProfit) + (isTotal && anyLabourMissing ? " ⚠" : string.Empty);
+        DirectMargin = marginHidden || (isTotal && anyLabourMissing) ? "—" : Percent(row.DirectMarginPct);
         NetTransfer = MoneyFormat.OrDash(row.TransferIn - row.TransferOut);
         SharedShare = MoneyFormat.Amount(row.SharedShare);
-        AfterDistribution = MoneyFormat.Amount(row.ProfitAfterDistribution);
-        Margin = Percent(row.MarginPct);
+        AfterDistribution = labourMissing
+            ? "—"
+            : MoneyFormat.Amount(row.ProfitAfterDistribution) + (isTotal && anyLabourMissing ? " ⚠" : string.Empty);
+        Margin = marginHidden || (isTotal && anyLabourMissing) ? "—" : Percent(row.MarginPct);
         Status = isTotal ? "—" : row.IsLoss ? "خاسر" : "رابح";
         Tone = isTotal ? "neutral" : row.IsLoss ? "danger" : "success";
         IsTotal = isTotal;
@@ -313,13 +329,14 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             }
 
             BasisShares.Clear();
+            var basisTotal = report.BasisShares.Sum(s => s.BasisValue);
             foreach (var share in report.BasisShares)
             {
                 var value = report.Basis == CostAllocationBasis.OperatingHours
                     ? (share.BasisValue / 60m).ToString("0.0", CultureInfo.InvariantCulture) + " ساعة"
                     : MoneyFormat.Amount(share.BasisValue);
                 BasisShares.Add(new BasisShareItem(share.Title, value,
-                    MoneyFormat.Percent(share.SharePct),
+                    basisTotal <= 0m ? "—" : MoneyFormat.Percent(share.SharePct),
                     MoneyFormat.Amount(share.ShareAmount)));
             }
 
@@ -368,14 +385,18 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
                 || r.ModeLabel.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
 
         var maxAbsolute = rows.Count == 0 ? 0m : rows.Max(r => Math.Abs(r.ProfitAfterDistribution));
+        // قسم واحد بعمالة مش مسجّلة بيخلّي إجمالي الربح ناقص — بيتحسب من الصفوف المعروضة.
+        var anyLabourMissing = rows.Any(r => r.LabourSource == "missing");
+        var incomplete = anyLabourMissing ? " ⚠" : string.Empty;
         Rows.Clear();
         foreach (var row in rows) Rows.Add(new DepartmentProfitRowItem(row, maxAbsolute, isTotal: false));
-        Rows.Add(new DepartmentProfitRowItem(term.Length == 0 ? _report.Total : SumRows(rows), maxAbsolute, isTotal: true));
+        Rows.Add(new DepartmentProfitRowItem(term.Length == 0 ? _report.Total : SumRows(rows), maxAbsolute,
+            isTotal: true, anyLabourMissing: anyLabourMissing));
 
         IsEmpty = rows.Count == 0;
         TotalRevenue = MoneyFormat.Amount(term.Length == 0 ? _report.Total.Revenue : rows.Sum(r => r.Revenue));
-        TotalDirectProfit = MoneyFormat.Amount(term.Length == 0 ? _report.Total.DirectProfit : rows.Sum(r => r.DirectProfit));
-        TotalAfterDistribution = MoneyFormat.Amount(term.Length == 0 ? _report.Total.ProfitAfterDistribution : rows.Sum(r => r.ProfitAfterDistribution));
+        TotalDirectProfit = MoneyFormat.Amount(term.Length == 0 ? _report.Total.DirectProfit : rows.Sum(r => r.DirectProfit)) + incomplete;
+        TotalAfterDistribution = MoneyFormat.Amount(term.Length == 0 ? _report.Total.ProfitAfterDistribution : rows.Sum(r => r.ProfitAfterDistribution)) + incomplete;
         LossCount = (term.Length == 0 ? _report.LossCount : rows.Count(r => r.IsLoss)).ToString(CultureInfo.InvariantCulture);
 
         FilterNote = term.Length == 0

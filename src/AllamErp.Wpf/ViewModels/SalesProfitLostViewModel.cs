@@ -333,8 +333,14 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         _allCustomers.Clear();
         foreach (var row in profits)
         {
+            // تكلفة مش مسجّلة خالص = «—» للعميل كله (الربح = الإيراد مش ربح). بعضها مسجّل =
+            // الرقم + علامة «غير مكتملة». والهامش بيتشال لما المقام مش موجود أو التكلفة ناقصة.
+            var net = row.Revenue - row.Returns;
+            var incomplete = row.CostIncomplete ? " ⚠" : string.Empty;
             _allCustomers.Add(new ProfitCustomerUiRow(row.Name, Money(row.Revenue), Money(row.Returns),
-                Money(row.Cost), Money(row.Profit), ArFormat.Percent(row.MarginPct, "0.##"),
+                row.CostMissing ? "—" : Money(row.Cost) + incomplete,
+                row.CostMissing ? "—" : Money(row.Profit) + incomplete,
+                row.CostMissing || net <= 0m ? "—" : ArFormat.Percent(row.MarginPct, "0.##"),
                 row.InvoiceCount.ToString(CultureInfo.InvariantCulture)));
         }
 
