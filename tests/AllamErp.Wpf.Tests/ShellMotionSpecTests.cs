@@ -151,7 +151,27 @@ public sealed class ShellMotionSpecTests
         });
     }
 
+    [Fact]
+    public void ReducedMotion_DisablesTheTransition_ButTheCheckOverrideDoesNot()
+    {
+        // تقليل الحركة من ويندوز: الانتقال بيتقفل خالص.
+        ShellMotionSpec.TransitionsDisabled(reducedMotionOverride: null, animationOverride: null, animationsEnabled: false)
+            .Should().BeTrue();
+
+        // تجاوز الفحص (AnimationOverride=false) بيفضل يشغّل الانتقال بمدد v6 — عشان الفحص يقيسه.
+        ShellMotionSpec.TransitionsDisabled(null, false, false).Should().BeFalse();
+        ShellMotionSpec.TransitionsDisabled(null, true, false).Should().BeFalse();
+
+        // الحركة شغالة عادي.
+        ShellMotionSpec.TransitionsDisabled(null, null, true).Should().BeFalse();
+
+        // تجاوز صريح للفحص بيغلب إعدادات النظام.
+        ShellMotionSpec.TransitionsDisabled(true, null, true).Should().BeTrue();
+        ShellMotionSpec.TransitionsDisabled(false, null, false).Should().BeFalse();
+    }
+
     private static string FindSource(params string[] parts)
+
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         for (var level = 0; level < 10 && directory is not null; level++, directory = directory.Parent)
