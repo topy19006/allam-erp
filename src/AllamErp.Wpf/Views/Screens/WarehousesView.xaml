@@ -232,7 +232,7 @@
                         <DataGrid ItemsSource="{Binding Rows}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="مخازن القسم">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="1*">
+                                <DataGridTemplateColumn Header="الكود" Width="1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
