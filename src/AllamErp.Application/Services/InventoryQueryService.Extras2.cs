@@ -15,7 +15,7 @@ public sealed record ItemMovementRow(DateTime At, int ItemId, string Sku, string
 
 /// <summary>عمر المخزون: كام يوم بقاله من غير صرف، وقيمته.</summary>
 public sealed record StockAgingRow(string Sku, string Name, string Warehouse, decimal Qty, decimal Value,
-    int DaysSinceLastIssue, string Bucket);
+    int DaysSinceLastIssue, string Bucket, bool NeverIssued = false);
 
 /// <summary>صنف تحت الحد الأدنى: المتاح ومعدل الصرف اليومي وكام يوم يكفي.</summary>
 public sealed record CoverRow(int ItemId, string Sku, string Name, decimal Available, decimal MinQty,
@@ -110,24 +110,34 @@ public sealed partial class InventoryQueryService
             select new { item.Sku, item.Name, Warehouse = warehouse.NameAr, balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, balance.ItemId })
             .ToListAsync(cancellationToken);
 
-        var lastIssues = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.Qty < 0m)
+        // سؤالين مختلفين في عمود واحد كانوا بيخلطوا: «آخر حركة كانت امتى؟» (رقم أيام) و
+        // «هل اتصرف أبدًا؟» (نعم/لأ). لما حطينا التاني مكان الأول، أي صنف جديد اتحرك النهاردة
+        // طلع «٩٩٩ يوم راكد» — يعني كل الرصيد راكد والمالك ياخد قرار شراء غلط.
+        // دلوقتي: العمر من آخر حركة **بأي نوع**، و«ماصرفش» علامة منفصلة على الصف.
+        var lastMovements = await _db.StockMovements.AsNoTracking()
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, LastAt = g.Max(m => m.CreatedAt) })
             .ToListAsync(cancellationToken);
+        var lastIssueIds = (await _db.StockMovements.AsNoTracking()
+                .Where(m => m.Qty < 0m)
+                .Select(m => m.ItemId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
 
         return balances.Select(row =>
         {
-            var last = lastIssues.FirstOrDefault(i => i.ItemId == row.ItemId)?.LastAt;
+            var last = lastMovements.FirstOrDefault(i => i.ItemId == row.ItemId)?.LastAt;
             var lastLocal = last is null
                 ? (DateOnly?)null
                 : DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
                     DateTime.SpecifyKind(last.Value, DateTimeKind.Utc), TimeZoneInfo.Local));
-            var days = lastLocal is null ? 999 : Math.Max(0, today.DayNumber - lastLocal.Value.DayNumber);
-            // ٩٩٩ = مفيش حركة صرف مسجلة للصنف، فالشريحة بتقول «ماصرفش» بدل «أكثر من 90»
-            var bucket = days >= 999 ? "ماصرفش" : days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
+            // مفيش أي حركة خالص = العمر مش معروف؛ بنحطه صفر ونعلّمه، مش ٩٩٩ يوم.
+            var days = lastLocal is null ? 0 : Math.Max(0, today.DayNumber - lastLocal.Value.DayNumber);
+            var neverIssued = !lastIssueIds.Contains(row.ItemId);
+            var bucket = days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
             return new StockAgingRow(row.Sku, row.Name, row.Warehouse, row.Qty,
-                RoundingPolicy.Money(row.Qty * (row.WarehouseAvgCost ?? row.ItemAvgCost)), days, bucket);
+                RoundingPolicy.Money(row.Qty * (row.WarehouseAvgCost ?? row.ItemAvgCost)), days, bucket, neverIssued);
         }).OrderByDescending(row => row.DaysSinceLastIssue).ToList();
     }
 

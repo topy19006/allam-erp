@@ -205,37 +205,9 @@ public sealed class ReportsAnalyticsService
             .Select(o => new
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.JobName, o.QtyRequired, o.QtyProduced,
-                o.SellingPriceTotal, o.Status, o.ProductionOrderId
+                o.SellingPriceTotal, o.Status
             })
             .ToListAsync(cancellationToken);
-
-        // أمر DTF بيبقى له أمر إنتاج مربوط لما الأجر بيتسجل (DtfProductionOrderLinker). أمر الإنتاج
-        // ده بيظهر لوحده في التقرير من ProductionOrders بإيراد = سعر الأمر — فلو صف أمر DTF اتضاف
-        // من غير ما نستبعد المربوط، إيراد DTF وتكلفته بيتحسبوا مرتين. صف أمر DTF هو المصدر الوحيد.
-        var dtfLinkedOrderIds = dtfOrders.Where(o => o.ProductionOrderId is not null)
-            .Select(o => o.ProductionOrderId!.Value)
-            .Distinct()
-            .ToList();
-        if (dtfLinkedOrderIds.Count > 0)
-            orders = orders.Where(o => !dtfLinkedOrderIds.Contains(o.Id)).ToList();
-
-        // السبليميشن نفس الحكاية: جدول مستقل، ونفس خطر الحساب المزدوج لو الأمر اتعمله أمر إنتاج مربوط.
-        var subOrders = await _db.SublimationOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
-                        && o.Status != SublimationStatus.Cancelled && o.Status != SublimationStatus.Draft)
-            .Select(o => new
-            {
-                o.Id, o.OrderNumber, o.CustomerId, o.DesignName, o.FabricMetres, o.Revenue,
-                o.MaterialsCost, o.LabourCost, o.WasteCost, o.ExpensesCost, o.Status, o.ProductionOrderId
-            })
-            .ToListAsync(cancellationToken);
-
-        var subLinkedOrderIds = subOrders.Where(o => o.ProductionOrderId is not null)
-            .Select(o => o.ProductionOrderId!.Value)
-            .Distinct()
-            .ToList();
-        if (subLinkedOrderIds.Count > 0)
-            orders = orders.Where(o => !subLinkedOrderIds.Contains(o.Id)).ToList();
 
         var dtfCostLines = await (from line in _db.DtfOrderCostLines
                                   join o in _db.DtfOrders on line.OrderId equals o.Id
@@ -322,30 +294,6 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(dtfProfit / dtfPieces), RoundingPolicy.Money(dtfCost / dtfPieces),
                 order.Status, dtfBasis));
             coveredDepartments.Add(Departments.Dtf);
-        }
-
-        // أوامر السبليميشن: الأرقام من الأمر نفسه (مواد/عمالة/هالك/مصاريف محفوظة عليه).
-        foreach (var order in subOrders)
-        {
-            var subMaterials = RoundingPolicy.Money(order.MaterialsCost);
-            var subLabour = RoundingPolicy.Money(order.LabourCost);
-            var subWaste = RoundingPolicy.Money(order.WasteCost);
-            var subExpenses = RoundingPolicy.Money(order.ExpensesCost);
-            var subCost = RoundingPolicy.Money(subMaterials + subLabour + subWaste + subExpenses);
-            var subRevenue = RoundingPolicy.Money(order.Revenue);
-            var subProfit = RoundingPolicy.Money(subRevenue - subCost);
-            var subMargin = subRevenue > 0m ? RoundingPolicy.Percent(subProfit / subRevenue * 100m) : 0m;
-            // الوحدة في السبليميشن متر مش قطعة — بنعرض الأمتار زي ما الشاشة بتعمل.
-            var subMetres = Math.Max(1m, order.FabricMetres);
-            var subBasis = subRevenue > 0m && subCost == 0m ? "unrecorded" : "actual";
-
-            rows.Add(new ProfitRow(order.Id, order.OrderNumber,
-                customers.TryGetValue(order.CustomerId, out var subCustomer) ? subCustomer : "عميل",
-                string.IsNullOrWhiteSpace(order.DesignName) ? "سبليميشن" : order.DesignName!,
-                (int)Math.Round(subMetres), subRevenue, subMaterials, subLabour, subWaste, subCost, subProfit,
-                subMargin, RoundingPolicy.Money(subProfit / subMetres), RoundingPolicy.Money(subCost / subMetres),
-                order.Status, subBasis));
-            coveredDepartments.Add(Departments.Sub);
         }
 
         // أوامر الطباعة المستقلة (مالهاش أمر إنتاج) بقت صفوف لوحدها — كانت مش ظاهرة في التقرير خالص.
@@ -597,8 +545,9 @@ public sealed class ReportsAnalyticsService
         // «راكد» = مفيش **صرف** (حركة بكمية سالبة). التعريف ده هو نفسه اللي في StockAgingAsync
         // و DeadAndFastAsync — قبل كده كل واحد كان بيقيس حاجة تانية، فطلعت ٣ إجابات
         // لنفس السؤال على نفس اليوم: 930,037.50 / 0 / 0. استلام مخزون مش حركة صنف.
+        // نفس قاعدة StockAgingAsync: العمر من آخر حركة بأي نوع. «ماصرفش» علامة منفصلة
+        // (تحت)، مش ٩٩٩ يوم — وإلا كل صنف جديد يطلع راكد.
         var lastMovement = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.Qty < 0m)
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, Last = g.Max(x => x.CreatedAt) })
             .ToDictionaryAsync(x => x.ItemId, x => x.Last, cancellationToken);
@@ -619,7 +568,7 @@ public sealed class ReportsAnalyticsService
             var lastDate = lastMovement.TryGetValue(item.Id, out var last)
                 ? DateOnly.FromDateTime(last)
                 : (DateOnly?)null;
-            var daysIdle = lastDate is null ? 999 : today.DayNumber - lastDate.Value.DayNumber;
+            var daysIdle = lastDate is null ? 0 : today.DayNumber - lastDate.Value.DayNumber;
             var value = RoundingPolicy.Money(qty * item.AvgCost);
             var row = new IdleItemRow(item.Sku, item.Name, qty, item.AvgCost, value,
                 lastDate is null ? "ماصرفش" : lastDate.Value.ToString("dd/MM/yyyy"), daysIdle);
