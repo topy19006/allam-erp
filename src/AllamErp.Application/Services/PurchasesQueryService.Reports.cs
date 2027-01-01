@@ -213,7 +213,13 @@ public sealed partial class PurchasesQueryService
                 : RoundingPolicy.Money(bill.Total - Math.Min(bill.Total, unallocatedReceipts));
             var matched = RoundingPolicy.Money(bill.Total - variance);
             unallocatedReceipts = RoundingPolicy.Money(Math.Max(0m, unallocatedReceipts - matched));
-            rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, "فاتورة مورد — فرق سعر", 0m,
+            // النوع بيتقال «فرق سعر» بس لما يكون فيه فرق فعلًا: الاستلامات غطّت جزء من الفاتورة
+            // والباقي مش صفر. فاتورة من غير استلام = فاتورة مورد عادية، وفاتورة مطابقة للاستلام
+            // مالهاش فرق تتسمّى بيه.
+            var kind = variance != 0m && Math.Abs(variance - bill.Total) > 0.0001m
+                ? "فاتورة مورد — فرق سعر"
+                : "فاتورة مورد";
+            rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, kind, 0m,
                 RoundingPolicy.Money(variance), 0m));
         }
         foreach (var payment in payments)
