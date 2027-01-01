@@ -745,6 +745,7 @@ public static class Program
         // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
         app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
         app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
+        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
