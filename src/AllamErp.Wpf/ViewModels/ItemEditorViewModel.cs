@@ -105,6 +105,21 @@ public sealed partial class ItemEditorViewModel : ObservableObject
                 ? await _items.CreateAsync(draft)
                 : await _items.UpdateAsync(_itemId.Value, draft);
 
+            // سعر بيع تحت التكلفة: رفض افتراضي، وتجاوز صريح بعد ما المستخدم يقرا الفرق.
+            // نفس حوار شاشة الأسعار — الرفض من غير حوار بيقفل طريق المستخدم.
+            if (result.IsFailure && result.Error.Code == "price.belowCost" && _itemId is not null)
+            {
+                var proceed = await Views.ConfirmDialog.AskAsync(null, "سعر بيع تحت التكلفة",
+                    result.Error.Message + "\n\nتحفظ الصنف بالسعر ده برضه؟", "أعرف، كمّل", danger: true);
+                if (!proceed)
+                {
+                    Message = result.Error.Message;
+                    return;
+                }
+
+                result = await _items.UpdateAsync(_itemId.Value, draft, allowBelowCost: true);
+            }
+
             if (result.IsFailure)
             {
                 Message = result.Error.Message;

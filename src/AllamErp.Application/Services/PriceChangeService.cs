@@ -52,8 +52,12 @@ public sealed class PriceChangeService
     }
 
     /// <summary>تعديل سعر بيع/تكلفة صنف مع تسجيل التغيير. أي تغيير من شاشة الأصناف لازم يعدي من هنا.</summary>
+    /// <param name="allowBelowCost">
+    /// تجاوز صريح لسعر بيع تحت التكلفة. الافتراضي رفض. المسار الجماعي (نسبة على أصناف كتير)
+    /// بيفضل رافض دايمًا؛ التجاوز للصنف الواحد بعد ما المستخدم يشوف الفرق ويأكد.
+    /// </param>
     public async Task<Result<Item>> UpdatePricesAsync(int itemId, decimal? salePrice, decimal? avgCost,
-        string? reason, CancellationToken cancellationToken = default)
+        string? reason, bool allowBelowCost = false, CancellationToken cancellationToken = default)
     {
         var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
         if (item is null) return Result.Failure<Item>(new Error("price.item", "الصنف غير موجود"));
@@ -65,6 +69,15 @@ public sealed class PriceChangeService
 
         var oldSale = item.SalePrice;
         var oldCost = item.AvgCost;
+
+        // سعر بيع تحت التكلفة بيتمنع على شاشة التسعير: السعر بيمشي في فاتورة لعميل من غير
+        // ما حد ياخد باله (FG-125: ٢٣١ مقابل تكلفة ٤١٠). المنع على مسار **سعر البيع** بس —
+        // تصحيح التكلفة لازم يفضل ممكن حتى لو السعر الحالي أقل منها.
+        if (!allowBelowCost && salePrice is { } requestedSale &&
+            AllamErp.Domain.Calculators.PriceFloor.BelowCostMessage(
+                RoundingPolicy.Money(requestedSale),
+                avgCost is { } costWithSale ? RoundingPolicy.Money(costWithSale) : item.AvgCost) is { } belowCost)
+            return Result.Failure<Item>(new Error("price.belowCost", belowCost));
 
         if (salePrice is { } sale) item.SalePrice = RoundingPolicy.Money(sale);
         if (avgCost is { } cost) item.AvgCost = RoundingPolicy.Money(cost);
