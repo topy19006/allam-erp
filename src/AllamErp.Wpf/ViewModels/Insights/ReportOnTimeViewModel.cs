@@ -43,7 +43,11 @@ public sealed class ReportOnTimeViewModel : InsightTableViewModel
         _data ??= await _service.OnTimeDeliveryAsync(From, To);
         return new[]
         {
-            new KpiCard("نسبة الالتزام", Percent(_data.OnTimePct), _data.OnTimePct >= 90m ? "good" : "warning"),
+            // مفيش أوامر مسلَّمة = مفيش نسبة تتحسب. ٠٪ بتقرأ «مفيش أي التزام»، والصح «—» مع السبب.
+            new KpiCard("نسبة الالتزام",
+                _data.Delivered == 0 ? "—" : Percent(_data.OnTimePct),
+                _data.Delivered == 0 ? "warning" : _data.OnTimePct >= 90m ? "good" : "warning",
+                _data.Delivered == 0 ? "مفيش أوامر مسلَّمة في الفترة — مفيش نسبة تتحسب" : null),
             new KpiCard("متوسط التأخير", Quantity(_data.AvgDelayDays) + " يوم"),
             new KpiCard("أطول تأخير", Number(_data.WorstDelayDays) + " يوم", "danger"),
             new KpiCard("أوامر مسلَّمة", Number(_data.Delivered))
