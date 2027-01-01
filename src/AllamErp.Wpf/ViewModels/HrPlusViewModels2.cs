@@ -63,14 +63,16 @@ public sealed partial class HrLoansViewModel : ObservableObject
         UpdateTotalsScope();
     }
 
-    /// <summary>الرقم فوق لكل السلف؛ ولما يكون فيه فلتر بيبان إجمالي المعروض جنبه.</summary>
+    /// <summary>إجمالي المتبقي من المصدر الخام — صفوف الواجهة شايلة نص منسّق مش رقم.</summary>
+    private decimal _remainingTotal;
+
+    /// <summary>الرقم فوق لكل السلف؛ ولما يكون فيه فلتر بيبان نطاقه جنبه.</summary>
     private void UpdateTotalsScope()
     {
-        var all = Money(_allLoans.Sum(l => l.Remaining));
-        RemainingTotalLabel = all;
+        RemainingTotalLabel = Money(_remainingTotal);
         RemainingTotalNote = Loans.Count == _allLoans.Count
             ? $"كل السلف ({_allLoans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة)"
-            : $"كل السلف: {all} · المعروض: {Loans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة بإجمالي {Money(Loans.Sum(l => l.Remaining))}";
+            : $"كل السلف: {Money(_remainingTotal)} · المعروض: {Loans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة";
     }
 
     [ObservableProperty] private LoanUiRow? selectedLoan;
@@ -147,6 +149,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
                 loan.NextDueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", Money(loan.NextDueAmount), loan.Status));
         }
 
+        _remainingTotal = loans.Sum(l => l.Remaining);
         ApplySearchFilter();
 
         UpdateTotalsScope();

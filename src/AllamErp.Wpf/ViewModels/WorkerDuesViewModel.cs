@@ -144,13 +144,13 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
     /// </summary>
     private void UpdateTotalsScope()
     {
-        var all = Money(_allRows.Sum(r => r.WageValue));
+        var all = _allRows.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
         var period = $"{FromText} — {ToText}";
         PeriodLabel = Rows.Count == _allRows.Count
             ? $"{period} · كل الصفوف ({_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)})"
             : $"{period} · كل الصفوف: {all} — المعروض: "
               + $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف بإجمالي "
-              + $"{Money(Rows.Sum(r => r.WageValue))}";
+              + $"{Rows.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     [ObservableProperty] private DuesEmployeeOption? selectedEmployee;
