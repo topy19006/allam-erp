@@ -754,11 +754,8 @@ public sealed partial class SalesService
     private IQueryable<Invoice> FilteredInvoices(DateOnly fromDate, DateOnly toDate, string? status, string? search,
         decimal? minTotal = null, decimal? maxTotal = null, bool remainingOnly = false)
     {
-        // الفاتورة الملغية مش مبيعات: التقرير الشهري والمستحقات بيستثنوها، فلازم الشاشة
-        // تستثنيها كمان — وإلا الشاشة والتقرير يبقوا مسارين لنفس الرقم.
         var query = _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Status != "cancelled"
-                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate);
+            .Where(i => !i.IsDeleted && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate);
 
         if (!string.IsNullOrWhiteSpace(status) && status != "الكل")
             query = query.Where(i => i.Status == status);
