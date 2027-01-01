@@ -288,6 +288,12 @@
                                                 </Border>
                                                 <TextBlock Text="الوضع الفاتح هو الأساس — والغامق بيستخدم نفس الهوية بدرجات أغمق."
                                                            Style="{StaticResource Hint}" Margin="{StaticResource GapTight}" />
+                                                <CheckBox Content="فتح البرنامج مع تشغيل ويندوز"
+                                                          Margin="{StaticResource GapTight}"
+                                                          IsChecked="{Binding StartWithWindows}"
+                                                          AutomationProperties.Name="فتح البرنامج مع تشغيل ويندوز" />
+                                                <TextBlock Text="مقفول افتراضيًا — البرنامج مش بيفتح لوحده إلا لو فعّلته من هنا."
+                                                           Style="{StaticResource Hint}" Margin="{StaticResource GapTight}" />
                                             </StackPanel>
                                         </Border>
                                     </Grid>
