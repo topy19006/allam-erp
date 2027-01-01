@@ -67,8 +67,39 @@ public sealed class ComboBoxSelectionBoxXamlTests
     }
 
     [Fact]
-    public void SelectionBoxContent_IsDefinedInControlsDictionary_NotOnlyInAppXaml()
+    public void OpenList_RendersThroughTheComboItemTemplate_notTheRawKey()
     {
+        var document = LoadTheme();
+
+        // قالب عنصر الكومبو (AppComboItem) لازم يمرّر ContentTemplate بتاع العنصر،
+        // وإلا القايمة المفتوحة بترسم النص الخام (cash / hired / items) بينما
+        // الصندوق المقفول بيعرض العربي — نفس الكومبو بلغتين.
+        var itemTemplate = document.Descendants(Presentation + "Style")
+            .Where(style => (string?)style.Attribute("TargetType") == "ComboBoxItem")
+            .SelectMany(style => style.Descendants(Presentation + "ControlTemplate"))
+            .Single(template => template.Descendants(Presentation + "TextBlock")
+                .Any(text => ((string?)text.Attribute("Text"))?.Contains("ItemLabel", StringComparison.Ordinal) == true));
+
+        var templated = itemTemplate.Descendants(Presentation + "ContentPresenter")
+            .SingleOrDefault(presenter => ((string?)presenter.Attribute("ContentTemplate"))?
+                .Contains("TemplateBinding ContentTemplate", StringComparison.Ordinal) == true);
+
+        templated.Should().NotBeNull("عنصر الكومبو لازم يرسم بـItemTemplate بتاع الكومبو مش بالنص الخام");
+        ((string?)templated!.Attribute("Content"))?.Should().Contain("TemplateBinding Content",
+            "التمبليت بيرسم محتوى العنصر نفسه");
+
+        // والنص الخام باقي كـfallback لعنصر مالوش ItemTemplate (نص عادي أو DisplayMemberPath).
+        var fallback = itemTemplate.Descendants(Presentation + "TextBlock")
+            .Any(text => ((string?)text.Attribute("Text"))?.Contains("ItemLabel", StringComparison.Ordinal) == true);
+        fallback.Should().BeTrue("العنصر اللي مالوش ItemTemplate لسه محتاج منطق ItemLabel");
+
+        var nullTemplateTrigger = itemTemplate.Descendants(Presentation + "Trigger")
+            .Any(trigger => (string?)trigger.Attribute("Property") == "ContentTemplate");
+        nullTemplateTrigger.Should().BeTrue("التبديل بين الاتنين بيحصل على ContentTemplate = null");
+    }
+
+    [Fact]
+    public void SelectionBoxContent_IsDefinedInControlsDictionary_NotOnlyInAppXaml()    {
         var document = LoadTheme();
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
