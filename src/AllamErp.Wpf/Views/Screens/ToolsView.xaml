@@ -290,12 +290,15 @@
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
+                                    <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                     <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                    <!-- أرضية مستثناة: حجم ملف — ٣ خانات + وحدة -->
                                     <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="Auto" MinWidth="100"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                                    <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                     <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />

@@ -92,7 +92,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- عدد فواتير — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

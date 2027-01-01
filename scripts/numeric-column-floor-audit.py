@@ -55,11 +55,22 @@ def check(text):
         style = a.get("ElementStyle", "")
         if "NumericCell" not in style:
             continue
+        line = text[:m.start()].count("\n") + 1
         if (a.get("ColumnFloor.Ignore") or "").strip().lower() == "true":
+            # Ignore من غير سبب مكتوب = ثغرة باسم بريء: البوابة مش شايفة العمود،
+            # ومحدش عارف ليه اتستثنى. السبب لازم يكون في تعليق على نفس السطر
+            # (لما العمود كله في سطر واحد) أو في السطر اللي فوقه — XML مابيسمحش
+            # بتعليق جوه التاج نفسه.
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            prev_start = text.rfind("\n", 0, max(0, line_start - 1)) + 1
+            nl = text.find("\n", line_start)
+            same_line = text[line_start:nl if nl != -1 else len(text)]
+            if "<!--" not in text[prev_start:line_start] and "<!--" not in same_line:
+                out.append((line, a.get("Header", "?"), a.get("Width", ""), style,
+                            "ColumnFloor.Ignore من غير سبب مكتوب — الاستثناء لازم يشرح نفسه"))
             continue
         width = a.get("Width")
         header = a.get("Header", "?")
-        line = text[:m.start()].count("\n") + 1
         # عرض ثابت = العمود مستحيل يكبر، والرقم بيتقص من قدامه مهما كانت الأرضية.
         if width is not None and re.fullmatch(r'\d+(\.\d+)?', width.strip() or "") is not None:
             out.append((line, header, width.strip(), style,
@@ -117,7 +128,8 @@ def selftest():
     cases = [
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto"\n  ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />', 0),
-        ('<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<!-- أرضية مستثناة: عدّاد صغير -->\n<DataGridTextColumn Header="#" Binding="{Binding Id}" Width="Auto" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 0),
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="Auto" />', 0),
         ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" ElementStyle="{StaticResource NumericCell}" />', 1),
@@ -125,7 +137,7 @@ def selftest():
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="120" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
-        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="120" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="120" controls:ColumnFloor.Ignore="True" ElementStyle="{StaticResource NumericCell}" />', 1),
         # أشكال المرن اللي كانت بتفلت من الفلتر (1.5* · 0.8* · 1.4*)
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="1.5*" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="0.8*" ElementStyle="{StaticResource NumericCell}" />', 1),

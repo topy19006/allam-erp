@@ -260,6 +260,7 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فجوات المسلسل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="Auto" MinWidth="130" />
+                                <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                                 <DataGridTextColumn Header="السنة" Binding="{Binding Year}" Width="Auto" MinWidth="100"
                                                     ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="Auto"

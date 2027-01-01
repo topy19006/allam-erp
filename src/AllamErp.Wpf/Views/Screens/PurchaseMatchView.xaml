@@ -122,11 +122,11 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- فرق كمية (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="Auto" MinWidth="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- فرق سعر — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="Auto" MinWidth="104" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>

@@ -179,9 +179,11 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource TableCell}" />
+                            <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                             <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
+                            <!-- أرضية مستثناة: عدّاد صغير — أقصى ٣ أرقام -->
                             <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
