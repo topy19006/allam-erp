@@ -201,6 +201,59 @@ public sealed class DtfDepartmentTests : IDisposable
     }
 
     /// <summary>
+    /// أمر تكلفته مش مسجّلة مينفعش يطلع هامش ١٠٠٪. قبل كده كان ربحه = إيراده كامل،
+    /// فقسم تكلفته مجهولة كان بيبان أربح قسم في المصنع.
+    /// </summary>
+    [Fact]
+    public async Task Dtf_order_without_recorded_cost_is_not_a_hundred_percent_margin()
+    {
+        var seed = await SeedAsync();
+        var source = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>()
+            .Single(s => s.DepartmentKey == Departments.Dtf);
+
+        var created = await source.CreateAsync(new DepartmentOrderDraft(
+            seed.CustomerId, "شغل من غير تكلفة", 40, 25m, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
+            OperationMode.PrintForOthers, true, 2m, 0m, 0m, 0m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+
+        var row = (await source.ReadAsync(_clock.Today.AddDays(-1), _clock.Today.AddDays(1))).Single();
+        row.Revenue.Should().Be(1000m);
+        row.CostMissing.Should().BeTrue("تكلفة مش مسجّلة مش ربح كامل");
+        row.CostBasis.Should().Be("unrecorded");
+        row.MarginPct.Should().Be(0m);
+        row.Profit.Should().Be(0m);
+    }
+
+    /// <summary>
+    /// السبليميشن: الربح والهامش بيتحسبوا من التكلفة مش من الأعمدة المخزّنة، وتكلفة صفر
+    /// معناها «مش مسجّلة» — حتى لو العمود المخزّن بيقول ربح كامل وهامش ١٠٠٪.
+    /// </summary>
+    [Fact]
+    public async Task Sublimation_order_without_recorded_cost_is_not_a_hundred_percent_margin()
+    {
+        var seed = await SeedAsync();
+        Db().SublimationOrders.Add(new SublimationOrder
+        {
+            OrderNumber = "SUB-NOCOST-1", CustomerId = seed.CustomerId, OrderDate = _clock.Today,
+            Status = SublimationStatus.Completed, DesignName = "قماش من غير تكلفة", FabricMetres = 10m,
+            RollWidthCm = 150m, SalePricePerMetre = 500m, Revenue = 5000m,
+            // الأعمدة المخزّنة بتقول ربح كامل — ودي بالظبط اللي مكانت الشاشة بتقراها.
+            TotalCost = 0m, Profit = 5000m, MarginPct = 100m
+        });
+        await Db().SaveChangesAsync();
+
+        var source = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>()
+            .Single(s => s.DepartmentKey == Departments.Sub);
+
+        var row = (await source.ReadAsync(_clock.Today, _clock.Today)).Single();
+        row.Revenue.Should().Be(5000m);
+        row.CostMissing.Should().BeTrue();
+        row.CostBasis.Should().Be("unrecorded");
+        row.Profit.Should().Be(0m);
+        row.MarginPct.Should().Be(0m);
+    }
+
+    /// <summary>
     /// نفس أمر DTF: رقم العمالة لازم يبقى واحد في ربحية الأوامر وأرباح الأقسام.
     /// مفيش أجر مسجّل → التقديري في الاتنين ومعلّم «تقديري». فيه أجر مسجّل → الفعلي في الاتنين.
     /// </summary>
