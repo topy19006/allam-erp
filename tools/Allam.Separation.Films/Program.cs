@@ -876,8 +876,11 @@ if (args.Length > 0 && args[0] == "svg-check")
         PrintWidthMm = proofWidthMm,
     };
 
+    // قياس الذاكرة والوقت: من غير الساعة دي مفيش رقم «قبل» على الكوميت الحالي.
+    var memoryWatch = System.Diagnostics.Stopwatch.StartNew();
     var vector = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
         new Allam.Separation.Vector.SvgRenderOptions(proofWidthMm, proofDpi));
+    memoryWatch.Stop();
     if (!vector.Ok)
     {
         Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|REFUSED|{vector.Message}");
@@ -891,6 +894,18 @@ if (args.Length > 0 && args[0] == "svg-check")
     var vectorFilms = vectorPipeline.RunToFiles(vector.Image!, proofOptions,
         ch => Path.Combine(svgOut, $"svg-{ch.Name}.png"), out var vectorNotes,
         SeparationPipeline.FilmOutputFormat.Png);
+
+    // مسار القياس: المتجه بس، من غير نسخة الـPNG ولا مقاييس الحدود — نفس مسار التطبيق الحقيقي.
+    // peakMb = أعلى ذاكرة عمل للحاوية (PeakWorkingSet64)، وms = زمن الرسم لوحده.
+    var vectorOnly = args.Length > 4 && args[4].Equals("vector-only", StringComparison.OrdinalIgnoreCase);
+    if (vectorOnly)
+    {
+        var peakMb = System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / (1024.0 * 1024.0);
+        Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorOnly|vectorInks={vectorFilms.Count}" +
+                          $"|dpi={proofOptions.Dpi:0}|px={vector.Image!.Width}x{vector.Image.Height}" +
+                          $"|peakMb={peakMb:0}|ms={memoryWatch.ElapsedMilliseconds}|out={svgOut}");
+        return;
+    }
 
     // نسخة PNG كما تُصدَّر من برنامج الرسم: ٣٠٠ دي بي آي.
     var exported = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
