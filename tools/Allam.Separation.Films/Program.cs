@@ -854,6 +854,11 @@ if (args.Length > 0 && args[0] == "label")
     return;
 }
 
+// حدود التكافؤ: p99.9 ≤ 1.22 بكسل وفرق بكسلات ≤ 0.03%، وأي إزاحة أكبر من 3 بكسل = وقوف.
+const double ParityEdgePx = 1.22;
+const double ParityPixelShare = 0.0003;
+const double ParityStopPx = 3.0;
+
 if (args.Length > 0 && args[0] == "svg-check")
 {
     // مقارنة المتجه بالنقطي على نفس التصميم: نفس الفصل، نفس المقاس، والفرق في حِدّة الحافة.
@@ -876,8 +881,11 @@ if (args.Length > 0 && args[0] == "svg-check")
         PrintWidthMm = proofWidthMm,
     };
 
+    // قياس الذاكرة والوقت: من غير الساعة دي مفيش رقم «قبل» على الكوميت الحالي.
+    var memoryWatch = System.Diagnostics.Stopwatch.StartNew();
     var vector = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
         new Allam.Separation.Vector.SvgRenderOptions(proofWidthMm, proofDpi));
+    memoryWatch.Stop();
     if (!vector.Ok)
     {
         Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|REFUSED|{vector.Message}");
@@ -891,6 +899,18 @@ if (args.Length > 0 && args[0] == "svg-check")
     var vectorFilms = vectorPipeline.RunToFiles(vector.Image!, proofOptions,
         ch => Path.Combine(svgOut, $"svg-{ch.Name}.png"), out var vectorNotes,
         SeparationPipeline.FilmOutputFormat.Png);
+
+    // مسار القياس: المتجه بس، من غير نسخة الـPNG ولا مقاييس الحدود — نفس مسار التطبيق الحقيقي.
+    // peakMb = أعلى ذاكرة عمل للحاوية (PeakWorkingSet64)، وms = زمن الرسم لوحده.
+    var vectorOnly = args.Length > 4 && args[4].Equals("vector-only", StringComparison.OrdinalIgnoreCase);
+    if (vectorOnly)
+    {
+        var peakMb = System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / (1024.0 * 1024.0);
+        Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorOnly|vectorInks={vectorFilms.Count}" +
+                          $"|dpi={proofOptions.Dpi:0}|px={vector.Image!.Width}x{vector.Image.Height}" +
+                          $"|peakMb={peakMb:0}|ms={memoryWatch.ElapsedMilliseconds}|out={svgOut}");
+        return;
+    }
 
     // نسخة PNG كما تُصدَّر من برنامج الرسم: ٣٠٠ دي بي آي.
     var exported = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
@@ -916,15 +936,88 @@ if (args.Length > 0 && args[0] == "svg-check")
     var vectorStep = Staircase(vectorPlate);
     var pngStep = Staircase(pngPlate);
     var diffShare = PlateDiff(vectorPlate, pngPlate);
+    // الحكم اللي اتفقنا عليه: p99.9 بيحرس تعرّج الحافة، وفرق البكسلات بيحرس الإزاحة الكلية.
+    // إزاحة موحّدة ١ بكسل لازم تفشل حتى لو كل حافة نضيفة — ده misregistration مش ضجيج.
+    var edgeShift = EdgeShift(vectorPlate, pngPlate);
+    var parityPass = edgeShift.P999 <= ParityEdgePx && diffShare.Share <= ParityPixelShare;
+    var parity = edgeShift.Max > ParityStopPx ? "STOP" : parityPass ? "PASS" : "FAIL";
 
     Console.WriteLine(
         $"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorInks={vectorFilms.Count}|pngInks={pngFilms.Count}" +
         $"|vectorMedianRunPx={vectorStep.MedianRun:0.0}|pngMedianRunPx={pngStep.MedianRun:0.0}" +
         $"|vectorRows={vectorStep.Rows}|pngRows={pngStep.Rows}" +
         $"|plateDiffPx={diffShare.Different}|plateDiffShare={diffShare.Share:0.0000}" +
-        $"|out={svgOut}");
+        $"|edgeP999={edgeShift.P999:0.00}|edgeMax={edgeShift.Max:0.00}|edges={edgeShift.Count}" +
+        $"|parity={parity}|out={svgOut}");
     foreach (var note in vectorNotes) Console.WriteLine($"SVG-CHECK-NOTE|{note}");
     return;
+}
+
+/// <summary>
+/// إزاحة الحدود بين فيلمين: لكل تحوّل حبر↔فراغ في الثاني، المسافة لأقرب تحوّل في الأول
+/// على نفس الصف (وبعدين نفس العمود). p99.9 بيوصف تعرّج الحافة، وmax بيوصف الإزاحة الكلية.
+/// الصفوف اللي ملهاش حدود في الأول بتتخطى — مش بتتحسب صفر.
+/// </summary>
+static (double P999, double Max, long Count) EdgeShift(Mask a, Mask b)
+{
+    var distances = new List<double>();
+    var height = Math.Min(a.Height, b.Height);
+    for (var y = 0; y < height; y++)
+        AppendNearest(Transitions(a, y, horizontal: true), Transitions(b, y, horizontal: true), distances);
+    var width = Math.Min(a.Width, b.Width);
+    for (var x = 0; x < width; x++)
+        AppendNearest(Transitions(a, x, horizontal: false), Transitions(b, x, horizontal: false), distances);
+
+    if (distances.Count == 0) return (0, 0, 0);
+    distances.Sort();
+    var index = Math.Clamp((int)Math.Floor(0.999 * (distances.Count - 1)), 0, distances.Count - 1);
+    return (distances[index], distances[^1], distances.Count);
+}
+
+/// <summary>مواضع تغيّر الحبر في صف (horizontal) أو عمود، بالبكسل.</summary>
+static int[] Transitions(Mask mask, int line, bool horizontal)
+{
+    var found = new List<int>();
+    if (horizontal)
+    {
+        if (line >= mask.Height) return Array.Empty<int>();
+        var previous = mask.Data[line * mask.Width] > 128;
+        for (var x = 1; x < mask.Width; x++)
+        {
+            var current = mask.Data[line * mask.Width + x] > 128;
+            if (current != previous) found.Add(x);
+            previous = current;
+        }
+    }
+    else
+    {
+        if (line >= mask.Width) return Array.Empty<int>();
+        var previous = mask.Data[line] > 128;
+        for (var y = 1; y < mask.Height; y++)
+        {
+            var current = mask.Data[y * mask.Width + line] > 128;
+            if (current != previous) found.Add(y);
+            previous = current;
+        }
+    }
+    return found.ToArray();
+}
+
+/// <summary>لكل موضع في to، المسافة لأقرب موضع في from (from مفروض مرتب).</summary>
+static void AppendNearest(int[] from, int[] to, List<double> distances)
+{
+    if (to.Length == 0) return;
+    if (from.Length == 0) return;
+    foreach (var target in to)
+    {
+        var index = Array.BinarySearch(from, target);
+        if (index >= 0) { distances.Add(0); continue; }
+        index = ~index;
+        var best = double.PositiveInfinity;
+        if (index < from.Length) best = Math.Min(best, Math.Abs((double)from[index] - target));
+        if (index > 0) best = Math.Min(best, Math.Abs((double)from[index - 1] - target));
+        if (!double.IsInfinity(best)) distances.Add(best);
+    }
 }
 
 /// <summary>أول قناة (أكبر حبر) عند دقة الفيلم، بعتبة ١٢٨ زي مسار المتجه بالظبط.</summary>
