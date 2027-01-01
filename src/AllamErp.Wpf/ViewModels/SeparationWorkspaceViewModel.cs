@@ -1439,7 +1439,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 var f = pipeline.RunToFiles(image, _options,
                     ch => Path.Combine(outDir, $"{ch.Name}.png"), out var n,
                     SeparationPipeline.FilmOutputFormat.Png,
-                    ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"), token);
+                    ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"), token, null, releaseImage: true);
                 token.ThrowIfCancellationRequested();
                 // معاينة قبل/بعد بنفس المقاس: صورة القناة قبل التنضيف وصورتها بعده.
                 var preview = new Dictionary<string, (string? Before, string? After)>();

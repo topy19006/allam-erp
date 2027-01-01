@@ -165,6 +165,10 @@ public static class SvgRasterizer
         var image = new PixelBuffer(widthPx, heightPx, options.Dpi);
         image.Fill(options.Background);
 
+        // بافر رسم واحد بعرض الصورة وارتفاع شريحة، بيتعاد استخدامه لكل شكل.
+        // قبل كده كان كل شكل بيحجز SKBitmap بحجمه — خلفية الورقة لوحدها = ٢٧٠ ميجا على ٢٨٠مم.
+        using var scratch = new ScratchBitmap(image.Width, Math.Min(BandRows, image.Height));
+
         var scale = widthPx / viewBox.Width;
         // (user − viewBox.min) × scale: التحويل أول بعدين التكبير.
         var device = Affine.Scale(scale, scale) * Affine.Translate(-viewBox.X, -viewBox.Y);
@@ -173,7 +177,7 @@ public static class SvgRasterizer
         var drawn = 0;
         var skipped = new List<string>();
         foreach (var child in root.Elements())
-            drawn += Draw(child, device, scale, new Paint(), image, options, skipped, depth: 0);
+            drawn += Draw(child, device, scale, new Paint(), image, options, skipped, scratch, depth: 0);
 
         foreach (var skip in skipped.Distinct())
             notes.Add(skip);
@@ -279,7 +283,7 @@ public static class SvgRasterizer
     }
 
     private static int Draw(XElement element, Affine parent, double rootScale, Paint inherited,
-        PixelBuffer image, SvgRenderOptions options, List<string> skipped, int depth)
+        PixelBuffer image, SvgRenderOptions options, List<string> skipped, ScratchBitmap scratch, int depth)
     {
         if (depth > 32) return 0;
         var name = element.Name.LocalName.ToLowerInvariant();
@@ -297,7 +301,7 @@ public static class SvgRasterizer
             var local = parent * TransformOf(element.Attribute("transform")?.Value);
             var drawn = 0;
             foreach (var child in element.Elements())
-                drawn += Draw(child, local, rootScale, paint, image, options, skipped, depth + 1);
+                drawn += Draw(child, local, rootScale, paint, image, options, skipped, scratch, depth + 1);
             return drawn;
         }
 
@@ -321,14 +325,14 @@ public static class SvgRasterizer
         if (state.HasFill && state.Fill is { } fill)
         {
             path.FillType = state.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-            painted += PaintShape(path, matrix, fill, null, 0, state, image);
+            painted += PaintShape(path, matrix, fill, null, 0, state, image, scratch);
         }
 
         if (state.Stroke is { } stroke && state.StrokeWidth > 0)
         {
             // خط أرفع من بكسل واحد بيتحوّل لبكسل واحد: العتبة اللي بعد الرسم كانت بتاكله.
             var deviceWidth = Math.Max(1.0, state.StrokeWidth * shapeScale);
-            painted += PaintShape(path, matrix, stroke, stroke, deviceWidth, state, image);
+            painted += PaintShape(path, matrix, stroke, stroke, deviceWidth, state, image, scratch);
         }
 
         return painted > 0 ? 1 : 0;
@@ -340,7 +344,7 @@ public static class SvgRasterizer
     /// من إنها تبقى أحبار زيادة في الفصل.
     /// </summary>
     private static int PaintShape(SKPath userPath, Affine matrix, Rgb color, Rgb? strokeColor,
-        double strokeWidth, Paint state, PixelBuffer image)
+        double strokeWidth, Paint state, PixelBuffer image, ScratchBitmap scratch)
     {
         using var devicePath = new SKPath(userPath);
         devicePath.Transform(matrix.ToSkia());
@@ -366,38 +370,47 @@ public static class SvgRasterizer
         var width = right - left;
         var height = bottom - top;
 
-        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
-        using (var canvas = new SKCanvas(bitmap))
+        var covered = 0;
+        var band = scratch.Rows;
+        for (var bandTop = 0; bandTop < height; bandTop += band)
         {
-            canvas.Clear(SKColors.Transparent);
-            canvas.Translate(-left, -top);
-            using var paint = new SKPaint
+            var rows = Math.Min(band, height - bandTop);
+            var bitmap = scratch.Bitmap;
+            using (var canvas = new SKCanvas(bitmap))
             {
-                Color = SKColors.White,
-                IsAntialias = true,
-                Style = strokeColor is null ? SKPaintStyle.Fill : SKPaintStyle.Stroke,
-            };
-            if (strokeColor is not null)
-            {
-                paint.StrokeWidth = (float)strokeWidth;
-                paint.StrokeJoin = state.Join;
-                paint.StrokeCap = state.Cap;
-                paint.StrokeMiter = (float)state.MiterLimit;
+                canvas.Clear(SKColors.Transparent);
+                canvas.Translate(0, -(top + bandTop));
+                using var paint = new SKPaint
+                {
+                    Color = SKColors.White,
+                    IsAntialias = true,
+                    Style = strokeColor is null ? SKPaintStyle.Fill : SKPaintStyle.Stroke,
+                };
+                if (strokeColor is not null)
+                {
+                    paint.StrokeWidth = (float)strokeWidth;
+                    paint.StrokeJoin = state.Join;
+                    paint.StrokeCap = state.Cap;
+                    paint.StrokeMiter = (float)state.MiterLimit;
+                }
+
+                canvas.DrawPath(devicePath, paint);
             }
 
-            canvas.DrawPath(devicePath, paint);
-        }
-
-        var pixels = bitmap.Pixels;
-        var covered = 0;
-        for (var y = 0; y < height; y++)
-        {
-            var row = y * width;
-            for (var x = 0; x < width; x++)
+            // نسخ خام لبايتات BGRA في بافر واحد مُعاد استخدامه (مفيش SKColor[] لكل شريحة).
+            var needed = scratch.Width * rows * 4;
+            System.Runtime.InteropServices.Marshal.Copy(bitmap.GetPixels(), scratch.Bytes, 0, needed);
+            var stride = scratch.Width * 4;
+            for (var y = 0; y < rows; y++)
             {
-                if (pixels[row + x].Alpha < CoverThreshold) continue;
-                image.SetRgb(left + x, top + y, color);
-                covered++;
+                var row = y * stride;
+                var targetRow = top + bandTop + y;
+                for (var x = left; x < right; x++)
+                {
+                    if (scratch.Bytes[row + x * 4 + 3] < CoverThreshold) continue;
+                    image.SetRgb(x, targetRow, color);
+                    covered++;
+                }
             }
         }
 
@@ -664,6 +677,36 @@ public static class SvgRasterizer
         }
 
         return matrix;
+    }
+
+    /// <summary>ارتفاع شريحة الرسم بالصف — البافر بيتحجز مرة واحدة بالحجم ده ويتعاد استخدامه.</summary>
+    private const int BandRows = 1024;
+
+    /// <summary>
+    /// بافر رسم واحد بيتعاد استخدامه لكل شكل: بعرض الصورة وارتفاع شريحة.
+    /// الحجز مرة واحدة بيمنع ٢٧٠ ميجا لكل شكل (خلفية الورقة) ويمنع تقلّب الـLOH من بافر جديد لكل شريحة.
+    /// </summary>
+    private sealed class ScratchBitmap : IDisposable
+    {
+        public ScratchBitmap(int width, int rows)
+        {
+            Rows = Math.Max(1, rows);
+            Width = Math.Max(1, width);
+            Bitmap = new SKBitmap(new SKImageInfo(Width, Rows, SKColorType.Bgra8888, SKAlphaType.Premul));
+            // بافر بايت واحد بيتعاد استخدامه: SKBitmap.Pixels بيعمل SKColor[] جديد لكل شريحة،
+            // وده كان بيضخّم الـLOH في كل شكل (٢٨ ميجا × عدد الشرائح).
+            Bytes = new byte[Width * Rows * 4];
+        }
+
+        public SKBitmap Bitmap { get; }
+
+        public byte[] Bytes { get; }
+
+        public int Width { get; }
+
+        public int Rows { get; }
+
+        public void Dispose() => Bitmap.Dispose();
     }
 
     /// <summary>مصفوفة ٢×٣ بسيطة — عشان ترتيب التحويلات يبقى واضح ومش معتمد على API مكتبة.</summary>

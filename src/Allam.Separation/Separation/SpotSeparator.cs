@@ -36,7 +36,7 @@ public static class SpotSeparator
         => Separate(image, options, out notes, out _);
 
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
-        out IReadOnlyList<string> notes, out SeparationQuality quality)
+        out IReadOnlyList<string> notes, out SeparationQuality quality, Action<string>? trace = null)
     {
         var log = new List<string>();
         var width = image.Width;
@@ -81,6 +81,7 @@ public static class SpotSeparator
         var maxColors = options.MaxColors > 0 ? options.MaxColors : 8;
         if (options.MaxColors <= 0)
             log.Add($"عدد الألوان: صفر = المحرك يختار — السقف {maxColors} حبر.");
+        trace?.Invoke($"هيستوجرام: {histogram.Count} لون");
         var clusters = PickClusters(histogram, Math.Max(1, maxColors));
         // دمج على مستوى المجموعات كمان: مجموعتين متوسط لونهم قريب (ΔE أقل من الحد)
         // بيبقوا مجموعة واحدة قبل ما نختار الأحبار — ده اللي بيقلل عدد الألوان فعلاً
@@ -124,10 +125,12 @@ public static class SpotSeparator
         }
 
         // توزيع البكسلات على الأحبار + نسبة التغطية من درجة اللون
+        trace?.Invoke($"قبل الأقنعة: {inks.Count} حبر");
         var masks = new Mask[inks.Count];
         for (var i = 0; i < masks.Length; i++) masks[i] = new Mask(width, height);
 
         // sbyte بدل int: فهرس الحبر بين ‎-١ و٨ — بيوفر ١٠٨ ميجا على تصميم ٣٦ ميجا بكسل.
+        trace?.Invoke("قبل assigned");
         var assigned = new sbyte[width * height];
         for (var i = 0; i < assigned.Length; i++) assigned[i] = -1;
 

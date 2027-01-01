@@ -863,6 +863,23 @@ if (args.Length > 0 && args[0] == "svg-check")
     var svgPath = args.Length > 1 ? args[1] : "tools/AllamErp.UiSnapshot/designs/vector-proof.svg";
     var svgOut = args.Length > 2 ? args[2] : Path.Combine(Path.GetTempPath(), "allam-svg-check");
     Directory.CreateDirectory(svgOut);
+    var memoryWatch = System.Diagnostics.Stopwatch.StartNew();
+
+    // عيّنة كل ٥٠ مللي: بتفصل الذاكرة المُدارة (GC) عن الذاكرة الكلية (ومعاها بافرز Skia الأصلية).
+    var managedPeak = 0L;
+    var workingPeak = 0L;
+    using var samplerStop = new System.Threading.CancellationTokenSource();
+    var sampler = System.Threading.Tasks.Task.Run(async () =>
+    {
+        while (!samplerStop.IsCancellationRequested)
+        {
+            managedPeak = Math.Max(managedPeak, GC.GetTotalMemory(false));
+            workingPeak = Math.Max(workingPeak, System.Diagnostics.Process.GetCurrentProcess().WorkingSet64);
+            try { await System.Threading.Tasks.Task.Delay(50, samplerStop.Token); }
+            catch (System.Threading.Tasks.TaskCanceledException) { break; }
+        }
+    });
+
 
     // عرض الطباعة اختياري (البند الرابع): تصميم ٢٨٠ مم على ٧٢٠ دي بي آي = ٦٧ مليون بكسل،
     // وده بيقرب من سقف ذاكرة أي جهاز. القياس بيتعمل على أي عرض بنفس الطريقة.
@@ -887,10 +904,36 @@ if (args.Length > 0 && args[0] == "svg-check")
     // الدقة الفعلية بعد ميزانية البكسل — الفصل بيمشي على نفس الرقم.
     proofOptions.Dpi = vector.EffectiveDpi > 0 ? vector.EffectiveDpi : proofDpi;
 
+    void Trace(string phase)
+    {
+        var managed = GC.GetTotalMemory(true) / (1024.0 * 1024.0);
+        var working = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / (1024.0 * 1024.0);
+        var committed = GC.GetGCMemoryInfo().TotalCommittedBytes / (1024.0 * 1024.0);
+        Console.WriteLine($"SVG-MEM|{phase}|managedMb={managed:0}|gcCommittedMb={committed:0}|workingMb={working:0}");
+    }
+
+    Trace("بعد الرسم");
     var vectorPipeline = new SeparationPipeline();
     var vectorFilms = vectorPipeline.RunToFiles(vector.Image!, proofOptions,
         ch => Path.Combine(svgOut, $"svg-{ch.Name}.png"), out var vectorNotes,
-        SeparationPipeline.FilmOutputFormat.Png);
+        SeparationPipeline.FilmOutputFormat.Png, null, default, Trace,
+        // التحرير في وضع القياس بس: مسار المقارنة بيستخدم الصورة بعد كده لحساب القناة.
+        releaseImage: args.Length > 4 && args[4].Equals("vector-only", StringComparison.OrdinalIgnoreCase));
+    Trace("بعد الأفلام");
+
+    // "vector-only": قياس ذاكرة الراسم + الفصل على مسار التطبيق، من غير النسخة النقطية
+    // ولا المقاييس — عشان الرقم يبقى للراسم مش لأوفر هيد الأداة.
+    if (args.Length > 4 && args[4].Equals("vector-only", StringComparison.OrdinalIgnoreCase))
+    {
+        var onlyPeak = System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / (1024.0 * 1024.0);
+        samplerStop.Cancel();
+        Console.WriteLine($"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorOnly|vectorInks={vectorFilms.Count}" +
+                          $"|dpi={proofOptions.Dpi:0}|px={vector.Image!.Width}x{vector.Image.Height}" +
+                          $"|peakMb={onlyPeak:0}|managedPeakMb={managedPeak / (1024.0 * 1024.0):0}" +
+                          $"|sampledPeakMb={workingPeak / (1024.0 * 1024.0):0}" +
+                          $"|ms={memoryWatch.ElapsedMilliseconds}|out={svgOut}");
+        return;
+    }
 
     // نسخة PNG كما تُصدَّر من برنامج الرسم: ٣٠٠ دي بي آي.
     var exported = Allam.Separation.Vector.SvgRasterizer.Render(svgPath,
@@ -913,15 +956,17 @@ if (args.Length > 0 && args[0] == "svg-check")
     // فالمقياس: أكبر قفزة في مكان الحد بين صف وصف، ونصيب الصفوف اللي بتقفز بكسلين أو أكتر.
     var vectorPlate = FirstPlate(vector.Image!, proofOptions);
     var pngPlate = FirstPlate(pngImage, proofOptions);
-    var vectorStep = Staircase(vectorPlate);
-    var pngStep = Staircase(pngPlate);
+    var edgeOffset = EdgeOffset(vectorPlate, pngPlate);
     var diffShare = PlateDiff(vectorPlate, pngPlate);
+    var peakMb = System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / (1024.0 * 1024.0);
+    var elapsedMs = memoryWatch.ElapsedMilliseconds;
 
     Console.WriteLine(
         $"SVG-CHECK|{Path.GetFileName(svgPath)}|vectorInks={vectorFilms.Count}|pngInks={pngFilms.Count}" +
-        $"|vectorMedianRunPx={vectorStep.MedianRun:0.0}|pngMedianRunPx={pngStep.MedianRun:0.0}" +
-        $"|vectorRows={vectorStep.Rows}|pngRows={pngStep.Rows}" +
+        $"|edgeOffsetMeanPx={edgeOffset.Mean:0.00}|edgeOffsetP999Px={edgeOffset.P999}" +
+        $"|edgeOffsetMaxPx={edgeOffset.Max}|edgeOffsetRows={edgeOffset.Rows}" +
         $"|plateDiffPx={diffShare.Different}|plateDiffShare={diffShare.Share:0.0000}" +
+        $"|peakMb={peakMb:0}|ms={elapsedMs}" +
         $"|out={svgOut}");
     foreach (var note in vectorNotes) Console.WriteLine($"SVG-CHECK-NOTE|{note}");
     return;
@@ -931,7 +976,9 @@ if (args.Length > 0 && args[0] == "svg-check")
 static Mask FirstPlate(PixelBuffer image, SeparationOptions options)
 {
     var channels = ProcessSeparator.Separate(image, options, out _);
-    var first = channels.OrderByDescending(c => c.Coverage.Data.Count(v => v > 128)).First();
+    // الحبر الأحمر بعينه: اختيار «أكبر قناة» بيقارن حبر بحبر تاني لو الترتيب اختلف بين التشغيلين.
+    var first = channels.FirstOrDefault(c => c.InkColor.Hex.Equals("#C0392B", StringComparison.OrdinalIgnoreCase))
+                ?? channels.OrderByDescending(c => c.Coverage.Data.Count(v => v > 128)).First();
     var (width, height) = first.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
     var plate = first.Coverage.Resize(width, height);
     for (var i = 0; i < plate.Data.Length; i++) plate.Data[i] = plate.Data[i] >= 128 ? (byte)255 : (byte)0;
@@ -964,41 +1011,49 @@ static (long Different, double Share) PlateDiff(Mask a, Mask b)
 /// في كل صف. حد مرسوم على شبكة ١ بكسل بيقفز كل صف (طول القطعة ١)، وحد صورة ٣٠٠ دي بي آي
 /// مكبّرة ٢٫٤ مرة بيقف ثابت ٢–٣ صفوف ورا بعض — وده اللي بيبان زي سلّم عند ١:١.
 /// </summary>
-static (int Rows, double MedianRun, int MaxJump) Staircase(Mask plate)
+static (int Rows, int Max, double Mean, int P999, int RowsOver1) EdgeOffset(Mask a, Mask b)
 {
-    var edges = new List<int>();
-    for (var y = 0; y < plate.Height; y++)
+    // مقارنة الحدود صف بصف على «مقاطع الحبر» (runs): كل مقطع في الأول بيتقارن ببدايته
+    // مع المقطع اللي بنفس الترتيب في التاني. أول بكسل حبر لوحده كان بيقفز آلاف البكسلات
+    // لما الشكل ليه فصين في نفس الصف — وده كان بيطلع max وهمي.
+    static List<int> Starts(Mask plate, int y, List<int> buffer)
     {
-        var edge = -1;
-        for (var x = 0; x < plate.Width; x++)
-            if (plate.Data[y * plate.Width + x] > 128) { edge = x; break; }
-        if (edge >= 0) edges.Add(edge);
+        buffer.Clear();
+        var width = plate.Width;
+        var inside = false;
+        for (var x = 0; x < width; x++)
+        {
+            var ink = plate.Data[y * width + x] > 128;
+            if (ink && !inside) buffer.Add(x);
+            inside = ink;
+        }
+
+        return buffer;
     }
 
-    if (edges.Count == 0) return (0, 0, 0);
-
-    var runs = new List<int>();
-    var current = 1;
-    var maxJump = 0;
-    for (var i = 1; i < edges.Count; i++)
+    var height = Math.Min(a.Height, b.Height);
+    var offsets = new List<int>(height);
+    var max = 0;
+    var startsA = new List<int>();
+    var startsB = new List<int>();
+    for (var y = 0; y < height; y++)
     {
-        var jump = Math.Abs(edges[i] - edges[i - 1]);
-        maxJump = Math.Max(maxJump, jump);
-        if (jump == 0)
-        {
-            current++;
-        }
-        else
-        {
-            runs.Add(current);
-            current = 1;
-        }
+        Starts(a, y, startsA);
+        Starts(b, y, startsB);
+        if (startsA.Count == 0 || startsA.Count != startsB.Count) continue;
+        var worst = 0;
+        for (var i = 0; i < startsA.Count; i++)
+            worst = Math.Max(worst, Math.Abs(startsA[i] - startsB[i]));
+        offsets.Add(worst);
+        max = Math.Max(max, worst);
     }
 
-    runs.Add(current);
-    runs.Sort();
-    var median = runs[runs.Count / 2];
-    return (edges.Count, median, maxJump);
+    if (offsets.Count == 0) return (0, 0, 0, 0, 0);
+    offsets.Sort();
+    // p99.9: الرقم اللي ٩٩٫٩٪ من الصفوف تحته — المتوسط بيخفي الشواذ.
+    var index = Math.Min(offsets.Count - 1, (int)Math.Ceiling(offsets.Count * 0.999) - 1);
+    var over = offsets.Count(o => o >= 2);
+    return (offsets.Count, max, offsets.Average(), offsets[index], over);
 }
 
 /// <summary>

@@ -57,9 +57,17 @@ public static class PaperDetector
     /// المسح الشامل كان بياكل الألوان الفاتحة جوه التصميم (سماوي فاتح على ورق أبيض
     /// كان بيختفي من الفصل، والتصميم يطلع أقل لون).
     /// </summary>
-    public static PixelBuffer ClearPaper(PixelBuffer image, Rgb paper, double tolerance, out long cleared)
+    /// <summary>
+    /// بيشيل لون الورق من الحواف. <paramref name="inPlace"/> = يشتغل على نفس الصورة:
+    /// النسخة الكاملة بتخلي الصورة ونسختها حيّين مع بعض (٢٧٠ ميجا × ٢ على ٢٨٠ مم)
+    /// في أحرج نقطة في الفصل. المنادي اللي بيرمي الأصل يقدر يطلبها.
+    /// </summary>
+    public static PixelBuffer ClearPaper(PixelBuffer image, Rgb paper, double tolerance, out long cleared,
+        bool inPlace = false)
     {
-        var copy = new PixelBuffer(image.Width, image.Height, image.Dpi, (byte[])image.Data.Clone());
+        var copy = inPlace
+            ? image
+            : new PixelBuffer(image.Width, image.Height, image.Dpi, (byte[])image.Data.Clone());
         cleared = 0;
         var width = copy.Width;
         var height = copy.Height;

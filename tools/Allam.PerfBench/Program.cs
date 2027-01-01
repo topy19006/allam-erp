@@ -863,6 +863,19 @@ public static class Program
             ["Warehouses"] = warehouses
         };
 
+        // الأب اللي الدفع والتخزين بيشاوروا عليه: العدد الحقيقي مش ٨ المفترضة.
+        // من غير السطور دي، `FK_InvoicePayments_CashBoxes_CashBoxId` (جاي من هجرة
+        // MoneyAndInventoryForeignKeys) بيرفض أول صف: الخزنة واحدة والكود بيولّد ٢..٨.
+        foreach (var principal in new[]
+                 {
+                     "CashBoxes", "Cheques", "JournalEntries", "Vouchers", "Employees",
+                     "ProductionOrders", "PurchaseOrders", "CreditNotes", "Expenses",
+                 })
+        {
+            var count = await CountRowsAsync(db, principal);
+            if (count >= 0) ranges[principal] = count;
+        }
+
         var invoices = await BulkAsync(db, "Invoices", invoiceCount, ranges);
         await BulkAsync(db, "InvoiceLines", invoiceCount * 3, new Dictionary<string, int>(ranges) { ["Invoices"] = invoices });
 
@@ -884,6 +897,22 @@ public static class Program
         var counts = $"أصناف {items.ToString("N0", CultureInfo.InvariantCulture)} · عملاء {customers.ToString("N0", CultureInfo.InvariantCulture)} · فواتير {invoices.ToString("N0", CultureInfo.InvariantCulture)} · حركات {total.ToString("N0", CultureInfo.InvariantCulture)} · مخازن {warehouses}";
         Phases.Add(new Phase("توليد البيانات", 0, counts + $" · {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا"));
         Console.WriteLine($"  {counts} · {(SizeMb(dbPath)).ToString("N0", CultureInfo.InvariantCulture)} ميجا");
+    }
+
+    /// <summary>عدد صفوف جدول بالاسم، أو -1 لو الجدول مش موجود في الموديل.</summary>
+    private static async Task<int> CountRowsAsync(AppDbContext db, string table)
+    {
+        try
+        {
+            var value = await db.Database
+                .SqlQueryRaw<long>($"SELECT COUNT(*) AS \"Value\" FROM {Quote(table)}")
+                .FirstAsync();
+            return (int)value;
+        }
+        catch (Exception)
+        {
+            return -1;
+        }
     }
 
     /// <summary>
@@ -915,7 +944,9 @@ public static class Program
             // مفتاح فريد (ItemId, WarehouseId): كل صنف مرة واحدة في كل مخزن.
             var itemIndex = columns.FindIndex(c => c.Name == "ItemId");
             var warehouseIndex = columns.FindIndex(c => c.Name == "WarehouseId");
-            if (itemIndex >= 0) expressions[itemIndex] = $"((i / {warehouseCount}) + 1)";
+            // i بيبدأ من ١، فالقسمة المباشرة بتطلّع صنف زيادة عن العدد (1600/8+1=201) وتكسر
+            // FK_StockBalances_Items_ItemId. الطرح قبل القسمة بيخلي المدى 1..items بالظبط.
+            if (itemIndex >= 0) expressions[itemIndex] = $"(((i - 1) / {warehouseCount}) + 1)";
             if (warehouseIndex >= 0) expressions[warehouseIndex] = $"((i % {warehouseCount}) + 1)";
         }
 
@@ -972,6 +1003,18 @@ public static class Program
                 .ToList();
             if (paymentColumns is { Count: > 0 })
             {
+                // المفاتيح الأجنبية بتتقرا من **InvoicePayments** نفسها. قبل كده كانت بتتقرا من
+                // Invoices، فالأعمدة CashBoxId/ChequeId/JournalEntryId/VoucherId مكانتش معروفة
+                // كـFK ووقعت على فرع الأرقام العام ((i%1000)+1) — وكسرت
+                // FK_InvoicePayments_CashBoxes_CashBoxId (الخزنة واحدة بس).
+                var paymentEntity = db.Model.GetEntityTypes()
+                    .FirstOrDefault(e => e.GetTableName() == "InvoicePayments");
+                var paymentFk = paymentEntity is null
+                    ? new Dictionary<string, IEntityType>()
+                    : paymentEntity.GetForeignKeys()
+                        .SelectMany(fk => fk.Properties.Select(prop => (prop.Name, fk.PrincipalEntityType)))
+                        .ToDictionary(x => x.Name, x => x.PrincipalEntityType);
+
                 string Pay(string name, string sqlText, string fallback)
                 {
                     var column = paymentColumns.FirstOrDefault(c => c.Name == name);
@@ -988,7 +1031,7 @@ public static class Program
                     "Method" => "'cash'",
                     "CurrencyCode" => "'EGP'",
                     "CreatedAt" => "datetime('now')",
-                    _ => ExprFor(c, fkByProperty, ranges)
+                    _ => ExprFor(c, paymentFk, ranges)
                 }).ToList();
                 var paymentColumnList = string.Join(", ", paymentColumns.Select(c => Quote(c.GetColumnName()!)));
                 var paymentSql = $"WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM seq WHERE i < {rows}) " +
@@ -1008,8 +1051,15 @@ public static class Program
         if (fkByProperty.TryGetValue(property.Name, out var principal))
         {
             var parent = principal.GetTableName() ?? "Warehouses";
-            var max = ranges.TryGetValue(parent, out var known) ? known : 8;
-            return $"((i % {Math.Max(1, max)}) + 1)";
+            if (ranges.TryGetValue(parent, out var known))
+            {
+                // جدول أب فاضي: أي رقم بيكسر المفتاح الأجنبي — NULL لو العمود بيقبل، وإلا ١.
+                if (known <= 0) return property.IsNullable ? "NULL" : "1";
+                return $"((i % {known}) + 1)";
+            }
+
+            // مفيش عدّ للجدول الأب: الرقم المخمّن (٨) كان بيكسر المفاتيح الأجنبية الجديدة.
+            return property.IsNullable ? "NULL" : "1";
         }
 
         var name = property.Name;

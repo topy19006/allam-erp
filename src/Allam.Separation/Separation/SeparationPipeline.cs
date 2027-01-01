@@ -74,12 +74,15 @@ public sealed class SeparationPipeline
     public IReadOnlyList<FilmFile> RunToFiles(PixelBuffer image, SeparationOptions options,
         Func<SeparationChannel, string> pathFor, out IReadOnlyList<string> notes,
         FilmOutputFormat format = FilmOutputFormat.Png, Func<SeparationChannel, string>? maskPathFor = null,
-        CancellationToken token = default)
+        CancellationToken token = default, Action<string>? trace = null, bool releaseImage = false)
     {
         Notes.Clear();
         BlockedLayouts.Clear();
         Notes.AddRange(HalftoneWarnings(options));
-        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality);
+        trace?.Invoke("قبل الفصل (الصورة محمّلة)");
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, trace);
+        // بعد الفصل مفيش حاجة للصورة: كل قناة ماسكة قناعها. تحريرها بيوفر ٢٧٠ ميجا على ٢٨٠ مم.
+        if (releaseImage) image.Release();
         Quality = quality;
         Trap = ProcessSeparator.LastTrap;
         Underbase = ProcessSeparator.LastUnderbase;
@@ -105,6 +108,7 @@ public sealed class SeparationPipeline
                 ? $"{channel.Name}: شبكة هافتون (التصميم فيه تدرّج)."
                 : $"{channel.Name}: فيلم سادة (مفيش تدرّج).");
 
+            trace?.Invoke($"قناة {channel.Name}: قبل التخطيط");
             var rows = new FilmRows(options, screen, channel);
             var layout = rows.Layout;
             if (layout.Blocked)
@@ -309,7 +313,7 @@ public sealed class SeparationPipeline
                 if (tonal)
                     HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
 
-                var rows = new FilmRows(options, screen, channel);
+            var rows = new FilmRows(options, screen, channel);
                 if (rows.Layout.Blocked)
                 {
                     Notes.Add($"{channel.Name}: مفيش صفحة — {rows.Layout.Warning}");
