@@ -55,8 +55,9 @@ public partial class NotificationCenter : UserControl
         Push(new NotificationItem(message, kind, title, key, actionLabel, action));
 
     /// <summary>
-    /// إضافة تنبيه: نفس المفتاح بحدّث الكارت الموجود (مش كارت تاني)،
-    /// ولو الشاشة مليانة بيروح طابور ويطلع أول ما يفضى مكان.
+    /// إضافة تنبيه: نفس المفتاح بيحدّث الكارت الموجود (مش كارت تاني).
+    /// ولو الستاك مليان (٣ كروت)، الأقدم بيقفل فورًا والأحدث بياخد مكانه —
+    /// مفيش طابور انتظار: الكارت اللي اتقفل مش بيرجع لوحده.
     /// </summary>
     public void Push(NotificationItem item)
     {

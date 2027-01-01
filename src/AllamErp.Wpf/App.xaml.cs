@@ -212,7 +212,12 @@ public partial class App : System.Windows.Application
                     if (e.Exception is AllamErp.Domain.Common.ConcurrencyConflictException)
                         shell.ShowConcurrencyConflict(shell.ReloadCurrentScreen);
                     else
+                    {
                         shell.ShowError(friendly.Display);
+                        // البانر جوه الشاشة ممكن يتشاف لحظة ويروح؛ الإشعار بيفضل في المركز
+                        // لحد ما المستخدم يقفله، ومعه المرجع اللي يتكلم بيه.
+                        AllamErp.Wpf.Services.SessionAlerts.PublishFailure("العملية اللي كنت بتعملها", friendly.Reference);
+                    }
                     e.Handled = true;
                 }
             };
