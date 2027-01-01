@@ -102,16 +102,16 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.8*" MinWidth="120" />
-                            <DataGridTextColumn Header="المستحق" Binding="{Binding Entitlement}" Width="90"
+                            <DataGridTextColumn MinWidth="128" Header="المستحق" Binding="{Binding Entitlement}" Width="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مرحّل" Binding="{Binding Carried}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="مرحّل" Binding="{Binding Carried}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="مستخدم" Binding="{Binding Used}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="مستخدم" Binding="{Binding Used}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="90"
+                            <DataGridTextColumn MinWidth="96" Header="المتاح" Binding="{Binding Available}" Width="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -168,11 +168,11 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="100" />
-                            <DataGridTextColumn Header="من" Binding="{Binding From}" Width="110"
+                            <DataGridTextColumn MinWidth="112" Header="من" Binding="{Binding From}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="110"
+                            <DataGridTextColumn MinWidth="112" Header="إلى" Binding="{Binding To}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="80"
+                            <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="أيام" Binding="{Binding Days}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
