@@ -208,7 +208,7 @@
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding BoxName}" Width="160"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
                             <DataGridTemplateColumn Header="طباعة" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
