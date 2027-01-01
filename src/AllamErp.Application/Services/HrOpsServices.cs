@@ -290,15 +290,24 @@ public sealed class EvaluationService
         IReadOnlyList<EvaluationRow> Insufficient)> TopAndBottomAsync(
         string month, int count = 10, CancellationToken cancellationToken = default)
     {
-        var rows = await (
+        // الكويري بيرجّع الحقول الخام بس، وبناء الصف في الذاكرة.
+        // قاعدة عامة في المشروع: شجرة تعبير EF مش بتنفّذ C# — هي بتتحوّل لـSQL، فأي حاجة مش قابلة
+        // للترجمة (وسيط اختياري، pattern matching، نداء دالة) بترفض وقت البناء (CS0854). الفصل ده
+        // بيسيب كل قواعد C# العادية شغالة في بناء الصف، وأي منطق حسابي (زي «مقاس ولا لأ») بيتكتب
+        // C# عادي مش بيتترجم لـSQL.
+        var raw = await (
             from evaluation in _db.EmployeeEvaluations.AsNoTracking()
             join employee in _db.Employees on evaluation.EmployeeId equals employee.Id
             where evaluation.Period == month
-            // الوسيط الأخير مكتوب صريح: استدعاء كونستراكتور بوسيط اختياري جوه expression tree ممنوع.
-            // الوسائط الاختيارية مكتوبة صريح: expression tree ممنوع فيه استدعاء بوسائط اختيارية (CS0854).
-            select new EvaluationRow(evaluation.Id, evaluation.EmployeeId, employee.FullName, evaluation.Period,
+            select new
+            {
+                evaluation.Id, evaluation.EmployeeId, employee.FullName, evaluation.Period,
                 evaluation.EfficiencyScore, evaluation.PunctualityScore, evaluation.QualityScore,
-                evaluation.TotalScore, evaluation.Notes, true, false, false, false)).ToListAsync(cancellationToken);
+                evaluation.TotalScore, evaluation.Notes
+            }).ToListAsync(cancellationToken);
+
+        var rows = raw.Select(r => new EvaluationRow(r.Id, r.EmployeeId, r.FullName, r.Period,
+            r.EfficiencyScore, r.PunctualityScore, r.QualityScore, r.TotalScore, r.Notes, true)).ToList();
 
         // الترتيب بيستبعد اللي مالوش سجلات ولا حضور في الشهر: درجة ٧٩ الافتراضية بتخليه يظهر
         // في «أفضل ١٠» على حساب موظف شغال فعلًا. الرقم نفسه مايتغيّرش — الترتيب بس.
