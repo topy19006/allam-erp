@@ -78,8 +78,8 @@
                       Margin="{StaticResource CardGap}">
             <StackPanel>
                 <!-- العنوان والأزرار -->
-                <!-- TabIndex ٩٩: حفظ الأمر/تحديث الورقة/رجوع آخر الشاشة في ترتيب الـTab -->
-                <Grid Margin="{StaticResource StackGap}" KeyboardNavigation.TabIndex="99">
+                <!-- ترتيب الـTab: الحقول واخدة TabIndex صريح، والأزرار على الافتراضي فبتيجي آخر. -->
+                <Grid Margin="{StaticResource StackGap}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -126,51 +126,51 @@
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="العميل" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
+                                <ComboBox KeyboardNavigation.TabIndex="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
                                           DisplayMemberPath="Name" SelectedItem="{Binding SelectedCustomer}"
                                           AutomationProperties.Name="العميل" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="اسم الرسمة / التفاصيل" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource TxtBox}"
+                                <TextBox KeyboardNavigation.TabIndex="1" Style="{StaticResource TxtBox}"
                                          Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="اسم الرسمة" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,16">
                                 <TextBlock Text="القسم" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource TxtBox}" IsReadOnly="True"
+                                <TextBox KeyboardNavigation.TabIndex="2" Style="{StaticResource TxtBox}" IsReadOnly="True"
                                          Text="{Binding DepartmentTitle, Mode=OneWay}" AutomationProperties.Name="القسم" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="الكمية (قطعة)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="3" Style="{StaticResource NumBox}"
                                          Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="الكمية"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="سعر البيع / الأجرة للقطعة (اختياري — بيظهر الهامش الفعلي)" Style="{StaticResource Label}"
                                            Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="4" Style="{StaticResource NumBox}"
                                          Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="سعر البيع للقطعة"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,16">
                                 <TextBlock Text="سقوط الطبعة (المكان)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource TxtBox}"
+                                <TextBox KeyboardNavigation.TabIndex="5" Style="{StaticResource TxtBox}"
                                          Text="{Binding PrintLocation, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="سقوط الطبعة" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,16,0">
                                 <TextBlock Text="المش (T)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="6" Style="{StaticResource NumBox}"
                                          Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="المش"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2">
                                 <TextBlock Text="ملاحظات" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource TxtBox}"
+                                <TextBox KeyboardNavigation.TabIndex="7" Style="{StaticResource TxtBox}"
                                          Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="ملاحظات" />
                             </StackPanel>
@@ -202,7 +202,7 @@
 
                                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,16,16">
                                     <TextBlock Text="نوع التشغيل" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                    <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ModeOptions}"
+                                    <ComboBox KeyboardNavigation.TabIndex="8" Style="{StaticResource AppComboBox}" ItemsSource="{Binding ModeOptions}"
                                               DisplayMemberPath="Title" SelectedItem="{Binding SelectedMode}"
                                               AutomationProperties.Name="نوع التشغيل" />
                                 </StackPanel>
@@ -213,7 +213,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,16">
                                     <TextBlock Text="نسبة الهالك %" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                    <TextBox Style="{StaticResource NumBox}"
+                                    <TextBox KeyboardNavigation.TabIndex="9" Style="{StaticResource NumBox}"
                                              Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="نسبة الهالك"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
@@ -225,7 +225,7 @@
                             </Grid>
                             <StackPanel Margin="0,16,0,0" Visibility="{Binding NeedsMinQtyOverride, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="سبب تجاوز أقل كمية (إداري)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource TxtBox}"
+                                <TextBox KeyboardNavigation.TabIndex="10" Style="{StaticResource TxtBox}"
                                          Text="{Binding MinQtyOverrideReason, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="سبب التجاوز الإداري" />
                             </StackPanel>
@@ -258,63 +258,63 @@
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="سعر الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="11" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="سعر الشبلونة"
                                          Text="{Binding ScreenCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="سعر الفيلم للون" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="12" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="سعر الفيلم للون"
                                          Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,16,16">
                                 <TextBlock Text="إيمولشن للشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="13" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="إيمولشن للشبلونة"
                                          Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,16">
                                 <TextBlock Text="سنسيتايزر للشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="14" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="سنسيتايزر للشبلونة"
                                          Text="{Binding SensitizerCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="بلاكر مانع هجرة (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="15" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="بلاكر مانع هجرة (إجمالي)"
                                          Text="{Binding BlockerCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="بنزين (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="16" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="بنزين (إجمالي)"
                                          Text="{Binding BenzineCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,16,16">
                                 <TextBlock Text="تنظيف / سولفت (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="17" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="تنظيف / سولفت (إجمالي)"
                                          Text="{Binding SolventCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="3" Margin="0,0,0,16">
                                 <TextBlock Text="قماش / القطعة (لحسابي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="18" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="قماش / القطعة (لحسابي)"
                                          Text="{Binding BlanksCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,16,0">
                                 <TextBlock Text="أجر الطباعة للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="19" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="أجر الطباعة للقطعة"
                                          Text="{Binding LabourCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="1">
                                 <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource NumBox}"
+                                <TextBox KeyboardNavigation.TabIndex="20" Style="{StaticResource NumBox}"
                                          AutomationProperties.Name="كهرباء وفرن للقطعة"
                                          Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
@@ -338,7 +338,7 @@
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                                 <StackPanel Margin="{StaticResource CardGap}">
                                     <TextBlock Text="عدد الشبلونات" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                                    <TextBox Style="{StaticResource NumBox}" Width="72"
+                                    <TextBox KeyboardNavigation.TabIndex="21" Style="{StaticResource NumBox}" Width="72"
                                              Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="عدد الشبلونات" ui:Input.NumericOnly="True" />
                                 </StackPanel>
