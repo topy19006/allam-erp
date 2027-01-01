@@ -408,8 +408,12 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             : $"{profile.CreditStatus} · الحد {MoneyFormat.Amount(profile.CreditLimit)} · تنبيه عند {ArFormat.Percent(profile.CreditWarningPct, "N0")}";
         Category = profile.Category;
         SelectedCategory = Categories.FirstOrDefault(o => o.Key == profile.Category) ?? Categories[0];
-        CreditLimit = profile.CreditLimit.ToString(CultureInfo.InvariantCulture);
-        CreditWarningPct = profile.CreditWarningPct.ToString(CultureInfo.InvariantCulture);
+        // حقول التحرير بتتعرض بأقل عدد خانات: العمود decimal(18,4) في القاعدة بيرجّع
+        // «0.0000» و«80.00»، وده كان بيتكتب في الحقل زي ما هو (٤ خانات للفلوس وخانتين
+        // للنسبة) — نفس القيمة، شكل مختلف عن باقي الشاشة. القيمة نفسها سليمة:
+        // العمود decimal(18,4) مش عدد صحيح ×١٠^٤، ومفيش تحويل ناقص هنا.
+        CreditLimit = profile.CreditLimit.ToString("0.##", CultureInfo.InvariantCulture);
+        CreditWarningPct = profile.CreditWarningPct.ToString("0.##", CultureInfo.InvariantCulture);
         PaymentTerms = profile.PaymentTerms ?? string.Empty;
         DeliveryAddress = profile.DeliveryAddress ?? string.Empty;
         DeliveryContactName = profile.DeliveryContactName ?? string.Empty;

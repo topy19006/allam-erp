@@ -37,6 +37,16 @@ public static class FitText
     public static readonly DependencyProperty MinFontSizeProperty = DependencyProperty.RegisterAttached(
         "MinFontSize", typeof(double), typeof(FitText), new PropertyMetadata(double.NaN, OnOptionChanged));
 
+    /// <summary>
+    /// حجم الخط الأصلي للعنصر — بيتقرا مرة واحدة أول ما التصغير يتفعّل ويفضل ثابت.
+    /// من غيره، <see cref="Fit"/> كان بياخد <c>text.FontSize</c> الحالي كأقصى، وأرضية
+    /// ٧٠٪ منه؛ فأي تغيير نص متكرر (عدّاد أرقام بيعدّ من صفر للقيمة) كان بيصغّر الخط
+    /// ٧٠٪ في كل خطوة — ٢٤ خطوة معناها حجم خط ≈ صفر، والنص بيختفي تمامًا رغم إن قيمته
+    /// موجودة (كارت «إجمالي المبيعات» في ملف الطرف).
+    /// </summary>
+    private static readonly DependencyProperty BaseFontSizeProperty = DependencyProperty.RegisterAttached(
+        "BaseFontSize", typeof(double), typeof(FitText), new PropertyMetadata(0d));
+
     public static void SetOn(DependencyObject element, bool value) => element.SetValue(OnProperty, value);
     public static bool GetOn(DependencyObject element) => (bool)element.GetValue(OnProperty);
 
@@ -90,8 +100,11 @@ public static class FitText
     {
         if (text is null) return;
 
+        // الأرضية والأقصى بيتقاسوا من الحجم الأصلي مش من الحالي: التصغير بيتحسب من جديد
+        // في كل تغيير نص، ولو الأقصى هو الحالي الخط بيكبر مش بيرجع.
+
         var max = GetMaxFontSize(text);
-        if (max <= 0) max = text.FontSize;
+        if (max <= 0) max = BaseFontSize(text);
         var min = GetMinFontSize(text);
         if (double.IsNaN(min) || min <= 0) min = Math.Round(max * 0.7, 1);
         if (min > max) min = max;
@@ -136,5 +149,19 @@ public static class FitText
         }
 
         if (Math.Abs(text.FontSize - size2) > 0.1) text.FontSize = size2;
+    }
+
+    /// <summary>الحجم الأصلي المحفوظ للعنصر، وبيتسجّل أول مرة لو لسه مش مسجّل.</summary>
+    private static double BaseFontSize(TextBlock text)
+    {
+        var stored = (double)text.GetValue(BaseFontSizeProperty);
+        if (stored > 0) return stored;
+
+        var original = GetMaxFontSize(text);
+        if (original <= 0 || double.IsNaN(original)) original = text.FontSize;
+        if (original <= 0 || double.IsNaN(original)) original = 14d;
+
+        text.SetValue(BaseFontSizeProperty, original);
+        return original;
     }
 }
