@@ -1,0 +1,21 @@
+2027-01-01 13:09:32.299 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:09:43.749 +00:00 [DBG] load-gate start DashboardViewModel 39350967
+2027-01-01 13:09:44.259 +00:00 [DBG] load-gate end DashboardViewModel 39350967
+2027-01-01 13:09:44.939 +00:00 [INF] startup mark shell 0ms
+2027-01-01 13:09:44.947 +00:00 [INF] startup summary process=13753ms total=8ms marks=shell=0ms
+2027-01-01 13:09:45.450 +00:00 [DBG] load-gate start SalesCreditViewModel 62680695
+2027-01-01 13:09:45.512 +00:00 [DBG] load-gate end SalesCreditViewModel 62680695
+2027-01-01 13:09:51.471 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:09:53.952 +00:00 [DBG] load-gate start DashboardViewModel 19758242
+2027-01-01 13:09:54.466 +00:00 [DBG] load-gate end DashboardViewModel 19758242
+2027-01-01 13:09:55.034 +00:00 [INF] startup mark shell 0ms
+2027-01-01 13:09:55.037 +00:00 [INF] startup summary process=3820ms total=4ms marks=shell=0ms
+2027-01-01 13:09:55.594 +00:00 [DBG] load-gate start DebtAgingViewModel 25695637
+2027-01-01 13:09:55.685 +00:00 [DBG] load-gate end DebtAgingViewModel 25695637
+2027-01-01 13:10:01.434 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:10:03.821 +00:00 [DBG] load-gate start DashboardViewModel 19758242
+2027-01-01 13:10:04.341 +00:00 [DBG] load-gate end DashboardViewModel 19758242
+2027-01-01 13:10:04.895 +00:00 [INF] startup mark shell 0ms
+2027-01-01 13:10:04.896 +00:00 [INF] startup summary process=3737ms total=2ms marks=shell=0ms
+2027-01-01 13:10:05.551 +00:00 [DBG] load-gate start SalesRepsViewModel 64460768
+2027-01-01 13:10:05.596 +00:00 [DBG] load-gate end SalesRepsViewModel 64460768

@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "SalesCredit",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-1\\SalesCredit-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "DebtAging",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-1\\DebtAging-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-1\\SalesReps-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
