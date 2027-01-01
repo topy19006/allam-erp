@@ -349,7 +349,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*" />
-                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="1*" />
+                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="Auto" MinWidth="100" />
                             <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
