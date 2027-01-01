@@ -216,11 +216,11 @@
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               AutomationProperties.Name="آخر خمس حركات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -260,7 +260,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="130"
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="130" MinWidth="130"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="70" />
@@ -311,12 +311,12 @@
                               AutoGenerateColumns="False" CanUserAddRows="False"
                               AutomationProperties.Name="سجل متابعة الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="100" />
                             <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="150"
+                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="150" MinWidth="150"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -362,12 +362,12 @@
                               AutoGenerateColumns="False" CanUserAddRows="False"
                               AutomationProperties.Name="مستندات الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -396,7 +396,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="110"
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
@@ -431,5 +431,26 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Grid.RowSpan="4" Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Grid.RowSpan="4" Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>
