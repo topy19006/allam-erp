@@ -59,6 +59,18 @@ public sealed partial class HrLoansViewModel : ObservableObject
                 || loan.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
                 Loans.Add(loan);
         }
+
+        UpdateTotalsScope();
+    }
+
+    /// <summary>الرقم فوق لكل السلف؛ ولما يكون فيه فلتر بيبان إجمالي المعروض جنبه.</summary>
+    private void UpdateTotalsScope()
+    {
+        var all = Money(_allLoans.Sum(l => l.Remaining));
+        RemainingTotalLabel = all;
+        RemainingTotalNote = Loans.Count == _allLoans.Count
+            ? $"كل السلف ({_allLoans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة)"
+            : $"كل السلف: {all} · المعروض: {Loans.Count.ToString("N0", CultureInfo.InvariantCulture)} سلفة بإجمالي {Money(Loans.Sum(l => l.Remaining))}";
     }
 
     [ObservableProperty] private LoanUiRow? selectedLoan;
@@ -67,6 +79,12 @@ public sealed partial class HrLoansViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string remainingTotalLabel = "0.00";
+
+    /// <summary>
+    /// نطاق الإجمالي. إجمالي مالوش نطاق مكتوب = رقم بيضلّل: المستخدم بيفلتر الجدول ل٥ صفوف
+    /// وبيشوف إجمالي ٢٠٠ — الرقم صح واللي بيقراه غلط.
+    /// </summary>
+    [ObservableProperty] private string remainingTotalNote = string.Empty;
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -131,7 +149,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
 
         ApplySearchFilter();
 
-        RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
+        UpdateTotalsScope();
         if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
                 loadOk = true;
         }
