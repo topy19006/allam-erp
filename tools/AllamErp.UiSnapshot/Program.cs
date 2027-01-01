@@ -2109,6 +2109,32 @@ public static class Program
 
         BitmapSource Grab(out int contentPercent)
         {
+            // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+            // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+            // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+            System.Windows.Input.Keyboard.ClearFocus();
+            Pump(80);
+
+            // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
+            // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
+            if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
+            {
+                var scrollers = new List<System.Windows.Controls.ScrollViewer>();
+                for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                    if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
+                scrollers.AddRange(ScrollViewers(topRoot));
+
+                foreach (var scroller in scrollers.Distinct())
+                {
+                    scroller.ScrollToVerticalOffset(0);
+                    scroller.ScrollToHorizontalOffset(0);
+                }
+
+                (topRoot as FrameworkElement)?.UpdateLayout();
+                Pump(250);
+                Log($"scrolled to top ({scrollers.Count} scrollers)");
+            }
+
             if (exactRender && shellRoot is not null)
             {
                 // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
@@ -2169,32 +2195,6 @@ public static class Program
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
-        }
-
-        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
-        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
-        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
-        System.Windows.Input.Keyboard.ClearFocus();
-        Pump(80);
-
-        // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
-        // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
-        if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
-        {
-            var scrollers = new List<System.Windows.Controls.ScrollViewer>();
-            for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
-                if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
-            scrollers.AddRange(ScrollViewers(topRoot));
-
-            foreach (var scroller in scrollers.Distinct())
-            {
-                scroller.ScrollToVerticalOffset(0);
-                scroller.ScrollToHorizontalOffset(0);
-            }
-
-            (topRoot as FrameworkElement)?.UpdateLayout();
-            Pump(250);
-            Log($"scrolled to top ({scrollers.Count} scrollers)");
         }
 
         var shot = Grab(out var contentPercent);
