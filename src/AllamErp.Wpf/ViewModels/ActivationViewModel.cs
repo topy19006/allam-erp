@@ -25,7 +25,7 @@ public partial class ActivationViewModel : ObservableObject
     {
         _license = license;
         machineId = license.MachineId;
-        UiTask.Fire(LoadAsync, nameof(ActivationViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     private async Task LoadAsync()

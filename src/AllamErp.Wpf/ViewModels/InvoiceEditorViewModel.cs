@@ -451,7 +451,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     partial void OnSelectedCustomerChanged(PartyPick? value)
     {
-        if (!_loading) UiTask.Fire(LoadCustomerAsync, nameof(InvoiceEditorViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadCustomerAsync);
     }
 
     private async Task LoadCustomerAsync()

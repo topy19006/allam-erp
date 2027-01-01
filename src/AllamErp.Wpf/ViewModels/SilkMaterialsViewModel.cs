@@ -209,7 +209,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     partial void OnSelectedJobChanged(SilkPickOption? value)
     {
-        if (!_loading) AllamErp.Wpf.Services.UiTask.Fire(RefreshAsync, nameof(SilkMaterialsViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, RefreshAsync);
     }
 
     private async Task RefreshAsync()

@@ -256,7 +256,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(ReceiptOption? value)
     {
-        if (!_loading) UiTask.Fire(LoadLinesAsync, nameof(GoodsReceiptEntryViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
     }
 
     private async Task LoadLinesAsync()

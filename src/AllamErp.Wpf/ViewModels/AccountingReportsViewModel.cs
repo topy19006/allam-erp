@@ -184,7 +184,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     {
         ApplyType(value?.Key ?? "vat");
         if (_applyingType) return;
-        UiTask.Fire(LoadAsync, nameof(AccountingReportsViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     private bool _applyingType;

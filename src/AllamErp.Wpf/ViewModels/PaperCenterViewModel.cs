@@ -36,7 +36,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
     public bool IsRecordType => SelectedType?.NeedsRecord == true;
 
-    partial void OnSearchChanged(string value) => UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
+    partial void OnSearchChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadRecordsAsync);
 
     public ObservableCollection<PaperTypeRow> Types { get; } = new();
     public ObservableCollection<PaperRecordRow> Records { get; } = new();
@@ -161,7 +161,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(SelectedHint));
         SelectedRecord = null;
-        if (!_suppressTypeReload) UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
+        if (!_suppressTypeReload) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadRecordsAsync);
     }
 
     private async Task LoadRecordsAsync()

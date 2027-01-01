@@ -179,7 +179,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
 
     partial void OnSelectedJobChanged(SilkJobOptionItem? value)
     {
-        if (!_loading) UiTask.Fire(LoadSheetAsync, nameof(SilkTechViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadSheetAsync);
     }
 
     private async Task LoadSheetAsync()

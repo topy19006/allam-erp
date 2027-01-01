@@ -199,7 +199,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
     partial void OnSelectedCustomerChanged(CustomerOption? value)
     {
-        if (!_suppressReload) UiTask.Fire(LoadAsync, nameof(CustomerStatementViewModel));
+        if (!_suppressReload) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

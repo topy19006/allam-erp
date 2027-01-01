@@ -179,7 +179,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     partial void OnSelectedCustomerChanged(SublimationCustomerOption? value)
     {
         // أثناء التحميل الأول بنقرا الأمانة مرة واحدة في آخره — مش هنا.
-        if (!_loading) UiTask.Fire(LoadCustodyAsync, nameof(SublimationOrderViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadCustodyAsync);
     }
 
     partial void OnMachineOwnedChanged(bool value)

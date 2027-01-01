@@ -194,19 +194,19 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     partial void OnSelectedDepartmentChanged(string value)
     {
         _page = 1;
-        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     partial void OnSelectedStageChanged(string value)
     {
         _page = 1;
-        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     partial void OnSelectedPeriodChanged(string value)
     {
         _page = 1;
-        if (!_loading) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     private CancellationTokenSource? _searchCts;
@@ -223,7 +223,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
         var token = _searchCts.Token;
         _ = Task.Delay(250, token).ContinueWith(task =>
         {
-            if (!task.IsCanceled) UiTask.Fire(LoadAsync, nameof(ProductionStagesViewModel));
+            if (!task.IsCanceled) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
             TaskScheduler.FromCurrentSynchronizationContext());
     }

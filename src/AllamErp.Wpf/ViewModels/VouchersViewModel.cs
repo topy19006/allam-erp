@@ -273,7 +273,7 @@ public sealed partial class VouchersViewModel : ObservableObject
     partial void OnIsReceiptChanged(bool value)
     {
         OnPropertyChanged(nameof(VoucherKindTitle));
-        UiTask.Fire(LoadPartiesAsync, nameof(VouchersViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPartiesAsync);
     }
 
     [RelayCommand]

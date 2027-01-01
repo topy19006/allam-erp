@@ -228,7 +228,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
 
     partial void OnSelectedCustodyChanged(CustodyRow? value)
     {
-        if (!_loading) UiTask.Fire(LoadLinesAsync, nameof(WorkshopCustodyViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
     }
 
     private async Task LoadLinesAsync()
