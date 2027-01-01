@@ -27,7 +27,7 @@ public sealed class WarehouseCaptionTests
     }
 
     [Fact]
-    public void الورقة_بتستخدم_الصيغة_دي_والنص_القديم_مش_موجود
+    public void الورقة_بتستخدم_الصيغة_دي_والنص_القديم_مش_موجود()
     {
         var source = File.ReadAllText(SourcePath("PaperSheets.cs"));
 
