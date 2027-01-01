@@ -3250,6 +3250,15 @@ public static class Program
         // سعر بيع الصنف هو المصدر: الفواتير بتبيعه بالسعر ده، والهامش بيتحسب منه.
         // قبل كده كان SalePrice = التكلفة × ١٫٦ (١٤٧٫٢ للتيشيرت) والفواتير بتبيعه ٢٣١ — رقمين لنفس الصنف.
         const decimal demoUnitPrice = 231m;
+        // سعر لكل صنف تام من تكلفته بهامش مختلف. سعر واحد للكل (٢٣١) كان بيخلّي كل تقارير
+        // الربحية تطلع نفس الهامش ٦٠٫١٧٪ — صح حسابيًا وغلط واقعيًا، وبيخفي أي عيب في التكلفة.
+        var fgPrices = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["FG-101"] = 231m,   // تكلفة ٩٢  → هامش ٦٠٪
+            ["FG-102"] = 252m,   // تكلفة ٩٢  → هامش ٦٣٪
+            ["FG-118"] = 470m,   // تكلفة ٢٨٥ → هامش ٣٩٪
+            ["FG-125"] = 720m    // تكلفة ٤١٠ → هامش ٤٣٪
+        };
         var items = new[]
         {
             ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
@@ -3281,15 +3290,15 @@ public static class Program
                     AvgCost = cost,
                     MinQty = minQty,
                     BaseUnit = unit,
-                    SalePrice = sku.StartsWith("FG-", StringComparison.Ordinal) ? demoUnitPrice : Math.Round(cost * 1.6m, 2)
+                    SalePrice = fgPrices.TryGetValue(sku, out var fgPrice) ? fgPrice : Math.Round(cost * 1.6m, 2)
                 };
                 db.Items.Add(item);
                 await db.SaveChangesAsync();
             }
-            else if (sku.StartsWith("FG-", StringComparison.Ordinal) && item.SalePrice != demoUnitPrice)
+            else if (fgPrices.TryGetValue(sku, out var targetPrice) && item.SalePrice != targetPrice)
             {
-                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الفواتير.
-                item.SalePrice = demoUnitPrice;
+                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الصنف.
+                item.SalePrice = targetPrice;
                 await db.SaveChangesAsync();
             }
 
@@ -3342,18 +3351,23 @@ public static class Program
         // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
         // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
         var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
-        var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
 
+        // الفواتير بتتباع على الأصناف التامة الأربعة بالتبادل — قبل كده كل الفواتير كانت
+        // على FG-101 بس، فكل سطر بيع بيطلع نفس الهامش ومحدش يقدر يفرّق بين عيب تكلفة وهامش ثابت.
+        var fgSkus = new[] { "FG-101", "FG-102", "FG-118", "FG-125" };
+        var invoiceSeq = 0;
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
+            var fgItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == fgSkus[invoiceSeq++ % fgSkus.Length]);
+            var unitPrice = fgItem?.SalePrice ?? demoUnitPrice;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
-            var lineQty = Math.Max(1, (int)(spec.Total / 120m));
+            var lineQty = Math.Max(1, (int)(spec.Total / Math.Max(1m, unitPrice)));
             // سعر البيع ٢٣١ مش ١٢٠: بالتكلفة الحقيقية (٩٢ للتيشيرت) الإيراد القديم (٣٢٠٬٤٠٠)
             // كان أقل من التكلفة + المصروفات + الرواتب، فالديمو كان بيخسر.
-            var lineTotal = lineQty * demoUnitPrice;
+            var lineTotal = lineQty * unitPrice;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
@@ -3368,7 +3382,7 @@ public static class Program
                 PaidAmount = 0m
             };
             var paid = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal);
-            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, paid, lineQty * soldItemCost));
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, paid, lineQty * (fgItem?.AvgCost ?? 0m)));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
@@ -3402,16 +3416,16 @@ public static class Program
 
             // السطر مربوط بصنف حقيقي: من غيره تقرير الأصناف بيرجّع صفر (الكويري بيفلتر
             // ItemId IS NOT NULL) وتكلفة البضاعة المباعة تبقى صفر فالربح = الإيراد.
-            var finishedItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == "FG-101");
+            var finishedItem = fgItem;
             var cogsUnitCost = finishedItem?.AvgCost ?? 0m;
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
                 LineNo = 1,
                 ItemId = finishedItem?.Id,
-                Description = "تيشيرت قطن — أبيض",
+                Description = finishedItem?.Name ?? "تيشيرت قطن — أبيض",
                 Qty = lineQty,
-                UnitPrice = demoUnitPrice,
+                UnitPrice = unitPrice,
                 Net = lineTotal,
                 Total = lineTotal
             });
