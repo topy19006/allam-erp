@@ -624,7 +624,7 @@
                                   Background="Transparent" BorderThickness="0" MaxHeight="240" Margin="8,0,8,0"
                                   AutomationProperties.Name="أوامر السبليميشن المكتملة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.2*" />
+                                <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="150" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
                                 <DataGridTextColumn Header="الأمتار" Binding="{Binding FabricMetres, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="1*" />
