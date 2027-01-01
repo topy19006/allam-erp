@@ -73,6 +73,13 @@ public partial class ConfirmDialog : Window
 
         // التركيز الآمن: ديالوج الخطر (حذف) بيفتح والتركيز على «إلغاء» مش على الزر الأحمر،
         // عشان Enter واحدة بالغلط ماتحذفش. وغير الخطر بيفضل على زر التأكيد زي ما المستخدم متعوّد.
+        // و«الافتراضي» بيتحدد مع التركيز: في الخطر Enter = إلغاء (الآمن) حتى لو التركيز اتحرك،
+        // وفي غير الخطر Enter = تأكيد. زر واحد بس بيكون افتراضي عشان مايتعارضوش.
+        // «الافتراضي» بيتحدد هنا مش في Loaded: عشان لقطة الشاشة في ScreenshotMode تشوف نفس
+        // الحالة الحقيقية (الزر معلّم افتراضي) من غير ما النافذة تتعرض.
+        dialog.ConfirmButton.IsDefault = !danger;
+        dialog.CancelButton.IsDefault = danger;
+
         dialog.Loaded += (_, _) =>
         {
             if (danger) dialog.CancelButton.Focus();

@@ -230,6 +230,17 @@
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
+                        <!--
+                            علامة «افتراضي»: الزر اللي Enter بينفّذه بيفضل معلّم بحلقة خارجية
+                            حتى لو التركيز اتحرك بعيد عنه. حلقة التركيز بتقول «التركيز هنا»،
+                            دي بتقول «Enter هيعمل كده» — في ديالوج الحذف الفرق ده هو اللي
+                            بيمنع ضغطة Enter على العميان.
+                        -->
+                        <Trigger Property="IsDefault" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="Margin" Value="-4" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
@@ -317,6 +328,17 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
+                        <!--
+                            علامة «افتراضي»: الزر اللي Enter بينفّذه بيفضل معلّم بحلقة خارجية
+                            حتى لو التركيز اتحرك بعيد عنه. حلقة التركيز بتقول «التركيز هنا»،
+                            دي بتقول «Enter هيعمل كده» — في ديالوج الحذف الفرق ده هو اللي
+                            بيمنع ضغطة Enter على العميان.
+                        -->
+                        <Trigger Property="IsDefault" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="Margin" Value="-4" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Ring" Property="Opacity" Value="1" />
