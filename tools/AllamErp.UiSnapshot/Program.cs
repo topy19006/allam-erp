@@ -1090,6 +1090,8 @@ public static class Program
         if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
         {
             var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+            // --perf-settle: يقيس لحد ما الصفوف توصل الشاشة وتستقر، مش لحد ما IsLoading يرجع false.
+            var perfSettle = args.Contains("--perf-settle");
 
             // نفس سياق الواجهة اللي التطبيق بيشتغل جواه (زي مسار التقارير تحت): من غيره الـawait
             // جوه الـViewModel بيرجع على ثريد من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد
@@ -1121,6 +1123,32 @@ public static class Program
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);
+
+                // ===== القياس اللي بيمنع «الشاشة سريعة» الكذّابة (--perf-settle) =====
+                // ready بتقف لما IsLoading يرجع false، وده مش معناه إن الصفوف وصلت الشاشة.
+                // هنا بنكمل لحد ما الشاشة تبقى مش مشغولة **و** فيها صفوف **و** عدد الصفوف
+                // يفضل ثابت ٣٠٠ مللي — يعني اللي المستخدم هيشوفه موجود فعلًا.
+                if (perfSettle)
+                {
+                    var stableFor = 0;
+                    var lastRows = -1;
+                    var rowsNow = 0;
+                    while (perfWatch.ElapsedMilliseconds < perfCapMs)
+                    {
+                        rowsNow = CountBoundRows(shell);
+                        if (!IsScreenBusy(shell) && rowsNow == lastRows) stableFor += 50;
+                        else stableFor = 0;
+                        lastRows = rowsNow;
+                        // شاشة فيها صفوف: بنقف أول ما العدد يثبت. شاشة فاضية فعلًا: بنستنى
+                        // ٣ ثواني قبل ما نقول «فاضية» — عشان ما نغلطش ونقول «خلصت» وهي لسه بتبدأ.
+                        if (stableFor >= 300 && (rowsNow > 0 || perfWatch.ElapsedMilliseconds > 3000)) break;
+                        Pump(50);
+                    }
+                    var settleLine = $"PERF-SETTLE|{screen}|entry={entry}|settled={perfWatch.ElapsedMilliseconds}ms"
+                        + $"|rows={rowsNow}|busy={(IsScreenBusy(shell) ? "yes" : "no")}";
+                    Console.WriteLine(settleLine);
+                    Log(settleLine);
+                }
 
                 // التنقّل بين الدخولين لازم: ShowScreen بيرجع فورًا على نفس المفتاح،
                 // فمن غير شاشة تانية الدخول التاني بيبقى الأول.
@@ -2676,6 +2704,39 @@ public static class Program
         }
 
         return $"dc={dataContext.GetType().Name} view={view?.GetType().Name} {string.Join(' ', values)}";
+    }
+
+    /// <summary>
+    /// عدد الصفوف المربوطة فعليًا في الشاشة الحالية: بيلف على خصائص الـDataContext اللي نوعها
+    /// IEnumerable (غير string) ويجمع Count. ده اللي بيقول إن الجدول اتملى — مش IsLoading.
+    /// </summary>
+    private static int CountBoundRows(ShellViewModel shell)
+    {
+        var dataContext = shell.CurrentView switch
+        {
+            FrameworkElement element => element.DataContext,
+            null => null,
+            var view => view
+        };
+        if (dataContext is null) return 0;
+
+        var total = 0;
+        foreach (var property in dataContext.GetType().GetProperties(
+                     System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (!property.CanRead || property.GetIndexParameters().Length > 0) continue;
+            if (property.PropertyType == typeof(string)) continue;
+            if (!typeof(System.Collections.IEnumerable).IsAssignableFrom(property.PropertyType)) continue;
+            try
+            {
+                if (property.GetValue(dataContext) is System.Collections.ICollection collection) total += collection.Count;
+            }
+            catch
+            {
+                // خاصية بترمي أثناء التحميل مش سبب لوقف القياس
+            }
+        }
+        return total;
     }
 
     private static bool IsScreenBusy(ShellViewModel shell)
