@@ -117,7 +117,7 @@
                     </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش بنود تسوية"
-                                       Hint="مفيش حركة على الحساب البنكي في الفترة — غيّر الفترة أو ابدأ بتسوية جديدة."
+                                       Hint="مفيش حركة على الحساب البنكي — ابدأ بتسوية جديدة."
                                        ActionCommand="{Binding ClearSearchCommand}"
                                        Filtered="{Binding HasSearchFilter}"
                                        Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}" />
