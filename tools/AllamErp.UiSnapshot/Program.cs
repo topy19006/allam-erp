@@ -3388,16 +3388,29 @@ public static class Program
             var payrollEmployees = await db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
                 .OrderBy(e => e.Id).Take(6).ToListAsync();
             var monthStart = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            // الغياب سجلات حضور على أيام عمل حقيقية — مش أول أيام الشهر.
+            // (كانت أول ٢-٣ أيام دايمًا، فلو الشهر بدأ بالجمعة كان اليوم ده بيتسجل غياب.)
             var absentPlan = new[] { 2, 0, 1, 3, 0, 2 };
-            for (var i = 0; i < payrollEmployees.Count; i++)
+            const int weekendDay = 5; // الجمعة — نفس الافتراضي في إعدادات الحضور
+            var workingDays = new List<DateOnly>();
+            for (var day = monthStart; day < monthStart.AddMonths(1); day = day.AddDays(1))
             {
-                for (var d = 0; d < absentPlan[i % absentPlan.Length]; d++)
+                if ((int)day.DayOfWeek != weekendDay) workingDays.Add(day);
+            }
+
+            for (var i = 0; i < payrollEmployees.Count && workingDays.Count > 0; i++)
+            {
+                var absences = absentPlan[i % absentPlan.Length];
+                for (var d = 0; d < absences; d++)
                 {
+                    var index = (i * 3 + d * 4) % workingDays.Count;
                     db.Attendance.Add(new Attendance
                     {
                         EmployeeId = payrollEmployees[i].Id,
-                        WorkDate = monthStart.AddDays(d),
-                        Status = "absent"
+                        WorkDate = workingDays[index],
+                        Status = "absent",
+                        Source = "manual",
+                        Note = "غياب مسجّل — بيانات عرض"
                     });
                 }
             }
