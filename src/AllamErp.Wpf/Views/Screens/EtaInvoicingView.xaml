@@ -248,7 +248,7 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                        <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="70"
+                        <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="Auto" MinWidth="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="90" />
