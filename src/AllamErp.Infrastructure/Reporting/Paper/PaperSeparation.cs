@@ -58,11 +58,35 @@ public static class PaperSeparation
         return $"مفعّل — طُلب {Mm2(model.UnderlapMm)} مم واتطبّق {Mm2(applied)} مم (أقل من بكسل على الدقة دي)";
     }
 
+    /// <summary>
+    /// سطر ترتيب الألوان على البرس: «01 Underbase → 02 Red → 03 Black».
+    /// الخانة اللي بيتطبع فيها بتتظبط LTR من `AllamPaperV2.Section(..., hintLtr: true)` —
+    /// علامات التضمين المخفية (U+202A … U+202C) مش بتتحترم في محرك الـPDF، والرقم اللي في أول
+    /// كل لون بيقفز لآخر السطر، فالمطبوع بيقول «Underbase → 02 Red → 03 Black 01»
+    /// والبرس بيقرا الترتيب غلط. الاختبار بيقفل ده.
+    /// </summary>
+    public static string PressOrderLine(IEnumerable<SeparationSheetChannel> channels)
+    {
+        var ordered = channels.OrderBy(c => c.PressOrder).ToList();
+        return string.Join("  →  ", ordered.Select(c => $"{c.PressOrder:00} {c.Name}"));
+    }
+
+    /// <summary>سهم بين لونين — عنصر لوحده عشان ميبقاش جزء من نص فيه أكتر من مقطع.</summary>
+    private static void PressOrderArrow(RowDescriptor row) =>
+        row.AutoItem().PaddingHorizontal(1.4f, Unit.Millimetre).AlignMiddle()
+            .Text("→").FontFamily(ArabicFonts.Family).FontSize(6f).FontColor(Colors.Black);
+
+    /// <summary>«01 Underbase» — عنصر واحد نصه لاتيني خالص، فبيتطبع LTR مهما كان اتجاه الصفحة.</summary>
+    private static void PressOrderItem(RowDescriptor row, SeparationSheetChannel channel) =>
+        row.AutoItem().AlignMiddle()
+            .Text($"{channel.PressOrder:00} {channel.Name}")
+            .FontFamily(ArabicFonts.Family).FontSize(6f).Bold().FontColor(Colors.Black);
+
     public static IDocument TechnicianSheet(SeparationSheetModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         var channels = model.Channels.OrderBy(c => c.PressOrder).ToList();
-        var order = string.Join("  →  ", channels.Select(c => $"{c.PressOrder:00} {c.Name}"));
+        var order = PressOrderLine(channels);
 
         return Document.Create(container =>
         {
@@ -83,8 +107,20 @@ public static class PaperSeparation
                         ("مقاس الطباعة", $"{Mm(model.PrintWidthMm)} × {Mm(model.PrintHeightMm)} مم"),
                         ("عدد الشبلونات", channels.Count.ToString(CultureInfo.InvariantCulture))));
 
+                    // السطر بيتطبع عنصر عنصر (رقم + اسم لكل لون، وبينهم سهم) مش كنص واحد:
+                    // أي نص فيه أكتر من مقطع لاتيني جوه صفحة RTL بيرتّب المقاطع غلط،
+                    // والرقم اللي في أول السطر بيقفز لآخره. العناصر المنفصلة مفيش بينها bidi.
                     column.Item().Element(c => AllamPaperV2.Section(c, "01", "ترتيب الألوان على البرس",
-                        order.Length > 0 ? order : "مفيش شبلونات"));
+                        order.Length > 0 ? null : "مفيش شبلونات"));
+                    if (order.Length > 0)
+                        column.Item().PaddingTop(0.6f, Unit.Millimetre).Row(row =>
+                        {
+                            for (var i = 0; i < channels.Count; i++)
+                            {
+                                if (i > 0) PressOrderArrow(row);
+                                PressOrderItem(row, channels[i]);
+                            }
+                        });
 
                     column.Item().PaddingTop(2).Table(table =>
                     {
