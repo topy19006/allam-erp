@@ -815,12 +815,22 @@ public sealed partial class SalesService
             })
             .FirstOrDefaultAsync(cancellationToken);
 
+        // التحصيل على **تاريخ الدفعة** من كل مصادره (شوف CollectionsInPeriod)، والمستحق
+        // على كل فاتورة **لسه مفتوحة** لحد آخر الفترة — مش فواتير الفترة بس. قبل كده
+        // الاتنين كانوا على `Invoice.PaidAmount` بتاريخ الفاتورة: دفعة اتدفعت بره الفترة
+        // كانت بتتحسب، وفاتورة قديمة لسه متدفعتش كانت بتغيب عن المستحق.
+        var collected = await CollectionsInPeriod.ComputeAsync(_db, fromDate, toDate, cancellationToken);
+        var outstanding = RoundingPolicy.Money(await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
+                        && i.InvoiceDate <= toDate && i.Total - i.PaidAmount > 0m)
+            .SumAsync(i => (decimal?)(i.Total - i.PaidAmount), cancellationToken) ?? 0m);
+
         var summary = summaryRow is null
             ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
             : new SalesSummary(
                 RoundingPolicy.Money(summaryRow.Total),
-                RoundingPolicy.Money(summaryRow.Paid),
-                RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
+                collected,
+                outstanding,
                 RoundingPolicy.Money(summaryRow.OverdueAmount),
                 summaryRow.Count, summaryRow.Open, summaryRow.Overdue,
                 RoundingPolicy.Money(summaryRow.Net), RoundingPolicy.Money(summaryRow.Tax));

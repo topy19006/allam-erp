@@ -153,16 +153,11 @@ public sealed partial class ReportsInsightsService
         return (RoundingPolicy.Money(profit), missing);
     }
 
-    private async Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var invoicePayments = await _db.InvoicePayments
-            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
-            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-        var jobPayments = await _db.PrintingOrderPayments
-            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
-            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-        return invoicePayments + jobPayments;
-    }
+    private Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        // مصدر واحد للتحصيل: دفعات الفواتير + دفعات أوامر الطباعة + سندات القبض
+        // (شوف CollectionsInPeriod). قبل كده السندات كانت ناقصة، فالتقرير كان بيوري
+        // تحصيل أقل من الحقيقة لأي عميل بيسجّل التحصيل بسند.
+        CollectionsInPeriod.ComputeAsync(_db, from, to, cancellationToken);
 
     /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
     public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)
