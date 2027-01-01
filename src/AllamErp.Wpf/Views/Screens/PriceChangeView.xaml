@@ -134,6 +134,17 @@
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding CostLabel}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
+                            <!-- سعر بيع أقل من التكلفة: علامة على الصف. مش منع، بس المستخدم لازم يشوفها
+                                 قبل ما يوافق على السعر — الخسارة هنا لكل قطعة. -->
+                            <DataGridTemplateColumn Header="تنبيه" Width="Auto" MinWidth="150" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding BelowCostLabel}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource DangerBrush}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
