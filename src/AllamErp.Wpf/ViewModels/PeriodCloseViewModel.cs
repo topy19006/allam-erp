@@ -77,6 +77,28 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
     private readonly AppDbContext _db;
     private readonly SensitiveActionService _sensitive;
 
+    public PeriodCloseViewModel(PeriodCloseService service, AppDbContext db, SensitiveActionService sensitive)
+    {
+        _service = service;
+        _db = db;
+        _sensitive = sensitive;
+    }
+
+    [ObservableProperty] private PeriodRowItem? selectedPeriod;
+    [ObservableProperty] private YearRowItem? selectedYear;
+    [ObservableProperty] private string canCloseLabel = "اختار فترة";
+    [ObservableProperty] private bool canClose;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private bool hasStatus;
+
+    public ObservableCollection<PeriodRowItem> Periods { get; } = new();
+    public ObservableCollection<ChecklistRowItem> Checklist { get; } = new();
+    public ObservableCollection<YearRowItem> Years { get; } = new();
+
+    partial void OnSelectedPeriodChanged(PeriodRowItem? value)
+    {
+        if (value is not null) UiTask.Fire(() => LoadChecklistAsync(value.Id), nameof(PeriodCloseViewModel));
+    }
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 
@@ -122,29 +144,6 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
-    public PeriodCloseViewModel(PeriodCloseService service, AppDbContext db, SensitiveActionService sensitive)
-    {
-        _service = service;
-        _db = db;
-        _sensitive = sensitive;
-    }
-
-    [ObservableProperty] private PeriodRowItem? selectedPeriod;
-    [ObservableProperty] private YearRowItem? selectedYear;
-    [ObservableProperty] private string canCloseLabel = "اختار فترة";
-    [ObservableProperty] private bool canClose;
-    [ObservableProperty] private string statusMessage = string.Empty;
-    [ObservableProperty] private bool hasStatus;
-
-    public ObservableCollection<PeriodRowItem> Periods { get; } = new();
-    public ObservableCollection<ChecklistRowItem> Checklist { get; } = new();
-    public ObservableCollection<YearRowItem> Years { get; } = new();
-
-    partial void OnSelectedPeriodChanged(PeriodRowItem? value)
-    {
-        if (value is not null) UiTask.Fire(() => LoadChecklistAsync(value.Id), nameof(PeriodCloseViewModel));
-    }
-
     public async Task LoadAsync()
     {
         var completed = false;
@@ -162,6 +161,7 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
 
         SelectedPeriod ??= Periods.FirstOrDefault();
         SelectedYear ??= Years.FirstOrDefault(y => y.IsOpen);
+
         completed = true;
     }
     finally

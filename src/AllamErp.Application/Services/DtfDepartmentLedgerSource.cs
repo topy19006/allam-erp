@@ -27,7 +27,7 @@ public sealed class DtfDepartmentLedgerSource : IDepartmentLedgerSource
         var orders = await _db.DtfOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft
                         && o.CreatedAt >= start && o.CreatedAt <= end)
-            .Select(o => new { o.Id, o.SellingPriceTotal })
+            .Select(o => new { o.Id, o.SellingPriceTotal, o.ProductionOrderId })
             .ToListAsync(cancellationToken);
 
         if (orders.Count == 0) return Array.Empty<DepartmentLedger>();
@@ -60,10 +60,25 @@ public sealed class DtfDepartmentLedgerSource : IDepartmentLedgerSource
                 .Where(l => sheetIds.Contains(l.SheetId))
                 .SumAsync(l => (decimal?)l.CuringMinutes, cancellationToken) ?? 0m;
 
+        // العمالة الفعلية: أجور سجلات الإنتاج على أوامر الإنتاج المربوطة بأوامر DTF في الفترة.
+        // التقدير بالساعة اللي في بنود التكلفة مش أجر — مكانه التسعير، مش تقرير ربح القسم.
+        // مفيش سجل → صفر، والشاشة بتقول «مش مسجلة» بدل ما تعرض تقدير على إنه فعلي.
+        var linkedOrderIds = orders.Where(o => o.ProductionOrderId is not null)
+            .Select(o => o.ProductionOrderId!.Value)
+            .Distinct()
+            .ToList();
+
+        var labour = linkedOrderIds.Count == 0
+            ? 0m
+            : await _db.ProductionLogs.AsNoTracking()
+                .Where(l => linkedOrderIds.Contains(l.ProductionOrderId)
+                            && l.WorkDate >= fromDate && l.WorkDate <= toDate)
+                .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m;
+
         var ledger = new DepartmentLedger(Departments.Dtf,
             RoundingPolicy.Money(orders.Sum(o => o.SellingPriceTotal)),
             RoundingPolicy.Money(materials),
-            RoundingPolicy.Money(Sum(DtfCostCategory.Labour)),
+            RoundingPolicy.Money(labour),
             RoundingPolicy.Money(Sum(DtfCostCategory.Waste)),
             RoundingPolicy.Money(expenses),
             operatingMinutes);

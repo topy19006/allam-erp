@@ -230,6 +230,34 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     }
     }
 
+
+    /// <summary>عامل في المرحلة الجاية: اسمه وسعر القطعة بتاعه فيها.</summary>
+    public sealed record DtfStageWorker(int Id, string Name, decimal Rate);
+
+    [ObservableProperty] private IReadOnlyList<DtfStageWorker> stageWorkers = Array.Empty<DtfStageWorker>();
+    [ObservableProperty] private DtfStageWorker? stageWorker;
+
+    /// <summary>
+    /// عمال المرحلة الجاية بأسعارهم. الفشل مش بيمنع نقل المرحلة — بس بنقول للمستخدم
+    /// إن القايمة ماتجابتش بدل ما يفتكر إن مفيش عمال.
+    /// </summary>
+    private async Task LoadStageWorkersAsync(int orderId)
+    {
+        try
+        {
+            var workers = await _dtf.StageWorkersAsync(orderId);
+            StageWorkers = workers.Select(w => new DtfStageWorker(w.EmployeeId, w.Name, w.PieceRate)).ToList();
+        }
+        catch (Exception)
+        {
+            StageWorkers = Array.Empty<DtfStageWorker>();
+            Message = "مش قادر أجيب عمال المرحلة — نقل المرحلة هيتسجل من غير أجر.";
+            MessageTone = "warning";
+        }
+
+        StageWorker = null;
+    }
+
     private async Task LoadExistingAsync(int orderId)
     {
         var detail = await _dtf.GetAsync(orderId);
@@ -242,6 +270,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
 
         _orderId = orderId;
         IsExisting = true;
+        await LoadStageWorkersAsync(orderId);
         Title = $"أمر {detail.Order.OrderNumber}";
         Subtitle = $"{detail.Order.JobName} · {DtfStage.Label(detail.Order.Stage)} · " +
                    OperationModes.TitleAr(detail.Order.Mode);
@@ -472,9 +501,12 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         if (_orderId is not { } id) return;
         try
         {
-            var next = await _dtf.AdvanceStageAsync(id);
-            Message = $"اتنقل لمرحلة {DtfStage.Label(next)}.";
-            MessageTone = "success";
+            var next = await _dtf.AdvanceStageAsync(id, employeeId: StageWorker?.Id,
+                pieceRate: StageWorker?.Rate ?? 0m);
+            Message = StageWorker is null
+                ? $"اتنقل لمرحلة {DtfStage.Label(next)} — من غير عامل، فالأجر ماتسجلش."
+                : $"اتنقل لمرحلة {DtfStage.Label(next)} — وأجر {StageWorker.Name} اتسجل.";
+            MessageTone = StageWorker is null ? "warning" : "success";
             await LoadExistingAsync(id);
         }
         catch (Exception ex)
@@ -483,6 +515,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
             MessageTone = "danger";
         }
     }
+
 
     /// <summary>
     /// فاتورة من أمر DTF. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromDtfAsync) وبتسجّل
