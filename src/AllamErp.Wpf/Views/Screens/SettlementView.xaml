@@ -71,14 +71,14 @@
                     <ColumnDefinition Width="1.3*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="المستحقات (إجازات + مكافآت)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="إجمالي المستحقات" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding GrossLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="−" FontSize="{StaticResource FontH2}" VerticalAlignment="Center" Margin="14,0"
                            Foreground="{DynamicResource SecondaryInkBrush}" />
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="الخصومات (جزاءات + أخرى)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="الخصومات (جزاءات + عهدة + أخرى)" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding DeductionsLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
@@ -102,43 +102,42 @@
             </Grid>
         </Border>
 
-        <!-- ٤) الكروت: تفصيل المكونات -->
+        <!-- ٤) الكروت = مكوّنات «إجمالي المستحقات» اللي في الشريط فوق، بنفس ترتيبه.
+             مجموع الكروت الأربعة = الإجمالي اللي في الشريط: الكروت مش زينة، دي الطريق اللي الرقم الكبير
+             اتبنى منه. قبل كده كانوا «إجازات / سلف / جزاءات / صافي» — السلف والجزاءات والصافي مكانهم
+             الشريط أصلًا، وأكبر مكوّنين (آخر أجر ومكافأة نهاية الخدمة) مكانوش على الكروت خالص،
+             فاللي بيقرأ يشوف رقم كبير ومش قادر يجمّعه من اللي قدامه. -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
+                    <TextBlock Text="آخر أجر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding LastWageLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding LastWageBasisLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <StackPanel>
                     <TextBlock Text="بدل الإجازات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
-                               Margin="0,8,0,0" />
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
-                        <Run Text="أيام: " />
-                        <Run Text="{Binding LeaveDaysLabel, Mode=OneWay}" />
-                    </TextBlock>
+                    <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding LeaveBasisLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="سلف متبقية" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LoanRemainingLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
-                               Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
-                <StackPanel>
-                    <TextBlock Text="مكافآت / جزاءات" Style="{StaticResource Caption}" />
-                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Margin="0,8,0,0"
-                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                               TextAlignment="Right" HorizontalAlignment="Stretch">
-                        <Run Text="{Binding BonusesLabel, Mode=OneWay}" />
-                        <Run Text=" / " />
-                        <Run Text="{Binding PenaltiesLabel, Mode=OneWay}" />
-                    </TextBlock>
+                    <TextBlock Text="مكافأة نهاية الخدمة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding AwardLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding AwardBasisLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="صافي المخالصة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                               Foreground="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="مكافآت معتمدة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding BonusesLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding BonusesBasisLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -169,8 +168,52 @@
                             <ColumnDefinition Width="200" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="الأجر الأساسي" Style="{StaticResource Caption}" />
-                        <TextBlock Grid.Column="1" Text="{Binding BaseSalaryLabel}" Style="{StaticResource NumericCell}"
+                        <TextBlock Grid.Column="0" Text="الأجر المعتمد (أساسي + بدل)" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding LastWageLabel}" Style="{StaticResource NumericCell}"
+                                   Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="جزاءات معتمدة" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding PenaltiesLabel}" Style="{StaticResource NumericCell}"
+                                   Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="عهدة لم ترجع" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding CustodyLabel}" Style="{StaticResource NumericCell}"
+                                   Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="خصم آخر" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding OtherDeductionLabel}" Style="{StaticResource NumericCell}"
+                                   Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="سلف متبقية" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding LoanRemainingLabel}" Style="{StaticResource NumericCell}"
                                    Margin="0" TextAlignment="Right" HorizontalAlignment="Stretch" />
                     </Grid>
                 </Border>

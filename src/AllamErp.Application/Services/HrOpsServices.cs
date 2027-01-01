@@ -35,10 +35,12 @@ public sealed record DepartmentLabourCost(string Department, decimal Wages, deci
 
 public sealed record SettlementLine(string Description, decimal Amount, bool IsEarning);
 
+/// <param name="AwardMonths">عدد شهور الأجر اللي المكافأة اتحسبت عليها — بيدي للقارئ إنه يتأكد: شهور × أجر = مكافأة.</param>
+/// <param name="LeaveBalanceMissing">رصيد إجازات السنة مش مرحّل: قيمة الإجازات **مش معروفة**، مش صفر.</param>
 public sealed record SettlementResult(int EmployeeId, string EmployeeName, DateOnly AsOf, decimal LastWage,
     decimal YearsOfService, decimal LeaveDays, decimal LeaveValue, decimal EndOfServiceAward, decimal Bonuses,
     decimal Penalties, decimal LoanRemaining, decimal CustodyValue, decimal NetSettlement,
-    IReadOnlyList<SettlementLine> Lines);
+    IReadOnlyList<SettlementLine> Lines, decimal AwardMonths = 0m, bool LeaveBalanceMissing = false);
 
 /// <summary>
 /// القسم ٨ — بنود ١٤٨ و١٤٩ و١٥٠: العقود وتجديدها وتنبيه الانتهاء، تقييم الأداء وربطه بالمكافآت،
@@ -182,6 +184,86 @@ public sealed class ContractService
 /// تقييم الأداء (بند ١٤٩): درجات من بيانات فعلية (إنتاج، التزام، جودة) وتقرير أفضل/أضعف ١٠،
 /// والتقييم العالي بيدعم المكافأة.
 /// </summary>
+/// <summary>
+/// حساب مكوّنات التقييم — **دالة واحدة** يستخدمها حساب الشهر (`EvaluateMonthAsync`) وملف الموظف
+/// (`TimelineAsync`)، فالشاشتين مايطلعوش رقمين لنفس الموظف.
+///
+/// الكفاءة: **الكمية المنتجة ÷ الكمية المخططة للأوامر اللي اشتغل عليها** (والهالك في الجودة).
+/// قبل كده كانت `50 + عدد السجلات × 2` — بتقيس عدد الدفعات مش الإنتاج: ٥٠٠ قطعة في سجل واحد = ٥٢،
+/// و٢٥ قطعة في ٢٥ سجل = ١٠٠. والكومنت كان بيقول «من الهالك» والكود مش بيعمل كده.
+/// الأمر اللي مخططه صفر أو مش محدد مايتقسمش عليه: المكوّن يبقى **افتراضي ومعلّم**، مش ١٠٠ ومش صفر.
+/// </summary>
+public sealed record EvaluationScores(decimal Efficiency, decimal Punctuality, decimal Quality, decimal Total,
+    bool EfficiencyEstimated, bool PunctualityEstimated, bool QualityEstimated, bool HasData,
+    int MeasuredComponents = 0)
+{
+    /// <summary>الأوزان اللي بتولّد الإجمالي — بتتعرض على الشاشة عشان المستخدم مايحسبش غيرها.</summary>
+    public const decimal EfficiencyWeight = 0.3m;
+    public const decimal PunctualityWeight = 0.4m;
+    public const decimal QualityWeight = 0.3m;
+
+    /// <summary>نص العرض: «79.0 (كفاءة 60 × ٣٠٪ · التزام 100 × ٤٠٪ · جودة 70 × ٣٠٪)» + ⚠ للمكوّن الافتراضي.</summary>
+    public string Explain()
+    {
+        // مفيش سجل إنتاج ولا حضور: الرقم ده افتراضات المعادلة (٦٠/١٠٠/٧٠) مش أداء.
+        // عرضه كرقم مؤكد بيخلي المستخدم ياخده كتقييم — فبنعرض «—» بدل رقم مش موجود.
+        if (!HasData)
+            return "— (مش مقاس الشهر ده: مفيش سجل إنتاج ولا حضور)";
+
+        var parts = new List<string>();
+        if (!EfficiencyEstimated) parts.Add($"كفاءة {Efficiency.ToString("N1", CultureInfo.InvariantCulture)} × {Pct(EfficiencyWeight)}");
+        if (!PunctualityEstimated) parts.Add($"التزام {Punctuality.ToString("N1", CultureInfo.InvariantCulture)} × {Pct(PunctualityWeight)}");
+        if (!QualityEstimated) parts.Add($"جودة {Quality.ToString("N1", CultureInfo.InvariantCulture)} × {Pct(QualityWeight)}");
+
+        var measured = $"{Total.ToString("N1", CultureInfo.InvariantCulture)} ({string.Join(" · ", parts)})";
+        return MeasuredComponents switch
+        {
+            3 => measured,
+            0 => "— (مش مقاس الشهر ده: مفيش سجل إنتاج ولا حضور)",
+            _ => measured + $" — محسوبة من {MeasuredComponents.ToString(CultureInfo.InvariantCulture)} من ٣ مكوّنات"
+        };
+    }
+
+    private static string Pct(decimal value) => (value * 100m).ToString("N0", CultureInfo.InvariantCulture) + "٪";
+
+    public static EvaluationScores Compute(IEnumerable<ProductionLog> logs,
+        IReadOnlyDictionary<int, int> plannedByOrder, IEnumerable<Attendance> attendance)
+    {
+        var ownLogs = logs as IList<ProductionLog> ?? logs.ToList();
+        var ownAttendance = attendance as IList<Attendance> ?? attendance.ToList();
+
+        var good = ownLogs.Sum(l => l.QtyGood);
+        var defect = ownLogs.Sum(l => l.QtyDefect);
+        var quality = good + defect == 0 ? 70m : RoundingPolicy.Round(good * 100m / (good + defect), 2);
+
+        var lateCount = ownAttendance.Count(a => a.LateMinutes > 0);
+        var absences = ownAttendance.Count(a => a.Status == "absent");
+        var punctuality = Math.Max(0m, 100m - lateCount * 5m - absences * 15m);
+
+        // الكفاءة: المنتج ÷ المخطط للأوامر اللي اشتغل عليها فعلًا.
+        var planned = ownLogs.Select(l => l.ProductionOrderId).Distinct()
+            .Sum(orderId => plannedByOrder.TryGetValue(orderId, out var qty) ? Math.Max(0, qty) : 0);
+        var efficiencyMeasured = planned > 0 && good > 0;
+        var efficiency = efficiencyMeasured ? Math.Min(100m, RoundingPolicy.Round(good * 100m / planned, 2)) : 0m;
+        var qualityMeasured = good + defect > 0;
+        var punctualityMeasured = ownAttendance.Count > 0;
+
+        // المكوّن اللي مش مقاس **مش موجود** — مش رقم افتراضي. الدرجة بتتحسب من المكوّنات الموجودة
+        // بإعادة توزيع الأوزان عليها، وبيبان جنبها كام مكوّن دخل الحساب. رقم افتراضي (٦٠/٧٠)
+        // بيتحوّل في عين المستخدم لتقييم، والتقييم بيروح للمسير.
+        var parts = new List<(decimal Value, decimal Weight)>();
+        if (efficiencyMeasured) parts.Add((efficiency, EfficiencyWeight));
+        if (punctualityMeasured) parts.Add((punctuality, PunctualityWeight));
+        if (qualityMeasured) parts.Add((quality, QualityWeight));
+
+        var weightSum = parts.Sum(p => p.Weight);
+        var total = weightSum <= 0m ? 0m : RoundingPolicy.Round(parts.Sum(p => p.Value * p.Weight) / weightSum, 2);
+        var hasData = parts.Count > 0;
+        return new EvaluationScores(efficiency, punctuality, quality, total,
+            !efficiencyMeasured, !punctualityMeasured, !qualityMeasured, hasData, parts.Count);
+    }
+}
+
 public sealed class EvaluationService
 {
     private readonly IAppDbContext _db;
@@ -221,6 +303,13 @@ public sealed class EvaluationService
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= from && a.WorkDate <= to).ToListAsync(cancellationToken);
         var logsByEmployee = logs.Where(l => l.EmployeeId is not null).ToLookup(l => l.EmployeeId!.Value);
+
+        // الكمية المخططة للأوامر اللي فيها سجلات في الشهر — أساس حساب الكفاءة.
+        var orderIds = logs.Select(l => l.ProductionOrderId).Distinct().ToList();
+        var plannedByOrder = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => orderIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.Qty })
+            .ToDictionaryAsync(o => o.Id, o => o.Qty, cancellationToken);
         var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
 
         // تقييمات الشهر الموجودة باستعلام واحد بدل استعلام لكل موظف.
@@ -236,27 +325,17 @@ public sealed class EvaluationService
         var rows = new List<EvaluationRow>();
         foreach (var employee in employees)
         {
-            var ownLogs = logsByEmployee[employee.Id].ToList();
-            var ownAttendance = attendanceByEmployee[employee.Id].ToList();
-
-            var good = ownLogs.Sum(l => l.QtyGood);
-            var defect = ownLogs.Sum(l => l.QtyDefect);
-            var quality = good + defect == 0 ? 70m : RoundingPolicy.Round(good * 100m / (good + defect), 2);
-
-            var lateCount = ownAttendance.Count(a => a.LateMinutes > 0);
-            var absences = ownAttendance.Count(a => a.Status == "absent");
-            var punctuality = Math.Max(0m, 100m - lateCount * 5m - absences * 15m);
-
-            var efficiency = ownLogs.Count == 0 ? 60m : Math.Min(100m, 50m + ownLogs.Count * 2m);
-            // المكوّن اللي جاي من افتراضي مش قياس — بيتعلّم عشان مايتعرضش كأنه أداء مقاس.
-            var efficiencyEstimated = ownLogs.Count == 0;
-            var qualityEstimated = good + defect == 0;
-            var punctualityEstimated = ownAttendance.Count == 0;
-            // الأوزان دي هي اللي بتولّد الإجمالي: ٣٠٪ كفاءة + ٤٠٪ التزام + ٣٠٪ جودة.
-            var total = RoundingPolicy.Round(efficiency * 0.3m + punctuality * 0.4m + quality * 0.3m, 2);
-            // موظف مالهوش سجل إنتاج ولا حضور: الأرقام دي افتراضات المعادلة مش أداء. الرقم مايتغيّرش
-            // (ممكن يكون مربوط بحافز أو مسير)، بس الصف بيتعلّم إنه بدون بيانات.
-            var hasData = ownLogs.Count > 0 || ownAttendance.Count > 0;
+            // مكوّنات التقييم من دالة واحدة مشتركة مع ملف الموظف — نفس الرقم في الشاشتين.
+            var scores = EvaluationScores.Compute(logsByEmployee[employee.Id], plannedByOrder,
+                attendanceByEmployee[employee.Id]);
+            var efficiency = scores.Efficiency;
+            var punctuality = scores.Punctuality;
+            var quality = scores.Quality;
+            var efficiencyEstimated = scores.EfficiencyEstimated;
+            var qualityEstimated = scores.QualityEstimated;
+            var punctualityEstimated = scores.PunctualityEstimated;
+            var total = scores.Total;
+            var hasData = scores.HasData;
 
             if (!existingEvaluations.TryGetValue(employee.Id, out var existing))
             {
@@ -326,8 +405,9 @@ public sealed class EvaluationService
                 .ToListAsync(cancellationToken))
             .ToHashSet();
 
-        // «مقاس» = سجلات إنتاج (كفاءة وجودة) + حضور (التزام). موظف عنده حضور بس بياخد كفاءة ٦٠
-        // وجودة ٧٠ افتراضيين، فدرجته (٧٩) مش قياس — وماينفعش تترتب في «أفضل ١٠» ضد رقم مقاس.
+        // «مقاس» = سجلات إنتاج (كفاءة وجودة) + حضور (التزام). موظف عنده حضور بس مفيش ليه
+        // كفاءة ولا جودة (مش ٦٠/٧٠ افتراضي)، فدرجته محسوبة من مكوّن واحد بس — مش قياس كامل،
+        // وماينفعش تترتب في «أفضل ١٠» ضد رقم متقاس على ٣ مكوّنات.
         var measuredIds = workedIds.Where(attendedIds.Contains).ToHashSet();
         // الترتيب بات Tie-break كامل (الدرجة ثم الاسم ثم الرقم): من غيره ترتيب المتساويين
         // بيتغيّر بين تشغيل وتشغيل، والاسم بيطلع في «أفضل» مرة و«أضعف» مرة.

@@ -15,9 +15,10 @@ using Xunit;
 namespace AllamErp.Application.Tests;
 
 /// <summary>
-/// «غياب النهارده» رقم واحد: موظف نشط من غير سجل حضور لليوم.
+/// «غياب النهارده» رقم واحد، ومعناه واحد: موظف نشط **مسجّل** عليه غياب.
 /// الشارة في شاشة الموظفين كانت بتعدّ <c>Status != "active"</c> (الموقوفين + الإجازات)
 /// بينما شاشة الحضور بتعدّ الحاجة التانية خالص — الاختبار ده بيثبّت إن الاتنين بقوا رقم واحد.
+/// واللي ملهوش سجل خالص مش «غايب»: بيتعد لوحده (<c>NoRecord</c>) عشان مايتقالش رقم والحساب بيقول صفر.
 /// </summary>
 public sealed class AbsentTodayCountTests
 {
@@ -53,7 +54,7 @@ public sealed class AbsentTodayCountTests
     }
 
     [Fact]
-    public async Task Absent_today_counts_active_employees_without_a_record_only()
+    public async Task Absent_today_counts_recorded_absences_and_keeps_no_record_separate()
     {
         var (db, connection) = await NewDbAsync();
         await using var _ = connection;
@@ -87,8 +88,13 @@ public sealed class AbsentTodayCountTests
         var count = await service.AbsentCountAsync(Today);
 
         // الموظف الموقوف واللي في إجازة مش «غائبين النهارده» — دول خارج القائمة أصلًا.
-        day.Absent.Should().Be(2);
-        count.Should().Be(day.Absent);
+        //
+        // قرار مقصود (اتغيّر عن التوقّع القديم اللي كان بيعدّ «بلا سجل» غياب): «غايب» = حد سجّل
+        // غياب، واللي ملهوش سجل بيتعد لوحده في NoRecord. السبب إن المسير بيخصم صفر لنفس اليوم،
+        // فماينفعش الكلمة تقول «٢ غايب» والحساب يقول «٠ خصم» على نفس السجل.
+        day.Absent.Should().Be(0, "محدش سجّل غياب النهارده — حاضر واحد، واتنين بلا سجل");
+        day.NoRecord.Should().Be(2, "الاتنين النشطين اللي مالهمش سطر حضور");
+        count.Should().Be(day.Absent, "الشارة بتاخد نفس رقم الشاشة، مش حساب تاني");
         count.Should().Be(day.Rows.Count(r => r.Status == AttendanceStatus.Absent));
     }
 }
