@@ -35,7 +35,8 @@ public sealed class ReportSupplierAgingViewModel : InsightTableViewModel
         }).ToList();
         return (new[]
         {
-            "المورد", "الهاتف", "غير مستحق", "مستحق قريب", "متأخر", "متأخر أكتر من 90", "الإجمالي",
+            // «مستحق قريب» كانت تسمية غلط لخانة Days1To30 — دي أيام فاتت من الاستحقاق مش أيام جاية.
+            "المورد", "الهاتف", "غير مستحق", "متأخر ١–٣٠", "متأخر ٣١–٩٠", "متأخر أكتر من ٩٠", "الإجمالي",
             "أقدم تأخير (يوم)", "سداد أسبوعي مقترح", "خطة السداد"
         }, rows);
     }
@@ -46,7 +47,9 @@ public sealed class ReportSupplierAgingViewModel : InsightTableViewModel
         // الخانات لازم تقفل على الإجمالي: غير مستحق + قريب + متأخر + أقدم من ٩٠ = الإجمالي.
         // قبل كده كان في كروت للمتأخر والقريب بس، فمورد برصيد افتتاحي (كله في خانة «غير مستحق»)
         // كان الإجمالي بتاعه يبان كأنه مش في أي خانة.
-        var notYetDue = _data.Rows.Sum(r => r.Current + r.DueSoon);
+        // اللي لسه مااستحقش = الإجمالي ناقص المتأخر كله. قبل كده كان بيضم خانة ١–٣٠ يوم
+        // (متأخرة فعلًا) للكارت ده، والمتأخر الحقيقي كان بيطلع صفر.
+        var notYetDue = _data.Total - _data.TotalLate;
         var openingNote = _data.OpeningOnlyTotal > 0m
             ? $"منه {Money(_data.OpeningOnlyTotal)} رصيد افتتاحي غير مرتبط بفواتير"
             : null;

@@ -415,7 +415,11 @@ public sealed partial class ReportsInsightsService
             var buckets = line.FromStoredBalance
                 ? PartyAging.Bucket(open, asOf) with { Current = Math.Max(0m, line.StoredBalance) }
                 : PartyAging.Bucket(open, asOf);
-            var late = buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
+            // Days1To30 في PartyAging = متأخر من ١ لـ٣٠ يوم (أيام فاتت من الاستحقاق)، مش «مستحق قريب».
+            // قبل كده كان بيتعرض في خانة «مستحق قريب» والـKPI «منه متأخر» ماكانش بيشوفه،
+            // فمورد متأخر ٢١ يوم كان الكارت بيقول عليه صفر متأخر.
+            var overdue = buckets.Days1To30 + buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
+            var late = buckets.Days31To60 + buckets.Days61To90;
             var oldest = open.Count == 0
                 ? 0
                 : open.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
@@ -424,8 +428,8 @@ public sealed partial class ReportsInsightsService
             // يتعرض كأنه فواتير مستحقة، ومش بيدخل في خانات الأعمار.
             var plan = line.FromStoredBalance
                 ? "رصيد افتتاحي غير مرتبط بفواتير"
-                : late > 0m
-                    ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة 4 أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
+                : overdue > 0m
+                    ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة 4 أسابيع — فيه {(overdue).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
                     : $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا خلال الشهر";
 
             if (line.FromStoredBalance) openingOnlyTotal += total;
@@ -436,8 +440,10 @@ public sealed partial class ReportsInsightsService
         }
 
         var sorted = rows.OrderByDescending(r => r.Total).ToList();
+        // المتأخر = كل اللي فات استحقاقه: ١–٣٠ + ٣١–٩٠ + أكتر من ٩٠.
         return new SupplierAgingReport(asOf, sorted, RoundingPolicy.Money(sorted.Sum(r => r.Total)),
-            RoundingPolicy.Money(sorted.Sum(r => r.Late)), RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)),
+            RoundingPolicy.Money(sorted.Sum(r => r.DueSoon + r.Late + r.Older)),
+            RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)),
             RoundingPolicy.Money(openingOnlyTotal));
     }
 }
