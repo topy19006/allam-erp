@@ -26,6 +26,12 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
+  <!-- اختبارات اتجاه الأرقام بتستدعي مساعدات التنسيق الداخلية (Money/Count/Date/Pct/D/M/Q/P). -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AllamErp.Wpf.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Licensing/license-public-key.pem" />
     <!-- خط الورق المطبوع: Noto Naskh Arabic مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز.
