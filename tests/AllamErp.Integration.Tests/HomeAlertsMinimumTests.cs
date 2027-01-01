@@ -90,12 +90,14 @@ public sealed class HomeAlertsMinimumTests : IDisposable
 
         var belowAlert = alerts.SingleOrDefault(a => a.Key == $"below-min:{below.Id}");
         belowAlert.Should().NotBeNull("الكمية ٣ والحد الأدنى ٥ = محتاج يتطلب دلوقتي");
-        belowAlert!.Title.Should().Be("صنف تحت الحد الأدنى");
+        belowAlert!.Kind.Should().Be("صنف تحت الحد الأدنى");
+        belowAlert.Title.Should().Be(below.Name, "العنوان بيقول أنهي صنف");
         belowAlert.Detail.Should().Contain("3").And.Contain("5");
 
         var emptyAlert = alerts.SingleOrDefault(a => a.Key == $"out-of-stock:{empty.Id}");
         emptyAlert.Should().NotBeNull("الصفر ليه تنبيهه الخاص");
-        emptyAlert!.Title.Should().Be("صنف خلص");
+        emptyAlert!.Kind.Should().Be("صنف خلص");
+        emptyAlert.Title.Should().Be(empty.Name);
 
         alerts.Should().NotContain(a => a.Key.EndsWith($":{noMinimum.Id}"),
             "الصنف اللي مفيش له حد أدنى مابيتنبّهش");
