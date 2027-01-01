@@ -234,7 +234,7 @@
                             <DataGridTextColumn Header="متوسط التكلفة" controls:CostGate.Enabled="True" Binding="{Binding AvgCost}" Width="Auto" MinWidth="140"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="الحالة" Width="1.1*">

@@ -231,10 +231,10 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="المتوسط" controls:CostGate.Enabled="True" Binding="{Binding AvgCost}"
-                                                Width="Auto" MinWidth="106" ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
+                                                Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="Auto" MinWidth="106"
+                            <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="1*">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -458,7 +458,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="106"
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*"
                                                 ElementStyle="{StaticResource TableCell}" />

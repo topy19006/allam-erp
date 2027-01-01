@@ -57,43 +57,36 @@
 
             <!-- ٢) اختيار الفترتين -->
             <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}"
-                               VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <DatePicker Grid.Column="1" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding FirstFromDate}" Width="180" Margin="0,0,8,0"
-                                AutomationProperties.Name="الفترة الأولى من" />
-                    <DatePicker Grid.Column="2" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding FirstToDate}" Width="180" Margin="0,0,16,0"
-                                AutomationProperties.Name="الفترة الأولى إلى" />
-
-                    <TextBlock Grid.Column="3" Text="{Binding SecondLabel}" Style="{StaticResource FieldLabel}"
-                               VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <DatePicker Grid.Column="4" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding SecondFromDate}" Width="180" Margin="0,0,8,0"
-                                AutomationProperties.Name="الفترة التانية من" />
-                    <DatePicker Grid.Column="5" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding SecondToDate}" Width="180" Margin="0,0,16,0"
-                                AutomationProperties.Name="الفترة التانية إلى" />
-
-                    <TextBlock Grid.Column="6" Text="المستوى" Style="{StaticResource FieldLabel}"
-                               VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Grid.Column="8" ItemsSource="{Binding Levels}" SelectedValue="{Binding Level}"
-                              SelectedValuePath="Key" DisplayMemberPath="Label" Width="130"
-                              Style="{StaticResource AppComboBox}" AutomationProperties.Name="مستوى المقارنة" />
-                </Grid>
+                <!-- صفّين بدل صف واحد: أربع DatePickers (١٨٠ كل واحدة) + تسميتين طويلتين + المستوى
+                     كانوا ≈١٣٦٠px مقابل ~٩٠٠ متاح، فالحقل الأخير كان بيتقص من شمال الكارت
+                     («:026» بدل 31/12/2026). التسمية الطويلة اتشالت لأن التواريخ نفسها في الحقول. -->
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="الفترة الأولى" Style="{StaticResource FieldLabel}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker Style="{StaticResource AppDatePicker}"
+                                    SelectedDate="{Binding FirstFromDate}" Width="160" Margin="0,0,8,0"
+                                    AutomationProperties.Name="الفترة الأولى من" />
+                        <DatePicker Style="{StaticResource AppDatePicker}"
+                                    SelectedDate="{Binding FirstToDate}" Width="160"
+                                    AutomationProperties.Name="الفترة الأولى إلى" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="الفترة التانية" Style="{StaticResource FieldLabel}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker Style="{StaticResource AppDatePicker}"
+                                    SelectedDate="{Binding SecondFromDate}" Width="160" Margin="0,0,8,0"
+                                    AutomationProperties.Name="الفترة التانية من" />
+                        <DatePicker Style="{StaticResource AppDatePicker}"
+                                    SelectedDate="{Binding SecondToDate}" Width="160" Margin="0,0,24,0"
+                                    AutomationProperties.Name="الفترة التانية إلى" />
+                        <TextBlock Text="المستوى" Style="{StaticResource FieldLabel}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox ItemsSource="{Binding Levels}" SelectedValue="{Binding Level}"
+                                  SelectedValuePath="Key" DisplayMemberPath="Label" Width="130"
+                                  Style="{StaticResource AppComboBox}" AutomationProperties.Name="مستوى المقارنة" />
+                    </StackPanel>
+                </StackPanel>
             </Border>
 
             <!-- ٣) الكروت -->
