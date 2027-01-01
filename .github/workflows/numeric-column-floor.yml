@@ -3,9 +3,16 @@ name: numeric-column-floor
 # بوابة أعمدة الأرقام: كل عمود رقمي (ستايل الخلية NumericCell) عرضه ثابت أو Auto
 # لازم يكون له MinWidth مقيس أو ColumnFloor.Ignore="True" صريح.
 # من غير MinWidth العمود بيتضغط تحت محتواه ويقص أول رقم — وده اللي المستخدم شافه.
-# مفيش baseline: العمود المخالف بيفشل هنا لحد ما صاحب الشاشة يصلحها.
+#
+# تدريجية عن قصد:
+#  · على الـPR بتفحص الملفات اللي اتغيّرت في الـPR بس — PR مش لامس شاشة ناقصة بيعدّي،
+#    وPR بيلمس شاشة فيها عمود ناقص (أو بيضيف واحد) بيفشل. مفيش انحدار جديد بيدخل.
+#  · على main بتفحص الشجرة كلها، عشان المخزون القديم (٣٠٢ عمود) يفضل ظاهر لحد ما يتصلح.
+# مفيش baseline: العمود المخالف بيفشل على طول، مش «مسموح مؤقتًا».
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -19,9 +26,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # المقارنة محتاجة تاريخ الفرعين عشان تطلع الـmerge base.
+          fetch-depth: 0
 
       - name: فحص البوابة نفسها
         run: python3 scripts/numeric-column-floor-audit.py --selftest
 
-      - name: مفيش عمود رقمي من غير أرضية
+      - name: الـPR — الأعمدة الناقصة في الملفات اللي اتغيّرت بس
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/numeric-column-floor-audit.py --changed
+
+      - name: main — الشجرة كلها
+        if: github.event_name != 'pull_request'
         run: python3 scripts/numeric-column-floor-audit.py
