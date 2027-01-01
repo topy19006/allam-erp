@@ -112,6 +112,11 @@ public sealed class HardDeleteOwnedChildrenTests : IDisposable
         });
         await _db.SaveChangesAsync();
 
+        // الابن لازم يكون **غير متتبَّع** وقت مسح الأب: لو EF شايفه في الـChangeTracker وهو
+        // علاقة required، بيرفض هو نفسه يفصلهم بـInvalidOperationException قبل ما القاعدة تشوف
+        // الحذف أصلًا — وساعتها التست بيقيس حاجة تانية خالص. بنفصله عشان الرفض ييجي من القاعدة.
+        _db.ChangeTracker.Clear();
+
         // الشرط المسبق: القيود لازم تكون مفروضة فعلًا. لو الـPRAGMA ماشتغلتش، الحذف بينجح
         // بصمت والتست بيبان «نجح» وهو مش بيقيس حاجة — فبنقيس الشرط قبل اللي بنقيسه.
         _db.Database.OpenConnection();
