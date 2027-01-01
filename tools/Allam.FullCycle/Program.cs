@@ -211,6 +211,41 @@ try
     // ١٣) الميزانية: الأصول = الخصوم + الملكية.
     var bs = await reports.BalanceSheetAsync(day);
     Check("١٣) الميزانية متوازنة", "متوازنة", bs.IsBalanced ? "متوازنة" : "مش متوازنة");
+
+    // ١٤) متوسط المخزن ومتوسط الصنف: صنف واحد، مخزنين، استلام ٥٠×٨٠ و٥٠×١٢٠.
+    // المفروض كل مخزن ياخد متوسطه، ومتوسط الصنف يبقى ١٠٠، وتقييم الاتنين ١٠٬٠٠٠.
+    var secondWarehouse = await db.Warehouses.Where(w => !w.IsDeleted && w.Id != warehouse.Id).OrderBy(w => w.Id).FirstOrDefaultAsync();
+    Check("١٤) مخزن تاني موجود", "موجود", secondWarehouse is null ? "مش موجود" : "موجود");
+    if (secondWarehouse is not null)
+    {
+        var item2Res = await items.CreateAsync(new ItemDraft("FG-WC-2", "قماش تكلفتين", null, "متر", null, 200m, 0m, 0m));
+        Guard("١٤) صنف تاني للتكلفتين", item2Res.IsSuccess, item2Res.IsSuccess ? null : item2Res.Error.Message);
+        var item2Id = item2Res.Value.Id;
+
+        async Task ReceiveIntoAsync(int warehouseId, decimal unitPrice)
+        {
+            var poRes2 = await inventory.CreatePurchaseOrderAsync(supplier.Id, day, day.AddDays(7), null, null, "confirmed",
+                new[] { (item2Id, 50m, unitPrice, 14m) });
+            Guard("١٤) أمر شراء 50 × " + unitPrice.ToString("N0", inv), poRes2.IsSuccess, poRes2.IsSuccess ? null : poRes2.Error.Message);
+            var lineId2 = poRes2.Value.Lines.First().Id;
+            var recRes2 = await inventory.ReceiveAgainstPoAsync(poRes2.Value.Id, warehouseId, day, 0m,
+                new[] { new PoReceiptLineRequest(lineId2, 50m, 50m, 0m, unitPrice) });
+            Guard("١٤) استلام 50 × " + unitPrice.ToString("N0", inv), recRes2.IsSuccess, recRes2.IsSuccess ? null : recRes2.Error.Message);
+        }
+
+        await ReceiveIntoAsync(warehouse.Id, 80m);
+        await ReceiveIntoAsync(secondWarehouse.Id, 120m);
+
+        var b1 = await db.StockBalances.AsNoTracking().FirstOrDefaultAsync(b => b.ItemId == item2Id && b.WarehouseId == warehouse.Id);
+        var b2 = await db.StockBalances.AsNoTracking().FirstOrDefaultAsync(b => b.ItemId == item2Id && b.WarehouseId == secondWarehouse.Id);
+        Check("١٤) متوسط المخزن أ (استلم بـ80)", 80m, b1?.AvgCost ?? -1m);
+        Check("١٤) متوسط المخزن ب (استلم بـ120)", 120m, b2?.AvgCost ?? -1m);
+
+        var item2 = await db.Items.AsNoTracking().FirstAsync(i => i.Id == item2Id);
+        Check("١٤) متوسط الصنف (4000+6000 ÷ 100)", 100m, item2.AvgCost);
+        Check("١٤) تقييم المخزون للصنف (50×80 + 50×120)", 10000m,
+            (b1?.Qty ?? 0m) * (b1?.AvgCost ?? 0m) + (b2?.Qty ?? 0m) * (b2?.AvgCost ?? 0m));
+    }
 }
 catch (StopCycle stop)
 {
