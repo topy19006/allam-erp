@@ -284,7 +284,7 @@
                         <DataGrid ItemsSource="{Binding Lines}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="سطور العهدة المختارة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />

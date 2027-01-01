@@ -128,7 +128,7 @@
                                                     Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
                             <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" IsReadOnly="True" Width="1.1*"
                                                 ElementStyle="{StaticResource MoneyText}" />
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" IsReadOnly="True" Width="2.6*"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" IsReadOnly="True" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="سعر البيع" Binding="{Binding SaleLabel}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
@@ -195,7 +195,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الخانة" Binding="{Binding Kind}" Width="0.9*"
                                                 ElementStyle="{StaticResource TableCell}" />
@@ -207,7 +207,7 @@
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="1.2*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*"
+                            <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
