@@ -1,0 +1,21 @@
+2027-01-01 13:11:18.970 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:11:35.559 +00:00 [DBG] load-gate start DashboardViewModel 30850784
+2027-01-01 13:11:36.193 +00:00 [DBG] load-gate end DashboardViewModel 30850784
+2027-01-01 13:11:37.106 +00:00 [INF] startup mark shell 1ms
+2027-01-01 13:11:37.108 +00:00 [INF] startup summary process=27659ms total=3ms marks=shell=0ms
+2027-01-01 13:11:37.732 +00:00 [DBG] load-gate start InventoryViewModel 28527863
+2027-01-01 13:11:37.856 +00:00 [DBG] load-gate end InventoryViewModel 28527863
+2027-01-01 13:11:44.385 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:11:48.272 +00:00 [DBG] load-gate start DashboardViewModel 19758242
+2027-01-01 13:11:49.024 +00:00 [DBG] load-gate end DashboardViewModel 19758242
+2027-01-01 13:11:49.883 +00:00 [INF] startup mark shell 1ms
+2027-01-01 13:11:49.885 +00:00 [INF] startup summary process=5919ms total=3ms marks=shell=0ms
+2027-01-01 13:11:50.543 +00:00 [DBG] load-gate start StockViewModel 40354848
+2027-01-01 13:11:50.812 +00:00 [DBG] load-gate end StockViewModel 40354848
+2027-01-01 13:11:57.023 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 13:12:00.837 +00:00 [DBG] load-gate start DashboardViewModel 19758242
+2027-01-01 13:12:01.555 +00:00 [DBG] load-gate end DashboardViewModel 19758242
+2027-01-01 13:12:02.437 +00:00 [INF] startup mark shell 1ms
+2027-01-01 13:12:02.439 +00:00 [INF] startup summary process=5813ms total=3ms marks=shell=0ms
+2027-01-01 13:12:03.016 +00:00 [DBG] load-gate start PurchaseMatchViewModel 48895158
+2027-01-01 13:12:03.232 +00:00 [DBG] load-gate end PurchaseMatchViewModel 48895158

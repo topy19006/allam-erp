@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-2\\Items-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-2\\Stock-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "light",
+    "File": "shots\\qa-codecols-2\\PurchaseMatch-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
