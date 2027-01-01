@@ -84,14 +84,14 @@
                             Command="{Binding CalculateCommand}" AutomationProperties.Name="احسب تكلفة الأمر" />
                     <Button Content="حفظ" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ أمر DTF" />
-                    <Button Content="المرحلة اللي بعدها" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
-                            Command="{Binding AdvanceCommand}" AutomationProperties.Name="نقل الأمر للمرحلة اللي بعدها" />
                     <ComboBox Width="180" Margin="0,0,8,0" Style="{StaticResource AppComboBox}"
                               ItemsSource="{Binding StageWorkers}" SelectedItem="{Binding StageWorker}"
                               DisplayMemberPath="Name"
                               Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
                               AutomationProperties.Name="العامل على المرحلة الجاية" />
+                    <Button Content="المرحلة اللي بعدها" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding AdvanceCommand}" AutomationProperties.Name="نقل الأمر للمرحلة اللي بعدها" />
                     <Button Content="أنشئ فاتورة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
                             Command="{Binding IssueInvoiceCommand}" AutomationProperties.Name="أنشئ فاتورة من أمر DTF" />
