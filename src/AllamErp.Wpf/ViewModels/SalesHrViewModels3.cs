@@ -11,7 +11,12 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet);
+/// <summary>
+/// سطر مسير في قايمة «قسايم الرواتب». بيحمل إجماليات المسير نفسه (صافي/ضريبة/تأمينات) عشان
+/// الكروت التلاتة تعرضها من أول ما المسير يتختار — مش تستنى «عرض القسايم».
+/// </summary>
+public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet,
+    decimal Net, decimal Tax, decimal Insurance);
 
 public sealed record PayslipUiRow(int EmployeeId, string Code, string Name, string Gross, string Tax,
     string Insurance, string Net, string Leave, string LoanRemaining);
@@ -125,10 +130,17 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         foreach (var run in runs)
         {
             Runs.Add(new PayrollRunUiRow(run.Id, run.Month, run.Status == "locked" ? "مقفل" : "محسوب",
-                Money(run.TotalNet)));
+                Money(run.TotalNet), run.TotalNet, run.TotalTax,
+                run.TotalEmployeeInsurance + run.TotalEmployerInsurance));
         }
 
-        if (SelectedRun is null && Runs.Count > 0) SelectedRun = Runs[0];
+        if (Runs.Count == 0)
+        {
+            // مفيش مسير خالص: «—» مش «0.00» — الصفر بيوهم إن المسير موجود وفاضي.
+            SelectedRun = null;
+            TotalNetLabel = TotalTaxLabel = TotalInsuranceLabel = "—";
+        }
+        else if (SelectedRun is null) SelectedRun = Runs[0];
 
         loadOk = true;
     }
@@ -136,6 +148,18 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
     {
         EndLoadVisual(loadOk);
     }
+    }
+
+    /// <summary>
+    /// الكروت التلاتة (صافي/ضريبة/تأمينات) بتتملى من إجماليات المسير المختار لحظة اختياره.
+    /// قبل كده كانت بتفضل «0.00» لحد ما المستخدم يضغط «عرض القسايم» — رقم غلط على الشاشة.
+    /// </summary>
+    partial void OnSelectedRunChanged(PayrollRunUiRow? value)
+    {
+        if (value is null) return;
+        TotalNetLabel = Money(value.Net);
+        TotalTaxLabel = Money(value.Tax);
+        TotalInsuranceLabel = Money(value.Insurance);
     }
 
     [RelayCommand]
@@ -286,8 +310,56 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
         HasMessage = !string.IsNullOrWhiteSpace(text);
     }
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
+    {
+        var loadOk = false;
+        BeginLoadVisual();
+    try
     {
         try
         {
@@ -320,6 +392,13 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
         {
             ShowMessage($"تعذّر تحميل تقرير دوران العمالة: {ex.Message}");
         }
+
+        loadOk = true;
+    }
+    finally
+    {
+        EndLoadVisual(loadOk);
+    }
     }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
