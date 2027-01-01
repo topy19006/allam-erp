@@ -68,6 +68,7 @@ public static class PaperSamples
         new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1, 0, 4.0),
         // ورقة المحضر: صفحة ملخص + صفحة لكل شبلونة، من غير أي صورة في النموذج (الشكل خطوط حرف).
         new("09-separation-sheet", "ورقة شبلونات", PaperSeparation.TechnicianSheet(SeparationSheet()), 4, 0, 4.0),
+        new("10-payslip", "كشف راتب", PaperPayroll.Payslip(Payslip()), 1, 0, 4.0),
     };
     }
 
@@ -199,7 +200,7 @@ public static class PaperSamples
             new[] { "السلك", "سليم", "اللون", "مطابق" },
             new[] { "التثبيت", "سليم", "العدد", "98" },
             new[] { "التالف", "2", "العينة المعتمدة", "موجودة" }),
-        "الرسمة معتمدة من العميل — نسخة 2 بتاريخ 2026-12-24.",
+        "الرسمة معتمدة من العميل — نسخة ٢ بتاريخ 2026-12-24.",
         Signatures, Footer,
         BlockTitles: new[] { "لون الخام والألوان المطبوعة", "إعداد الماكينة" },
         FilmColors: new[] { "أخضر داكن", "ذهبي", "أسود" },
@@ -352,12 +353,20 @@ public static class PaperSamples
         "الصرف بموجب أمر الشغل المذكور.",
         Signatures, Footer, 4120.00m);
 
-    private static VoucherPaperModel Voucher(string title) => new(
-        Company, title, title == "قسيمة قبض" ? "RV-0912" : "PV-0744", new DateOnly(2026, 12, 24),
-        "ورشة النور للملابس", title == "قسيمة قبض" ? 5000m : 1250m,
-        title == "قسيمة قبض" ? "خمسة آلاف جنيهًا فقط" : "ألف ومائتان وخمسون جنيهًا فقط",
-        "تحويل بنكي", "الخزينة الرئيسية", "دفعة مقدمة من أمر 1460.",
-        Signatures, Footer);
+    /// <summary>
+    /// القسيمة بنفس مسار الشاشة: المبلغ بالحروف من Tafqeet نفسه (مش نص مكتوب في العيّنة)،
+    /// عشان اللي بيتشاف على الورق هو اللي المستخدم بيشوفه فعلًا.
+    /// </summary>
+    private static VoucherPaperModel Voucher(string title)
+    {
+        var amount = title == "قسيمة قبض" ? 5000m : 1250m;
+        return new(
+            Company, title, title == "قسيمة قبض" ? "RV-0912" : "PV-0744", new DateOnly(2026, 12, 24),
+            "ورشة النور للملابس", amount,
+            Tafqeet.Amount(amount),
+            "تحويل بنكي", "الخزينة الرئيسية", "دفعة مقدمة من أمر 1460.",
+            Signatures, Footer);
+    }
 
     private static SalesReportPaperModel Report()
     {
@@ -430,4 +439,20 @@ public static class PaperSamples
         "استلمت البضاعة المذكورة أعلاه بحالة سليمة وبالعدد المذكور.",
         "أي نقص يُبلَّغ عنه خلال ٤٨ ساعة من الاستلام.",
         Signatures, Footer);
+
+    /// <summary>كشف راتب موظف واحد — من مسير المرتبات (أهم ورق في المطبعة بعد الفاتورة).</summary>
+    private static PayslipPaperModel Payslip() => new(
+        Company, "ديسمبر 2026", "معتمد", "EMP-014", "فيصل عبد الرحمن", "الخياطة", "خياط", "بالقطعة",
+        "12/03/2024",
+        new PayslipAttendanceSummary(31, 26, 0, 5, 0, 12m, 35),
+        new PayslipAmounts(
+            Base: 4500.00m, Piecework: 1683.50m, Overtime: 220.00m, Allowance: 300.00m, Bonus: 150.00m,
+            Gross: 6853.50m, Absence: 0m, Penalty: 50.00m, Loan: 400.00m, IncomeTax: 0m,
+            EmployeeInsurance: 385.00m, EmployerInsurance: 0m, Net: 6018.50m, Disbursed: 6018.50m),
+        LoanRemaining: 1600.00m, LeaveAvailable: 12m, LeaveUsed: 5m,
+        Signatures: new[]
+        {
+            new PaperSignature("الموظف", true), new PaperSignature("الحسابات"), new PaperSignature("المدير")
+        },
+        FooterNote: "كشف راتب — ديسمبر 2026 · يُصرف مع مسير المرتبات");
 }
