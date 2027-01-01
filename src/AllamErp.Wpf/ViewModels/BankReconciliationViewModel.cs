@@ -189,6 +189,9 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     public ObservableCollection<StatementLineItem> BankSide { get; } = new();
     public ObservableCollection<StatementLineItem> BookSide { get; } = new();
 
+    /// <summary>تعيين الحركة من داخل LoadAsync — الحركات بتتحمّل هناك بنفسها.</summary>
+    private bool _suppressSelectionReload;
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -201,7 +204,19 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
                 _allItems.Clear();
                 foreach (var row in rows) _allItems.Add(new ReconciliationItem(row));
                 ApplyFilter();
-                Selected = Items.FirstOrDefault();
+
+                // الحارس: تعيين الحركة بيفجّر OnSelectedChanged اللي بيبعت LoadLinesAsync على
+                // بوابة الشاشة — وLoadAsync بينادي LoadLinesAsync بنفسه بعد سطرين، فالحركة كانت
+                // بتتحمّل مرتين.
+                _suppressSelectionReload = true;
+                try
+                {
+                    Selected = Items.FirstOrDefault();
+                }
+                finally
+                {
+                    _suppressSelectionReload = false;
+                }
             }
             finally
             {
@@ -238,7 +253,11 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
     }
 
-    partial void OnSelectedChanged(ReconciliationItem? value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
+    partial void OnSelectedChanged(ReconciliationItem? value)
+    {
+        if (_suppressSelectionReload) return;
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
+    }
 
     [RelayCommand]
     private async Task CreateAsync()

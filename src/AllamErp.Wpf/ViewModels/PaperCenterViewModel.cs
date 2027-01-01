@@ -122,13 +122,28 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
+    /// <summary>تعيين النوع من داخل LoadAsync — التحميل بيتنادى من هنا، مش من المعالج.</summary>
+    private bool _suppressTypeReload;
+
     public async Task LoadAsync()
     {
         var completed = false;
         BeginLoadVisual();
     try
     {
-        SelectedType ??= Types.FirstOrDefault();
+        // الحارس: تعيين النوع بيفجّر OnSelectedTypeChanged اللي بيشغّل LoadRecordsAsync —
+        // وLoadAsync بيناديها بنفسه بعد السطر ده. من غير الحارس كانت بتشتغل مرتين في نفس
+        // اللحظة على نفس الـDbContext. باقي إشعارات المعالج لسه بتتنفّذ.
+        _suppressTypeReload = true;
+        try
+        {
+            SelectedType ??= Types.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressTypeReload = false;
+        }
+
         await LoadRecordsAsync();
 
         completed = true;
@@ -146,7 +161,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(SelectedHint));
         SelectedRecord = null;
-        UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
+        if (!_suppressTypeReload) UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
     }
 
     private async Task LoadRecordsAsync()

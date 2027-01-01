@@ -200,6 +200,9 @@ public sealed partial class PurchasesViewModel : ObservableObject
     /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
+    /// <summary>تعيين المورد من داخل LoadAsync — التحميل شغّال بالفعل، فمفيش تحميل تاني.</summary>
+    private bool _suppressSupplierReload;
+
     public async Task LoadAsync()
     {
         await _gate.WaitAsync();
@@ -210,7 +213,18 @@ public sealed partial class PurchasesViewModel : ObservableObject
             {
                 var suppliers = await _purchases.SupplierListAsync();
                 foreach (var supplier in suppliers) Suppliers.Add(new SupplierFilterOption(supplier.Id, supplier.Name));
-                SupplierFilter = Suppliers[0];
+
+                // الحارس: تعيين المورد بيفجّر OnSupplierFilterChanged اللي بيعيد التحميل من أوله —
+                // يعني نفس الشاشة كانت بتتحمّل مرتين في كل فتحة أولى.
+                _suppressSupplierReload = true;
+                try
+                {
+                    SupplierFilter = Suppliers[0];
+                }
+                finally
+                {
+                    _suppressSupplierReload = false;
+                }
             }
 
             var page = await _purchases.ScreenAsync(new PurchaseScreenFilter(SearchText, StatusKey,
@@ -284,7 +298,11 @@ public sealed partial class PurchasesViewModel : ObservableObject
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
 
-    partial void OnSupplierFilterChanged(SupplierFilterOption? value) => _ = ReloadAsync();
+    partial void OnSupplierFilterChanged(SupplierFilterOption? value)
+    {
+        if (_suppressSupplierReload) return;
+        _ = ReloadAsync();
+    }
 
     partial void OnFromDateChanged(string value)
     {
