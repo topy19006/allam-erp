@@ -103,11 +103,13 @@ public sealed partial class ReportsInsightsService
 
             var incomplete = orderJobs.Any(j => jobCosts.TryGetValue(j.Id, out var jc)
                                                && (!jc.MaterialsActual || !jc.LaborRecorded));
+            // مفيش أي مصدر تكلفة على الأمر: الرقم صفر لأن مفيش تكلفة مسجّلة، مش «فعلي».
+            var costMissing = material <= 0m && labour <= 0m && printing <= 0m && wasteCost <= 0m;
             rows.Add(new OrderActualCostRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—", order.ProductName, order.Qty,
                 delivered, RoundingPolicy.Money(material), RoundingPolicy.Money(labour), RoundingPolicy.Money(printing),
                 RoundingPolicy.Money(wasteCost), RoundingPolicy.Money(total), perPiece, estimated, order.SalePrice, margin,
-                incomplete));
+                incomplete, costMissing));
         }
 
         return new OrderActualCostReport(from, to, rows.OrderByDescending(r => r.VariancePct).ToList());
@@ -451,6 +453,15 @@ public sealed partial class ReportsInsightsService
                                  Revenue = g.Sum(x => x.Net)
                              }).ToListAsync(cancellationToken);
 
+        // بنود مش مربوطة بصنف: الكويري فوق بيشترط ItemId != null، فالسطور دي كانت بتختفي
+        // من التقرير خالص وإجمالي الإيراد يطلع أقل من فواتير الفترة. بنجمعها في بند واحد واضح.
+        var unlinked = await (from line in _db.InvoiceLines.AsNoTracking()
+                              join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
+                              where !invoice.IsDeleted && invoice.Status != "cancelled"
+                                    && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+                                    && line.ItemId == null
+                              select new { line.Qty, line.Net }).ToListAsync(cancellationToken);
+
         var itemsById = await _db.Items.AsNoTracking()
             .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost })
             .ToDictionaryAsync(i => i.Id, cancellationToken);
@@ -478,6 +489,13 @@ public sealed partial class ReportsInsightsService
             .OrderByDescending(r => r.Profit)
             .Take(take)
             .ToList();
+
+        // تكلفة البند اللي من غير صنف مش معروفة، فمش بننسب له ربح (صفر) — الإيراد بس هو اللي بيتحسب.
+        var unlinkedQty = unlinked.Sum(u => u.Qty);
+        var unlinkedRevenue = RoundingPolicy.Money(unlinked.Sum(u => u.Net));
+        if (unlinkedRevenue != 0m)
+            rows.Add(new ProfitableItemRow("—", "بنود من غير صنف (التكلفة مش مسجّلة)", unlinkedQty, unlinkedRevenue,
+                0m, 0m, 0m, false));
 
         return new ProfitableItemsReport(from, to, rows, RoundingPolicy.Money(rows.Sum(r => r.Revenue)),
             RoundingPolicy.Money(rows.Sum(r => r.Profit)));
@@ -623,11 +641,15 @@ public sealed partial class ReportsInsightsService
     private static YearCompareRow BuildRow(string label, decimal current, decimal previous)
     {
         var diff = current - previous;
-        var pct = previous == 0m
-            ? (current == 0m ? 0m : 100m)
-            : Math.Round(diff / Math.Abs(previous) * 100m, 1, MidpointRounding.AwayFromZero);
+        // نسبة من أساس صفر مالهاش معنى رياضي (١٠٠٪ وهمية). بنعلّم الصف «جديد» والشاشة بتعرضها كده.
+        var newBaseline = previous == 0m && current != 0m;
+        var pct = newBaseline
+            ? 0m
+            : previous == 0m
+                ? 0m
+                : Math.Round(diff / Math.Abs(previous) * 100m, 1, MidpointRounding.AwayFromZero);
         return new YearCompareRow(label, RoundingPolicy.Money(current), RoundingPolicy.Money(previous),
-            RoundingPolicy.Money(diff), pct);
+            RoundingPolicy.Money(diff), pct, newBaseline);
     }
 
     // ================= بند ١٦٩: مؤشرات تشغيل الورشة اليومية =================
