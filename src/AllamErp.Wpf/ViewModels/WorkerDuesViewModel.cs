@@ -12,7 +12,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record DuesEmployeeOption(int Id, string Label);
+public sealed record DuesEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر مستحق: بيتعلّم مدفوع لو اتحسب في مسير رواتب.</summary>
 public sealed class DuesRow
@@ -134,6 +134,23 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
                 || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
                 Rows.Add(row);
         }
+
+        UpdateTotalsScope();
+    }
+
+    /// <summary>
+    /// الإجماليات فوق بتتحسب من كل الصفوف مش من المفلتر — نطاقها بيتكتب جنبها، وإلا المستخدم
+    /// بيفلتر ل٥ صفوف وبيشوف إجمالي الشهر كله ويحسبه على المعروض.
+    /// </summary>
+    private void UpdateTotalsScope()
+    {
+        var all = Money(_allRows.Sum(r => r.WageValue));
+        var period = $"{FromText} — {ToText}";
+        PeriodLabel = Rows.Count == _allRows.Count
+            ? $"{period} · كل الصفوف ({_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)})"
+            : $"{period} · كل الصفوف: {all} — المعروض: "
+              + $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف بإجمالي "
+              + $"{Money(Rows.Sum(r => r.WageValue))}";
     }
 
     [ObservableProperty] private DuesEmployeeOption? selectedEmployee;
