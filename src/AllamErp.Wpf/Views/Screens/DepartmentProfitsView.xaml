@@ -232,7 +232,7 @@
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="هدر" Binding="{Binding Waste}" Width="0.8*" MinWidth="70"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="مصدر العمالة" Binding="{Binding LabourSource}" Width="115"
+                        <DataGridTextColumn Header="مصدر العمالة" Binding="{Binding LabourSource}" Width="Auto" MinWidth="115"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="مصاريف مباشرة" Binding="{Binding DirectExpenses}" Width="*" MinWidth="95"
                                             ElementStyle="{StaticResource PlainCell}" />

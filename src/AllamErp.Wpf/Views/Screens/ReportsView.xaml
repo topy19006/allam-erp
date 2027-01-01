@@ -335,7 +335,7 @@
                                 <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="144" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="Auto" MinWidth="90" />
                                 <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="Auto" MinWidth="216" />
-                                <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="Auto" MinWidth="150"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTemplateColumn Header="الحالة" Width="100">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

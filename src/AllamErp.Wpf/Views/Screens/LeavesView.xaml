@@ -160,7 +160,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول طلبات الإجازة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding TypeLabel}" Width="110" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding TypeLabel}" Width="Auto" MinWidth="110" />
                             <DataGridTextColumn Header="من" Binding="{Binding From}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="Auto" MinWidth="128"

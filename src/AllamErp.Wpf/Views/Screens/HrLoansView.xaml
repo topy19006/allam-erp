@@ -74,7 +74,7 @@
                                 <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="Auto" MinWidth="180" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"

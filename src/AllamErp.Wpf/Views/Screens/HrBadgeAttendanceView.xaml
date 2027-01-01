@@ -97,7 +97,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول حضور النهاردة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
                             <!-- وقت س:د — العمود ضيق عن قصد -->
                             <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
@@ -112,7 +112,7 @@
                             <DataGridTextColumn Header="إضافي" Binding="{Binding Overtime}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المصدر" Binding="{Binding Source}" Width="130" />
+                            <DataGridTextColumn Header="المصدر" Binding="{Binding Source}" Width="Auto" MinWidth="130" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16,20,16"

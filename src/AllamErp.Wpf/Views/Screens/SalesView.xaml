@@ -342,7 +342,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
-                            <DataGridTextColumn Header="الأصناف" Binding="{Binding Items}" Width="90" />
+                            <DataGridTextColumn Header="الأصناف" Binding="{Binding Items}" Width="Auto" MinWidth="90" />
                             <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="المحصّل" Binding="{Binding Paid}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="120" />

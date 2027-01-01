@@ -250,7 +250,7 @@
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           AutomationProperties.Name="كشف رواتب الشهر لكل قسم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="110" />
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="Auto" MinWidth="110" />
                         <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

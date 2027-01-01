@@ -171,7 +171,7 @@
                               AutomationProperties.Name="جدول طلبات الإجازة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="100" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="Auto" MinWidth="100" />
                             <DataGridTextColumn Header="من" Binding="{Binding From}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="Auto" MinWidth="128"
@@ -180,7 +180,7 @@
                             <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
                         </DataGrid.Columns>
                     </DataGrid>
 

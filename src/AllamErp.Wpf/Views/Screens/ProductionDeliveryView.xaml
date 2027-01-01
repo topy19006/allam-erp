@@ -133,7 +133,7 @@
                         <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="200" />
+                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="Auto" MinWidth="200" MaxWidth="360" />
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
