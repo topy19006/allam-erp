@@ -31,6 +31,8 @@ public class UndatedPaymentRepairTests : IDisposable
         _db = new AppDbContext(options);
         _db.Database.EnsureCreated();
         new DbSeeder(_db, new Pbkdf2PasswordHasher(), _clock).SeedAsync().GetAwaiter().GetResult();
+        // التيست بيبني تواريخ بالنسبة للنهاردة، فأول السنة بيدخل في السنة اللي فاتت.
+        FiscalYearTestSeed.EnsurePreviousAndCurrentYearAsync(_db, _clock).GetAwaiter().GetResult();
 
         _user = new CurrentUser();
         _user.SignIn(new SessionUser
