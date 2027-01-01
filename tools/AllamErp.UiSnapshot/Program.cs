@@ -3359,7 +3359,9 @@ public static class Program
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
-            var fgItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == fgSkus[invoiceSeq++ % fgSkus.Length]);
+            // المؤشر بيتحسب قبل الاستعلام: شجرة تعبير EF مابتقبلش `invoiceSeq++` جواها (CS0832).
+            var fgSku = fgSkus[invoiceSeq++ % fgSkus.Length];
+            var fgItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == fgSku);
             var unitPrice = fgItem?.SalePrice ?? demoUnitPrice;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
