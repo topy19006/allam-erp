@@ -438,6 +438,15 @@ public sealed partial class SilkScreenViewModel : ObservableObject
                 HasDialogError = true;
                 return;
             }
+
+            // التحذير لازم يبان على الشاشة مش في الأودِت بس: أجر مسجل من غير عامل
+            // داخل التكلفة ومش هيمشي على مسير حد.
+            if (DialogWorker is null && DialogPieceRate > 0m)
+            {
+                Message = $"أجر {QtyFormat.Value(DialogProduced * DialogPieceRate)} ج.م مسجل من غير عامل — " +
+                          "مش هيمشي على مسير حد. سجّل المرحلة على العامل قبل قفل الشهر.";
+                MessageTone = "warning";
+            }
         }
         else if (DialogKind == "settle")
         {

@@ -509,6 +509,16 @@ public sealed partial class SilkScreenService
                           $"order={order.Id};printed={job.QtyPrinted}",
             cancellationToken: cancellationToken);
 
+        // أجر اتسجل من غير عامل: الفلوس داخلة التكلفة، ومستحيل توصل لمسير حد.
+        // من غير السطر ده، عامل بيشتغل شهر ومياخدش، ومفيش أثر يدوّر عليه.
+        if (employeeId is null && effectiveRate > 0m)
+        {
+            await _audit.WriteAsync("silk.stage.wage.unattributed", nameof(PrintingJob), job.Id.ToString(),
+                newValueJson: $"reason=no_employee_will_not_reach_payroll;stage={stage};" +
+                              $"qty={qtyOut};rate={effectiveRate};wage={qtyOut * effectiveRate}",
+                cancellationToken: cancellationToken);
+        }
+
         return Result.Success(job);
     }
 
