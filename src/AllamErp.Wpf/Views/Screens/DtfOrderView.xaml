@@ -85,6 +85,9 @@
                     <Button Content="المرحلة اللي بعدها" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
                             Command="{Binding AdvanceCommand}" AutomationProperties.Name="نقل الأمر للمرحلة اللي بعدها" />
+                    <Button Content="أنشئ فاتورة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
+                            Command="{Binding IssueInvoiceCommand}" AutomationProperties.Name="أنشئ فاتورة من أمر DTF" />
                     <Button Content="رجوع للوحة" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
                             Command="{Binding OpenBoardCommand}" AutomationProperties.Name="رجوع للوحة DTF" />
                     <Button Content="حفظ واعتماد التصميم" Style="{StaticResource PrimaryButton}"
