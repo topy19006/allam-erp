@@ -322,7 +322,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
             {
                 new SalesLineRequest(1, null,
                     $"طباعة سلك سكرين — {ParseInt(ColorsCount)} لون / {ParseInt(ScreensCount)} شبلونة",
-                    ParseInt(Quantity), price, 0m, 0m)
+                    ParseInt(Quantity), price, 0m, null)
             };
 
             var result = await _sales.CreateQuoteAsync(new QuoteRequest(

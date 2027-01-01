@@ -3348,6 +3348,10 @@ public static class Program
                 InvoiceDate = today.AddDays(-spec.DayOffset),
                 DueDate = today.AddDays(15 - spec.DayOffset),
                 Status = spec.Status,
+                // بيانات عرض بدون ضريبة: نوع الفاتورة لازم يقول ده. النوع الافتراضي «ضريبية»
+                // فكانت الشاشة تعرض «فاتورة ضريبية» بضريبة صفر — كذب في التسمية مش في الحساب.
+                // «عادية» بتقول الحقيقة من غير ما نلمس أي رقم في مجموعة العرض.
+                Kind = InvoiceKinds.Normal,
                 Subtotal = lineTotal,
                 Total = lineTotal,
                 PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
