@@ -1,0 +1,814 @@
+[
+  {
+    "Screen": "Accounting",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Accounting-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Accounting-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AccountingHub",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\AccountingHub-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AccountingHub",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\AccountingHub-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Adjustments",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Adjustments-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Adjustments",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Adjustments-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AdminSettings",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\AdminSettings-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AdminSettings",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\AdminSettings-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Approvals",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Approvals-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Approvals",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Approvals-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Assets",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Assets-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Assets",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Assets-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Attendance",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Attendance-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Attendance",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Attendance-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AuditLog",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\AuditLog-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "AuditLog",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\AuditLog-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "BankReconciliation",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\BankReconciliation-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "BankReconciliation",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\BankReconciliation-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Branches",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Branches-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Branches",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Branches-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CashBoxes",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\CashBoxes-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CashBoxes",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\CashBoxes-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CashCount",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\CashCount-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CashCount",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\CashCount-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ChartOfAccounts",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\ChartOfAccounts-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ChartOfAccounts",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\ChartOfAccounts-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Cheques",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Cheques-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Cheques",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Cheques-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CustomerFabricCustody",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\CustomerFabricCustody-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "CustomerFabricCustody",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\CustomerFabricCustody-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Dashboard-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Dashboard-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DataExchange",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DataExchange-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DataExchange",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DataExchange-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DepartmentProfits",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DepartmentProfits-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DepartmentProfits",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DepartmentProfits-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DeviceSettings",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DeviceSettings-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DeviceSettings",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DeviceSettings-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Dtf",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Dtf-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Dtf",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Dtf-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfCalculator",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DtfCalculator-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfCalculator",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DtfCalculator-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfOrder",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DtfOrder-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfOrder",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DtfOrder-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfSheets",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\DtfSheets-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "DtfSheets",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\DtfSheets-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "EmployeeEditor",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\EmployeeEditor-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "EmployeeEditor",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\EmployeeEditor-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Employees",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Employees-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Employees",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Employees-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "EtaInvoicing",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\EtaInvoicing-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "EtaInvoicing",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\EtaInvoicing-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Expenses",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Expenses-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Expenses",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Expenses-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "GoodsReceiptEntry",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\GoodsReceiptEntry-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "GoodsReceiptEntry",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\GoodsReceiptEntry-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HomeAlerts",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HomeAlerts-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HomeAlerts",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HomeAlerts-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrAdjustmentRules",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrAdjustmentRules-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrAdjustmentRules",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrAdjustmentRules-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrBadgeAttendance",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrBadgeAttendance-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrBadgeAttendance",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrBadgeAttendance-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrContracts",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrContracts-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrContracts",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrContracts-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrDailyAlerts",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrDailyAlerts-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrDailyAlerts",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrDailyAlerts-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrLeaves",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrLeaves-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrLeaves",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrLeaves-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrLoans",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrLoans-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrLoans",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrLoans-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrPayslips-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrPayslips-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrSettlementCalc",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrSettlementCalc-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrSettlementCalc",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrSettlementCalc-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrTimeline",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrTimeline-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrTimeline",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrTimeline-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrTurnover",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\HrTurnover-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "HrTurnover",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\HrTurnover-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Integrations",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Integrations-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Integrations",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Integrations-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Invoice-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Invoice-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\InvoiceEditor-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\InvoiceEditor-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "LabourCost",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\LabourCost-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "LabourCost",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\LabourCost-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Leaves",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Leaves-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Leaves",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Leaves-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "OperationModes",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\OperationModes-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "OperationModes",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\OperationModes-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\OwnerDashboard-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\OwnerDashboard-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PaperCenter-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PaperCenter-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Parties-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Parties-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyAging",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PartyAging-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyAging",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PartyAging-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyDuplicates",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PartyDuplicates-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyDuplicates",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PartyDuplicates-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyMerge",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PartyMerge-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyMerge",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PartyMerge-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PartyProfile-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PartyProfile-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Payroll-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Payroll-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PayrollRun",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PayrollRun-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PayrollRun",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PayrollRun-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PeriodClose",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PeriodClose-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PeriodClose",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PeriodClose-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Permissions",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Permissions-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Permissions",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Permissions-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PriceChange",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\PriceChange-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PriceChange",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\PriceChange-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\qa1280covA\\Printing-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "dark",
+    "File": "shots\\qa1280covA\\Printing-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
