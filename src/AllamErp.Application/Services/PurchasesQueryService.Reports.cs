@@ -312,7 +312,7 @@ public sealed partial class PurchasesQueryService
     }
 
     /// <summary>إجماليات خامات الطباعة على كل المطابق للفلتر والبحث: عدد اللي تحت الحد والقيمة.</summary>
-    public async Task<(int LowCount, decimal TotalValue)> PrintingMaterialsSummaryAsync(string? kind,
+    public async Task<(int LowCount, int NoMinimumCount, decimal TotalValue)> PrintingMaterialsSummaryAsync(string? kind,
         string? search = null, CancellationToken cancellationToken = default)
     {
         var rows = PrintingMaterialsQuery(kind, search).Select(x => new
@@ -322,9 +322,11 @@ public sealed partial class PurchasesQueryService
             Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost
         });
 
-        var low = await rows.CountAsync(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m, cancellationToken);
+        var low = await rows.CountAsync(x => x.MinQty - x.Qty >= 0m && x.MinQty > 0m, cancellationToken);
+        // خامة محدش سجّل لها حد أدنى: مش «فوق الحد» — هي غير مقاسة.
+        var noMinimum = await rows.CountAsync(x => x.MinQty <= 0m, cancellationToken);
         var value = await rows.SumAsync(x => x.Value, cancellationToken);
-        return (low, RoundingPolicy.Money(value));
+        return (low, noMinimum, RoundingPolicy.Money(value));
     }
 
     /// <summary>الاستعلام المشترك: الأصناف المصنّفة بعد فلتر النوع والبحث — التجميع بيحصل في القاعدة.</summary>

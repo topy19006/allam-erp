@@ -151,6 +151,9 @@ public sealed partial class InventoryViewModel : ObservableObject
     [ObservableProperty] private string summaryItems = "0";
     [ObservableProperty] private string summaryValue = "0";
     [ObservableProperty] private string summaryLow = "0";
+
+    /// <summary>أصناف من غير حد أدنى متسجل — بتتعرض جنب «تحت الحد» عشان الرقم مايبقاش مضلّل.</summary>
+    [ObservableProperty] private string summaryNoMinimum = "—";
     [ObservableProperty] private string summaryUpdated = "—";
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
@@ -256,6 +259,13 @@ public sealed partial class InventoryViewModel : ObservableObject
             SummaryItems = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
             SummaryValue = MoneyFormat.Plain(page.Summary.TotalValue);
             SummaryLow = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
+            SummaryNoMinimum = page.Summary.NoMinimumCount is null
+                ? "—"
+                : page.Summary.ItemCount == 0
+                    ? "—"
+                    : page.Summary.NoMinimumCount == 0
+                        ? "كل الأصناف لها حد أدنى"
+                        : $"{page.Summary.NoMinimumCount.Value.ToString("N0", CultureInfo.InvariantCulture)} من غير حد أدنى متسجل";
             SummaryUpdated = page.Summary.LastUpdate?.ToString("dd/MM/yyyy") ?? "—";
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
