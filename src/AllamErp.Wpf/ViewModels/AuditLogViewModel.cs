@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
@@ -35,6 +36,12 @@ public sealed class AuditItem
             // LogScreenAsync بيحفظ عنوان الشاشة العربي في القيمة الجديدة — نستعمله لو موجود
             var title = (row.NewValue ?? string.Empty).Trim();
             if (HasArabic(title)) return $"شاشة {title}";
+
+            // الصف مش فيه عنوان عربي (سطر قديم، أو الشاشة سجّلت مفتاحها الإنجليزي) — الاسم
+            // بييجي من القاموس المتولّد من PageTitle. من غير ده السجل بيعرض «شاشة AuditLog»
+            // في واجهة عربية، وسجل التدقيق بيتقرا لما يحصل غلط — مش وقت تاني.
+            var arabic = ScreenTitles.Of(row.EntityId) ?? ScreenTitles.Of(title);
+            if (!string.IsNullOrWhiteSpace(arabic)) return $"شاشة {arabic}";
         }
 
         return $"{label} {row.EntityId}".Trim();

@@ -14,4 +14,9 @@ public sealed class PurchasesScreen : IScreenRegistration
         new ScreenSnapshotVariant("laptop", new[] { "--width", "1000", "--height", "700" }),
         new ScreenSnapshotVariant("small", new[] { "--width", "1280", "--height", "720" })
     };
+    /// <summary>
+    /// اسم الشاشة العربي لسجل التدقيق. الشاشة نفسها مش بتستخدمه — عنوانها بيتحسب في الـViewModel،
+    /// وده تحية مش اسم شاشة. المصدر: HelpCatalog.cs (المصدر الرسمي).
+    /// </summary>
+    public const string ScreenTitle = "المشتريات";
 }
