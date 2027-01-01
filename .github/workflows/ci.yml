@@ -122,16 +122,6 @@ jobs:
           Get-Content localdb.log
           exit 0
 
-      # تست البصمة لوحده: أي migration بدون رفع CurrentVersion مش بتتطبق على قواعد العملاء،
-      # والتست ده هو اللي بيمسكها. مش required لحد ما #1035 و#988 يدخلوا.
-      - name: Schema fingerprint (migration needs a version bump)
-        if: github.event_name == 'pull_request'
-        shell: pwsh
-        run: |
-          dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj `
-            -c Release --no-build --filter "FullyQualifiedName~Schema_fingerprint"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
       # على الـPR: مشاريع الوحدات بس (Domain · Application · Wpf · Separation).
       # Integration.Tests (734 تست) هي أغلب الـ16 دقيقة، وبتفضل بوابة main:
       # أي كسر تكامل بيمسكه ران main بعد الدمج، وساعتها الدمج يقف لحد ما main يرجع أخضر.
@@ -149,6 +139,16 @@ jobs:
             dotnet test $p -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log -Append
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+
+      # تست البصمة لوحده: أي migration بدون رفع CurrentVersion مش بتتطبق على قواعد العملاء،
+      # والتست ده هو اللي بيمسكها. مش required لحد ما #1035 و#988 يدخلوا.
+      - name: Schema fingerprint (migration needs a version bump)
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj `
+            -c Release --no-build --filter "FullyQualifiedName~Schema_fingerprint"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Tests (main - full solution)
         if: github.event_name != 'pull_request'
