@@ -631,7 +631,12 @@ public sealed partial class DashboardViewModel : ObservableObject
                 shortage.Level == "حد" ? "0" : "—"));
         }
 
-        DecisionsSummary = $"{(Decisions.Count).ToString("N0", CultureInfo.InvariantCulture)} عناصر معلقة";
+        // العدّاد ده لازم يطابق بادج «تنبيه معلّق» فوق، وإلا الشاشة بتقول رقمين مختلفين
+        // لنفس الحاجة (٣ في اللوحة و٥ في البادج). البادج بيعدّ كل التنبيهات المعلّقة،
+        // والصفوف تحت معاينة، فالعنوان بياخد الإجمالي.
+        DecisionsSummary = overview.OpenAlerts == 0
+            ? "مفيش عناصر معلقة"
+            : $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق";
 
         HeaderAlerts.Clear();
         foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
