@@ -265,7 +265,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش مسير مسجل"
-                               Hint="الرواتب بتظهر هنا بعد ما مسير الشهر يتحسب من شاشة الرواتب."
+                               Hint="الرواتب بتظهر هنا بعد ما مسير الشهر يتحسب — افتح «الرواتب» واحتسب مسير الشهر."
                                Visibility="{Binding PayrollLines.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>

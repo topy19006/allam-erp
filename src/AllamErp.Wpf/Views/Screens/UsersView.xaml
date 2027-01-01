@@ -489,7 +489,7 @@
                             </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
                                            Title="مفيش جلسات مفتوحة"
-                                           Hint="كل جلسة بتتفتح عند الدخول وبتتقفل بالخروج أو إغلاق البرنامج."
+                                           Hint="كل جلسة بتتفتح عند الدخول وبتتقفل بالخروج أو إغلاق البرنامج — يعني مفيش حد جوه البرنامج دلوقتي غيرك."
                                            Visibility="{Binding Sessions.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"

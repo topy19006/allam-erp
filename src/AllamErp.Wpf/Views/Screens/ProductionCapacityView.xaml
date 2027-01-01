@@ -87,7 +87,7 @@
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش مراحل محمّلة"
-                               Hint="لما يكون فيه أوامر شغّالة على المراحل، التحميل هيظهر هنا يوم بيوم."
+                               Hint="مفيش أوامر شغّالة على المراحل في الفترة دي — افتح أمر تشغيل أو وسّع الفترة من فوق."
                                Visibility="{Binding Load.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
