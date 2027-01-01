@@ -319,6 +319,13 @@ public partial class AppDbContext : DbContext, IAppDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // تحذير لأي حد بيفكر في compiled model (`dotnet ef dbcontext optimize`):
+        // الموديل ده **بيتفرّع على الموفّر** — الفهارس والفلترة والحسابات تحت بتفرّق بين
+        // SQLite وSQL Server (شوف SoftDeleteIndexFilter وApplyConventions وCAST تحت).
+        // يعني compiled model واحد بيبقى غلط على الموفّر التانى: محتاج **موديلين** واختيار
+        // بالموفّر، + حارس CI بيعيد التوليد ويفشل لو الملف بقى قديم — وإلا بيفضل قديم بصمت
+        // ويطلع SQL غلط من غير أي استثناء.
         modelBuilder.ApplyConventions(Database.IsSqlite());
         // قسم DTF — الفهارس والعلاقات في ملف لوحده (AppDbContext.DtfModel.cs).
         ConfigureDtfModel(modelBuilder);

@@ -341,6 +341,16 @@ public partial class App : System.Windows.Application
         using var scope = _host!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        // بناء موديل EF بيحصل عند أول لمسة لـModel، وبياخد ~0.8-1 ثانية لـ188 كيان — يعني
+        // حوالى نص الطريق لحد فتح القاعدة. بنقيسه لوحده عشان سطر startup summary يفرّق
+        // بين «بناء الموديل» و«فتح/ترقية القاعدة»، بدل ما الاتنين يتلخموا في رقم db واحد.
+        var modelWatch = System.Diagnostics.Stopwatch.StartNew();
+        var modelEntities = db.Model.GetEntityTypes().Count();
+        modelWatch.Stop();
+        AllamErp.Wpf.Services.StartupTrace.Mark("model");
+        Log.Information("startup model build {Milliseconds}ms entities={Entities}",
+            modelWatch.ElapsedMilliseconds, modelEntities);
+
         // بند ٦٣: فحص إصدار القاعدة ونسخة أمان قبل أي ترقية — والرسالة بتقول خطوات الرجوع لو فشلت.
         var upgrader = scope.ServiceProvider.GetRequiredService<DatabaseUpgradeService>();
         var databasePath = db.Database.GetDbConnection().DataSource;
