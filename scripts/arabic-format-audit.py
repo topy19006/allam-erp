@@ -41,11 +41,17 @@ errors = []
 SKIP = ("/obj/", "/bin/", "/Migrations/")
 
 files = sorted(p for r in roots if r.exists() for p in r.rglob("*.cs"))
+skipped_dir = 0
+skipped_big = 0
+skipped_filter = 0
+read = 0
 for path in files:
     posix = path.as_posix()
     if any(part in posix for part in SKIP):
+        skipped_dir += 1
         continue  # مولّد آليًا، مالوش دخل بواجهة المستخدم
     if path.stat().st_size > 400_000:
+        skipped_big += 1
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
     # فلتر سريع: الملف اللي مافيهوش أي علامة تنسيق رقمي (interpolation ":N" أو ".ToString(\"N…\")")
@@ -53,7 +59,9 @@ for path in files:
     # فيه ToString("N0") من غير interpolation — ٣٠ موضع في ١٢ ملف كانوا بيفلتوا من البوابة
     # (الرئيسية، كروت المؤشرات، تقارير PDF والحرارة، والرسوم).
     if ":N" not in text and '.ToString("' not in text:
+        skipped_filter += 1
         continue
+    read += 1
     rel = path
     for i, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("//"):
@@ -63,7 +71,8 @@ for path in files:
         if TOSTRING.search(line):
             errors.append(("tostring-culture", f"{rel}:{i}: {line.strip()[:90]}"))
 
-print(f"files scanned: {len(files)}   problems: {len(errors)}")
+print(f"files: {len(files)}   read: {read}   skipped: dir={skipped_dir} big={skipped_big} "
+      f"no-marker={skipped_filter}   problems: {len(errors)}")
 for code, message in errors:
     print(f"  [{code}] {message}")
 
