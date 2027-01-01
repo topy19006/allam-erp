@@ -1397,6 +1397,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
+        // لقطة قبل التوليد: من غيرها، اللي بيتلاقي بعد الكراش هو آخر توليد *نجح* مش الشغل الجاري.
+        SaveRecoverySnapshot("توليد شغال — الأفلام لسه ما خلصتش");
         OnUi(() => ProgressText = $"2/3 فصل الألوان — {ArFormat.Isolate($"{SelectedProcess} / {PaperLabel} / {Lpi}")} LPI");
         var pipeline = new SeparationPipeline();
         IReadOnlyList<SeparationPipeline.FilmFile> files;
@@ -1625,7 +1627,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     /// نسخة استرداد بعد كل توليد: التصميم والعملية والورق والعرض والشوك والأحبار.
     /// لو الجهاز قفل بعد كده، شاشة الاسترداد بتلاقي النسخة دي وترجّع الشغل.
     /// </summary>
-    private void SaveRecoverySnapshot()
+    private void SaveRecoverySnapshot(string note = "")
     {
         if (string.IsNullOrWhiteSpace(DesignPath)) return;
         _recovery.Save(new RecoverySnapshot(
@@ -1639,7 +1641,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Dpi,
             ChokeMm,
             Channels.Select(c => c.Name).ToList(),
-            FilmWarning));
+            string.IsNullOrWhiteSpace(note) ? FilmWarning : note));
         Settings.LastDesignPath = DesignPath;
         try { Settings.Save(); } catch (Exception) { }
     }
