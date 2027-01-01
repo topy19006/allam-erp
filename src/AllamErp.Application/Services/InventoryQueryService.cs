@@ -1,4 +1,5 @@
 using AllamErp.Shared;
+using AllamErp.Application.Security;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,12 @@ namespace AllamErp.Application.Services;
 public sealed record InventoryRow(int ItemId, string Sku, string Name, string Warehouse, string Unit,
     decimal Qty, decimal AvgCost, decimal Value, decimal MinQty, string Status);
 
-public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate);
+/// <summary>
+/// إجماليات شاشة المخزون. <paramref name="NoMinimumCount"/> أصناف محدش سجّل لها حد أدنى —
+/// <c>null</c> معناها «مش محسوبة» (شاشة مش طالبة الإجماليات)، مش صفر.
+/// </summary>
+public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate,
+    int? NoMinimumCount = null);
 
 public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCount, InventorySummary Summary);
 
@@ -29,11 +35,18 @@ public sealed partial class InventoryQueryService
 
     // الساعة محقونة: تقارير الأعمار والصلاحية بتقارن بتاريخ «النهاردة»، ولما كانت بتقرا
     // ساعة الجهاز كانت الأرقام بتتغيّر لوحدها مع الوقت وأي تيست بتاريخ ثابت بيفشل بعدين.
-    public InventoryQueryService(IAppDbContext db, IClock clock)
+    public InventoryQueryService(IAppDbContext db, IClock clock, WarehouseScopeService? scope = null)
     {
         _db = db;
         _clock = clock;
+        _scope = scope;
     }
+
+    /// <summary>
+    /// نطاق المستخدم من المخازن (Security.UserWarehouses). لما يكون null بنعرض كل حاجة —
+    /// نفس اللي بيتنفّذ في العمليات، عشان القايمة ماتعرضش مخزن العملية هترفضه.
+    /// </summary>
+    private readonly WarehouseScopeService? _scope;
 
     /// <param name="withSummary">
     /// الإجماليات (عدد/قيمة/تحت الحد + آخر حركة) بتتجاهل لما الشاشة مش محتاجاها: كل استعلام تجميع
@@ -77,16 +90,18 @@ public sealed partial class InventoryQueryService
         // التصفية المتقدمة على الرصيد — في القاعدة مش في الذاكرة.
         if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty - minQty >= 0m);
         if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty - maxQty <= 0m);
-        if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty < x.MinQty);
+        if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty <= x.MinQty);
 
         // الحالة محسوبة من الرصيد والحد الأدنى — بنفس تعريف StatusOf بالظبط.
         if (!string.IsNullOrWhiteSpace(filter.Status))
         {
             query = filter.Status switch
             {
-                "منعدم" => query.Where(x => x.Qty <= 0m),
-                "منخفض" => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty < x.MinQty),
-                "متاح" => query.Where(x => x.Qty > 0m && !(x.MinQty > 0m && x.Qty < x.MinQty)),
+                // الأسماء القديمة («منعدم») بتفضل مقبولة عشان أي فلتر محفوظ عند المستخدم مايبوظش.
+                "منعدم" or ItemStockStatus.OutOfStockLabel => query.Where(x => x.Qty <= 0m),
+                ItemStockStatus.LowLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty <= x.MinQty),
+                ItemStockStatus.NoMinimumLabel => query.Where(x => x.Qty > 0m && x.MinQty <= 0m),
+                ItemStockStatus.AvailableLabel => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty > x.MinQty),
                 _ => query
             };
         }
@@ -108,8 +123,13 @@ public sealed partial class InventoryQueryService
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary
-            ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken)
+            ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty <= x.MinQty), cancellationToken)
             : 0;
+        // «مفيش حد أدنى متسجل» مش «فوق الحد»: الرقم ده بيتعرض جنب اللي فوقه عشان
+        // «0 تحت الحد» ما تتقريش «المخزون كله تمام» وهي فعلاً «مفيش مقياس».
+        int? noMinimum = withSummary
+            ? await query.CountAsync(x => x.MinQty <= 0m, cancellationToken)
+            : null;
 
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
         var page = filter.Page <= 0 ? 1 : filter.Page;
@@ -167,7 +187,7 @@ public sealed partial class InventoryQueryService
             : mapped.Select(r => r.ItemId).Distinct().Count();
 
         var summary = new InventorySummary(distinctItems,
-            RoundingPolicy.Money(totalValue), notAvailable, lastMovement);
+            RoundingPolicy.Money(totalValue), notAvailable, lastMovement, noMinimum);
 
         return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);
     }
@@ -175,14 +195,16 @@ public sealed partial class InventoryQueryService
     /// <summary>قائمة المخازن لفلتر الشاشة — كل المخازن غير المحذوفة.</summary>
     public async Task<IReadOnlyList<(int Id, string Name)>> WarehousesAsync(CancellationToken cancellationToken = default)
     {
-        var rows = await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
-            .OrderBy(w => w.NameAr)
+        var allowed = _scope is null ? null : await _scope.AllowedAsync(cancellationToken);
+        var rows = await _db.Warehouses.AsNoTracking()
+            .Where(w => !w.IsDeleted && (allowed == null || allowed.Contains(w.Id)))
+            .OrderBy(w => w.Code)
             .Select(w => new { w.Id, w.NameAr })
             .ToListAsync(cancellationToken);
 
         return rows.Select(r => (r.Id, r.NameAr)).ToList();
     }
 
-    private static string StatusOf(decimal qty, decimal minQty) =>
-        qty <= 0 ? "منعدم" : minQty > 0 && qty < minQty ? "منخفض" : "متاح";
+    /// <summary>حالة الصنف من التعريف الواحد — مش قاعدة تانية خاصة بالشاشة دي.</summary>
+    private static string StatusOf(decimal qty, decimal minQty) => ItemStockStatus.Label(qty, minQty);
 }

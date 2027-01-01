@@ -25,7 +25,8 @@ public sealed class InventoryRowItem
         AvgCost = MoneyFormat.Amount(row.AvgCost);
         Value = row.Value.ToString("N0", CultureInfo.InvariantCulture);
         Status = row.Status;
-        IsLow = row.Status != "متاح";
+        // «مفيش حد أدنى محدد» مش حالة نقص: الرصيد موجود، اللي ناقص هو الحد نفسه.
+        IsLow = row.Status is ItemStockStatus.LowLabel or ItemStockStatus.OutOfStockLabel;
 
         // لون الرصيد: أحمر تحت الحد، برتقالي قريب منه (أقل من ١٢٠٪ من الحد)، عادي غير كده.
         Level = row.Qty <= 0m || (row.MinQty > 0m && row.Qty < row.MinQty)
@@ -36,8 +37,9 @@ public sealed class InventoryRowItem
 
         (PillBackground, PillForeground) = row.Status switch
         {
-            "منعدم" => ("#F7E3DC", "#A84A32"),
-            "منخفض" => ("#F7EDD6", "#B07A1E"),
+            "منعدم" or ItemStockStatus.OutOfStockLabel => ("#F7E3DC", "#A84A32"),
+            ItemStockStatus.LowLabel => ("#F7EDD6", "#B07A1E"),
+            ItemStockStatus.NoMinimumLabel => ("#EEF1F4", "#5A6472"),
             _ => ("#EAF2ED", "#0B4A38")
         };
     }
@@ -149,6 +151,9 @@ public sealed partial class InventoryViewModel : ObservableObject
     [ObservableProperty] private string summaryItems = "0";
     [ObservableProperty] private string summaryValue = "0";
     [ObservableProperty] private string summaryLow = "0";
+
+    /// <summary>أصناف من غير حد أدنى متسجل — بتتعرض جنب «تحت الحد» عشان الرقم مايبقاش مضلّل.</summary>
+    [ObservableProperty] private string summaryNoMinimum = "—";
     [ObservableProperty] private string summaryUpdated = "—";
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
@@ -193,7 +198,15 @@ public sealed partial class InventoryViewModel : ObservableObject
     }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
-    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "متاح", "منخفض", "منعدم" };
+    // نفس أسماء الحالات اللي الشاشة بتعرضها — من التعريف الواحد، مش قايمة مكتوبة هنا.
+    public ObservableCollection<string> StatusOptions { get; } = BuildStatusOptions();
+
+    private static ObservableCollection<string> BuildStatusOptions()
+    {
+        var options = new ObservableCollection<string> { "الكل" };
+        foreach (var label in ItemStockStatus.AllLabels) options.Add(label);
+        return options;
+    }
     public ObservableCollection<string> WarehouseOptions { get; } = new() { "كل المخازن" };
 
     /// <summary>معرّف المخزن لكل اسم في القائمة — الفلتر بيمشي على المعرّف مش على الاسم.</summary>
@@ -246,6 +259,13 @@ public sealed partial class InventoryViewModel : ObservableObject
             SummaryItems = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
             SummaryValue = MoneyFormat.Plain(page.Summary.TotalValue);
             SummaryLow = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
+            SummaryNoMinimum = page.Summary.NoMinimumCount is null
+                ? "—"
+                : page.Summary.ItemCount == 0
+                    ? "—"
+                    : page.Summary.NoMinimumCount == 0
+                        ? "كل الأصناف لها حد أدنى"
+                        : $"{page.Summary.NoMinimumCount.Value.ToString("N0", CultureInfo.InvariantCulture)} من غير حد أدنى متسجل";
             SummaryUpdated = page.Summary.LastUpdate?.ToString("dd/MM/yyyy") ?? "—";
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));

@@ -31,8 +31,18 @@ public partial class NotificationCenter : UserControl
     {
         InitializeComponent();
         ItemsHost.ItemsSource = _visible;
+        StackScroll.ScrollChanged += (_, _) => UpdateMoreHint();
         // الشل بيسيب مساحة تحت المحتوى بقدر ارتفاع الستاك عشان مفيش زرار يفضل تحته.
-        _visible.CollectionChanged += (_, _) => NotifyHeight();
+        _visible.CollectionChanged += (_, _) =>
+        {
+            NotifyHeight();
+            // الأحدث تحت: لازم يفضل باين بعد ما الستاك يتقصّ.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                StackScroll.ScrollToEnd();
+                UpdateMoreHint();
+            }), DispatcherPriority.Loaded);
+        };
         _sweep.Tick += (_, _) => Sweep(DateTimeOffset.Now);
         Loaded += (_, _) => SeedDemoIfAsked();
         Unloaded += (_, _) => _sweep.Stop();
@@ -46,6 +56,37 @@ public partial class NotificationCenter : UserControl
 
     /// <summary>ارتفاع الستاك الحقيقي بعد الليّوت — الشل بيستخدمه يوسّع المساحة تحته.</summary>
     public event EventHandler<double>? StackHeightChanged;
+
+    private double _maxStackHeight = double.PositiveInfinity;
+
+    /// <summary>
+    /// سقف ارتفاع الستاك اللي الشل بيحدده من حجم النافذة (٢٥٪). الستاك بيسكرول جوه السقف
+    /// ده، فكل التنبيهات بتفضل موجودة والمحتوى اللي تحتها مش بيتغطى.
+    /// </summary>
+    public double MaxStackHeight
+    {
+        get => _maxStackHeight;
+        set
+        {
+            _maxStackHeight = value;
+            ApplyStackCap();
+        }
+    }
+
+    private void ApplyStackCap()
+    {
+        StackScroll.MaxHeight = _maxStackHeight > 0d && !double.IsInfinity(_maxStackHeight)
+            ? _maxStackHeight
+            : double.PositiveInfinity;
+        UpdateMoreHint();
+    }
+
+    /// <summary>بيوري «فيه تنبيهات فوق» بس لما الستاك فعلًا أطول من السقف.</summary>
+    private void UpdateMoreHint()
+    {
+        if (MoreHint is null) return;
+        MoreHint.Visibility = StackScroll.ScrollableHeight > 0.5 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private double _lastHeight;
 

@@ -32,6 +32,8 @@ public sealed class WarehouseTreeService
 
     public async Task<IReadOnlyList<WarehouseSetupRow>> RowsAsync(CancellationToken cancellationToken = default)
     {
+        // شاشة ضبط الشجرة **مش** مقيّدة بنطاق المستخدم: دي الشاشة اللي النطاق بيتحدد منها،
+        // فلو قيّدناها المستخدم المقيّد (أو المدير المقيّد) مش هيقدر يوسّع نطاق حد.
         var warehouses = await _db.Warehouses.AsNoTracking()
             .Where(w => !w.IsDeleted)
             .OrderBy(w => w.Code)
@@ -52,7 +54,9 @@ public sealed class WarehouseTreeService
 
             rows.Add(new WarehouseSetupRow(warehouse.Id, warehouse.Code, warehouse.NameAr, warehouse.Kind,
                 KindLabel(warehouse.Kind),
-                isCentralSide ? "مركزي" : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
+                WarehouseKinds.IsCustody(warehouse.Kind) ? "مركزي · أمانة عملاء (جرد منفصل)"
+                    : isCentralSide ? "مركزي"
+                    : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
                 warehouse.ParentWarehouseId, parent?.NameAr, isDepartment,
                 warehouses.Count(w => w.ParentWarehouseId == warehouse.Id)));
         }
@@ -139,6 +143,7 @@ public sealed class WarehouseTreeService
         WarehouseKinds.Sub => "سبليميشن",
         WarehouseKinds.Finished => "تام الصنع",
         WarehouseKinds.Scrap => "هالك",
+        WarehouseKinds.Custody => "أمانة عملاء",
         "raw" => "خامات",
         _ => "غير مصنف"
     };

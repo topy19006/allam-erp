@@ -1,4 +1,4 @@
-13:48:30.474 start
+15:51:23.252 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-13:48:31.724 DB-READY attempt=1 max=6
+15:51:25.451 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -125,7 +125,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -194,6 +194,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("w"."IsDeleted") AND NOT ("w"."IsDeleted") AND "w"."Kind" = 'central'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "w"."Id", "w"."BranchId", "w"."Code", "w"."IsDeleted", "w"."Kind", "w"."NameAr", "w"."ParentWarehouseId", "w"."ResponsibleName"
+      FROM "Warehouses" AS "w"
+      WHERE NOT ("w"."IsDeleted") AND NOT ("w"."IsDeleted") AND "w"."Kind" = 'custody'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@central_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "w"."Id", "w"."BranchId", "w"."Code", "w"."IsDeleted", "w"."Kind", "w"."NameAr", "w"."ParentWarehouseId", "w"."ResponsibleName"
       FROM "Warehouses" AS "w"
@@ -244,6 +250,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:48:33.959 rendered SeparationPreferences 720x640
-13:48:33.978 done 0
-13:48:33.979 process exit
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|dictionaries=5|resources=11|dark=False
+15:51:28.092 rendered SeparationPreferences 720x640
+15:51:28.123 done 0
+15:51:28.125 process exit

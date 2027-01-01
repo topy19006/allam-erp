@@ -7,8 +7,15 @@
     <!-- إشعارات متراكمة في ركن الشاشة: كل تنبيه بيدخل بسبرينج من تحت، بيقعد وقته،
          وبعدها بيختفي. الكارت نفسه RTL جوه وعاء LTR عشان الركن يتحدد بدقة
          (الركن الشمال تحت، بعيد عن القايمة الجانبية اللي على اليمين). -->
-    <ItemsControl x:Name="ItemsHost" Width="320" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                  Margin="16,0,0,16" AutomationProperties.Name="التنبيهات الحالية">
+    <Grid>
+        <!-- الستاك بيسكرول جوه سقف ارتفاع بيحدده الشل (٢٥٪ من النافذة): قبل كده كان بيحجز
+             ارتفاعه كامل — ٣ كروت = ٣٩٤px من ٩٠٠، والمحتوى كان بيتحصر في ٥٠٦px. -->
+        <ScrollViewer x:Name="StackScroll" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                      Width="336" Margin="16,0,0,16"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.Name="التنبيهات الحالية">
+            <ItemsControl x:Name="ItemsHost" Width="320" HorizontalAlignment="Left"
+                          AutomationProperties.Name="قائمة التنبيهات">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
                 <StackPanel Orientation="Vertical" />
@@ -68,5 +75,18 @@
                 </DataTemplate.Triggers>
             </DataTemplate>
         </ItemsControl.ItemTemplate>
-    </ItemsControl>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- لما الستاك يتقصّ لازم يبان إن فيه أكتر — تنبيه مخفي بالسكوت أسوأ من تنبيه ظاهر. -->
+        <Border x:Name="MoreHint" VerticalAlignment="Top" HorizontalAlignment="Left"
+                Margin="16,2,0,0" Padding="8,2" CornerRadius="8"
+                Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                BorderThickness="1" FlowDirection="RightToLeft"
+                Visibility="Collapsed" IsHitTestVisible="False"
+                AutomationProperties.Name="فيه تنبيهات فوق">
+            <TextBlock Text="&#x25B2; فيه تنبيهات فوق" FontSize="{StaticResource FontMicro}"
+                       Foreground="{DynamicResource SecondaryInkBrush}" />
+        </Border>
+    </Grid>
 </UserControl>

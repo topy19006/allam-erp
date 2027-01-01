@@ -14,7 +14,8 @@ on:
 
 concurrency:
   group: screen-audit-${{ github.ref }}
-  cancel-in-progress: true
+  # إلغاء تلقائي للفروع والـPRs بس — dispatch أو schedule على main مايتلغيش لو انطلق تاني.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: write
@@ -138,8 +139,11 @@ jobs:
           $md | Set-Content -Path audit/screen-audit.md -Encoding utf8
           Write-Host "audit done: $($data.Count) screens, $($failed.Count) failed, $($noDc.Count) without view model"
 
-      - name: Commit the audit result on this branch
-        # النتيجة بتتكوميت على main بس: أي فرع تاني (فرع PR) بيتلوّث بـ٥٠٠ ملف لوج وصورة
+      - name: Commit the audit result on a per-run branch
+        # النتيجة بتتكوميت على فرع لكل تشغيل، مش على main.
+        # السبب: الدفع على main بعد كل ران جرد كان بيولّد push جديد على main،
+        # وكل push بيلغي تشغيل الـCI المعلّق على main — يعني أداة الجرد كانت بتقتل
+        # الـCI بنفسها. على فرع لكل تشغيل مفيش push على main خالص، فالـCI مبيتلمسش.
         if: always() && github.ref_name == 'main'
         shell: pwsh
         run: |
@@ -148,29 +152,17 @@ jobs:
           if (-not (Test-Path audit/screen-audit.md)) { "ملخص مش متولّد — شوف اللوج" | Set-Content audit/screen-audit.md -Encoding utf8 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git add -f -A audit   # audit/ متجاهَل في .gitignore، والنتيجة على main بتتضاف بالقوة
+          git add -f -A audit   # audit/ متجاهَل في .gitignore، والنتيجة بتتضاف بالقوة
           git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
-          # الفرع ممكن يتحرك والجولة شغالة (دفعة تانية)، فالـpush المباشر بيترفض.
-          git pull --rebase origin "$env:GITHUB_REF_NAME"
-          if ($LASTEXITCODE -ne 0) {
-            # تعارض في ملفات الجرد نفسها: نتيجتنا هي الأحدث (جولة كاملة جاية دلوقتي)،
-            # فبناخد نسختنا لكل audit/ ونكمّل الـrebase بدل ما نسيب الريبو في نص rebase —
-            # اللي كان بيخلّي خطوة نشر اللقطات تفشل بـ«src refspec does not match any»
-            # والنتيجة كلها تضيع من main.
-            Write-Host 'تعارض مع كوميت جرد تاني — بناخد نتيجة الجولة دي'
-            git checkout --theirs -- audit
-            git add -A audit
-            $env:GIT_EDITOR = 'true'
-            git -c core.editor=true rebase --continue
-            if ($LASTEXITCODE -ne 0) { throw 'تعارض نتيجة الجرد مااتحلّش — شوف اللوج' }
-          }
-          git push origin "HEAD:refs/heads/$env:GITHUB_REF_NAME"
+          # فرع لكل تشغيل: مفيش تعارض ومفيش دفع على main.
+          $branch = "audit/screens-$env:GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$branch"
           if ($LASTEXITCODE -ne 0) { throw 'push نتيجة الجرد فشل' }
           # «Everything up-to-date» ممكن تطلع ونتيجتنا مش مرفوعة؛ بنتأكد إن الريموت على كوميتنا.
           $local = (git rev-parse HEAD).Trim()
-          $remote = (git ls-remote origin "refs/heads/$env:GITHUB_REF_NAME").Split()[0]
+          $remote = (git ls-remote origin "refs/heads/$branch").Split()[0]
           if ($local -ne $remote) {
-            throw "نتيجة الجرد مش على $env:GITHUB_REF_NAME (محلي $local · ريموت $remote)"
+            throw "نتيجة الجرد مش على الفرع $branch (محلي $local · ريموت $remote)"
           }
 
       # الرفع بيتعمل قبل تغيير الفرع: خطوة اللقطات بتعمل checkout لفرع shots/audit

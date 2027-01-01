@@ -58,6 +58,10 @@ public sealed class PaperDataTests : IDisposable
 
     private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
 
+    /// <summary>النص من غير حروف التضمين الاتجاهي — للمقارنة بالرقم نفسه.</summary>
+    private static string Bare(string text) =>
+        text.Replace("\u202A", string.Empty).Replace("\u202C", string.Empty);
+
     private static void AssertPdf(IDocument document)
     {
         var bytes = document.GeneratePdf();
@@ -405,7 +409,12 @@ public sealed class PaperDataTests : IDisposable
         model.Months[^2].Revenue.Should().Be(9000m, "نوفمبر داخل الرسمة بس مش داخل أرقام الفترة — صافي من الضريبة");
         model.OrderRows.Should().BeEmpty("مفيش أوامر إنتاج في الفترة");
         model.Customers.Should().ContainSingle();
-        model.Customers[0].Revenue.Should().Be("5,000.00");
+        // المبلغ بيتطبع ملفوف في تضمين LTR (U+202A … U+202C) عشان يظهر صح جوه نص عربي.
+        // المقارنة بتشيل العزل — الرقم هو اللي بنتأكد منه، مش علامة مخفية.
+        Bare(model.Customers[0].Revenue).Should().Be("5,000.00");
+        // والعلامة نفسها متثبّتة عن قصد: من غيرها الرقم بيتقلب جوه نص عربي، ولو حد شالها
+        // من الكود التست هيفضل أخضر ومحمد هيشوف المبلغ في مكان غلط.
+        model.Customers[0].Revenue.Should().StartWith("\u202A").And.EndWith("\u202C");
         // المستحق بالضريبة ناقص الدفعات المسجّلة: (٥٧٠٠ + ١٠٢٦٠) − ١٠٠٠ − ١٠٠٠ = ١٣٩٦٠.
         // الفاتورتين متسجل عليهم دفعة كاش ١٠٠٠ في SeedInvoiceAsync، والمستحق بقى بيتقرأ من
         // دفتر الدفعات مش من Invoice.PaidAmount — فالدفعة بتتخصم فعلًا.

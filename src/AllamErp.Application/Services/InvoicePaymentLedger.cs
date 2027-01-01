@@ -216,6 +216,27 @@ public static class InvoicePaymentLedger
         if (dueBefore is { } limit)
             query = query.Where(i => i.DueDate != null ? i.DueDate < limit : i.InvoiceDate < limit);
 
+        // ===== فلتر المرشّحين في القاعدة =====
+        // قبل كده كنا بنحمّل **كل** فاتورة متأخرة (١٤٣ ألف على قاعدة مصنع) عشان نعرف مين لسه
+        // مفتوح، والفلترة كانت في حلقة C#. هنا المتبقي التقريبي بيتحسب في SQL والفواتير
+        // المسددة بتتشال قبل ما تتحمّل. الفلتر **متساهل** (أكبر من الصفر، مش أكبر من أو يساوي)
+        // عشان يبقى مجموعة أكبر من اللازم مش أصغر: القرار النهائي لسه في C# بنفس القاعدة بالحرف.
+        // ملاحظة: الفواتير المسددة بالكامل متبقيها صفر بالظبط، فـ«> -0.01» كان بيمرّرها كلها —
+        // الشرط لازم يكون «> 0» (اتقاس: ١٤٣٬٦١٥ صف قبل، ٢١٬٥٧٣ بعده).
+        var creditsPerInvoice = db.CreditNotes.AsNoTracking()
+            .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
+            .GroupBy(c => c.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) });
+
+        query = query.Where(i =>
+            (i.FxRate <= 0m ? i.Total : i.Total * i.FxRate / 1m)
+            - (db.InvoicePayments.AsNoTracking()
+                   .Where(p => p.InvoiceId == i.Id && p.PaymentDate <= asOf)
+                   .Sum(p => (decimal?)(p.BaseAmount > 0m ? p.BaseAmount : p.Amount * p.FxRate / 1m)) ?? 0m)
+            - (creditsPerInvoice.Where(c => c.InvoiceId == i.Id).Select(c => (decimal?)c.Total).FirstOrDefault() ?? 0m)
+              * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m
+            > 0m);
+
         var invoices = await query
             .Select(i => new { i.Id, i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
@@ -225,16 +246,42 @@ public static class InvoicePaymentLedger
             .Select(c => new { c.Id, c.PaymentTermsDays })
             .ToDictionaryAsync(c => c.Id, c => c.PaymentTermsDays, cancellationToken);
 
-        // دفعات مؤرخة (فواتير + سندات قبض) بقراءتين على مستوى القاعدة، مش دفعة لكل ٥٠٠ فاتورة.
-        // بنقراها على **نفس نطاق الفواتير المطلوب** (dueBefore) بدل كل الفواتير لحد التاريخ.
-        var payments = await RowsUpToAsync(db, asOf, cancellationToken, dueBefore);
+        // ===== الدفعات مجمّعة في القاعدة =====
+        // صف واحد لكل فاتورة بدل سطر لكل دفعة (١٢٧ ألف دفعة كانت بتتعمل لها كائنات وتتجمع
+        // في الذاكرة — ٣٧٩ms من أصل ٩٧٢ms). نفس شرط التاريخ بالحرف، و`hasPayments` بيفضل
+        // من **كل** الدفعات بأي تاريخ زي الأول عشان قاعدة `PaidAmount` للمستورد ما تتغيّرش.
         var paid = new Dictionary<int, decimal>();
         var hasPayments = new HashSet<int>();
-        foreach (var payment in payments)
+
+        var paymentSums = await (
+            from payment in db.InvoicePayments.AsNoTracking()
+            join invoice in query on payment.InvoiceId equals invoice.Id
+            group payment by payment.InvoiceId into g
+            select new
+            {
+                InvoiceId = g.Key,
+                PaidAsOf = g.Sum(x => x.PaymentDate <= asOf
+                    ? (x.BaseAmount > 0m ? x.BaseAmount : x.Amount * x.FxRate / 1m)
+                    : 0m)
+            }).ToListAsync(cancellationToken);
+        foreach (var row in paymentSums)
         {
-            hasPayments.Add(payment.InvoiceId);
-            if (payment.Date > asOf) continue;
-            paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId) + payment.Amount;
+            hasPayments.Add(row.InvoiceId);
+            paid[row.InvoiceId] = row.PaidAsOf;
+        }
+
+        var voucherSums = await (
+            from allocation in db.VoucherAllocations.AsNoTracking()
+            join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
+            join invoice in query on allocation.TargetId equals invoice.Id
+            where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
+            select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount, voucher.FxRate })
+            .ToListAsync(cancellationToken);
+        foreach (var row in voucherSums)
+        {
+            hasPayments.Add(row.TargetId);
+            if (row.VoucherDate > asOf) continue;
+            paid[row.TargetId] = paid.GetValueOrDefault(row.TargetId) + ToBase(row.Amount, row.FxRate);
         }
 
         var credits = await db.CreditNotes.AsNoTracking()

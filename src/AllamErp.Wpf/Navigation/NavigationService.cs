@@ -479,7 +479,10 @@ public sealed class NavigationService
         finally
         {
             watch.Stop();
-            monitor?.RecordScreen(key + " (كاش)", watch.Elapsed.TotalMilliseconds,
+            // اللافتة كانت «(كاش)» على إعادة تحميل كاملة: ReloadAsync بيقرا الداتا من جديد
+            // (٥٩ استعلام و~٣ ثواني للرئيسية في كل رجوع). الاسم لازم يقول اللي بيحصل فعلًا،
+            // وإلا التقرير بيقول «كاش» والكود بيعمل شغل كامل — نفس عيب العدّاد اللي بيبلّغ أرضية.
+            monitor?.RecordScreen(key + " (إعادة تحميل)", watch.Elapsed.TotalMilliseconds,
                 Math.Max(0, (monitor.QueryCount - queriesBefore)));
             trail?.Record($"إعادة تحميل {key}");
         }
@@ -541,10 +544,36 @@ public sealed class NavigationService
         scope.Dispose();
     }
 
+    /// <summary>
+    /// جرد الشل: بيتقفل افتراضيًا (متغير بيئة) عشان لوج المستخدم يفضل نضيف.
+    /// شغّله في ران التشخيص بس: ALLAM_SHELL_DIAG=1.
+    /// </summary>
+    private static bool ShellDiag =>
+        Environment.GetEnvironmentVariable("ALLAM_SHELL_DIAG") == "1";
+
+    /// <summary>مسار ملف الشاشة من اسم النوع — الاصطلاح ثابت: Views/Screens/XView.xaml.</summary>
+    private static string ScreenFile(FrameworkElement view)
+    {
+        var full = view.GetType().FullName ?? view.GetType().Name;
+        const string prefix = "AllamErp.Wpf.";
+        if (full.StartsWith(prefix, StringComparison.Ordinal)) full = full.Substring(prefix.Length);
+        return "src/AllamErp.Wpf/" + full.Replace('.', '/') + ".xaml";
+    }
+
+    /// <summary>مسار اللف اللي الشاشة بتاخده — بيتقاس من تشغيل حقيقي مش من قراءة XAML.</summary>
+    private static string WrapPathFor(FrameworkElement view) =>
+        view is System.Windows.Controls.ScrollViewer ? "own"
+        : HasStarConstrainedGrid(view) ? "star"
+        : "scroll";
+
     private static FrameworkElement Wrap(FrameworkElement view)
     {
+        var path = WrapPathFor(view);
+        if (ShellDiag)
+            Console.WriteLine($"SHELL|wrap|screen={view.GetType().Name}|file={ScreenFile(view)}|path={path}");
+
         // كل شاشة بتسكرول نفسها: الشل مبقاش فيه ScrollViewer، فمفيش سكرول متداخل مع الجداول.
-        if (view is System.Windows.Controls.ScrollViewer ownScroll)
+        if (path == "own" && view is System.Windows.Controls.ScrollViewer ownScroll)
         {
             // شاشة بتيجي ومعاها ScrollViewer بتاعها (زي InvoiceEditor): كانت بتخرج من هنا
             // من غير MinHeight، فصفوف `*` جواها بتتقاس على المحتوى والشاشة بتسيب فراغ تحت.
@@ -563,7 +592,7 @@ public sealed class NavigationService
 
         // شاشة جدولها في صف نجمي (ارتفاعها محدود بتصميمها) بتتعرض من غير ScrollViewer خارجي،
         // فتاخد ارتفاع الشل والجدول يرسم الصفوف الظاهرة بس (virtualization) بدل كل الصفوف.
-        if (HasStarConstrainedGrid(view)) return view;
+        if (path == "star") return view;
 
         // أي جدول في محتوى بيسكرول ومن غير حد ارتفاع بياخد MaxHeight، فيبقى ليه سكرول داخلي
         // وvirtualization بدل ما يرسم كل صفوفه مرة واحدة.
@@ -587,6 +616,15 @@ public sealed class NavigationService
             Source = scroll,
             Mode = System.Windows.Data.BindingMode.OneWay
         });
+
+        // المحتوى أطول من الشاشة؟ ده الرقم اللي بيحدد الشاشات اللي فعلًا محتاجة سكرول.
+        if (ShellDiag)
+        {
+            scroll.Loaded += (_, _) => Console.WriteLine(
+                $"SHELL|overflow|screen={view.GetType().Name}|file={ScreenFile(view)}"
+                + $"|extent={scroll.ExtentHeight:0}|viewport={scroll.ViewportHeight:0}"
+                + $"|overflow={(scroll.ExtentHeight > scroll.ViewportHeight + 1 ? "yes" : "no")}");
+        }
 
         return scroll;
     }

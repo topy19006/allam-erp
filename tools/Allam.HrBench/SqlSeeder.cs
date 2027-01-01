@@ -55,7 +55,9 @@ public sealed class SqlSeeder
         using var command = _connection.CreateCommand();
         command.CommandText = $"SELECT SUM(\"{column}\") FROM {from} {where}";
         var value = command.ExecuteScalar();
-        return value is null or DBNull ? null : Convert.ToDecimal(value);
+        // نفس محوّل الأعمدة العشرية في الموديل (ModelConventions): القيمة متخزنة ×١٠٬٠٠٠،
+        // فأي Sum خام لازم يرجع بالجنيه — وإلا المقارنة بين رقم من الـEF ورقم من SQL بتطلع فرق ×١٠٬٠٠٠.
+        return value is null or DBNull ? null : Convert.ToDecimal(value) / StorageFactor;
     }
 
     /// <summary>بيدخل عدد صفوف بنفس مفاتيح القيم. المفاتيح اللي مش موجودة بتتساب للافتراضي.</summary>
@@ -102,7 +104,7 @@ public sealed class SqlSeeder
                 var column = write[c];
                 object? value;
                 if (!values.TryGetValue(column.Name, out value)) value = Default(column.Type);
-                holders[c].Value = value ?? DBNull.Value;
+                holders[c].Value = Scale(value) ?? DBNull.Value;
             }
 
             command.ExecuteNonQuery();
@@ -112,6 +114,21 @@ public sealed class SqlSeeder
         transaction.Commit();
         return inserted;
     }
+
+    /// <summary>
+    /// مقياس التخزين للأعمدة العشرية في الموديل (ModelConventions.SqliteScale = ٤): الرقم بيتخزن
+    /// مضروب في ١٠٬٠٠٠. أي كتابة خام من الأداة دي لازم تمر من هنا — من غيرها ٦٠٠٠ جنيه بتتقرا
+    /// ٠٫٦ جنيه، والتأمينات بتتقلب على الحد الأدنى، وكل المسير بيطلع صافي صفر.
+    /// </summary>
+    public const decimal StorageFactor = 10_000m;
+
+    private static object? Scale(object? value) => value switch
+    {
+        decimal money => money * StorageFactor,
+        double number => (decimal)number * StorageFactor,
+        float number => (decimal)number * StorageFactor,
+        _ => value
+    };
 
     private static object Default(string type) => type.ToUpperInvariant() switch
     {

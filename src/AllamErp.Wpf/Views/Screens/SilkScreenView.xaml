@@ -272,14 +272,15 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الحالة" Width="104">
+                        <DataGridTemplateColumn Header="الحالة" Width="Auto" MinWidth="104">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Background="{Binding StatusTone}" CornerRadius="999" Padding="8,3"
                                             HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
                                                    FontWeight="SemiBold" Foreground="{Binding StatusInk}"
-                                                   TextTrimming="CharacterEllipsis" />
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Status, Converter={StaticResource StatusToArabic}}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

@@ -83,7 +83,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="1" MinHeight="200" Title="مفيش أحداث للموظف"
+                    <ui:EmptyState Grid.Row="1" Title="مفيش أحداث للموظف"
                                    Hint="اختار موظف واضغط «عرض التايم لاين» — الأحداث بتيجي من العقود والرواتب والجزاءات والإجازات والتقييمات والسلف."
                                    Filtered="{Binding IsSearching}"
                                    ActionCommand="{Binding ClearSearchCommand}"

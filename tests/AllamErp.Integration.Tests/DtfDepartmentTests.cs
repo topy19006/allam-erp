@@ -1,6 +1,8 @@
 using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -198,6 +200,148 @@ public sealed class DtfDepartmentTests : IDisposable
         row.Mode.Should().Be(OperationMode.PrintForOthers);
     }
 
+    /// <summary>
+    /// أمر تكلفته مش مسجّلة مينفعش يطلع هامش ١٠٠٪. قبل كده كان ربحه = إيراده كامل،
+    /// فقسم تكلفته مجهولة كان بيبان أربح قسم في المصنع.
+    /// </summary>
+    [Fact]
+    public async Task Dtf_order_without_recorded_cost_is_not_a_hundred_percent_margin()
+    {
+        var seed = await SeedAsync();
+        var source = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>()
+            .Single(s => s.DepartmentKey == Departments.Dtf);
+
+        var created = await source.CreateAsync(new DepartmentOrderDraft(
+            seed.CustomerId, "شغل من غير تكلفة", 40, 25m, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
+            OperationMode.PrintForOthers, true, 2m, 0m, 0m, 0m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+
+        var row = (await source.ReadAsync(_clock.Today.AddDays(-1), _clock.Today.AddDays(1))).Single();
+        row.Revenue.Should().Be(1000m);
+        row.CostMissing.Should().BeTrue("تكلفة مش مسجّلة مش ربح كامل");
+        row.CostBasis.Should().Be("unrecorded");
+        row.MarginPct.Should().Be(0m);
+        row.Profit.Should().Be(0m);
+    }
+
+    /// <summary>
+    /// السبليميشن: الربح والهامش بيتحسبوا من التكلفة مش من الأعمدة المخزّنة، وتكلفة صفر
+    /// معناها «مش مسجّلة» — حتى لو العمود المخزّن بيقول ربح كامل وهامش ١٠٠٪.
+    /// </summary>
+    [Fact]
+    public async Task Sublimation_order_without_recorded_cost_is_not_a_hundred_percent_margin()
+    {
+        var seed = await SeedAsync();
+        Db().SublimationOrders.Add(new SublimationOrder
+        {
+            OrderNumber = "SUB-NOCOST-1", CustomerId = seed.CustomerId, OrderDate = _clock.Today,
+            Status = SublimationStatus.Completed, DesignName = "قماش من غير تكلفة", FabricMetres = 10m,
+            RollWidthCm = 150m, SalePricePerMetre = 500m, Revenue = 5000m,
+            // الأعمدة المخزّنة بتقول ربح كامل — ودي بالظبط اللي مكانت الشاشة بتقراها.
+            TotalCost = 0m, Profit = 5000m, MarginPct = 100m
+        });
+        await Db().SaveChangesAsync();
+
+        var source = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>()
+            .Single(s => s.DepartmentKey == Departments.Sub);
+
+        var row = (await source.ReadAsync(_clock.Today, _clock.Today)).Single();
+        row.Revenue.Should().Be(5000m);
+        row.CostMissing.Should().BeTrue();
+        row.CostBasis.Should().Be("unrecorded");
+        row.Profit.Should().Be(0m);
+        row.MarginPct.Should().Be(0m);
+    }
+
+    /// <summary>
+    /// نفس أمر DTF: رقم العمالة لازم يبقى واحد في ربحية الأوامر وأرباح الأقسام.
+    /// مفيش أجر مسجّل → التقديري في الاتنين ومعلّم «تقديري». فيه أجر مسجّل → الفعلي في الاتنين.
+    /// </summary>
+    [Fact]
+    public async Task Dtf_labour_is_one_number_in_order_profitability_and_department_profit()
+    {
+        var seed = await SeedAsync();
+        var orderId = await Dtf().CreateAsync(Request(seed.CustomerId, approve: true));
+
+        var analytics = new ReportsAnalyticsService(Db(), _clock);
+        var sections = _scope.ServiceProvider.GetRequiredService<DepartmentProfitService>();
+
+        // ١) مفيش أجر مسجّل: التقديري في التقريرين، ومعلّم في الاتنين.
+        var first = await analytics.ProfitabilityAsync(_clock.Today, _clock.Today);
+        var number = (await Dtf().GetAsync(orderId))!.Order.OrderNumber;
+        var row = first.Rows.Single(r => r.OrderNumber == number);
+        var section = (await sections.BuildAsync(_clock.Today, _clock.Today))
+            .Rows.Single(r => r.Department == Departments.Dtf);
+
+        row.Labor.Should().BeGreaterThan(0m, "أمر فيه بند عمالة تقديري");
+        section.Labour.Should().Be(row.Labor, "نفس الأمر لازم يطلع نفس رقم العمالة في التقريرين");
+        row.CostBasis.Should().Be("estimated");
+        section.LabourSource.Should().Be("estimated");
+
+        // ٢) أجر مسجّل على مرحلة: الفعلي في التقريرين.
+        var worker = new Employee
+        {
+            Code = "EMP-DTF-1", FullName = "عامل كبس", Department = Departments.Dtf,
+            HireDate = _clock.Today, PayType = "piece", BaseSalaryOrRate = 2m
+        };
+        Db().Employees.Add(worker);
+        await Db().SaveChangesAsync();
+
+        await Dtf().AdvanceStageAsync(orderId, null, null, null, worker.Id, 2m);
+
+        var second = await analytics.ProfitabilityAsync(_clock.Today, _clock.Today);
+        var rowAfter = second.Rows.Single(r => r.OrderNumber == number);
+        var sectionAfter = (await sections.BuildAsync(_clock.Today, _clock.Today))
+            .Rows.Single(r => r.Department == Departments.Dtf);
+
+        var poId = await Db().DtfOrders.AsNoTracking().Where(o => o.Id == orderId)
+            .Select(o => o.ProductionOrderId).FirstAsync();
+        poId.Should().NotBeNull("الأجر بيتسجل على أمر إنتاج مربوط");
+        var wages = await Db().ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == poId!.Value).SumAsync(l => l.Wage);
+        var figures = await DtfLabour.ByOrderAsync(Db(), new[] { (orderId, poId) }, _clock.Today, _clock.Today);
+        // بعد ما الأجر يتسجل: الفعلي هو الرقم في الاتنين (الخامات لسه تقديرية، فالصف بيفضل «estimated»).
+        figures[orderId].Source.Should().Be(DtfLabourFigure.Actual);
+        rowAfter.Labor.Should().Be(wages);
+        sectionAfter.Labour.Should().Be(rowAfter.Labor, "بعد ما الأجر يتسجل، الاتنين بيقروا الفعلي");
+        // قاموس الشاشة: payroll / production / estimated / missing — الفعلي من سجلات الإنتاج = production.
+        sectionAfter.LabourSource.Should().Be("production");
+    }
+
+    /// <summary>
+    /// السبليميشن في جدول مستقل زي DTF — لازم يبقى له صف في تقرير الربحية، وميكنش مكتوب
+    /// في «أقسام مش داخلة التقرير» وهو داخل.
+    /// </summary>
+    [Fact]
+    public async Task Sublimation_order_shows_up_in_the_profitability_report()
+    {
+        var seed = await SeedAsync();
+        Db().SublimationOrders.Add(new SublimationOrder
+        {
+            OrderNumber = "SUB-TEST-1",
+            CustomerId = seed.CustomerId,
+            OrderDate = _clock.Today,
+            Status = SublimationStatus.Completed,
+            DesignName = "قماش مطبوع",
+            FabricMetres = 10m,
+            Revenue = 5000m,
+            MaterialsCost = 2000m,
+            LabourCost = 500m,
+            ExpensesCost = 300m,
+            WasteCost = 100m
+        });
+        await Db().SaveChangesAsync();
+
+        var report = await new ReportsAnalyticsService(Db(), _clock)
+            .ProfitabilityAsync(_clock.Today, _clock.Today);
+
+        var row = report.Rows.Should().ContainSingle(r => r.OrderNumber == "SUB-TEST-1").Subject;
+        row.Revenue.Should().Be(5000m);
+        row.Cost.Should().Be(2900m);
+        row.Profit.Should().Be(2100m);
+        report.Missing.Should().NotContain(Departments.TitleAr(Departments.Sub));
+    }
+
     [Fact]
     public async Task Sheet_log_posts_a_real_stock_issue_and_lands_in_the_order_cost()
     {
@@ -237,7 +381,13 @@ public sealed class DtfDepartmentTests : IDisposable
 
         var order = await Db().DtfOrders.FirstAsync(o => o.Id == orderId);
         order.ActualMaterialsCost.Should().Be(logged.Value.IssuedCost);
-        order.EstimatedCostTotal.Should().Be(costBefore + logged.Value.IssuedCost);
+        // الصرف الفعلي بدل تقدير الخامات مش فوقه: إجمالي الأمر = مجموع سطوره، وبنود الخامات
+        // التقديرية بتتصفّر. قبل كده كان الفحص بيتوقع تقدير + فعلي مع بعض (خامات محسوبة مرتين).
+        var linesAfter = await Db().DtfOrderCostLines.AsNoTracking().Where(l => l.OrderId == orderId).ToListAsync();
+        order.EstimatedCostTotal.Should().Be(RoundingPolicy.Money(linesAfter.Sum(l => l.Amount)));
+        linesAfter.Where(l => DtfCostCategory.Materials.Contains(l.Category))
+            .Should().OnlyContain(l => l.Amount == 0m);
+        order.EstimatedCostTotal.Should().BeLessThan(costBefore + logged.Value.IssuedCost);
         (await Db().DtfOrderCostLines.CountAsync(l => l.OrderId == orderId && l.Category == "material_issue"))
             .Should().Be(1);
 

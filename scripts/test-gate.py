@@ -34,6 +34,27 @@ CORE_GROUPS = ["Payroll", "Accounting", "License", "Sales", "Inventory"]
 # مشروع التكامل: أغلب مجموعات العمل الأساسية بتتغطى فيه. غيابه من ملفات الـtrx
 # معناه إن الران ده مشاريع وحدات بس (زي الـPR)، مش إن المجموعة اتشالت.
 INTEGRATION_ASSEMBLY = "AllamErp.Integration.Tests"
+# المشاريع المتوقعة في الران، مكتوبة صريحة. غياب أي واحد منهم = فشل بالاسم،
+# مش تحذير: المشروع اللي مالوش trx معناه تستاته ماشتغلتش، ومحدش شافها.
+EXPECTED_UNIT_PROJECTS = [
+    "AllamErp.Domain.Tests",
+    "AllamErp.Application.Tests",
+    "AllamErp.Wpf.Tests",
+    "Allam.Separation.Tests",
+]
+EXPECTED_FULL_PROJECTS = EXPECTED_UNIT_PROJECTS + [INTEGRATION_ASSEMBLY]
+
+
+def expected_projects():
+    """المشاريع المتوقعة حسب نوع الران: الـPR وحدات، وmain الحل الكامل."""
+    override = os.environ.get("GATE_EXPECTED_PROJECTS", "").strip()
+    if override:
+        return [p.strip() for p in override.split(",") if p.strip()]
+    if os.environ.get("GITHUB_EVENT_NAME", "") == "pull_request":
+        return list(EXPECTED_UNIT_PROJECTS)
+    return list(EXPECTED_FULL_PROJECTS)
+
+
 NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 FAILED_OUTCOMES = ("Failed", "Error", "Timeout", "Aborted")
 SKIPPED_OUTCOMES = ("NotExecuted", "Inconclusive")
@@ -134,8 +155,17 @@ def main():
     out(f"{INTEGRATION_ASSEMBLY}: {'موجود' if integration_ran else 'مش في الران ده'} — "
         f"{'الشرط الصارم على المجموعات' if integration_ran else 'المجموعة الغايبة تحذير مش فشل'}")
 
+    expected = expected_projects()
+    present = {name.lower() for name in per_assembly}
+    out(f"expected projects ({len(expected)}): {', '.join(expected)}")
+    missing = [p for p in expected if p.lower() not in present]
+    for project in missing:
+        out(f"::error::مشروع تست متوقع مالوش trx — تستاته ماشتغلتش في الران ده: {project}")
+
     problems = []
     warnings = []
+    if missing:
+        problems.append(f"مشاريع تست متوقعة ماشتغلتش: {', '.join(missing)}")
     if total == 0:
         problems.append("صفر اختبارات في التقرير")
 

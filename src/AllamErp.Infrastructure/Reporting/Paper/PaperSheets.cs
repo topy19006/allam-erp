@@ -319,7 +319,8 @@ public static class PaperSheets
     /// الارتفاع محسوب من عدد السطور الفعلية.
     /// </summary>
     private static void NotesFill(IContainer container, string title, string? text, int rows,
-        float ceilingMm, float rowMm = 5.2f, float minMm = 14f, float maxMm = 150f)
+        // نفس سقف أمر التشغيل (٤٥مم): صندوق بيملأ الفراغ بيزق التوقيعات لصفحة تانية.
+        float ceilingMm, float rowMm = 5.2f, float minMm = 14f, float maxMm = 45f)
     {
         var height = Math.Clamp(ceilingMm - (rows * rowMm), minMm, maxMm);
         AllamPaperV2.Notes(container, title, text, height);

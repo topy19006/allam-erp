@@ -32,7 +32,12 @@ public partial class ShellWindow : Window
 
         // آخر حجم وموضع قفل بيهم المستخدم — البرنامج يفتح زي ما سابه.
         AllamErp.Wpf.Services.WindowBounds.Restore(this);
-        SizeChanged += (_, _) => _viewModel.SetAutoCompact(ActualWidth < 1100);
+        SizeChanged += (_, _) =>
+        {
+            _viewModel.SetAutoCompact(ActualWidth < 1100);
+            // السقف نسبة من ارتفاع النافذة: بيتغيّر مع التصغير والتكبير.
+            ApplyNotificationReserve();
+        };
 
         // نهاية قياس الإقلاع: أول لحظة الواجهة بتبقى فاضية بعد ما النافذة اتعرضت — يعني الشاشة
         // الرئيسية جاهزة للاستخدام فعلاً، مش مجرد إن النافذة اتفتحت.
@@ -205,10 +210,30 @@ public partial class ShellWindow : Window
     /// الشل بيسيب مساحة تحت المحتوى القابل للسكرول بقدر ارتفاع ستاك الإشعارات،
     /// عشان أي زرار في آخر الشاشة مايفضلش مستخبي تحت الإشعارات.
     /// </summary>
+    private double _notificationStackHeight;
+
     private void OnNotificationStackHeight(object? sender, double height)
     {
+        _notificationStackHeight = height;
+        ApplyNotificationReserve();
+    }
+
+    /// <summary>
+    /// المحجوز تحت المحتوى بقدر ارتفاع الستاك، بس بسقف ٢٥٪ من ارتفاع النافذة (بحد أدنى ١٦٠px).
+    /// من غير السقف ده ٣ كروت كانت بتحجز ٣٩٤px من ٩٠٠ — ٤٤٪ من الشاشة — والمحتوى بيتحصر
+    /// في ٥٠٦px، فجداول بتعرض صفّين ورسايل بتتقص. الستاك نفسه بيسكرول جوه السقف ده،
+    /// فمفيش تنبيه بيضيع ومفيش محتوى بيتغطى.
+    /// </summary>
+    private void ApplyNotificationReserve()
+    {
+        var budget = _notificationStackHeight <= 0d
+            ? 0d
+            : Math.Min(_notificationStackHeight, Math.Max(160d, ActualHeight * 0.25));
+
+        Notifications.MaxStackHeight = budget;
+
         var padding = (Thickness)FindResource("PagePadding");
-        var bottom = padding.Bottom + (height > 0d ? height + 12d : 0d);
+        var bottom = padding.Bottom + (budget > 0d ? budget + 12d : 0d);
         var margin = new Thickness(padding.Left, padding.Top, padding.Right, bottom);
         ScreenHost.Margin = margin;
         ScreenGhost.Margin = margin;

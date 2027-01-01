@@ -132,7 +132,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش فروق تعرضها"
+                <ui:EmptyState Grid.Row="1" Title="مفيش فروق تعرضها"
                                Hint="اختار أمر شراء من فوق — الكمية والسعر في الأمر والاستلام والفاتورة هيظهروا هنا سطر بسطر."
                                ActionText="امسح البحث"
                                ActionCommand="{Binding ClearSearchCommand}"
@@ -188,7 +188,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش فواتير على الأمر ده"
+                <ui:EmptyState Grid.Row="1" Title="مفيش فواتير على الأمر ده"
                                Hint="لما تسجّل فاتورة مورد على أمر الشراء المختار، هتظهر هنا وتقدر تعتمد فروقها."
                                Visibility="{Binding Bills.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>

@@ -73,7 +73,7 @@ public sealed class ItemService
     }
 
     public async Task<Result<Item>> UpdateAsync(int itemId, ItemDraft draft,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool allowBelowCost = false)
     {
         if (!_currentUser.HasPermission(Modules.Items, PermissionAction.Edit))
             return Result.Failure<Item>(new Error("item.permission", "لا تملك صلاحية تعديل الأصناف"));
@@ -100,8 +100,9 @@ public sealed class ItemService
         if (RoundingPolicy.Money(draft.SalePrice) != item.SalePrice ||
             RoundingPolicy.Money(draft.AvgCost) != item.AvgCost)
         {
+            // الحماية بتتفعّل افتراضيًا، والتجاوز بييجي من شاشة الصنف بعد ما المستخدم يشوف الفرق ويوافق.
             var prices = await _prices.UpdatePricesAsync(itemId, draft.SalePrice, draft.AvgCost,
-                draft.ChangeReason, cancellationToken);
+                draft.ChangeReason, allowBelowCost: allowBelowCost, cancellationToken: cancellationToken);
             if (prices.IsFailure) return Result.Failure<Item>(prices.Error);
             item = prices.Value;
         }

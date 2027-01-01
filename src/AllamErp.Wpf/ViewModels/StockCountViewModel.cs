@@ -151,9 +151,13 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     private readonly ICurrentUser _currentUser;
 
-    public StockCountViewModel(InventoryService inventory, IAppDbContext db, ICurrentUser currentUser)
+    private readonly InventoryQueryService _query;
+
+    public StockCountViewModel(InventoryService inventory, InventoryQueryService query, IAppDbContext db,
+        ICurrentUser currentUser)
     {
         _inventory = inventory;
+        _query = query;
         _db = db;
         _currentUser = currentUser;
         quickCount = UiState.GetBool("stockcount.quick");
@@ -167,6 +171,9 @@ public sealed partial class StockCountViewModel : ObservableObject
     [ObservableProperty] private string countDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private bool isBlind;
     [ObservableProperty] private string linesCount = "0";
+
+    /// <summary>من أصناف الشيت، اللي ليه رصيد فعلي في المخزن — الشجرة بتعدّ دول بس.</summary>
+    [ObservableProperty] private string inStockCount = "0";
     [ObservableProperty] private string differencesCount = "0";
     [ObservableProperty] private string lastSession = "—";
     [ObservableProperty] private string? message;
@@ -195,10 +202,10 @@ public sealed partial class StockCountViewModel : ObservableObject
         try
         {
             Warehouses.Clear();
-            foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
-                         .OrderBy(w => w.Id).ToListAsync())
+            // نفس مصدر القايمة في باقي الشاشات: مرتّبة بالكود ومقيّدة بنطاق المستخدم.
+            foreach (var warehouse in await _query.WarehousesAsync())
             {
-                Warehouses.Add(new CountWarehouseOption(warehouse.Id, warehouse.NameAr));
+                Warehouses.Add(new CountWarehouseOption(warehouse.Id, warehouse.Name));
             }
 
             SelectedWarehouse ??= Warehouses.FirstOrDefault();
@@ -260,6 +267,8 @@ public sealed partial class StockCountViewModel : ObservableObject
 
         LastSession = last ?? "—";
         LinesCount = _all.Count.ToString("N0", CultureInfo.InvariantCulture);
+        // نفس التمييز اللي في شجرة المخازن: «صنف برصيد» ≠ «صنف ليه صف في المخزن».
+        InStockCount = _all.Count(l => l.SystemQty != 0m).ToString("N0", CultureInfo.InvariantCulture);
         ApplyFilter();
         RecalculateTotals();
     }

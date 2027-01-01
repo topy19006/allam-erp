@@ -398,8 +398,7 @@
                             <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource CardTitle}"
                                        Margin="0,0,0,8" />
                             <ui:EmptyState Title="مفيش عمال مطلوبين دلوقتي"
-                                           Hint="لما مرحلة مفتوحة تحتاج عمال، هيظهروا هنا بأسمائهم وسعر قطعتهم."
-                                           MinHeight="150" Padding="16"
+                                           Hint="لما مرحلة مفتوحة تحتاج عمال، هيظهروا هنا بأسمائهم وسعر قطعتهم." Padding="16"
                                            Visibility="{Binding TodayWorkers.Count, Converter={StaticResource EmptyCollection}}" />
                             <DataGrid ItemsSource="{Binding TodayWorkers}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"

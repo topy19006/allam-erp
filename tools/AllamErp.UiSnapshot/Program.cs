@@ -37,6 +37,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // التكبير (DPI) لازم يتعرف قبل أي نافذة: WPF بيشتغل بالـDIP وSetWindowPos بالبكسل
+        // الفيزيائي، وعلى runner بتكبير ١٢٠٪ كان الطلب ١٩٢٠ بينفّذ ١٩٢٠ بكسل = ١٦٠٠ DIP،
+        // فاللقطة بتطلع أصغر من اللي مكتوب عليها وكل حكم بصري بيتبني على مقاس غلط.
+        TryEnablePerMonitorDpiAwareness();
+
         // السجل بيتقرأ في CI وفي المراجعة، والعربي لازم يطلع عربي مش علامات استفهام.
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -1015,11 +1020,18 @@ public static class Program
         // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
         // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var dpiScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+        var chromeDip = MeasureChrome(window);
         // المقاس المطلوب هو مقاس **المحتوى** (زي ما المستخدم شايفه)، والنافذة بتحمل شريط عنوان
         // فوقه. من غير التعويض ده كانت اللقطة بتطلع أقل من المطلوب بـChromeHeight (١٠٤٩ بدل ١٠٨٠)
         // والباقي بيتقص من تحت. بنزوّد ارتفاع النافذة بقدر الشريط عشان المحتوى يبقى بالمقاس بالظبط.
-        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height + ChromeHeight, 0x0004 | 0x0010);
+        // SetWindowPos بياخد بيكسل فيزيائي، والمقاسات اللي فوق بالـDIP — بنحوّل صريح.
+        var physicalWidth = (int)Math.Round(width * dpiScale);
+        var physicalHeight = (int)Math.Round((height + chromeDip) * dpiScale);
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, physicalWidth, physicalHeight, 0x0004 | 0x0010);
         Pump(500);
+        Log($"DPI|scale={dpiScale:0.###}|requested={width}x{height}|chrome={chromeDip}|"
+            + $"actual_client={(int)Math.Round(window.ActualWidth)}x{(int)Math.Round(window.ActualHeight)}");
         Log($"window forced to {width}x{height + ChromeHeight} (client {width}x{height}), "
             + $"actual {window.ActualWidth}x{window.ActualHeight}");
 
@@ -2286,7 +2298,10 @@ public static class Program
                 if (Math.Abs(window.ActualHeight - (height + chrome)) > 1)
                 {
                     var forceHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0, width, height + chrome, 0x0004 | 0x0010);
+                    var forceScale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0,
+                        (int)Math.Round(width * forceScale), (int)Math.Round((height + chrome) * forceScale),
+                        0x0004 | 0x0010);
                     Pump(300);
                 }
             }
@@ -2362,6 +2377,17 @@ public static class Program
                 var host = exactHost;
                 host.Measure(new Size(width, height));
                 host.Arrange(new Rect(0, 0, width, height));
+
+                var actualW = (int)Math.Round(host.ActualWidth);
+                var actualH = (int)Math.Round(host.ActualHeight);
+                Log($"SIZE|exact|requested={width}x{height}|actual={actualW}x{actualH}|dpi={VisualTreeHelper.GetDpi(host).DpiScaleX:0.###}");
+                if (Math.Abs(actualW - width) > 2 || Math.Abs(actualH - height) > 2)
+                {
+                    // الران يفشل بدل ما يطلع لقطة مضلّلة — الحكم على مقاس غلط أسوأ من مفيش لقطة.
+                    throw new InvalidOperationException(
+                        $"SIZE|mismatch|requested={width}x{height}|actual={actualW}x{actualH} — "
+                        + "اللقطة مش بالمقاس المطلوب، فالحكم البصري عليها مش موثوق");
+                }
                 host.UpdateLayout();
                 Pump(200);
 
@@ -2998,6 +3024,19 @@ public static class Program
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         if (await db.ProductionOrders.AnyAsync()) return;
 
+        // البذر بيتصرّف كمدير النظام: مسارات البرنامج الحقيقية (تحصيل، ترحيل مخزون) بتتحقق من
+        // الصلاحيات، ومن غير الجلسة دي بترجع «لا تملك صلاحية» والبذر يبان كأنه ناقص.
+        var seedUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        seedUser.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            FullName = "مدير النظام",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = Modules.All.ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+
         var demoCustomers = new[]
         {
             "شركة النيل للملابس", "مصنع الشروق للملابس", "مصنع الدلتا للطباعة", "مؤسسة الرياض للتجارة"
@@ -3211,6 +3250,15 @@ public static class Program
         // سعر بيع الصنف هو المصدر: الفواتير بتبيعه بالسعر ده، والهامش بيتحسب منه.
         // قبل كده كان SalePrice = التكلفة × ١٫٦ (١٤٧٫٢ للتيشيرت) والفواتير بتبيعه ٢٣١ — رقمين لنفس الصنف.
         const decimal demoUnitPrice = 231m;
+        // سعر لكل صنف تام من تكلفته بهامش مختلف. سعر واحد للكل (٢٣١) كان بيخلّي كل تقارير
+        // الربحية تطلع نفس الهامش ٦٠٫١٧٪ — صح حسابيًا وغلط واقعيًا، وبيخفي أي عيب في التكلفة.
+        var fgPrices = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["FG-101"] = 231m,   // تكلفة ٩٢  → هامش ٦٠٪
+            ["FG-102"] = 252m,   // تكلفة ٩٢  → هامش ٦٣٪
+            ["FG-118"] = 470m,   // تكلفة ٢٨٥ → هامش ٣٩٪
+            ["FG-125"] = 720m    // تكلفة ٤١٠ → هامش ٤٣٪
+        };
         var items = new[]
         {
             ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
@@ -3242,15 +3290,15 @@ public static class Program
                     AvgCost = cost,
                     MinQty = minQty,
                     BaseUnit = unit,
-                    SalePrice = sku.StartsWith("FG-", StringComparison.Ordinal) ? demoUnitPrice : Math.Round(cost * 1.6m, 2)
+                    SalePrice = fgPrices.TryGetValue(sku, out var fgPrice) ? fgPrice : Math.Round(cost * 1.6m, 2)
                 };
                 db.Items.Add(item);
                 await db.SaveChangesAsync();
             }
-            else if (sku.StartsWith("FG-", StringComparison.Ordinal) && item.SalePrice != demoUnitPrice)
+            else if (fgPrices.TryGetValue(sku, out var targetPrice) && item.SalePrice != targetPrice)
             {
-                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الفواتير.
-                item.SalePrice = demoUnitPrice;
+                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الصنف.
+                item.SalePrice = targetPrice;
                 await db.SaveChangesAsync();
             }
 
@@ -3303,37 +3351,47 @@ public static class Program
         // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
         // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
         var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
-        var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
 
+        // الفواتير بتتباع على الأصناف التامة الأربعة بالتبادل — قبل كده كل الفواتير كانت
+        // على FG-101 بس، فكل سطر بيع بيطلع نفس الهامش ومحدش يقدر يفرّق بين عيب تكلفة وهامش ثابت.
+        var fgSkus = new[] { "FG-101", "FG-102", "FG-118", "FG-125" };
+        var invoiceSeq = 0;
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
+            // المؤشر بيتحسب قبل الاستعلام: شجرة تعبير EF مابتقبلش `invoiceSeq++` جواها (CS0832).
+            var fgSku = fgSkus[invoiceSeq++ % fgSkus.Length];
+            var fgItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == fgSku);
+            var unitPrice = fgItem?.SalePrice ?? demoUnitPrice;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
-            var lineQty = Math.Max(1, (int)(spec.Total / 120m));
+            var lineQty = Math.Max(1, (int)(spec.Total / Math.Max(1m, unitPrice)));
             // سعر البيع ٢٣١ مش ١٢٠: بالتكلفة الحقيقية (٩٢ للتيشيرت) الإيراد القديم (٣٢٠٬٤٠٠)
             // كان أقل من التكلفة + المصروفات + الرواتب، فالديمو كان بيخسر.
-            var lineTotal = lineQty * demoUnitPrice;
+            var lineTotal = lineQty * unitPrice;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
                 CustomerId = customers[spec.CustomerIndex % customers.Count].Id,
                 InvoiceDate = today.AddDays(-spec.DayOffset),
                 DueDate = today.AddDays(15 - spec.DayOffset),
-                Status = spec.Status,
+                // الحالة بتبدأ «صادرة» والتحصيل اللي تحت هو اللي بيحوّلها مدفوعة/مدفوعة جزئيًا —
+                // إنشاء فاتورة «مدفوعة» بمبلغ مدفوع صفر كان بيخلي الحالة تكدب على الأرقام.
+                Status = InvoiceStatus.Issued,
                 Subtotal = lineTotal,
                 Total = lineTotal,
-                PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
+                PaidAmount = 0m
             };
-            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount, lineQty * soldItemCost));
+            var paid = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal);
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, paid, lineQty * (fgItem?.AvgCost ?? 0m)));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
-            // الفاتورة المدفوعة لازم يكون ليها **مستند** بتاريخها: سند قبض مربوط بالفاتورة.
-            // قبل كده كان PaidAmount بيتكتب لوحده، فالكشف وأعمار الديون (اللي بيقروا مستندات مؤرخة)
-            // كانوا بيعرضوا العميل مدين بمبلغ دفعه فعلًا — والفحص كان بيطلع تحذير في بيانات العرض نفسها.
-            var paid = invoice.PaidAmount;
+            // التحصيل بيمشي على مسار البرنامج نفسه: CollectAllocatedAsync بيوزّع المبلغ على
+            // الفواتير، بيعمل InvoicePayment، بيسجّل سند وقيد. قبل كده كان السيدر بيكتب سند
+            // وتخصيص وPaidAmount بإيده — فكارت «التحصيل» في لوحة المالك (اللي بيجمع صفوف
+            // InvoicePayments) كان بيقول صفر، والسندات موجودة.
             if (paid > 0m)
             {
                 // الخزينة جزء من بيانات العرض: لو مش موجودة بنعملها بدل ما البذر يفشل.
@@ -3344,29 +3402,13 @@ public static class Program
                     db.CashBoxes.Add(cashBox);
                     await db.SaveChangesAsync();
                 }
-                var receipt = new Voucher
-                {
-                    VoucherNumber = $"RV-DEMO-{invoice.InvoiceNumber}",
-                    VoucherType = "receipt",
-                    CashBoxId = cashBox.Id,
-                    PartyType = "customer",
-                    PartyId = invoice.CustomerId,
-                    Amount = paid,
-                    CurrencyCode = CurrencyCodes.Base,
-                    FxRate = 1m,
-                    BaseAmount = paid,
-                    PaymentMethod = "cash",
-                    VoucherDate = invoice.InvoiceDate,
-                    Status = "posted",
-                    CreatedAt = DateTime.UtcNow
-                };
-                db.Vouchers.Add(receipt);
-                await db.SaveChangesAsync();
-                db.VoucherAllocations.Add(new VoucherAllocation
-                {
-                    VoucherId = receipt.Id, TargetType = "invoice", TargetId = invoice.Id, Amount = paid
-                });
-                await db.SaveChangesAsync();
+
+                var collect = await scope.ServiceProvider.GetRequiredService<SalesService>().CollectAllocatedAsync(
+                    invoice.CustomerId, paid, invoice.InvoiceDate, "cash", cashBox.Id,
+                    $"RV-DEMO-{invoice.InvoiceNumber}", null,
+                    new[] { new AllocationRequest(invoice.Id, paid) });
+                if (collect.IsFailure)
+                    Log($"[ERR] collection seed FAILED {invoice.InvoiceNumber}: {collect.Error?.Code} {collect.Error?.Message}");
             }
 
             // الرصيد مشتق من المستندات: السيدر بيكتب فاتورة وسند قبض، فلازم يحرّك الرصيد
@@ -3376,16 +3418,16 @@ public static class Program
 
             // السطر مربوط بصنف حقيقي: من غيره تقرير الأصناف بيرجّع صفر (الكويري بيفلتر
             // ItemId IS NOT NULL) وتكلفة البضاعة المباعة تبقى صفر فالربح = الإيراد.
-            var finishedItem = await db.Items.FirstOrDefaultAsync(x => x.Sku == "FG-101");
+            var finishedItem = fgItem;
             var cogsUnitCost = finishedItem?.AvgCost ?? 0m;
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
                 LineNo = 1,
                 ItemId = finishedItem?.Id,
-                Description = "تيشيرت قطن — أبيض",
+                Description = finishedItem?.Name ?? "تيشيرت قطن — أبيض",
                 Qty = lineQty,
-                UnitPrice = demoUnitPrice,
+                UnitPrice = unitPrice,
                 Net = lineTotal,
                 Total = lineTotal
             });
@@ -3496,10 +3538,15 @@ public static class Program
             // الرصيد من المستندات نفسها.
             var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
                 .Select(x => x.Id).ToListAsync();
-            supplier.Balance = receiptIds.Count == 0
-                ? 0m
-                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
-                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            // الجمع في الذاكرة مش في SQL: ضرب عمودين عشريين جوه الاستعلام بيتخطى محوّل
+            // القيمة (الأعمدة مخزّنة INTEGER ×10^4) فيرجّع رقم ×10٬000 — رصيد المورد
+            // بيطلع ٩٫٣ مليار بدل ٩٣٠ ألف، والرقم بيتسرّب لكل شاشة بتقرا المستحق.
+            var receiptLines = receiptIds.Count == 0
+                ? new List<(decimal Qty, decimal Price)>()
+                : (await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                        .Select(l => new { l.AcceptedQty, l.UnitPrice }).ToListAsync())
+                    .Select(l => (Qty: l.AcceptedQty, Price: l.UnitPrice)).ToList();
+            supplier.Balance = receiptLines.Sum(l => l.Qty * l.Price);
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
             supplierBalances.Add(supplier.Balance);
@@ -3615,8 +3662,8 @@ public static class Program
         foreach (var doc in invoiceDocs)
         {
             entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
-            if (doc.Paid > 0m)
-                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+            // سطر التحصيل مابيتكتبش هنا: CollectAllocatedAsync بيرحّل قيده بنفسه (خزنة/عملاء).
+            // كتابته هنا كمان كانت بتعمل قيدين لنفس التحصيل.
         }
 
         // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
@@ -3624,9 +3671,13 @@ public static class Program
         // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
         var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
         var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
-        var stockValue = await db.StockBalances
-            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
-            .SumAsync();
+        // نفس عيب رصيد المورد فوق: ضرب عمودين عشريين جوه SQL بيتخطى محوّل القيمة
+        // (الأعمدة INTEGER ×10^4) فيرجّع ×10٬000، والرقم بيدخل قيد «فاتورة مورد — خامات»
+        // مدين 1310 ودائن 2110 بنفس القيمة المكبّرة. الجمع في الذاكرة.
+        var stockRows = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+            .ToListAsync();
+        var stockValue = stockRows.Sum(r => r.Qty * r.AvgCost);
         var soldCost = invoiceDocs.Sum(d => d.Cost);
         const decimal openingInventory = 250000m;
         stockValue -= plannedIssueValue;
@@ -4426,6 +4477,41 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
+
+    /// <summary>
+    /// بيسجّل التطبيق Per-Monitor DPI Aware V2. من غيره ويندوز بيكبّر النافذة بنفسه،
+    /// والمقاسات اللي بنحسبها بالـDIP مش بتطابق البكسل اللي بيتصور.
+    /// </summary>
+    private static void TryEnablePerMonitorDpiAwareness()
+    {
+        try
+        {
+            // -4 = DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+        }
+        catch (Exception ex) { Log("DPI|awareness failed|" + ex.Message); }
+
+        try { SetProcessDPIAware(); }
+        catch (Exception ex) { Log("DPI|system awareness failed|" + ex.Message); }
+    }
+
+    /// <summary>شريط العنوان بالسنتيمتر الحقيقي — الثابت ٣١ كان مقاس جهاز واحد بتكبير ١٠٠٪.</summary>
+    private static int MeasureChrome(Window window)
+    {
+        if (window.Content is FrameworkElement content && content.ActualHeight > 0 && window.ActualHeight > 0)
+        {
+            var measured = (int)Math.Round(window.ActualHeight - content.ActualHeight);
+            if (measured is > 0 and < 200) return measured;
+        }
+
+        return ChromeHeight;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetProcessDPIAware();
     /// <summary>ديكشنريّات الثيم اللي App.xaml بيدمجها — بتتقري من الملف نفسه مش من قايمة مكتوبة بإيد.</summary>
     private static List<string> AppXamlThemeDictionaries()
     {

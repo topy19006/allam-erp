@@ -300,7 +300,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="3" MinHeight="220" Title="مفيش أوامر شراء في الفترة دي"
+                    <ui:EmptyState Grid.Row="3" Title="مفيش أوامر شراء في الفترة دي"
                                    Hint="غيّر الفلتر أو ابدأ بأمر شراء جديد — الأوامر هتظهر هنا بالحالة والمتبقي للتوريد."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 

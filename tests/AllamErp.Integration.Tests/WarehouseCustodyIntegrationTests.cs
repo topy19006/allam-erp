@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
@@ -272,6 +273,164 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
         list[custodyIndex - 1].KindLabel.Should().Be("السبليميشن");
         list[custodyIndex - 1].Depth.Should().Be(1);
         list.Count(r => r.IsCustodyLine).Should().Be(1);
+    }
+
+    /// <summary>
+    /// السجل الوحيد لوجود أي مخزن هو جدول المخازن: شاشة ضبط الشجرة وشجرة الأرصدة
+    /// وفلتر المخزن في الجرد كلهم بيقرأوا نفس الصفوف. مخزن الأمانة كان قبل كده
+    /// سطر ثابت في كود الشجرة، فماكانش ليه تعريف ولا فلتر.
+    /// </summary>
+    [Fact]
+    public async Task Warehouse_registry_is_the_only_definition_and_the_custody_line_comes_from_it()
+    {
+        var custody = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Custody);
+        var central = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Central);
+
+        custody.Code.Should().Be("CUSTODY");
+        custody.IsDeleted.Should().BeFalse();
+        custody.ParentWarehouseId.Should().Be(central.Id);
+
+        var setupRows = await Service<WarehouseTreeService>().RowsAsync();
+        setupRows.Should().Contain(r => r.Id == custody.Id && r.KindLabel == "أمانة عملاء");
+
+        var filterList = await Service<WarehouseService>().ListAsync();
+        filterList.Should().Contain(w => w.Id == custody.Id);
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+        var custodyLine = tree.Rows.Single(r => r.IsCustodyLine);
+        custodyLine.WarehouseId.Should().Be(custody.Id);
+        custodyLine.Code.Should().Be(custody.Code);
+        custodyLine.Name.Should().Be(custody.NameAr);
+        custodyLine.Value.Should().Be(0m);
+    }
+
+    /// <summary>أي مخزن عليه رصيد لازم يبقى ليه سطر في الشجرة — التام والهالك بقوا سطرين مش سطر مدموج.</summary>
+    [Fact]
+    public async Task Every_warehouse_that_holds_a_balance_gets_its_own_row()
+    {
+        var finished = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Finished);
+        var scrap = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Scrap);
+
+        Db.StockBalances.AddRange(
+            new StockBalance { ItemId = _itemId, WarehouseId = finished.Id, Qty = 5m, UpdatedAt = DateTime.UtcNow },
+            new StockBalance { ItemId = _itemId, WarehouseId = scrap.Id, Qty = 2m, UpdatedAt = DateTime.UtcNow });
+        await Db.SaveChangesAsync();
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+
+        tree.Rows.Should().Contain(r => r.WarehouseId == finished.Id && r.Qty == 5m);
+        tree.Rows.Should().Contain(r => r.WarehouseId == scrap.Id && r.Qty == 2m);
+        tree.Rows.Where(r => r.Depth == 1).Sum(r => r.Qty).Should().Be(tree.Rows[0].Qty);
+    }
+
+    /// <summary>
+    /// مخزن رصيده صفر لازم يظهر في الأرصدة زي التام والهالك والأمانة — الإخفاء بيخلّي
+    /// المستخدم يفتكر إن إنشاء المخزن فشل.
+    /// </summary>
+    [Fact]
+    public async Task A_zero_stock_warehouse_still_gets_a_row_in_the_balances_tree()
+    {
+        var odd = new Warehouse { Code = "WH-EMPTY", NameAr = "مخزن لسه فاضي", Kind = "raw" };
+        Db.Warehouses.Add(odd);
+        await Db.SaveChangesAsync();
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+
+        tree.Rows.Should().Contain(r => r.WarehouseId == odd.Id && r.Qty == 0m && r.ItemCount == 0);
+        tree.Rows.Where(r => r.Depth == 1).Sum(r => r.Value).Should().Be(tree.CentralValue);
+    }
+
+    /// <summary>حذف مخزن الأمانة وأمتار العملاء مسجلة بيسيب أمتار من غير سطر — ممنوع.</summary>
+    [Fact]
+    public async Task Deleting_the_custody_warehouse_is_refused_while_customer_fabric_is_recorded()
+    {
+        await Service<CustomerCustodyService>().ReceiveAsync(new ReceiveCustodyRequest(_customerId, "قطن", 150m, 2,
+            100m, new DateOnly(2026, 12, 25), _subId, null, null));
+
+        var custody = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Custody);
+        var result = await Service<WarehouseService>().DeleteAsync(custody.Id);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("warehouse.custody");
+        (await Db.Warehouses.AsNoTracking().SingleAsync(w => w.Id == custody.Id)).IsDeleted.Should().BeFalse();
+    }
+
+    /// <summary>مخزن بيتعمل مرة واحدة يظهر في التلات شاشات، ولما يتمسح يختفي من التلاتة.</summary>
+    [Fact]
+    public async Task A_warehouse_created_once_shows_everywhere_and_disappears_everywhere()
+    {
+        var created = await Service<WarehouseService>().CreateAsync(
+            new WarehouseDraft("WH-NEW", "مخزن جديد", WarehouseKinds.Garment, null, null));
+        created.IsSuccess.Should().BeTrue();
+        var id = created.Value.Id;
+
+        (await Service<WarehouseTreeService>().RowsAsync()).Should().Contain(r => r.Id == id);
+        (await Service<WarehouseService>().ListAsync()).Should().Contain(w => w.Id == id);
+
+        Db.StockBalances.Add(new StockBalance
+        {
+            ItemId = _itemId, WarehouseId = id, Qty = 3m, UpdatedAt = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+
+        (await Service<InventoryQueryService>().WarehouseTreeAsync()).Rows
+            .Should().Contain(r => r.WarehouseId == id && r.Qty == 3m);
+
+        // فيه رصيد: الحذف ممنوع
+        (await Service<WarehouseService>().DeleteAsync(id)).IsFailure.Should().BeTrue();
+
+        Db.StockBalances.Remove(await Db.StockBalances.SingleAsync(b => b.WarehouseId == id));
+        await Db.SaveChangesAsync();
+        (await Service<WarehouseService>().DeleteAsync(id)).IsSuccess.Should().BeTrue();
+
+        (await Service<WarehouseTreeService>().RowsAsync()).Should().NotContain(r => r.Id == id);
+        (await Service<InventoryQueryService>().WarehouseTreeAsync()).Rows.Should().NotContain(r => r.WarehouseId == id);
+        (await Service<WarehouseService>().ListAsync()).Should().NotContain(w => w.Id == id);
+    }
+
+    /// <summary>
+    /// مستخدم مقيّد بمخزن واحد: القوايم والشجرة بتضيق عليه، والعملية على مخزن تاني بترفض.
+    /// الاتنين لازم يبقوا صح — قايمة بتعرض حاجة العملية هترفضها بتخلّي المستخدم يفتكر البرنامج بايظ.
+    /// </summary>
+    [Fact]
+    public async Task A_restricted_user_sees_only_their_warehouse_and_cannot_operate_outside_it()
+    {
+        var garment = await Db.Warehouses.SingleAsync(w => w.Code == "GARMENT");
+        var printing = await Db.Warehouses.SingleAsync(w => w.Code == "PRINTING");
+
+        Db.AppSettings.Add(new AppSetting
+        {
+            Key = WarehouseScopeService.KeyFor(1), Value = garment.Id.ToString(), DataType = "string"
+        });
+        await Db.SaveChangesAsync();
+
+        var query = Service<InventoryQueryService>();
+        (await query.WarehousesAsync()).Select(w => w.Id).Should().Equal(garment.Id);
+        (await Service<WarehouseService>().ListAsync()).Select(w => w.Id).Should().Equal(garment.Id);
+        // شاشة ضبط الشجرة كاملة: دي اللي النطاق بيتحدد منها.
+        (await Service<WarehouseTreeService>().RowsAsync()).Count.Should().BeGreaterThan(1);
+
+        var tree = await query.WarehouseTreeAsync();
+        tree.Rows.Where(r => r.WarehouseId is not null).Select(r => r.WarehouseId!.Value)
+            .Distinct().Should().Equal(garment.Id);
+
+        // العملية على المخزن المسموح بتعدّي، وعلى مخزن برّه النطاق بترفض.
+        var scope = Service<WarehouseScopeService>();
+        (await scope.EnsureAccessAsync(garment.Id)).IsSuccess.Should().BeTrue();
+        var denied = await scope.EnsureAccessAsync(printing.Id);
+        denied.IsFailure.Should().BeTrue();
+        denied.Error.Code.Should().Be("scope.warehouse");
+
+        var supplier = new Supplier { Code = "S-SCOPE", Name = "مورد النطاق" };
+        Db.Suppliers.Add(supplier);
+        await Db.SaveChangesAsync();
+
+        var receipt = await Service<InventoryService>().ReceiveAsync(new ReceiptRequest(supplier.Id, printing.Id,
+            new DateOnly(2026, 12, 25), 0m,
+            new[] { new ReceiptLineRequest(_itemId, 5m, 5m, 0m, 10m) }));
+
+        receipt.IsFailure.Should().BeTrue();
+        receipt.Error.Code.Should().Be("scope.warehouse");
     }
 
     [Fact]

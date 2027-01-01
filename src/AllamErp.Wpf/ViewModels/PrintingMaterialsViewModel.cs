@@ -40,7 +40,13 @@ public sealed class PrintingMaterialItem : ObservableObject
     public string QtyLabel => QtyFormat.Value(Qty);
     public string MinLabel => QtyFormat.Value(MinQty);
     public string ValueLabel => (Qty * AvgCost).ToString("N2", CultureInfo.InvariantCulture);
-    public bool IsLow => MinQty > 0m && Qty < MinQty;
+    public bool IsLow => ItemStockStatus.NeedsAttention(ItemStockStatus.Of(Qty, MinQty));
+
+    /// <summary>رصيد صفر — «نافد» بلون تحذير أقوى من «منخفض».</summary>
+    public bool IsOutOfStock => ItemStockStatus.Of(Qty, MinQty) == ItemStockState.OutOfStock;
+
+    /// <summary>حالة الصنف من التعريف الواحد — نفس الاسم اللي في شاشة المخزون.</summary>
+    public string StatusLabel => ItemStockStatus.Label(Qty, MinQty);
 
     public MaterialKindOption Kind
     {
@@ -94,6 +100,9 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private string rowsLabel = "0";
     [ObservableProperty] private string lowLabel = "0";
+
+    /// <summary>عدد الخامات اللي محدش سجّل لها حد أدنى — «غير مقاسة»، مش «فوق الحد».</summary>
+    [ObservableProperty] private string noMinimumLabel = "—";
     [ObservableProperty] private string valueLabel = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
@@ -225,6 +234,12 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
 
         RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
         LowLabel = summary.LowCount.ToString("N0", CultureInfo.InvariantCulture);
+        // «0 تحت الحد» لوحدها بتتقري «كله تمام» — لازم يبان جنبها اللي مش مقاس أصلًا.
+        NoMinimumLabel = page.Total == 0
+            ? "—"
+            : summary.NoMinimumCount == 0
+                ? "كل الخامات لها حد أدنى"
+                : $"{summary.NoMinimumCount.ToString("N0", CultureInfo.InvariantCulture)} من غير حد أدنى متسجل";
         ValueLabel = summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
     }
 
@@ -240,7 +255,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             r.Sku, r.Name, Kinds.FirstOrDefault(k => k.Key == r.Kind)?.Label ?? r.Kind,
             r.Qty.ToString("N2", CultureInfo.InvariantCulture), r.MinQty.ToString("N2", CultureInfo.InvariantCulture),
             (r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture),
-            r.MinQty > 0m && r.Qty - r.MinQty < 0m ? "تحت الحد" : "متاح"
+            ItemStockStatus.Label(r.Qty, r.MinQty)
         }).ToList();
 
         var columns = new[]

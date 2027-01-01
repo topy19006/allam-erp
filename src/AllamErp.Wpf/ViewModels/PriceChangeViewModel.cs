@@ -256,6 +256,24 @@ public sealed partial class PriceChangeViewModel : ObservableObject
             var result = SaleKind
                 ? await _prices.UpdatePricesAsync(row.Id, value, null, Reason.Trim())
                 : await _prices.UpdatePricesAsync(row.Id, null, value, Reason.Trim());
+
+            // سعر بيع تحت التكلفة: رفض افتراضي، وتجاوز صريح بعد ما المستخدم يقرا الفرق والنسبة.
+            // الرفض المطلق كان هيقفل تصفية بضاعة أو عرض لعميل قديم — والقرار قراره، بس لازم يشوفه.
+            if (result.IsFailure && result.Error.Code == "price.belowCost")
+            {
+                var proceed = await Views.ConfirmDialog.AskAsync(null, "سعر بيع تحت التكلفة",
+                    result.Error.Message + "\n\nتحفظ السعر كده برضه؟", "أعرف، كمّل", danger: true);
+                if (!proceed)
+                {
+                    Message = result.Error.Message;
+                    return;
+                }
+
+                result = SaleKind
+                    ? await _prices.UpdatePricesAsync(row.Id, value, null, Reason.Trim(), allowBelowCost: true)
+                    : await _prices.UpdatePricesAsync(row.Id, null, value, Reason.Trim(), allowBelowCost: true);
+            }
+
             if (result.IsFailure)
             {
                 Message = result.Error.Message;

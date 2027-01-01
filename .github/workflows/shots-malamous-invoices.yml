@@ -23,7 +23,8 @@ permissions:
 # مايبقاش فيه ٤ تشغيلات على نفس الفرع وكل واحد بينشر فرع لقطات.
 concurrency:
   group: shots-malamous-invoices-${{ github.ref }}
-  cancel-in-progress: true
+  # إلغاء تلقائي للفروع والـPRs بس — dispatch أو schedule على main مايتلغيش لو انطلق تاني.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   shots:

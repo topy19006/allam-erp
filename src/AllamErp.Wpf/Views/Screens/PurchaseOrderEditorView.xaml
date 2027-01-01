@@ -264,7 +264,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش أوامر شراء محفوظة"
+                <ui:EmptyState Grid.Row="1" Title="مفيش أوامر شراء محفوظة"
                                Hint="أضف سطور الأمر واضغط «حفظ أمر الشراء» — الأمر بيتحفظ ويظهر هنا."
                                ActionText="امسح البحث"
                                ActionCommand="{Binding ClearSearchCommand}"

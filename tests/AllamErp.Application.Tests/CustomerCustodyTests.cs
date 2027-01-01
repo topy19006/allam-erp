@@ -51,7 +51,8 @@ public sealed class CustomerCustodyTests : IDisposable
         var central = new Warehouse { Code = "WH-C", NameAr = "المخزن المركزي", Kind = "raw" };
         var sewing = new Warehouse { Code = "WH-SEW", NameAr = "مخزن الخياطة", Kind = WarehouseKinds.Garment };
         var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبليميشن", Kind = WarehouseKinds.Sub };
-        _db.Warehouses.AddRange(central, sewing, sub);
+        var custody = new Warehouse { Code = "CUSTODY", NameAr = "أمانة عملاء", Kind = WarehouseKinds.Custody };
+        _db.Warehouses.AddRange(central, sewing, sub, custody);
         _db.SaveChanges();
         _centralId = central.Id;
         _sewingId = sewing.Id;
@@ -422,9 +423,11 @@ public sealed class CustomerCustodyTests : IDisposable
         tree.Balanced.Should().BeFalse();
         tree.GapValue.Should().Be(70m);
 
-        var own = tree.Rows.Single(r => r.Code == "CENTER-OWN");
+        // رصيد المركزي نفسه بقى سطر بمعرّف المخزن، مش سطر مركّب باسم ثابت في الكود.
+        var own = tree.Rows.Single(r => r.WarehouseId == _centralId && r.Depth == 1);
         own.Value.Should().Be(70m);
-        own.Depth.Should().Be(1);
+        own.Code.Should().Be("WH-C");
+        own.Role.Should().Be(WarehouseTreeRoles.Unclassified);
         (tree.BranchValue + tree.CentralOwnValue).Should().Be(tree.CentralValue);
     }
 
@@ -461,7 +464,10 @@ public sealed class CustomerCustodyTests : IDisposable
         tree.CentralOwnValue.Should().Be(83m);
         tree.CentralValue.Should().Be(133m);
         (tree.BranchValue + tree.CentralOwnValue).Should().Be(tree.CentralValue);
-        tree.Rows.Single(r => r.Code == "CENTER-OWN").Value.Should().Be(83m);
+        // التام والهالك كل واحد بسطر وبمعرّفه — قبل كده كانوا مدموجين في سطر واحد.
+        tree.Rows.Single(r => r.WarehouseId == finished.Id).Value.Should().Be(80m);
+        tree.Rows.Single(r => r.WarehouseId == scrap.Id).Value.Should().Be(3m);
+        tree.Rows.Count(r => r.Depth == 1 && r.Role == WarehouseTreeRoles.CentralOwned).Should().Be(2);
     }
 
     private async Task SeedStockAsync(int warehouseId, decimal qty, decimal cost)

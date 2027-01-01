@@ -48,7 +48,10 @@ public sealed class EmptyState : Border
     {
         CornerRadius = new CornerRadius(14);
         Padding = new Thickness(24);
-        MinHeight = 220;
+        // مفيش MinHeight هنا بقصد: أي أرضية ثابتة على المحتوى بتخليه يطلب ارتفاع أكبر من
+        // المساحة اللي الأب عنده، والأب بيقص. الارتفاع بييجي من المحتوى نفسه، والمساحة
+        // الإضافية بتتوزّع بالتمركز (StackPanel جوه Border بياخد ارتفاعه الطبيعي).
+        MinHeight = 0;
         SetResourceReference(BackgroundProperty, "CardBrush");
         SetResourceReference(BorderBrushProperty, "BorderBrushSofter");
         BorderThickness = new Thickness(1);
