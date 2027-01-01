@@ -66,10 +66,16 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
+                    <!-- عمودين صريحين: النسبة كانت بتترسم فوق العنوان لأن الاتنين في نفس الخلية،
+                         و«HorizontalAlignment=Left» في RTL بيرجع لليمين فبيقعوا على بعض. -->
                     <Grid>
-                        <TextBlock Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
-                                   HorizontalAlignment="Left" FlowDirection="LeftToRight" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
+                                   FlowDirection="LeftToRight" Margin="8,0,0,0" />
                     </Grid>
                     <ProgressBar Height="10" Margin="0,8,0,0" Minimum="0" Maximum="100"
                                  Value="{Binding ProgressPct, Mode=OneWay}"
@@ -93,7 +99,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Text="العميل" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
@@ -131,7 +137,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left" MinWidth="130"
                                  AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
