@@ -144,7 +144,12 @@ public sealed class SettlementService
 
         // الأجر المعتمد في المكافأة = الأساسي + البدل الثابت (نفس اللي المسير بيحسب عليه المخصص).
         var lastWage = RoundingPolicy.Money(employee.BaseSalaryOrRate + employee.FixedAllowance);
-        var years = EndOfServiceCalculator.YearsOfService(employee.HireDate, date);
+
+        // تاريخ تعيين فاضي (القيمة الافتراضية ٠٠٠١) كان هيدّي خدمة ٢٠٢٥ سنة ⇒ مكافأة بالسقف
+        // (٢٤ شهر). الرقم ده فلوس بتتدفع، فبنوقف المكافأة ونقول السبب في سطر على الشاشة،
+        // بدل ما نطلع رقم مقنع ومحدش يعرف منين جه.
+        var hireDateRecorded = employee.HireDate.Year >= 1900;
+        var years = hireDateRecorded ? EndOfServiceCalculator.YearsOfService(employee.HireDate, date) : 0m;
 
         var first5 = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
             EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken);
@@ -152,7 +157,9 @@ public sealed class SettlementService
             EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear, cancellationToken);
         var maxMonths = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
             EndOfServiceCalculator.DefaultMaxMonths, cancellationToken);
-        var award = EndOfServiceCalculator.Calculate(employee.HireDate, date, lastWage, first5, after5, maxMonths);
+        var award = hireDateRecorded
+            ? EndOfServiceCalculator.Calculate(employee.HireDate, date, lastWage, first5, after5, maxMonths)
+            : 0m;
 
         var leave = await _db.LeaveBalances.AsNoTracking()
             .FirstOrDefaultAsync(b => b.EmployeeId == employeeId && b.Year == date.Year, cancellationToken);
@@ -187,7 +194,10 @@ public sealed class SettlementService
         {
             new("راتب آخر شهر", lastWage, true),
             new($"بدل إجازات غير مستخدمة ({(leaveDays).ToString("N1", CultureInfo.InvariantCulture)} يوم)", leaveValue, true),
-            new($"مكافأة نهاية الخدمة ({(years).ToString("N2", CultureInfo.InvariantCulture)} سنة)", award, true),
+            new(hireDateRecorded
+                    ? $"مكافأة نهاية الخدمة ({(years).ToString("N2", CultureInfo.InvariantCulture)} سنة)"
+                    : "مكافأة نهاية الخدمة — تاريخ التعيين مش مسجّل، سجّله وأعد الحساب",
+                award, true),
             new("مكافآت معتمدة", bonuses, true),
             new("جزاءات معتمدة", penalties, false),
             new("سلف متبقية", loanRemaining, false),
