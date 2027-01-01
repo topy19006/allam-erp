@@ -195,9 +195,19 @@ public sealed class ReportsAnalyticsService
             .Select(o => new
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.JobName, o.QtyRequired, o.QtyProduced,
-                o.SellingPriceTotal, o.Status
+                o.SellingPriceTotal, o.Status, o.ProductionOrderId
             })
             .ToListAsync(cancellationToken);
+
+        // أمر DTF بيبقى له أمر إنتاج مربوط لما الأجر بيتسجل (DtfProductionOrderLinker). أمر الإنتاج
+        // ده بيظهر لوحده في التقرير من ProductionOrders بإيراد = سعر الأمر — فلو صف أمر DTF اتضاف
+        // من غير ما نستبعد المربوط، إيراد DTF وتكلفته بيتحسبوا مرتين. صف أمر DTF هو المصدر الوحيد.
+        var dtfLinkedOrderIds = dtfOrders.Where(o => o.ProductionOrderId is not null)
+            .Select(o => o.ProductionOrderId!.Value)
+            .Distinct()
+            .ToList();
+        if (dtfLinkedOrderIds.Count > 0)
+            orders = orders.Where(o => !dtfLinkedOrderIds.Contains(o.Id)).ToList();
 
         var dtfCostLines = await (from line in _db.DtfOrderCostLines
                                   join o in _db.DtfOrders on line.OrderId equals o.Id
