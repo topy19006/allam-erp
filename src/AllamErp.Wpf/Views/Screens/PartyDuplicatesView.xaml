@@ -67,7 +67,7 @@
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"
+                            <DataGridTextColumn MinWidth="96" Header="عدد" Binding="{Binding Count}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -124,10 +124,10 @@
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110"
+                                <DataGridTextColumn MinWidth="128" Header="الرصيد" Binding="{Binding Balance}" Width="110"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="90"
+                                <DataGridTextColumn MinWidth="96" Header="فواتير" Binding="{Binding Documents}" Width="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>

@@ -68,10 +68,10 @@
                                   Background="Transparent" BorderThickness="0" Height="360">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="100" />
-                                <DataGridTextColumn Header="داخل" Binding="{Binding Hired}" ElementStyle="{StaticResource NumericCell}" Width="80" />
-                                <DataGridTextColumn Header="خارج" Binding="{Binding Exited}" ElementStyle="{StaticResource NumericCell}" Width="80" />
-                                <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="110" />
-                                <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn MinWidth="112" Header="داخل" Binding="{Binding Hired}" ElementStyle="{StaticResource NumericCell}" Width="80" />
+                                <DataGridTextColumn MinWidth="112" Header="خارج" Binding="{Binding Exited}" ElementStyle="{StaticResource NumericCell}" Width="80" />
+                                <DataGridTextColumn MinWidth="112" Header="متوسط البقاء" Binding="{Binding Tenure}" ElementStyle="{StaticResource NumericCell}" Width="110" />
+                                <DataGridTextColumn MinWidth="96" Header="عدد العمال" Binding="{Binding Headcount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أسباب الخروج" Binding="{Binding Reasons}" Width="2*" MinWidth="160" />
                             </DataGrid.Columns>
                         </DataGrid>

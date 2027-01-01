@@ -272,13 +272,13 @@
                                   AutomationProperties.Name="أكتر المشاكل تكرارًا">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="*" />
-                                <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="60"
+                                <DataGridTextColumn MinWidth="96" Header="مرات" Binding="{Binding TimesLabel}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60"
+                                <DataGridTextColumn MinWidth="96" Header="كمية" Binding="{Binding QtyLabel}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="90"
+                                <DataGridTextColumn MinWidth="128" Header="تكلفة" Binding="{Binding CostLabel}" Width="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>

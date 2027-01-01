@@ -117,13 +117,13 @@
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="100" />
                                 <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="140" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="120"
+                                <DataGridTextColumn MinWidth="128" Header="وارد" Binding="{Binding In}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="صادر" Binding="{Binding Out}" Width="120"
+                                <DataGridTextColumn MinWidth="128" Header="صادر" Binding="{Binding Out}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110"
+                                <DataGridTextColumn MinWidth="128" Header="الرصيد" Binding="{Binding Balance}" Width="110"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
