@@ -309,4 +309,86 @@ public sealed class SilkStageProgressTests : IDisposable
         (afterUncancel[job.Id].Total - costs[job.Id].Total).Should().Be(40m,
             "الفرق بين الرقمين = مجموع السندات الملغية بالظبط (٤٠٫٠٠)، مش أي حاجة تانية");
     }
+
+    [Fact]
+    public async Task Stage_wage_follows_the_worker_rate_and_reaches_payroll()
+    {
+        var customer = await CustomerAsync("C-RATE");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var employee = new Employee
+        {
+            Code = "E-DRY", FullName = "عامل تجفيف", Department = "طباعة", Status = "active",
+            HireDate = _clock.Today
+        };
+        _db.Employees.Add(employee);
+        await _db.SaveChangesAsync();
+
+        var created = await silk.CreateAsync(Request(customer.Id, 200));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        // المراحل بتتعمل مع أمر الإنتاج المربوط، فبنقراها بعد الإنشاء.
+        var stage = await _db.ProductionStages.FirstAsync(s => s.Name == "تجفيف");
+        _db.EmployeeStageRates.Add(new EmployeeStageRate
+        {
+            EmployeeId = employee.Id, StageId = stage.Id, PieceRate = 0.5m
+        });
+        await _db.SaveChangesAsync();
+
+        // المستخدم اختار العامل وساب خانة الأجر صفر — الأجر لازم يرجع لسعر المرحلة بتاعه.
+        var logged = await silk.LogStageProductionAsync(job.Id, "تجفيف", 200, 200, 0, 0m, employee.Id, 0);
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        var orderId = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ProductionOrderId;
+        orderId.Should().NotBeNull();
+
+        var log = await _db.ProductionLogs.AsNoTracking().FirstAsync(l => l.ProductionOrderId == orderId!.Value);
+        log.EmployeeId.Should().Be(employee.Id, "المرحلة لازم تتسجل على العامل اللي اختاره المستخدم");
+        log.PieceRate.Should().Be(0.5m, "السعر بيرجع من EmployeeStageRates لما الخانة تبقى صفر");
+        log.Wage.Should().Be(100m, "٢٠٠ قطعة × ٠٫٥");
+
+        // نفس شرط المسير: سجلات العامل اللي ليه EmployeeId هي اللي بتتدفع.
+        var payable = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId == employee.Id)
+            .SumAsync(l => l.Wage);
+        payable.Should().Be(100m, "أجر المرحلة لازم يكون له صاحب — قبل كده كان بيتحسب في التكلفة ومايوصلش المسير");
+
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+        costs[job.Id].Labour.Should().Be(100m, "نفس الرقم في التكلفة وفي المسير — مش رقمين");
+    }
+
+    [Fact]
+    public async Task Job_status_follows_the_four_stages_and_only_finishing_completes_it()
+    {
+        var customer = await CustomerAsync("C-FLOW");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 200));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        async Task<string> StatusAsync() =>
+            (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).Status;
+
+        var prep = await silk.LogStageProductionAsync(job.Id, "تحضير", 200, 200, 0, 1m, null, 0);
+        prep.IsSuccess.Should().BeTrue(prep.IsFailure ? prep.Error.Message : string.Empty);
+        (await StatusAsync()).Should().Be(SilkStatus.ScreensPrep,
+            "تسجيل تحضير ٢٠٠ قطعة ماخلّاش الأمر مكتمل — كان بيعمل كده قبل الإصلاح");
+
+        await silk.LogStageProductionAsync(job.Id, "طباعة", 200, 200, 0, 1m, null, 0);
+        (await StatusAsync()).Should().Be(SilkStatus.Printing);
+
+        await silk.LogStageProductionAsync(job.Id, "تجفيف", 200, 200, 0, 1m, null, 0);
+        (await StatusAsync()).Should().Be(SilkStatus.Dryer);
+
+        await silk.LogStageProductionAsync(job.Id, "تشطيب", 200, 200, 0, 1m, null, 0);
+        (await StatusAsync()).Should().Be(SilkStatus.Completed, "التشطيب هو اللي بيقفل الأمر");
+    }
 }
