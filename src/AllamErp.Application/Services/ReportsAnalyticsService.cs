@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,12 @@ public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer,
 }
 
 public sealed record ProfitabilityReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitRow> Rows,
-    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct)
+    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct,
+    // أقسام مربحة موجودة في البرنامج ومش داخلة التقرير — الرقم مايدّعيش الكمال وهو ناقص قسم.
+    IReadOnlyList<string>? MissingDepartments = null)
 {
+    /// <summary>أقسام مش داخلة التقرير — فاضية يعني كل الأقسام داخلة، والشاشة بتسكت ساعتها.</summary>
+    public IReadOnlyList<string> Missing => MissingDepartments ?? Array.Empty<string>();
     /// <summary>الصفوف اللي تكلفتها فيها جزء تقديري — الأرقام دي مش نهائية.</summary>
     public IReadOnlyList<ProfitRow> EstimatedCostRows => Rows.Where(r => r.CostIncomplete).ToList();
 }
@@ -126,7 +131,8 @@ public sealed class ReportsAnalyticsService
         var end = to;
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
-            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status })
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status,
+                o.Department })
             .ToListAsync(cancellationToken);
 
         // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
@@ -173,13 +179,36 @@ public sealed class ReportsAnalyticsService
             .Select(j => new
             {
                 j.Id, j.JobNumber, j.DesignName, j.CustomerId, j.QtyRequired, j.QtyPrinted,
-                j.SalePricePerPiece, j.ProductionOrderId, j.Status
+                j.SalePricePerPiece, j.ProductionOrderId, j.Status, j.Department
             })
             .ToListAsync(cancellationToken);
 
         // التعريف الواحد للتكلفة — نفس اللي شاشة ربحية الأمر وتقرير ربحية السلك بيقراوا منه.
         var jobCosts = await new PrintingJobCostService(_db)
             .ComputeAsync(printingJobs.Select(j => j.Id).ToList(), cancellationToken);
+
+        // أوامر DTF في جدولها المستقل — مالهاش أمر إنتاج ولا PrintingJob، فكانت غايبة عن التقرير
+        // بالكامل: إيرادها وتكلفتها الاتنين. الرقم كان بيدّعي إنه ربح الفترة وهو ناقص قسم.
+        var dtfOrders = await _db.DtfOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+                        && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.JobName, o.QtyRequired, o.QtyProduced,
+                o.SellingPriceTotal, o.Status
+            })
+            .ToListAsync(cancellationToken);
+
+        var dtfCostLines = await (from line in _db.DtfOrderCostLines
+                                  join o in _db.DtfOrders on line.OrderId equals o.Id
+                                  where !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+                                        && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft
+                                  select new { line.OrderId, line.Category, line.Amount })
+            .ToListAsync(cancellationToken);
+
+        // الأقسام اللي التقرير شافها فعلًا — اللي مش هنا بيتكتب على الشاشة بدل ما الرقم يدّعي الكمال.
+        var coveredDepartments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var order in orders) coveredDepartments.Add(Departments.Normalize(order.Department));
 
         var rows = new List<ProfitRow>(orders.Count);
         foreach (var order in orders)
@@ -219,6 +248,44 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis));
         }
 
+        // أوامر DTF: نفس تعريف OrderActualCostAsync — الصرف الفعلي لو موجود وإلا التقديري،
+        // والعمالة والمصاريف المباشرة والهالك من بنود التكلفة.
+        foreach (var order in dtfOrders)
+        {
+            var orderLines = dtfCostLines.Where(l => l.OrderId == order.Id).ToList();
+            decimal SumOf(params string[] categories)
+            {
+                var set = categories.ToHashSet(StringComparer.Ordinal);
+                return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount);
+            }
+
+            var actualMaterials = SumOf(DtfCostCategory.MaterialIssue);
+            var estimatedMaterials = SumOf(DtfCostCategory.Materials);
+            var dtfMaterials = RoundingPolicy.Money(actualMaterials > 0m ? actualMaterials : estimatedMaterials);
+            var dtfLabor = RoundingPolicy.Money(SumOf(DtfCostCategory.Labour));
+            var dtfWaste = RoundingPolicy.Money(SumOf(DtfCostCategory.Waste));
+            var dtfExpenses = RoundingPolicy.Money(SumOf(DtfCostCategory.Electricity, DtfCostCategory.Maintenance,
+                DtfCostCategory.Machine, DtfCostCategory.Rent));
+            var dtfCost = RoundingPolicy.Money(dtfMaterials + dtfLabor + dtfWaste + dtfExpenses);
+            var dtfQty = order.QtyProduced > 0 ? order.QtyProduced : order.QtyRequired;
+            var dtfRevenue = RoundingPolicy.Money(order.SellingPriceTotal);
+            var dtfProfit = RoundingPolicy.Money(dtfRevenue - dtfCost);
+            var dtfMargin = dtfRevenue > 0m ? RoundingPolicy.Percent(dtfProfit / dtfRevenue * 100m) : 0m;
+            var dtfPieces = Math.Max(1, dtfQty);
+            // «تقديري» مش «فعلي»: الصرف التقديري بيتعلّم عشان الشاشة تنبّه زي أي تكلفة ناقصة.
+            var dtfBasis = dtfRevenue > 0m && dtfCost == 0m
+                ? "unrecorded"
+                : actualMaterials <= 0m && estimatedMaterials > 0m ? "estimated" : "actual";
+
+            rows.Add(new ProfitRow(order.Id, order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var dtfCustomer) ? dtfCustomer : "عميل",
+                string.IsNullOrWhiteSpace(order.JobName) ? "DTF" : order.JobName!,
+                dtfQty, dtfRevenue, dtfMaterials, dtfLabor, dtfWaste, dtfCost, dtfProfit, dtfMargin,
+                RoundingPolicy.Money(dtfProfit / dtfPieces), RoundingPolicy.Money(dtfCost / dtfPieces),
+                order.Status, dtfBasis));
+            coveredDepartments.Add(Departments.Dtf);
+        }
+
         // أوامر الطباعة المستقلة (مالهاش أمر إنتاج) بقت صفوف لوحدها — كانت مش ظاهرة في التقرير خالص.
         foreach (var job in printingJobs.Where(j => j.ProductionOrderId is null))
         {
@@ -241,8 +308,18 @@ public sealed class ReportsAnalyticsService
         var totalRevenue = RoundingPolicy.Money(rows.Sum(r => r.Revenue));
         var totalCost = RoundingPolicy.Money(rows.Sum(r => r.Cost));
         var totalProfit = RoundingPolicy.Money(totalRevenue - totalCost);
+        foreach (var job in printingJobs) coveredDepartments.Add(Departments.Normalize(job.Department));
+
+        // الأقسام اللي مالهاش ولا صف في التقرير — بتتكتب على الشاشة، وبتختفي لوحدها لما كل
+        // الأقسام تدخل. صف بيقول «مفيش ناقص» للأبد بيبقى ضوضاء والناس بتتعلم تتجاهله.
+        var missingDepartments = Departments.ProfitCenters
+            .Where(d => !coveredDepartments.Contains(d))
+            .Select(Departments.TitleAr)
+            .ToList();
+
         return new ProfitabilityReport(from, to, rows.OrderBy(r => r.MarginPct).ToList(), totalRevenue, totalCost,
-            totalProfit, totalRevenue > 0m ? RoundingPolicy.Percent(totalProfit / totalRevenue * 100m) : 0m);
+            totalProfit, totalRevenue > 0m ? RoundingPolicy.Percent(totalProfit / totalRevenue * 100m) : 0m,
+            missingDepartments);
     }
 
     /// <summary>إنتاجية الورشة: قطعة في اليوم لكل مرحلة وعامل، والمقارنة بالفترة اللي قبلها.</summary>

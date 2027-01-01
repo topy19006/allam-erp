@@ -213,7 +213,12 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
                 ? "—"
                 : ArFormat.Percent(totalProfit / totalRevenue * 100m, "0.0");
             Subtitle = $"{(_report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · {PeriodLabel} · الأقل ربحية الأول"
-                       + (unrecorded > 0 ? $" · {unrecorded} أمر بتكلفة غير مسجّلة" : string.Empty);
+                       + (unrecorded > 0 ? $" · {unrecorded} أمر بتكلفة غير مسجّلة" : string.Empty)
+                       // قسم موجود في البرنامج ومش في التقرير = رقم ناقص بيدّعي الكمال. السطر ده
+                       // بيختفي لوحده لما كل الأقسام تدخل (القايمة بتيجي فاضية من الخدمة).
+                       + (_report.Missing.Count > 0
+                           ? $" · أقسام مش داخلة التقرير: {string.Join(" · ", _report.Missing)}"
+                           : string.Empty);
             MarkUpdated();
             SetStatus(unrecorded > 0
                 ? $"{unrecorded} أمر تكلفته غير مسجّلة (مفيش صرف خامات ولا أجور ولا هالك) — التكلفة والهامش مش محسوبين لهم، والنسبة الكلية مش معروضة لحد ما التكلفة تتسجل."
