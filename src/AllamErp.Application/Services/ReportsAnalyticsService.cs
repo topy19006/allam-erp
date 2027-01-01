@@ -60,8 +60,18 @@ public sealed record FastItemRow(string Sku, string Name, decimal QtyOut, decima
 /// <summary>نقطة في اتجاه الهالك الشهري.</summary>
 public sealed record WasteTrendPoint(string MonthLabel, decimal Value, int Qty);
 
+/// <summary>
+/// تقرير المخزون الراكد. الحقول الأخيرة حقائق عن الحركة نفسها، مش أرقام تقرير:
+/// من غيرها الشاشتين الفاضيتين بيقولوا سببين متناقضين في نفس اللحظة.
+/// </summary>
 public sealed record IdleStockReport(DateOnly Today, IReadOnlyList<IdleItemRow> Idle60, IReadOnlyList<IdleItemRow> Idle90,
-    decimal IdleValue, IReadOnlyList<FastItemRow> Fast);
+    decimal IdleValue, IReadOnlyList<FastItemRow> Fast,
+    int ItemsWithStock = 0, DateOnly? LastMovement = null, DateOnly? LastOutMovement = null)
+{
+    /// <summary>آخر حركة على أي صنف كانت قبل ٣٠ يوم — يعني «مفيش سريع» مش معناه «مفيش حركة».</summary>
+    public bool NoMovementInLast30Days =>
+        LastMovement is null || Today.DayNumber - LastMovement.Value.DayNumber > 30;
+}
 
 /// <summary>سطر مقارنة فترتين على نفس البند.</summary>
 public sealed record ComparisonRow(string Label, decimal First, decimal Second, decimal Diff, decimal DiffPct);
@@ -532,7 +542,11 @@ public sealed class ReportsAnalyticsService
             .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
             .ToDictionaryAsync(x => x.ItemId, x => x.Qty, cancellationToken);
 
+        // «راكد» = مفيش **صرف** (حركة بكمية سالبة). التعريف ده هو نفسه اللي في StockAgingAsync
+        // و DeadAndFastAsync — قبل كده كل واحد كان بيقيس حاجة تانية، فطلعت ٣ إجابات
+        // لنفس السؤال على نفس اليوم: 930,037.50 / 0 / 0. استلام مخزون مش حركة صنف.
         var lastMovement = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m)
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, Last = g.Max(x => x.CreatedAt) })
             .ToDictionaryAsync(x => x.ItemId, x => x.Last, cancellationToken);
@@ -556,7 +570,7 @@ public sealed class ReportsAnalyticsService
             var daysIdle = lastDate is null ? 999 : today.DayNumber - lastDate.Value.DayNumber;
             var value = RoundingPolicy.Money(qty * item.AvgCost);
             var row = new IdleItemRow(item.Sku, item.Name, qty, item.AvgCost, value,
-                lastDate is null ? "مفيش حركة" : lastDate.Value.ToString("dd/MM/yyyy"), daysIdle);
+                lastDate is null ? "ماصرفش" : lastDate.Value.ToString("dd/MM/yyyy"), daysIdle);
 
             if (daysIdle >= 90) idle90.Add(row);
             else if (daysIdle >= 60) idle60.Add(row);
@@ -564,7 +578,8 @@ public sealed class ReportsAnalyticsService
 
         var since = LocalDayRange.StartUtc(today.AddDays(-30));
         var fastRows = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.MovementType == "out" && m.CreatedAt >= since)
+            // نفس تعريف الصرف المستخدم في StockAging و StockReports: كمية سالبة، مش نص النوع.
+            .Where(m => m.Qty < 0m && m.CreatedAt >= since)
             .GroupBy(m => m.ItemId)
             .Select(g => new
             {
@@ -585,11 +600,23 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(row.Value), row.Count);
         }).ToList();
 
+        // حقائق الحركة: الشاشتين الفاضيتين محتاجين يعرفوا الفرق بين «مفيش أصناف راكدة» و«مفيش حركة خالص».
+        var lastMovementDate = lastMovement.Count == 0
+            ? (DateOnly?)null
+            : DateOnly.FromDateTime(lastMovement.Values.Max());
+        var lastOutUtc = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m)
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => (DateTime?)m.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        var lastOutDate = lastOutUtc is { } lastOut ? DateOnly.FromDateTime(lastOut) : (DateOnly?)null;
+        var itemsWithStock = balances.Count(b => b.Value > 0m);
+
         return new IdleStockReport(today,
             idle60.OrderByDescending(r => r.Value).ToList(),
             idle90.OrderByDescending(r => r.Value).ToList(),
             RoundingPolicy.Money(idle60.Sum(r => r.Value) + idle90.Sum(r => r.Value)),
-            fast);
+            fast, itemsWithStock, lastMovementDate, lastOutDate);
     }
 
     /// <summary>مقارنة فترتين على نفس البنود: قسم، عميل، أو صنف.</summary>

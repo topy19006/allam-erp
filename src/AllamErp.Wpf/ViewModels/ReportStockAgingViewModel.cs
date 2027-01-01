@@ -76,7 +76,8 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             {
                 _allAging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
                     QtyFormat.Value(row.Qty), MoneyFormat.Amount(row.Value),
-                    row.DaysSinceLastIssue >= 999 ? "ماصرفش" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
+                    // ٩٩٩ = مفيش صرف مسجّل. «—» مش صفر ومش كلمة مقصوصة في عمود ضيّق.
+                    row.DaysSinceLastIssue >= 999 ? "—" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
                     row.Bucket));
             }
 
@@ -102,7 +103,14 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             TotalValue = MoneyFormat.Amount(aging.Sum(row => row.Value));
             DeadValueLabel = MoneyFormat.Amount(dead.Sum(row => row.Value));
             BelowMinCount = cover.Count.ToString("N0", CultureInfo.InvariantCulture);
-            Subtitle = $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
+            var neverIssued = aging.Count(row => row.DaysSinceLastIssue >= 999);
+            Subtitle = aging.Count == 0
+                ? $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة · مفيش أرصدة في المخزن"
+                : neverIssued == aging.Count
+                    ? $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة · مفيش أي صرف مسجّل على أي صنف، فكل الرصيد راكد"
+                    : neverIssued > 0
+                        ? $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة · {neverIssued.ToString("N0", CultureInfo.InvariantCulture)} صنف ماصرفش خالص محسوبين «أكثر من 90»"
+                        : $"حتى {_clock.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
             MarkUpdated();
             SetStatus(string.Empty);
         }
