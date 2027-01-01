@@ -1123,10 +1123,15 @@ public static class Program
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
                 var perfSawBusy = false;
-                while (perfWatch.ElapsedMilliseconds < 3000)
+                // مع --perf-settle بنقيس من أول لحظة. الانتظار ٣ ثواني لالتقاط «مشغولة» كان
+                // بيحرق الـ٣ ثواني كلها على أي شاشة سريعة (أغلبها مش بتعلن busy أصلًا)، فالرقم
+                // اللي بيطلع ٣٤٠٠ مللي تقريبًا هو الأرضية مش الشاشة — ١١ من ١٢ شاشة طلعوا كده.
+                // ١٥٠ مللي بس عشان نلحق بداية التحميل، وبعدها حلقة الاستقرار هي اللي تقيس.
+                var perfBusyHuntMs = perfSettle ? 150 : 3000;
+                while (perfWatch.ElapsedMilliseconds < perfBusyHuntMs)
                 {
                     if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
-                    Pump(50);
+                    Pump(25);
                 }
                 while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
                 var perfBusy = IsScreenBusy(shell);
