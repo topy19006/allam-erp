@@ -45,6 +45,15 @@ public static class Program
         try
         {
             Log("start");
+
+            // البرنامج الحقيقي بيشغّل الواجهة على ثريد فيه DispatcherSynchronizationContext، فكل
+            // `await` جوه الشاشة بيرجع على ثريد الواجهة. الأداة كانت بتشتغل من غير واحد، فأي
+            // استكمال بعد `await` (زي إعادة تعبئة قايمة مربوطة بالواجهة) كان بيروح على ثريد
+            // تاني ويترمي — والشاشة تفضل زي ما هي واللقطة تطلع مش بتعكس اللي حصل.
+            if (System.Threading.SynchronizationContext.Current is null)
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new System.Windows.Threading.DispatcherSynchronizationContext(
+                        System.Windows.Threading.Dispatcher.CurrentDispatcher));
             // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
             // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -1018,6 +1027,23 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --wait-notifications: إشعارات الجلسة بتتحمّل async بعد فتح الشل، فاللقطة الثابتة
+        // بعد ٣٫٥ ثانية ممكن تسبقها وتطلع من غير كروت. بنستنى ظهورها (أو مهلة) عشان
+        // اللقطة تبقى دليل إن الإشعارات بتيجي من البيانات، مش من سيدر.
+        if (args.Contains("--wait-notifications"))
+        {
+            var notifications = FindByName<AllamErp.Wpf.Controls.NotificationCenter>(window, "Notifications");
+            var notificationWait = 0;
+            while (notifications is not null && notifications.Count == 0 && notificationWait < 12000)
+            {
+                Pump(200);
+                notificationWait += 200;
+            }
+
+            Log($"notifications visible: {notifications?.Count ?? -1} after {notificationWait} ms");
+            Console.WriteLine($"NOTIFICATIONS count={notifications?.Count ?? -1} waited={notificationWait}");
+        }
+
         // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
         // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
         // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
@@ -1842,10 +1868,23 @@ public static class Program
             if (args.Contains("--drag-commit"))
             {
                 Pump(600);
+                var beforeCommit = dashboardView.DescribeCardSlots();
                 if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
-                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
-                Pump(3000);
-                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+
+                // الحفظ وإعادة التوزيع غير متزامنين. بدل ما نستنى وقت ثابت (اللي طلع مش كفاية
+                // على runner مشغول، فاللقطة بتاخد الشاشة قبل ما تتوزّع)، بنستنى لحد ما التوزيع
+                // يتغيّر فعلًا — ونسجّل الوقت اللي خده، عشان يبان لو بقى بطيء في الاستخدام.
+                var rearrangeWait = 0;
+                while (rearrangeWait < 15000 && dashboardView.DescribeCardSlots() == beforeCommit)
+                {
+                    Pump(200);
+                    rearrangeWait += 200;
+                }
+
+                var prefsOrder = dashboardView.DataContext is DashboardViewModel dashVm
+                    ? string.Join(",", dashVm.CardPreferences.OrderBy(c => c.SortOrder).Select(c => c.Key))
+                    : "no-vm";
+                Log($"sections after commit ({rearrangeWait}ms) | slots={dashboardView.DescribeCardSlots()} | prefs={prefsOrder}");
                 Log("sections drag committed");
             }
         }
@@ -2985,13 +3024,23 @@ public static class Program
             var poUnitPrice = 68.5m;
             var poSubtotal = Math.Round(poQty * poUnitPrice, 2);
             var poVat = 0m;
+            // المستلم مش رقم مكتوب بإيد: ليه إيصال استلام حقيقي، والحالة والمتبقي بيتحسبوا منه.
+            var poReceived = spec.Status switch
+            {
+                "received" => poQty,
+                "partially_received" => Math.Max(1m, Math.Round(poQty * 0.6m, 0)),
+                _ => 0m
+            };
+            var poStatus = poReceived >= poQty && poQty > 0m
+                ? "received"
+                : poReceived > 0m ? "partially_received" : spec.Status;
             var po = new PurchaseOrder
             {
                 PoNumber = spec.Number,
                 SupplierId = suppliers[spec.SupplierIndex % suppliers.Count].Id,
                 OrderDate = today.AddDays(-spec.DayOffset),
                 ExpectedDate = today.AddDays(spec.ExpectedOffset),
-                Status = spec.Status,
+                Status = poStatus,
                 Subtotal = poSubtotal,
                 VatAmount = poVat,
                 Total = Math.Round(poSubtotal + poVat, 2)
@@ -3000,14 +3049,39 @@ public static class Program
             await db.SaveChangesAsync();
             if (firstItemId > 0)
             {
-                db.PurchaseOrderLines.Add(new PurchaseOrderLine
+                var poLine = new PurchaseOrderLine
                 {
                     PoId = po.Id,
                     ItemId = firstItemId,
                     Qty = poQty,
                     UnitPrice = poUnitPrice,
-                    ReceivedQty = spec.Status == "received" ? poQty : 0m
-                });
+                    ReceivedQty = poReceived
+                };
+                db.PurchaseOrderLines.Add(poLine);
+
+                // إيصال استلام مربوط بأمر الشراء — هو مصدر «المستلم» و«المتبقي» في الشاشة.
+                if (poReceived > 0m)
+                {
+                    var receipt = new GoodsReceipt
+                    {
+                        ReceiptNumber = "GR-" + spec.Number.Replace("PO-", string.Empty),
+                        PoId = po.Id,
+                        SupplierId = po.SupplierId,
+                        ReceiptDate = today.AddDays(-Math.Max(0, spec.DayOffset - 1)),
+                        LandedCostTotal = 0m,
+                        Status = "posted",
+                        CreatedAt = DateTime.Now.AddDays(-Math.Max(0, spec.DayOffset - 1))
+                    };
+                    receipt.Lines.Add(new GoodsReceiptLine
+                    {
+                        ItemId = firstItemId,
+                        ReceivedQty = poReceived,
+                        AcceptedQty = poReceived,
+                        RejectedQty = 0m,
+                        UnitPrice = poUnitPrice
+                    });
+                    db.GoodsReceipts.Add(receipt);
+                }
             }
         }
 
@@ -3374,13 +3448,17 @@ public static class Program
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // التواريخ بتفضل جوه السنة المالية الحالية: «آخر أسبوع» بتعدّي رأس السنة، وأول أيام
+        // يناير بترجع تواريخ من السنة اللي فاتت — ومفيش سنة مالية مغطياها في قاعدة جديدة.
+        var fiscalStart = new DateOnly(today.Year, 1, 1);
+        DateOnly Back(int days) => today.AddDays(-days) < fiscalStart ? fiscalStart : today.AddDays(-days);
 
         // البيانات التجريبية (عملاء/فواتير/عروض) ملك SeedDemoAsync. هنا بنعمل بس عرض سعر
         // واحد لو مفيش عروض خالص — من غير فواتير بالسيرفس: إنشاء فاتورة هنا كان بيوقع
         // السيدر كله (store-generated value) لأن القاعدة لسه مش مكتملة الإعداد في اللحظة دي.
         if (!await db.Quotes.AnyAsync())
         {
-            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, Back(6), Back(10),
                 new[]
                 {
                     new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
