@@ -2150,6 +2150,30 @@ public static class Program
                 Log($"scrolled to top ({scrollers.Count} scrollers)");
             }
 
+            // قياس سلسلة الارتفاع اللي الشاشة بتاخدها فعليًا وقت اللقطة (٣ سطور في الـlog لكل شاشة).
+            // الغرض: نفصل بين «الشاشة بتقص محتواها» و«الشل مدّي الشاشة ارتفاع أقل من النافذة» —
+            // العَرَض واحد في الحالتين (محتوى بيقطع عند خط أفقي وفراغ بعده).
+            if (shell.CurrentView is DependencyObject diagRoot)
+            {
+                FrameworkElement? screenHost = null;
+                for (var node = diagRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                {
+                    if (node is FrameworkElement fe && fe.Name == "ScreenHost") { screenHost = fe; break; }
+                }
+
+                Log($"diag window={window.ActualWidth:0}x{window.ActualHeight:0} "
+                    + $"ScreenHost={(screenHost is null ? "not found" : $"{screenHost.ActualWidth:0}x{screenHost.ActualHeight:0}")} "
+                    + $"page={(diagRoot as FrameworkElement)?.ActualWidth ?? 0:0}x{(diagRoot as FrameworkElement)?.ActualHeight ?? 0:0}");
+
+                var index = 0;
+                foreach (var scroller in ScrollViewers(diagRoot).Take(3))
+                {
+                    Log($"diag scroll[{index}] actual={scroller.ActualHeight:0} viewport={scroller.ViewportHeight:0} "
+                        + $"extent={scroller.ExtentHeight:0} vbar={scroller.ComputedVerticalScrollBarVisibility}");
+                    index++;
+                }
+            }
+
             if (exactRender && shellRoot is not null)
             {
                 // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
