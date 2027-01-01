@@ -98,7 +98,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Text="العميل" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
@@ -136,7 +136,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left" MinWidth="110"
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left" MinWidth="130"
                                  AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
