@@ -50,14 +50,6 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     private DataTable? _allTable;
     private string _baseSubtitle = string.Empty;
 
-    /// <summary>
-    /// عنوان فرعي بتحدده الشاشة بنفسها لما <see cref="ShowPeriod"/> مقفول (زي التقرير الإداري
-    /// اللي فترته شهر مختار مش مدى تواريخ). القاعدة: **أي تقرير بيقرا من فترة لازم يقول
-    /// الفترة على الشاشة** — رقم من غير فترته بيبقى رقم غامض، وواحد بيشوف ٠ في يناير
-    /// وتحته ١٧٣٤ في شاشة تانية يفتكر النظام بايظ.
-    /// </summary>
-    protected virtual string? PeriodSubtitle => null;
-
     /// <summary>فيه كلمة بحث مكتوبة — بيفرّق بين «مفيش بيانات» و«مفيش نتائج للبحث».</summary>
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
 
@@ -105,7 +97,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
             // العنوان الفرعي بيوصف الفترة بس — عدد الصفوف بيتعرض في فوتر الجدول،
             // فما ينفعش يتكرر هنا كمان (كان بيطلع «١٢ سطر» فوق و«عدد الصفوف ١٢» تحت).
-            _baseSubtitle = PeriodSubtitle ?? (ShowPeriod ? PeriodLabel : string.Empty);
+            _baseSubtitle = ShowPeriod ? PeriodLabel : string.Empty;
 
             // الجدول بيتحط قبل الكروت والرسم: لو حساب كارت أو رسم اتجاه رمى استثناء،
             // الجدول كان بيفضل null و«IsEmpty» فاضل false — فالكارت بيبان فاضي تمامًا
@@ -124,19 +116,26 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
                 cardWarning = $"بعض أرقام التقرير مش جاهزة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             }
 
+            string? trendWarning = null;
             try
             {
                 TrendBars.Clear();
                 foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                // رسم فاضي شكله «مفيش بيانات» وهو «فشل تحميل» — والمستخدم بيبني قرار على صفر
+                // مش حقيقي. لازم يقول إن الاتجاه مش متاح وليه.
                 TrendBars.Clear();
+                trendWarning = $"الاتجاه مش متاح: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             }
 
             OnPropertyChanged(nameof(HasTrend));
             MarkUpdated();
-            SetStatus(cardWarning ?? (rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty));
+            var warnings = new[] { cardWarning, trendWarning }.Where(w => !string.IsNullOrWhiteSpace(w)).ToArray();
+            SetStatus(warnings.Length > 0
+                ? string.Join(" · ", warnings)
+                : rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
         }
         catch (Exception ex)
         {
