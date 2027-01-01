@@ -1,3 +1,4 @@
 MOTION|systemAnimations=False
-MOTION|transitions=3|wall=266,282,245|frames=5|midGhost=True|midPixels=708x645|afterGhost=Collapsed|afterSource=null|afterOpacity=1|reducedGhost=Visible|reducedOpacity=1
-MOTION-CHECK: PASS
+MOTION|transitions=3|wall=291,280,241|frames=4|midGhost=True|midPixels=988x677|afterGhost=Collapsed|afterSource=null|afterOpacity=1|fallbackGhost=Visible|fallbackOpacity=1|reduceGhost=False|reduceOpacity=1|reduceMs=154
+MOTION-FAIL: تقليل الحركة خدت 154ms — المفروض فورية
+MOTION-CHECK: FAIL (1)
