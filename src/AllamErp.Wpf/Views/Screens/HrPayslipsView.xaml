@@ -87,7 +87,7 @@
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="التأمينات (حصة الموظف + الشركة)" Style="{StaticResource KpiLabel}" TextWrapping="Wrap" />
+                            <TextBlock Text="تأمينات الموظف" Style="{StaticResource KpiLabel}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" controls:FitText.On="True" controls:FitText.MinFontSize="18" HorizontalAlignment="Stretch" />
                             <TextBlock Text="{Binding TotalInsuranceNote}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                        Foreground="{DynamicResource MutedBrush}" />
@@ -135,7 +135,7 @@
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                    Title="مفيش قسايم معروضة"
-                                   Hint="اختار مسير من القائمة على الشمال واضغط «عرض القسايم» — لو المسير لسه ما اتحسبش مفيش قسايم تتعرض."
+                                   Hint="اختار مسير من كشف المسيرات — القسايم بتظهر لوحدها. لو المسير لسه مسودة وما اتحسبش، مفيش قسايم تتعرض."
                                    Visibility="{Binding Payslips.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
