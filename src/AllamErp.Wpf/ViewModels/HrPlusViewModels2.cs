@@ -70,56 +70,8 @@ public sealed partial class HrLoansViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
-    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
-
-    private const int VisualDelayMs = 180;
-
-    private int _loadDepth;
-    private int _visualToken;
-    private bool _hasLoadedOnce;
-    private bool _showLoadingVisual;
-
-    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
-    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
-
-    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
-    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
-
-    private void BeginLoadVisual()
-    {
-        if (++_loadDepth != 1) return;
-        var token = ++_visualToken;
-        _ = ShowLoadingVisualAfterDelayAsync(token);
-    }
-
-    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
-    {
-        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
-        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
-    }
-
-    private void EndLoadVisual(bool success)
-    {
-        if (--_loadDepth > 0) return;
-        if (success) _hasLoadedOnce = true;
-        _visualToken++;
-        SetLoadingVisual(false);
-    }
-
-    private void SetLoadingVisual(bool value)
-    {
-        if (_showLoadingVisual == value) return;
-        _showLoadingVisual = value;
-        OnPropertyChanged(nameof(ShowSkeleton));
-        OnPropertyChanged(nameof(ShowRefreshing));
-    }
-
     [RelayCommand]
     public async Task LoadAsync()
-    {
-        var completed = false;
-        BeginLoadVisual();
-    try
     {
         var loans = await _payroll.OpenLoansAsync();
         _allLoans.Clear();
@@ -133,13 +85,6 @@ public sealed partial class HrLoansViewModel : ObservableObject
 
         RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
         if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-
-        completed = true;
-    }
-    finally
-    {
-        EndLoadVisual(completed);
-    }
     }
 
     [RelayCommand]
@@ -307,7 +252,7 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -326,11 +271,11 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
 
         await LoadPendingAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
