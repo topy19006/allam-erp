@@ -58,7 +58,7 @@ public sealed partial class PurchaseRowItem : ObservableObject
 }
 
 /// <summary>خيار مورد في فلتر المشتريات.</summary>
-public sealed record SupplierFilterOption(int Id, string Label);
+public sealed record SupplierFilterOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// المشتريات: فلتر المورد والحالة والفترة مع عدّاد نتائج، وكروت ملخص (مشتريات الشهر،

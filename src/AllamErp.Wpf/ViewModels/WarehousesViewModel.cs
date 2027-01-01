@@ -36,7 +36,7 @@ public sealed record CustodyTableRowVm(int CustodyId, string Customer, string Fa
 public sealed record DepartmentTransferRowVm(string Number, string From, string To, string Value);
 
 /// <summary>خيار عميل أو أمر أو مخزن أو صنف في القوائم المنسدلة.</summary>
-public sealed record CustodyPickOption(int Id, string Label);
+public sealed record CustodyPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// شاشة المخازن: شجرة (المركزي فوق ومخازن الأقسام تحته) + مخازن الأقسام بالتفصيل

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record CashBoxOption(int Id, string Name, string BalanceLabel);
+public sealed record CashBoxOption(int Id, string Name, string BalanceLabel) { public override string ToString() => Name; }
 
 public sealed class CashCountRowItem
 {

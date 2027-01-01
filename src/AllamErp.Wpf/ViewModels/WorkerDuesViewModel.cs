@@ -12,7 +12,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record DuesEmployeeOption(int Id, string Label);
+public sealed record DuesEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر مستحق: بيتعلّم مدفوع لو اتحسب في مسير رواتب.</summary>
 public sealed class DuesRow

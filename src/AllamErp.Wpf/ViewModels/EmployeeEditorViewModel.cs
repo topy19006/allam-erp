@@ -10,7 +10,7 @@ using AllamErp.Wpf.Services;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>اختيار نوع الأجر في الشاشة.</summary>
-public sealed record PayTypeOption(string Value, string Title);
+public sealed record PayTypeOption(string Value, string Title) { public override string ToString() => Title; }
 
 /// <summary>
 /// شاشة موظف جديد/تعديل: كل حقول الموظف اللي بتفرق في الحضور والمسير، مع تحقق عربي واضح.

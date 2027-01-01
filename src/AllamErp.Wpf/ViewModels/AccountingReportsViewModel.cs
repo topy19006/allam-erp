@@ -14,7 +14,7 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record AccountingReportOption(string Key, string Title);
+public sealed record AccountingReportOption(string Key, string Title) { public override string ToString() => Title; }
 
 public sealed class VatDiffRowItem
 {

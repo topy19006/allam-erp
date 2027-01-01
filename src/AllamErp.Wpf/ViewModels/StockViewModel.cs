@@ -21,7 +21,7 @@ public sealed record StockMovementRow(string At, string Type, string Sku, string
     public string AutomationName => $"{Type} في {At} — {(IsIn ? "وارد " + InQty : "صادر " + OutQty)}";
 }
 
-public sealed record StockOption(int Id, string Label);
+public sealed record StockOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// حركات المخزون والجرد: أرصدة الأصناف بالمتوسط المرجح، وحدود الدنيا، وصرف خامات لأمر إنتاج،

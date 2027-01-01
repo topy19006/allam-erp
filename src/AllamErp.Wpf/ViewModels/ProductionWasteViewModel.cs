@@ -11,7 +11,7 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record WasteOption(int Id, string Label);
+public sealed record WasteOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed record ProductionWasteReasonRow(string Reason, string Qty, string Cost, string Share);
 

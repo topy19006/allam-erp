@@ -12,13 +12,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record ShiftOption(int Id, string Label);
+public sealed record ShiftOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record BasisOption(string Key, string Label);
+public sealed record BasisOption(string Key, string Label) { public override string ToString() => Label; }
 
-public sealed record StatusOption(string Key, string Label);
+public sealed record StatusOption(string Key, string Label) { public override string ToString() => Label; }
 
-public sealed record DeviceOption(string Code, string Label);
+public sealed record DeviceOption(string Code, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر حضور في شاشة اليوم — الوقتين بيتعدلوا وهو بيحسب التأخير والانصراف المبكر لوحده.</summary>
 public sealed partial class AttendanceDayRowVm : ObservableObject

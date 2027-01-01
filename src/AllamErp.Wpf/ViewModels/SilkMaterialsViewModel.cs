@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SilkPickOption(int Id, string Label);
+public sealed record SilkPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 public sealed class SilkMaterialRowItem
 {

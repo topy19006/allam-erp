@@ -17,7 +17,7 @@ public sealed record MessageLogRow(string When, string Channel, string Kind, str
 public sealed record ApiKeyRow(int Id, string Name, string Prefix, string Scope, bool IsActive, string LastUsed);
 
 /// <summary>قناة التنبيه: القيمة المخزّنة إنجليزي (email/whatsapp/sms) والعرض عربي.</summary>
-public sealed record ChannelOption(string Value, string Label);
+public sealed record ChannelOption(string Value, string Label) { public override string ToString() => Label; }
 
 /// <summary>صف تنبيه قابل للتعديل من الشاشة (الخانة والمستقبِل).</summary>
 public sealed class NotificationRow

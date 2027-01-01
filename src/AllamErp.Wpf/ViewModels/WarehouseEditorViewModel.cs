@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>اختيار مخزن أب في شاشة المخزن.</summary>
-public sealed record WarehouseParentOption(int? Id, string Label);
+public sealed record WarehouseParentOption(int? Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>شاشة إضافة/تعديل مخزن — المخازن كانت بتتعمل في التهيئة الأولية بس.</summary>
 public sealed partial class WarehouseEditorViewModel : ObservableObject

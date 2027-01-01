@@ -13,7 +13,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record PurchaseReportKind(string Key, string Label);
 
-public sealed record PurchaseReportOption(int Id, string Label);
+public sealed record PurchaseReportOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// تقارير المشتريات: مقارنة أسعار الموردين لنفس الخامة، متابعة مواعيد التوريد ومين المسؤول،

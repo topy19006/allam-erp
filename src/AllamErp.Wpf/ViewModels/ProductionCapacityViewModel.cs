@@ -18,8 +18,8 @@ public sealed record LateOrderItem(int OrderId, string Number, string Customer, 
 public sealed record EfficiencyItem(string Stage, string Standard, string Actual, string Efficiency, string Qty);
 public sealed record MachineItem(int Id, string Code, string Name, string Stage, string Status, string StatusLabel,
     string DailyCapacity);
-public sealed record OrderOption(int Id, string Label);
-public sealed record StageOption(int Id, string Label);
+public sealed record OrderOption(int Id, string Label) { public override string ToString() => Label; }
+public sealed record StageOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// الطاقة والجدولة والماكينات والمؤقتات (بنود ١٠٩، ١١٣، ١١٦، ١١٧):

@@ -11,7 +11,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record SilkScreenRowItem(int Id, string ScreenNo, string Size, string Colors, string Mesh, string Usage,
     string State, string Cost, string Job);
-public sealed record SilkJobOption(int Id, string Label);
+public sealed record SilkJobOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// سجل الشبلونات (بند ١١٩): رقم الشاشة والمقاس وعدد الألوان ومرات الاستخدام وحالتها وتكلفتها على الأمر.

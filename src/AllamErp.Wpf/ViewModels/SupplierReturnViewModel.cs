@@ -14,7 +14,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record ReturnRow(int Id, string Number, string Supplier, string Date, string Qty, string Value,
     string Reason);
 
-public sealed record ReturnOption(int Id, string Label);
+public sealed record ReturnOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// المرتجع للمورد: بيخصم من المخزون وبيقلّل مستحق المورد في نفس الحركة،

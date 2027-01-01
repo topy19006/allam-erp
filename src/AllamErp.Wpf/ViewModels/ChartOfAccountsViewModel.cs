@@ -52,7 +52,7 @@ public sealed class AccountTreeItem
     public string Display => $"{Code} — {Name}";
 }
 
-public sealed record AccountTypeOption(string Key, string Label);
+public sealed record AccountTypeOption(string Key, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر ربط مفتاح محاسبي بحساب، قابل للتعديل من الشاشة.</summary>
 public sealed partial class MappingEditItem : ObservableObject

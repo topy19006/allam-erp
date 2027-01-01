@@ -10,9 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record LeaveEmployeeOption(int Id, string Label);
+public sealed record LeaveEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record LeaveTypeOption(string Key, string Label);
+public sealed record LeaveTypeOption(string Key, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر طلب إجازة في الشاشة.</summary>
 public sealed record LeaveRequestVm(int Id, string Employee, string TypeLabel, string From, string To, string Days,

@@ -10,9 +10,9 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record ReopenOrderOption(int Id, string Label);
+public sealed record ReopenOrderOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record ReopenStageOption(int StageId, string Label);
+public sealed record ReopenStageOption(int StageId, string Label) { public override string ToString() => Label; }
 
 public sealed record ReopenHistoryRow(string When, string Order, string Stage, string Reason, string By);
 

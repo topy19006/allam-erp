@@ -10,9 +10,9 @@ using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record RateEmployeeOption(int Id, string Label);
+public sealed record RateEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record RateStageOption(int Id, string Label);
+public sealed record RateStageOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر سعر قابل للتعديل في مكانه: التغيير بيتحفظ لوحده بعد ٧٠٠ms من آخر حرف.</summary>
 public sealed partial class RateRow : ObservableObject

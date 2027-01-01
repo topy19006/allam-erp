@@ -14,18 +14,20 @@ using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record SublimationCustomerOption(int Id, string Label);
+public sealed record SublimationCustomerOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record SublimationModeOption(OperationMode Value, string Label);
+public sealed record SublimationModeOption(OperationMode Value, string Label) { public override string ToString() => Label; }
 
 /// <summary>أمانة قماش العميل كخيار في شاشة الأمر — الرصيد بالمتر.</summary>
 public sealed record SublimationCustodyOption(int Id, string FabricDesc, decimal Balance, decimal RollWidthCm)
 {
     public string Label => $"{FabricDesc} — متاح {ArFormat.Number((Balance), "N2")} متر · عرض {(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
+
+    public override string ToString() => Label;
 }
 
 /// <summary>صنف القماش من المخزن (لما القماش بتاعنا).</summary>
-public sealed record SublimationItemOption(int Id, string Label);
+public sealed record SublimationItemOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر في ورقة التكلفة على الشاشة، ومعه بوكيه البند بالعربي.</summary>
 public sealed record SublimationCostLineItem(string Label, string Bucket, string PerMetre, string Total, string Basis,

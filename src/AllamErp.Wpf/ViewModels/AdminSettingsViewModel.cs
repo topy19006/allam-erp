@@ -20,6 +20,8 @@ public sealed class AbsenceBasisOption
 
     public string Key { get; }
     public string Label { get; }
+
+    public override string ToString() => Label;
 }
 
 /// <summary>خيار في قائمة (مفتاح + اسم معروض) — لتكرار النسخ ويومه.</summary>
@@ -33,6 +35,8 @@ public sealed class ScheduleOption
 
     public string Key { get; }
     public string Label { get; }
+
+    public override string ToString() => Label;
 }
 
 public sealed class NumberRuleItem

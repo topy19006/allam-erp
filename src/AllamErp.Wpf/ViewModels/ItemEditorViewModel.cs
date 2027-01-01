@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>تصنيف صنف في القائمة المنسدلة.</summary>
-public sealed record ItemCategoryOption(int? Id, string Label);
+public sealed record ItemCategoryOption(int? Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// شاشة إضافة/تعديل صنف. قبل كده الأصناف كانت بتتضاف باستيراد Excel بس، ومكانش فيه أي

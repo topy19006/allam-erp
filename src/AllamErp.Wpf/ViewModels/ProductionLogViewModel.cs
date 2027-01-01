@@ -71,9 +71,9 @@ public sealed class BatchRow
 public sealed record StageAnalyticsItem(string Stage, string Good, string Defect, string Wages, string Share);
 public sealed record WorkerAnalyticsItem(string Worker, string Good, string Defect, string Wages);
 
-public sealed record LogOrderOption(int Id, string Label);
-public sealed record LogStageOption(int Id, string Label);
-public sealed record LogEmployeeOption(int? Id, string Label);
+public sealed record LogOrderOption(int Id, string Label) { public override string ToString() => Label; }
+public sealed record LogStageOption(int Id, string Label) { public override string ToString() => Label; }
+public sealed record LogEmployeeOption(int? Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>
 /// سجل الإنتاج ويومية العمال — تسجيل إنتاج فردي وأجور بالقطعة/المرحلة،
