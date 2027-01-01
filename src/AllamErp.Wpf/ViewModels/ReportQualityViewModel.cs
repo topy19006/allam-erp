@@ -19,7 +19,7 @@ public sealed class QualityIssueItem
         Customer = row.Customer;
         Design = row.Design;
         IssueType = row.IssueType;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Cost = MoneyFormat.Amount(row.Cost);
         Reason = row.Reason;
     }
@@ -39,7 +39,7 @@ public sealed class QualityCustomerItem
     {
         Customer = row.Customer;
         Issues = row.Issues.ToString("N0", CultureInfo.InvariantCulture);
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Cost = MoneyFormat.Amount(row.Cost);
         Invoiced = row.Invoiced.ToString("N2", CultureInfo.InvariantCulture);
         Returned = row.Returned.ToString("N2", CultureInfo.InvariantCulture);
@@ -61,12 +61,12 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private QualityReport? _report;
 
-    [ObservableProperty] private string totalIssues = "0";
-    [ObservableProperty] private string totalQty = "0";
-    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string totalIssues = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalQty = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalCost = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
 
     // بند ١٨٣: مؤشر موحد — عيوب لكل ١٠٠٠ قطعة منتجة
-    [ObservableProperty] private string defectsPer1000 = "0.0";
+    [ObservableProperty] private string defectsPer1000 = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string producedQty = "0";
     [ObservableProperty] private string subtitle = string.Empty;
 

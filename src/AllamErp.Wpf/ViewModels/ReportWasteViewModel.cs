@@ -18,7 +18,7 @@ public sealed class WasteStageItem
     public WasteStageItem(WasteStageRow row)
     {
         Stage = row.Stage;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Value = MoneyFormat.Amount(row.Value);
     }
 
@@ -33,7 +33,7 @@ public sealed class WasteReasonItem
     {
         Reason = row.Reason;
         Stage = row.Stage;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = AllamErp.Wpf.Formatting.QtyFormat.Value(row.Qty);
         Value = MoneyFormat.Amount(row.Value);
         Share = ArFormat.Percent(row.Share, "0.0");
     }
@@ -51,8 +51,8 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private WasteReport? _report;
 
-    [ObservableProperty] private string totalQty = "0";
-    [ObservableProperty] private string totalValue = "0.00";
+    [ObservableProperty] private string totalQty = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalValue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string topReason = "—";
 
@@ -86,7 +86,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
             Reasons.Clear();
             foreach (var row in _report.Reasons) Reasons.Add(new WasteReasonItem(row));
 
-            TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
+            TotalQty = AllamErp.Wpf.Formatting.QtyFormat.Value(_report.TotalQty);
             TotalValue = MoneyFormat.Amount(_report.TotalValue);
             BuildSlices();
             await LoadTrendAsync();
