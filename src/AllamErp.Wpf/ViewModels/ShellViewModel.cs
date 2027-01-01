@@ -1014,7 +1014,10 @@ public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shel
 
     /// <summary>F5 — تحديث الشاشة الحالية.</summary>
     [RelayCommand]
-    private void RefreshScreen() => RunOnScreen("RefreshCommand", "LoadCommand");
+    private void RefreshScreen()
+    {
+        if (!RunOnScreen("RefreshCommand", "LoadCommand")) _ = ShowShortcutUnavailableAsync("الشاشة دي مالهاش تحديث");
+    }
 
     /// <summary>بند ١٣٧: مصروف سريع من هيدر الشل — بيفتح المصروفات ويجهّز الفورم على طول.</summary>
     [RelayCommand]
@@ -1030,7 +1033,10 @@ public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shel
 
     /// <summary>Ctrl+P — طباعة الشاشة الحالية.</summary>
     [RelayCommand]
-    private void PrintScreen() => RunOnScreen("PrintCommand", "ExportPdfCommand");
+    private void PrintScreen()
+    {
+        if (!RunOnScreen("PrintCommand", "ExportPdfCommand")) _ = ShowShortcutUnavailableAsync("الشاشة دي مالهاش طباعة");
+    }
 
     /// <summary>Ctrl+S — حفظ الشاشة الحالية، والزر بيوري إن الحفظ شغال وبعدها إنه تم.</summary>
     [RelayCommand]
@@ -1041,9 +1047,7 @@ public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shel
         var started = RunOnScreen("SaveCommand", "SaveAsyncCommand", "CommitCommand");
         if (!started)
         {
-            OnUi(() => { SaveFailed = true; SaveStateLabel = "الشاشة دي مالهاش حفظ"; });
-            await Task.Delay(2000);
-            OnUi(() => { SaveStateLabel = string.Empty; SaveFailed = false; });
+            await ShowShortcutUnavailableAsync("الشاشة دي مالهاش حفظ");
             return;
         }
 
@@ -1058,6 +1062,17 @@ public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shel
         {
             OnUi(() => { SaveStateLabel = string.Empty; IsSaving = false; });
         }
+    }
+
+    /// <summary>
+    /// الاختصار اللي الشاشة الحالية مالهاش أمره: بدل ما يدوس ومايحصلش أي حاجة، يقول له إن الشاشة مالهاش الفعل ده.
+    /// نفس نمط رسالة الحفظ بالظبط — نفس المكان ونفس المدة — عشان «مش شغال» تبان «مش موجود».
+    /// </summary>
+    private async Task ShowShortcutUnavailableAsync(string label)
+    {
+        OnUi(() => { SaveFailed = true; SaveStateLabel = label; });
+        await Task.Delay(2000);
+        OnUi(() => { SaveStateLabel = string.Empty; SaveFailed = false; });
     }
 
     /// <summary>للعرض في اللقطات بس: بيوري شكل «اتحفظ ✓» من غير ما ينفّذ حفظ حقيقي.</summary>
