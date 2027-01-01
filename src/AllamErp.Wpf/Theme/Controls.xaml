@@ -74,7 +74,9 @@
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <!-- نفس قاعدة MoneyText: LTR + محاذاة يمين عشان الخلية تقعد تحت رأس عمودها -->
         <Setter Property="TextAlignment" Value="Right" />
-        <Setter Property="Margin" Value="10,0" />
+        <!-- مفيش Margin هنا: خلية الـDataGrid عندها Padding="10,0" (Controls.xaml ستايل DataGridCell)،
+             فالاتنين مع بعض كانوا بياخدوا ٤٠ بكسل من عرض كل خلية رقمية — والرقم بيتقص
+             في عمود عرضه كفاية (الرصيد 128 − 40 = 88 فقط). -->
         <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="FontWeight" Value="Medium" />
