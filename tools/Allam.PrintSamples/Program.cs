@@ -108,4 +108,77 @@ foreach (var sample in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All(
     Console.WriteLine($"   {sample.Name} · {sample.Title} · صفحات: {sample.Pages}");
 }
 
+
+// ١١) كشف راتب من مسير المرتبات — الورق الرسمي (PaperPayroll) بنفس تصميم باقي المستندات.
+//     العيّنة نفسها بقت جوه PaperSamples.All (10-payslip) فبتطلع مع اللوب اللي فوق.
+
+// ١٢) ميزان المراجعة — نفس مسار التصدير اللي شاشة الحسابات بتستخدمه
+//     (ExportSection → ReportExporter.Pdf) وبنفس أعمدة ReportBuilder.TrialAsync،
+//     والأرقام محسوبة بـ LedgerStatements.BuildTrialBalance نفسه (نفس منطق المنتج)
+//     بدل استعلام القاعدة اللي الهارنس مش بيوصله.
+var trialRaw = new (string Code, string Name, string Type, decimal Opening, decimal Debit, decimal Credit)[]
+{
+    ("1010", "النقدية بالخزينة", "Asset", 45000.00m, 128400.00m, 96750.00m),
+    ("1020", "البنك الأهلي المصري", "Asset", 312500.00m, 210000.00m, 185300.00m),
+    ("1110", "العملاء", "Asset", 184300.00m, 402150.00m, 351900.00m),
+    ("1120", "أوراق قبض", "Asset", 0m, 60000.00m, 45000.00m),
+    ("1210", "المخزون", "Asset", 268400.00m, 315600.00m, 289100.00m),
+    ("1310", "مصروفات مقدمة", "Asset", 18750.00m, 9000.00m, 0m),
+    ("1410", "ضريبة القيمة المضافة — مدخلات", "Asset", 0m, 84220.00m, 78900.00m),
+    ("1510", "أصول ثابتة", "Asset", 1450000.00m, 220000.00m, 0m),
+    ("1520", "مجمع إهلاك الأصول الثابتة", "Asset", 0m, 0m, 186500.00m),
+    ("2010", "الموردون", "Liability", -96400.00m, 341000.00m, 372800.00m),
+    ("2020", "أوراق دفع", "Liability", 0m, 55000.00m, 85000.00m),
+    ("2110", "ضريبة القيمة المضافة — مخرجات", "Liability", 0m, 96300.00m, 118450.00m),
+    ("2120", "ضريبة كسب العمل", "Liability", 0m, 24600.00m, 26100.00m),
+    ("2130", "التأمينات الاجتماعية", "Liability", 0m, 88400.00m, 91200.00m),
+    ("2210", "سلف العاملين", "Asset", 12400.00m, 18000.00m, 12400.00m),
+    ("2310", "قروض بنكية", "Liability", -240000.00m, 60000.00m, 0m),
+    ("3010", "رأس المال", "Equity", -1200000.00m, 0m, 0m),
+    ("3020", "الأرباح المحتجزة", "Equity", -754950.00m, 0m, 0m),
+    ("4010", "المبيعات", "Revenue", 0m, 0m, 1824320.00m),
+    ("4020", "مردودات مبيعات", "Revenue", 0m, 34500.00m, 0m),
+    ("5010", "تكلفة المبيعات", "Expense", 0m, 1062400.00m, 0m),
+    ("5110", "أجور مباشرة", "Expense", 0m, 386700.00m, 0m),
+    ("5210", "إيجارات", "Expense", 0m, 96000.00m, 0m),
+    ("5220", "كهرباء ومياه", "Expense", 0m, 42850.00m, 0m),
+    ("5230", "مصروفات نقل وشحن", "Expense", 0m, 28600.00m, 0m)
+};
+
+static string Money(decimal value) =>
+    value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+
+var trial = AllamErp.Domain.Calculators.LedgerStatements.BuildTrialBalance(
+    trialRaw.Select(r => new AllamErp.Domain.Calculators.TrialAccountBalance(
+        r.Code, r.Name, r.Type, r.Opening, r.Debit, r.Credit)));
+
+var trialRows = trial.Lines.Select(l => (IReadOnlyList<string>)new[]
+{
+    l.Code, l.Name, Money(l.Opening), Money(l.Debit), Money(l.Credit),
+    l.Closing >= 0m ? Money(l.Closing) : "—", l.Closing < 0m ? Money(-l.Closing) : "—"
+}).ToList();
+
+var trialSection = new ExportSection("ميزان المراجعة",
+    new[]
+    {
+        new ExportColumn("الكود", 0.9f), new ExportColumn("الحساب", 2.4f),
+        new ExportColumn("رصيد سابق", 1.1f, true), new ExportColumn("مدين", 1.1f, true),
+        new ExportColumn("دائن", 1.1f, true), new ExportColumn("رصيد مدين", 1.1f, true),
+        new ExportColumn("رصيد دائن", 1.1f, true)
+    },
+    trialRows,
+    new[]
+    {
+        $"مدين {Money(trial.Totals.Debit)} — دائن {Money(trial.Totals.Credit)}",
+        trial.Totals.IsBalanced ? "الميزان متوازن" : $"فرق {Money(trial.Totals.Difference)}"
+    });
+
+var trialPath = Path.Combine(outDir, "12-ميزان-المراجعة.pdf");
+ReportExporter.Pdf("ميزان المراجعة", "كل الحسابات · من 01/12/2026 إلى 31/12/2026 · ديسمبر 2026",
+    new[] { trialSection },
+    new ExportHeader("علام تكستايل", "بلبيس - الشرقية", "512-345-678", "01001234567"),
+    trialPath);
+Console.WriteLine(trialPath);
+Console.WriteLine($"   ميزان: {trial.Lines.Count} حساب · مدين {Money(trial.Totals.Debit)} · دائن {Money(trial.Totals.Credit)} · متوازن: {trial.Totals.IsBalanced}");
+
 Console.WriteLine("done");
