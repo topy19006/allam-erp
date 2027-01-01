@@ -372,6 +372,47 @@ public sealed partial class DtfService
     }
 
     /// <summary>
+    /// عمال المرحلة الجاية في أمر DTF بأسعارهم — للاختيار قبل تسجيل المرحلة.
+    /// السعر بنفس قاعدة <see cref="StageRateAsync"/> عشان اللي بيتعرض هو اللي بيتسجل.
+    /// </summary>
+    public async Task<IReadOnlyList<(int EmployeeId, string Name, decimal PieceRate)>> StageWorkersAsync(
+        int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return Array.Empty<(int, string, decimal)>();
+
+        var next = DtfStage.Next(order.Stage);
+        if (next is null) return Array.Empty<(int, string, decimal)>();
+
+        var stageName = DtfStage.Label(next);
+        var stage = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stageName && s.DepartmentKey == Departments.Dtf, cancellationToken);
+        if (stage is null) return Array.Empty<(int, string, decimal)>();
+
+        var today = _clock.Today;
+        var employees = await (
+            from rate in _db.EmployeeStageRates.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking() on rate.EmployeeId equals employee.Id
+            where rate.StageId == stage.Id && !employee.IsDeleted && employee.Status == "active"
+            select new { employee.Id, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stage.Id && r.EffectiveFrom <= today)
+            .Select(r => new { r.EmployeeId, r.PieceRate, r.EffectiveFrom })
+            .ToListAsync(cancellationToken);
+
+        return employees.Select(e =>
+        {
+            var latest = dated.Where(d => d.EmployeeId == e.Id)
+                .OrderByDescending(d => d.EffectiveFrom)
+                .Select(d => (decimal?)d.PieceRate)
+                .FirstOrDefault();
+            return (e.Id, e.FullName, latest ?? e.PieceRate);
+        }).ToList();
+    }
+
+    /// <summary>
     /// سعر المرحلة للعامل: أحدث سعر بتاريخ سريان (StagePieceRates) وإلا سعر الإعداد (EmployeeStageRates).
     /// نفس قاعدة المسير والسلك — رقم واحد للأجر في النظام كله.
     /// </summary>
