@@ -10,6 +10,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -41,11 +42,28 @@
                         Tone="success" Margin="0,0,10,0" />
             <ph:KpiCard Label="إجمالي المتاح السنوي" Value="{Binding TotalAvailableLabel}" Hint="لكل الموظفين"
                         Tone="neutral" Margin="0,0,10,0" />
-            <ph:KpiCard Label="سقف المرضية" Value="{Binding SickEntitlementText}" Hint="من الإعدادات · 0 = بدون سقف"
+            <ph:KpiCard Label="سقف المرضية" Value="{Binding SickEntitlementText}" Hint="من الإعدادات · 0 = مفيش سقف متسجل"
                         Tone="neutral" />
         </UniformGrid>
 
-        <Grid Grid.Row="2" Margin="0,0,0,12">
+        <!-- مفيش إعداد رصيد سنوي: البانر بيقول السبب على الشاشة نفسها — قبل كده كانت
+             كل الأرصدة تظهر «0» والاعتماد يرفض، ومحدش يعرف ليه. -->
+        <Border Grid.Row="2" Margin="0,0,0,12" Padding="12,8" CornerRadius="{StaticResource ControlRadius}"
+                Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                BorderThickness="1"
+                Visibility="{Binding HasEntitlementWarning, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                           FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock Margin="10,0,0,0" TextWrapping="Wrap" FontSize="{StaticResource FontBase}"
+                           Foreground="{DynamicResource InkBrush}"
+                           Text="مفيش إعداد إجازات سنوية مسجّل — حدّد الأرصدة من إعدادات الموظفين الأول. لحد ما يتسجّل، كل طلب «سنوية» بيترفض."
+                           AutomationProperties.Name="تحذير إعداد الإجازات" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -71,7 +89,7 @@
         </Grid>
 
         <!-- الطلبات -->
-        <Grid Grid.Row="3" Visibility="{Binding IsRequestsTab, Converter={StaticResource BoolToVis}}">
+        <Grid Grid.Row="4" Visibility="{Binding IsRequestsTab, Converter={StaticResource BoolToVis}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />

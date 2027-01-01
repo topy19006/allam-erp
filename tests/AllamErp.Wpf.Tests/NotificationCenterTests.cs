@@ -28,7 +28,7 @@ public sealed class NotificationCenterTests
     }
 
     [Fact]
-    public void A_fourth_notification_closes_the_oldest_one()
+    public void A_fourth_notification_waits_in_the_queue_instead_of_killing_the_oldest()
     {
         OnUi(() =>
         {
@@ -41,10 +41,43 @@ public sealed class NotificationCenterTests
 
             center.Push("الرابع");
 
-            // الستاك مابيعديش ٣، والأقدم هو اللي بيقفل — الشاشة مش لوحة إعلانات.
+            // الستاك مابيعديش ٣ في اللحظة — بس الرابع مايتقتلش: بيستنى دوره.
+            // قبل كده كان الأقدم بيتشال فورًا، والتنبيه ده كان بيتولّد ويتمرمى من غير ما حد يشوفه.
             center.Visible.Should().HaveCount(NotificationCenter.MaxVisible);
-            center.Visible[0].Message.Should().Be("التاني");
-            center.Visible[^1].Message.Should().Be("الرابع");
+            center.Visible.Select(item => item.Message).Should().Equal("الأول", "التاني", "التالت");
+            center.Pending.Should().ContainSingle().Which.Message.Should().Be("الرابع");
+
+            // أول ما مكان يفضى، اللي في الطابور بيطلع.
+            center.Dismiss(center.Visible[0]);
+            center.Visible.Select(item => item.Message).Should().Equal("التاني", "التالت", "الرابع");
+            center.Pending.Should().BeEmpty();
+        });
+    }
+
+    [Fact]
+    public void A_queued_notification_gets_its_lifetime_from_the_moment_it_shows()
+    {
+        OnUi(() =>
+        {
+            var center = new NotificationCenter();
+            center.Push(new NotificationItem("أ", NotificationKind.Info, lifetime: TimeSpan.FromSeconds(5)));
+            center.Push(new NotificationItem("ب", NotificationKind.Info, lifetime: TimeSpan.FromSeconds(5)));
+            center.Push(new NotificationItem("ج", NotificationKind.Info, lifetime: TimeSpan.FromSeconds(5)));
+
+            var bornAt = DateTimeOffset.Now;
+            var queued = new NotificationItem("د", NotificationKind.Info, lifetime: TimeSpan.FromSeconds(5));
+            center.Push(queued);
+
+            center.Pending.Should().ContainSingle();
+            queued.ExpiresAt.Should().BeOnOrBefore(bornAt.AddSeconds(6), "عمره لسه محسوب من لحظة التوليد");
+
+            // ٤ ثواني في الطابور: لو العمر ماتجدّدش، كان هيظهر ويختفي في نفس اللحظة.
+            center.Sweep(bornAt.AddSeconds(4));
+            center.Dismiss(center.Visible[0]);
+
+            center.Visible[^1].Message.Should().Be("د");
+            queued.ExpiresAt.Should().BeAfter(DateTimeOffset.Now.AddSeconds(3),
+                "العمر بيبدأ من لحظة الظهور مش من لحظة التوليد");
         });
     }
 

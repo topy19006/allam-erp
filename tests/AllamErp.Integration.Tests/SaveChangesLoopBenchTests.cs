@@ -271,7 +271,7 @@ public sealed class SaveChangesLoopBenchTests : IDisposable
         Report("leave-carry-forward", watch.ElapsedMilliseconds);
 
         carried.IsSuccess.Should().BeTrue(carried.IsFailure ? carried.Error.Message : string.Empty);
-        carried.Value.Should().Be(Rows);
+        carried.Value.Carried.Should().Be(Rows);
         var next = await Db.LeaveBalances.AsNoTracking().Where(b => b.Year == 2027).ToListAsync();
         next.Should().HaveCount(Rows);
         next.Should().OnlyContain(b => b.Note == "مرحّل من 2026");
