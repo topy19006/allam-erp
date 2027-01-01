@@ -197,7 +197,17 @@ public sealed partial class CreditNotesViewModel : ObservableObject
                      .Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync())
             Items.Add(new SilkPickOption(item.Id, $"{item.Sku} — {item.Name}"));
 
-        SelectedInvoice ??= Invoices.FirstOrDefault();
+        // الاختيار الافتراضي من غير ما يشغّل تحميل تاني من المعالج — المعالج بيبعت
+        // LoadReturnableAsync، وده كان بيبدأ جوه التحميل الشغّال على نفس الـDbContext.
+        _suppressInvoiceReload = true;
+        try
+        {
+            SelectedInvoice ??= Invoices.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressInvoiceReload = false;
+        }
         await RefreshAsync();
         completed = true;
     }
@@ -243,8 +253,14 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             : $"قابل للترجيع من الفاتورة المختارة: {ArFormat.Number((Returnable.Sum(r => r.Remaining)), "N2")} من أصل {ArFormat.Number((Returnable.Sum(r => r.Qty)), "N2")}";
     }
 
-    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
+    /// <summary>الاختيار الافتراضي جوه LoadAsync — التحميل بيتبعت من المعالج لما المستخدم يختار.</summary>
+    private bool _suppressInvoiceReload;
+
+    partial void OnSelectedInvoiceChanged(InvoicePickItem? value)
+    {
+        if (_suppressInvoiceReload) return;
         _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReturnableAsync);
+    }
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         ArabicInput.TryDate(value, out var parsed) ? parsed : fallback;
