@@ -289,10 +289,10 @@ public sealed class ProfitabilityService
         var costLines = await _db.PrintingCostLines.Where(c => jobIds.Contains(c.JobId))
             .SumAsync(c => c.Amount, cancellationToken);
         var materials = (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
-        var wages = await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
-            .SumAsync(s => s.Wage, cancellationToken);
-
-        return RoundingPolicy.Money(costLines + materials + wages);
+        // أجور مراحل أمر الإنتاج بتتحسب مرة واحدة على جانب الأمر في SewingCostAsync —
+        // وده المصدر اللي السلك بيكتب فيه. جدول PrintingStageLogs مالوش كاتب من الشاشة،
+        // فقراءته هنا كانت بتعدّد الأجر أو تضيّعه.
+        return RoundingPolicy.Money(costLines + materials);
     }
 
     private sealed class KeyAmount
