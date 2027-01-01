@@ -1015,6 +1015,54 @@ public static class Program
             return TangibleFrames.Run(window, shell, args);
         }
 
+        // ===== قياس الدخول المتكرر (--perf-entries N) =====
+        // نفس الشاشة N مرات في نفس التشغيل، وبين كل دخول واللي بعده شاشة تانية — زي المستخدم
+        // اللي بيتنقّل ويرجع. لكل دخول بنسجّل: الزمن لحد ما الشاشة تبقى جاهزة، وهل فضلت
+        // مشغولة لحد السقف، وحالة بوابة التحميل — عشان يتفرّق «بطء» عن «تعليق».
+        if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
+        {
+            var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+            var perfMonitor = host.Services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
+                as AllamErp.Application.Abstractions.IPerformanceMonitor;
+            Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
+            for (var entry = 1; entry <= perfEntries; entry++)
+            {
+                var perfWatch = System.Diagnostics.Stopwatch.StartNew();
+                shell.ShowScreen(screen);
+                // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
+                // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
+                var perfSawBusy = false;
+                while (perfWatch.ElapsedMilliseconds < 3000)
+                {
+                    if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
+                    Pump(50);
+                }
+                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
+                var perfBusy = IsScreenBusy(shell);
+                var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
+                    + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
+                    + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
+                Console.WriteLine(perfLine);
+                Log(perfLine);
+
+                // التنقّل بين الدخولين لازم: ShowScreen بيرجع فورًا على نفس المفتاح،
+                // فمن غير شاشة تانية الدخول التاني بيبقى الأول.
+                shell.ShowScreen("Dashboard");
+                WaitUntilScreenReady(shell, 30000);
+                Pump(600);
+            }
+
+            if (perfMonitor is not null)
+            {
+                var perfSnapshot = perfMonitor.Snapshot(40);
+                foreach (var slow in perfSnapshot.SlowestScreens)
+                    Console.WriteLine($"PERF-SCREEN|{slow.Screen}|{slow.Milliseconds}ms|queries={slow.Queries}");
+                Console.WriteLine($"PERF-TOTAL|loads={perfSnapshot.ScreenLoads}|queries={perfSnapshot.Queries}");
+            }
+
+            return 0;
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
         // نفس سبب الانتظار في --motion-ab: ٣٫٥ ثانية مش مضمونة على الـrunner، واللقطة
