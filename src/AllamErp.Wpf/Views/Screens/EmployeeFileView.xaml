@@ -165,7 +165,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="2" MinHeight="160" Title="مفيش أحداث لسه"
+                <ui:EmptyState Grid.Row="2" Title="مفيش أحداث لسه"
                                Hint="أضف أول حدث من السطر فوق: النوع والتاريخ والعنوان."
                                Visibility="{Binding History.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
@@ -214,7 +214,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش بصمات مسجلة"
+                <ui:EmptyState Grid.Row="1" Title="مفيش بصمات مسجلة"
                                Hint="الحضور بييجي من شاشة البصمة — أول ما يتسجل هيظهر هنا."
                                Visibility="{Binding Attendance.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
@@ -264,7 +264,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش مسير مسجل"
+                <ui:EmptyState Grid.Row="1" Title="مفيش مسير مسجل"
                                Hint="الرواتب بتظهر هنا بعد ما مسير الشهر يتحسب — افتح «الرواتب» واحتسب مسير الشهر."
                                Visibility="{Binding PayrollLines.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
@@ -310,7 +310,7 @@
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش سلف"
+                <ui:EmptyState Grid.Row="1" Title="مفيش سلف"
                                Hint="السلف بتتسجل من شاشة السلف، وبتظهر هنا على ملف الموظف."
                                Visibility="{Binding Loans.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
@@ -420,7 +420,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <ui:EmptyState Margin="10,0,10,10" MinHeight="150" Title="مفيش مستندات مرفوعة"
+                <ui:EmptyState Margin="10,0,10,10" Title="مفيش مستندات مرفوعة"
                                Hint="اسحب صورة أو PDF على المربع فوق، أو اكتب المسار وأضف المستند."
                                Visibility="{Binding Documents.Count, Converter={StaticResource EmptyCollection}}" />
             </StackPanel>

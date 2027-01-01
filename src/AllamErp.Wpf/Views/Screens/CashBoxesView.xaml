@@ -130,7 +130,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <ui:EmptyState Grid.Row="1" MinHeight="200" Title="مفيش حركة للخزينة دي"
+                        <ui:EmptyState Grid.Row="1" Title="مفيش حركة للخزينة دي"
                                        Hint="اختار خزينة من الكروت فوق، أو سجّل سند قبض أو صرف عليها."
                                        Visibility="{Binding Movements.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>

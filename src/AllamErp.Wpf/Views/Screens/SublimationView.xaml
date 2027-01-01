@@ -516,7 +516,7 @@
                     </DockPanel>
                 </Border>
 
-                <ui:EmptyState Grid.ColumnSpan="4" VerticalAlignment="Top" Margin="16,72,16,0" MinHeight="160"
+                <ui:EmptyState Grid.ColumnSpan="4" VerticalAlignment="Top" Margin="16,72,16,0"
                                Title="مفيش أوامر شغالة في الفترة دي"
                                Hint="غيّر الفترة من فوق، أو امسح البحث، أو ابدأ أمر جديد."
                                Filtered="{Binding IsSearching}"
