@@ -280,9 +280,10 @@ public sealed class EvaluationService
             from evaluation in _db.EmployeeEvaluations.AsNoTracking()
             join employee in _db.Employees on evaluation.EmployeeId equals employee.Id
             where evaluation.Period == month
+            // الوسيط الأخير مكتوب صريح: استدعاء كونستراكتور بوسيط اختياري جوه expression tree ممنوع.
             select new EvaluationRow(evaluation.Id, evaluation.EmployeeId, employee.FullName, evaluation.Period,
                 evaluation.EfficiencyScore, evaluation.PunctualityScore, evaluation.QualityScore,
-                evaluation.TotalScore, evaluation.Notes)).ToListAsync(cancellationToken);
+                evaluation.TotalScore, evaluation.Notes, true)).ToListAsync(cancellationToken);
 
         // الترتيب بيستبعد اللي مالوش سجلات ولا حضور في الشهر: درجة ٧٩ الافتراضية بتخليه يظهر
         // في «أفضل ١٠» على حساب موظف شغال فعلًا. الرقم نفسه مايتغيّرش — الترتيب بس.
