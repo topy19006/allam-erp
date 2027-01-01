@@ -1,0 +1,37 @@
+[
+  {
+    "Screen": "Vouchers",
+    "Theme": "light",
+    "File": "shots\\fixed-doc-cols\\Vouchers-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\fixed-doc-cols\\Sales-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "light",
+    "File": "shots\\fixed-doc-cols\\Parties-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "GeneralLedger",
+    "Theme": "light",
+    "File": "shots\\fixed-doc-cols\\GeneralLedger-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Cheques",
+    "Theme": "light",
+    "File": "shots\\fixed-doc-cols\\Cheques-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]

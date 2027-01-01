@@ -1,0 +1,5 @@
+Vouchers-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sales-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Parties-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+GeneralLedger-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Cheques-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
