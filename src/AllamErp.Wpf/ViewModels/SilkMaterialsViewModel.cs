@@ -93,8 +93,15 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     public string[] KindFilters { get; } = { "الكل", "صرف", "إرجاع" };
 
-    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
-    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    /// <summary>
+    /// قفل واحد لكل قراءة من الـDbContext في الشاشة دي.
+    /// قبل كده كان فيه قفلين منفصلين (واحد للسجل وواحد للرصيد) والتحميل الأول مكانش تحت
+    /// أي قفل، فقراءة الرصيد اللي بتتولّد من اختيار الصنف/المخزن أو الكتابة في الكمية كانت
+    /// بتشتغل في نفس وقت تحميل السجل على نفس الـcontext، وEF بيرمي
+    /// «A second operation was started on this context instance» — وده البانر اللي كان
+    /// بيطلع على شاشة صرف خامات الطباعة (REF-20270101-061326-2A00).
+    /// </summary>
+    private readonly System.Threading.SemaphoreSlim _dbGate = new(1, 1);
     private bool _loading;
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
@@ -147,14 +154,22 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         BeginLoadVisual();
     try
     {
-        _loading = true;
+        await _dbGate.WaitAsync();
         try
         {
-            await LoadCoreAsync();
+            _loading = true;
+            try
+            {
+                await LoadCoreAsync();
+            }
+            finally
+            {
+                _loading = false;
+            }
         }
         finally
         {
-            _loading = false;
+            _dbGate.Release();
         }
 
         loadOk = true;
@@ -188,12 +203,13 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         SelectedJob ??= Jobs.FirstOrDefault();
         SelectedWarehouse ??= Warehouses.FirstOrDefault();
         SelectedItem ??= Items.FirstOrDefault();
-        await RefreshAsync();
+        // إحنا جوه القفل — نداء النواة مباشرة، ونداء RefreshAsync هنا كان بيعمل deadlock على نفس القفل.
+        await RefreshAsyncCoreAsync();
     }
 
     partial void OnSelectedJobChanged(SilkPickOption? value)
     {
-        if (!_loading) _ = RefreshAsync();
+        if (!_loading) AllamErp.Wpf.Services.UiTask.Fire(RefreshAsync, nameof(SilkMaterialsViewModel));
     }
 
     private async Task RefreshAsync()
@@ -202,14 +218,14 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         BeginLoadVisual();
     try
     {
-        await _gate.WaitAsync();
+        await _dbGate.WaitAsync();
         try
         {
             await RefreshAsyncCoreAsync();
         }
         finally
         {
-            _gate.Release();
+            _dbGate.Release();
         }
 
         loadOk = true;
@@ -236,7 +252,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             : await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == SelectedJob.Id);
         JobCostLabel = (job?.MaterialActualCost ?? 0m).ToString("N2", CultureInfo.InvariantCulture);
 
-        await UpdateAvailabilityAsync();
+        await UpdateAvailabilityCoreAsync(); // جوه القفل أصلاً
     }
 
     /// <summary>فلتر السجل: الفترة ونوع الحركة — بيتطبق على اللي اتحمّل من غير رجوع للداتابيز.</summary>
@@ -276,21 +292,33 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     /// <summary>رصيد الخامة في المخزن المختار مقابل الكمية المطلوبة — تحذير قبل الصرف.</summary>
     /// <summary>
-    /// قفل على قراءة الرصيد: الخانة بتنادي الدالة دي مع كل حرف، وقراءتين على نفس الـDbContext
-    /// في نفس اللحظة بيطلّعوا للمستخدم بانر EF إنجليزي.
+    /// قراءة الرصيد بتمشي على نفس قفل الشاشة: الخانة بتنادي الدالة دي مع كل حرف، وكان ليها
+    /// قفل لوحدها فكانت بتشتغل بالتوازي مع تحميل السجل على نفس الـDbContext.
     /// </summary>
-    private readonly SemaphoreSlim _availabilityGate = new(1, 1);
-
     private async Task UpdateAvailabilityAsync()
     {
-        await _availabilityGate.WaitAsync();
+        await _dbGate.WaitAsync();
         try
         {
             await UpdateAvailabilityCoreAsync();
         }
         finally
         {
-            _availabilityGate.Release();
+            _dbGate.Release();
+        }
+    }
+
+    /// <summary>كتابة على نفس الـDbContext بتستنى أي قراءة شغّالة بدل ما تتزاحم معاها.</summary>
+    private async Task<T> WriteAsync<T>(Func<Task<T>> work)
+    {
+        await _dbGate.WaitAsync();
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            _dbGate.Release();
         }
     }
 
@@ -318,9 +346,12 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             : $"المتاح في المخزن {ArFormat.Number((balance), "N2")}";
     }
 
-    partial void OnSelectedItemChanged(SilkPickOption? value) => _ = UpdateAvailabilityAsync();
-    partial void OnSelectedWarehouseChanged(SilkPickOption? value) => _ = UpdateAvailabilityAsync();
-    partial void OnQuantityChanged(string value) => _ = UpdateAvailabilityAsync();
+    partial void OnSelectedItemChanged(SilkPickOption? value) =>
+        AllamErp.Wpf.Services.UiTask.Fire(UpdateAvailabilityAsync, nameof(SilkMaterialsViewModel));
+    partial void OnSelectedWarehouseChanged(SilkPickOption? value) =>
+        AllamErp.Wpf.Services.UiTask.Fire(UpdateAvailabilityAsync, nameof(SilkMaterialsViewModel));
+    partial void OnQuantityChanged(string value) =>
+        AllamErp.Wpf.Services.UiTask.Fire(UpdateAvailabilityAsync, nameof(SilkMaterialsViewModel));
 
     private decimal ParseQty() =>
         AllamErp.Shared.ArabicInput.TryNumber(Quantity, out var value) ? value : 0m;
@@ -372,8 +403,8 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             return;
         }
 
-        var result = await _silk.IssueMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
-            new[] { (SelectedItem.Id, ParseQty()) }, Notes);
+        var result = await WriteAsync(() => _silk.IssueMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
+            new[] { (SelectedItem.Id, ParseQty()) }, Notes));
         Message = result.IsSuccess ? $"اتصرف — إجمالي {ArFormat.Number((result.Value.TotalCost), "N2")}" : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
@@ -389,8 +420,8 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             return;
         }
 
-        var result = await _silk.ReturnMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
-            new[] { (SelectedItem.Id, ParseQty()) }, Notes);
+        var result = await WriteAsync(() => _silk.ReturnMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
+            new[] { (SelectedItem.Id, ParseQty()) }, Notes));
         Message = result.IsSuccess ? $"اترجّع — إجمالي {ArFormat.Number((result.Value.TotalCost), "N2")}" : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
