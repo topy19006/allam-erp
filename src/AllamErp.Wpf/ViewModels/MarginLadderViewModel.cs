@@ -121,6 +121,19 @@ public sealed partial class MarginLadderViewModel : ObservableObject
         CostLabel = $"التكلفة لكل {UnitTitle}";
         QuantityLabel = $"الكمية ({UnitTitle})";
 
+        // تكلفة صفر = مفيش تسعير، مش تسعير بهامش ١٠٠٪. الشاشة كانت بتعرض عشرة صفوف
+        // بأسعار صفر من غير أي رسالة، والمستخدم يفكر إن الأرقام دي تسعير.
+        if (cost <= 0m)
+        {
+            Note = "ادخل التكلفة لكل وحدة — من غيرها الأسعار والهوامش مش تسعير، هي أصفار.";
+            HasNote = true;
+            Rows.Clear();
+            CurrentPrice = AllamErp.Domain.Calculators.CostTruth.Placeholder;
+            CurrentProfit = AllamErp.Domain.Calculators.CostTruth.Placeholder;
+            CurrentTotal = AllamErp.Domain.Calculators.CostTruth.Placeholder;
+            return;
+        }
+
         var extras = ParseExtras(ExtraMarginText);
         var result = _pricing.Build(new MarginLadderRequest(cost, quantity <= 0m ? 1m : quantity, unit,
             ExtraMarginsPct: extras));

@@ -30,6 +30,9 @@
                 </StackPanel>
                 <TextBlock Text="تحط تكلفتك والوحدة، والبرنامج يقولك تبيع بكام عند كل نسبة ربح — الهامش على سعر البيع."
                            Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Foreground="{DynamicResource WarningBrush}"
+                           Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
 
             <Border Grid.Column="1" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource InnerRadius}"
