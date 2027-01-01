@@ -3317,8 +3317,26 @@ public static class Program
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // بيانات العرض لازم تفضل جوه السنة المالية الحالية: تواريخ «آخر أسبوع» بتعدّي رأس السنة،
+        // وأول أيام يناير بترجع تواريخ من السنة اللي فاتت — ومفيش سنة مالية مغطياها في قاعدة
+        // جديدة، فالترحيل بيرفض الفاتورة ويفضل الـentity متعلّق في الـDbContext، فأول فاتورة
+        // بعدها بترمي "another instance with the same key value".
+        var fiscalStart = new DateOnly(today.Year, 1, 1);
+        DateOnly Back(int days) => today.AddDays(-days) < fiscalStart ? fiscalStart : today.AddDays(-days);
 
-        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+        // فاتورة العرض اللي بترفض (مثلاً تاريخ برّه السنة المالية) بتفضل متعلّقة في الـDbContext
+        // بحالة Added، فأول فاتورة بعدها بترمي "another instance with the same key value".
+        // بنفضّي التتبّع بعد أي فاتورة فاشلة عشان فاتورة واحدة وحشة ما توقعش اللي بعدها.
+        async Task NewInvoiceAsync(InvoiceRequest request)
+        {
+            var created = await sales.CreateInvoiceAsync(request);
+            if (created.IsSuccess) return;
+
+            Console.WriteLine($"demo invoice skipped: {created.Error.Code} — {created.Error.Message}");
+            db.ChangeTracker.Clear();
+        }
+
+        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, Back(6), Back(10),
             new[]
             {
                 new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
@@ -3327,12 +3345,12 @@ public static class Program
 
         if (quote.IsSuccess)
         {
-            await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today.AddDays(-5), null,
+            await NewInvoiceAsync(new InvoiceRequest(customer.Id, Back(5), null,
                 Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
                 SourceQuoteId: quote.Value.Id));
         }
 
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer2.Id, today.AddDays(-3), null,
+        await NewInvoiceAsync(new InvoiceRequest(customer2.Id, Back(3), null,
             new[]
             {
                 new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
@@ -3342,7 +3360,7 @@ public static class Program
         // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
         // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
         // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
+        await NewInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
             new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
             DiscountKind.None, 0m, 0m, null));
     }
