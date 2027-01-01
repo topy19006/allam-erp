@@ -417,7 +417,8 @@ public static class InvoicePaymentLedger
                                         join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
                                         where voucher.Status != "cancelled"
                                               && voucher.VoucherDate >= fromDate && voucher.VoucherDate <= toDate
-                                        select allocation.Amount * voucher.FxRate)
+                                        // / 1m مقصودة — نفس سبب الضرب في السطر اللي تحت.
+                                        select allocation.Amount * voucher.FxRate / 1m)
             .ToListAsync(cancellationToken);
 
         var jobPayments = await db.PrintingOrderPayments.AsNoTracking()
@@ -425,6 +426,20 @@ public static class InvoicePaymentLedger
             .Select(p => p.Amount)
             .ToListAsync(cancellationToken);
 
-        return RoundingPolicy.Money(invoicePayments.Sum() + voucherAllocations.Sum() + jobPayments.Sum());
+        // فاتورة مسددة **من غير أي صف دفع** (استيراد قديم، أو ترحيل يدوي بيزوّد PaidAmount بس):
+        // مفيش تاريخ دفعة نتعلّق بيه، فبنحسبها بتاريخ الفاتورة. نفس قاعدة
+        // ForInvoicesAsync: PaidAmount هو الرقم الجاري اللي بيتاخد لما مفيش دفعات مسجّلة.
+        // من غير السطر ده التحصيل بيرجع صفر على قاعدة كلها فواتير مسددة من غير دفعات.
+        var paidWithoutRows = await db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.PaidAmount > 0m
+                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate
+                        && !db.InvoicePayments.Any(p => p.InvoiceId == i.Id)
+                        && !db.VoucherAllocations.Any(a => a.TargetType == "invoice" && a.TargetId == i.Id))
+            // / 1m مقصودة: على SQLite ضرب عمودين عشريين بيطلع ×١٠^٤ (شوف ModelConventions.SqliteScale).
+            .Select(i => i.PaidAmount * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m)
+            .ToListAsync(cancellationToken);
+
+        return RoundingPolicy.Money(invoicePayments.Sum() + voucherAllocations.Sum() + jobPayments.Sum()
+                                    + paidWithoutRows.Sum());
     }
 }
