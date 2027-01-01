@@ -152,8 +152,8 @@
                                              ما يعدّيش تحته، والاسم بيتقص بنقط بدل ما يتغطى. -->
                                         <DockPanel VerticalAlignment="Center" LastChildFill="True"
                                                    FlowDirection="RightToLeft">
-                                            <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Name}"
-                                                           TileSize="28" Margin="8,0,0,0" />
+                                            <ph:AvatarTile DockPanel.Dock="Left" PersonName="{Binding Name}"
+                                                           TileSize="28" Margin="0,0,8,0" />
                                             <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontBase}"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis"

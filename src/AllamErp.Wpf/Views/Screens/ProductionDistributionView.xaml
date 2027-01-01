@@ -111,8 +111,8 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <DockPanel LastChildFill="True" FlowDirection="RightToLeft">
-                                                <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Name}" TileSize="30"
-                                                               Margin="8,0,0,0" />
+                                                <ph:AvatarTile DockPanel.Dock="Left" PersonName="{Binding Name}" TileSize="30"
+                                                               Margin="0,0,8,0" />
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                                                TextTrimming="CharacterEllipsis" />

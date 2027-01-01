@@ -25,6 +25,16 @@ public sealed class AvatarCellLayoutTests
 
         offenders.Should().BeEmpty(
             "الأفاتار لازم يكون DockPanel.Dock جوه DockPanel — عمود Grid بيسيب الاسم يعدّي تحته");
+
+        // العربي بيتقرا من اليمين: الأفاتار أول حاجة في السطر، وبعدين الاسم.
+        var startSide = Directory.GetFiles(screens, "*.xaml")
+            .SelectMany(file => File.ReadAllLines(file)
+                .Where(line => line.Contains("<ph:AvatarTile"))
+                .Where(line => !line.Contains("DockPanel.Dock=\"Left\""))
+                .Select(line => $"{Path.GetFileName(file)}: {line.Trim()}"))
+            .ToList();
+
+        startSide.Should().BeEmpty("الأفاتار بيتحط في بداية السطر (DockPanel.Dock=\"Left\" جوه RTL)");
     }
 
     private static string RepoRoot()

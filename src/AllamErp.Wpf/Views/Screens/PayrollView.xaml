@@ -269,8 +269,8 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <DockPanel Grid.Column="0" LastChildFill="True" FlowDirection="RightToLeft">
-                                            <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Employee}"
-                                                           TileSize="26" Margin="8,0,0,0" />
+                                            <ph:AvatarTile DockPanel.Dock="Left" PersonName="{Binding Employee}"
+                                                           TileSize="26" Margin="0,0,8,0" />
                                             <TextBlock Text="{Binding Employee}" Style="{StaticResource Body}"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource InkBrush}"
