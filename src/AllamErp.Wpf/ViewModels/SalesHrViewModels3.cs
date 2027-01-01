@@ -86,7 +86,13 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
                 run.TotalEmployeeInsurance + run.TotalEmployerInsurance));
         }
 
-        if (SelectedRun is null && Runs.Count > 0) SelectedRun = Runs[0];
+        if (Runs.Count == 0)
+        {
+            // مفيش مسير خالص: «—» مش «0.00» — الصفر بيوهم إن المسير موجود وفاضي.
+            SelectedRun = null;
+            TotalNetLabel = TotalTaxLabel = TotalInsuranceLabel = "—";
+        }
+        else if (SelectedRun is null) SelectedRun = Runs[0];
     }
 
     /// <summary>

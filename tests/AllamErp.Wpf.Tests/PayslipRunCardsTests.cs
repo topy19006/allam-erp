@@ -57,4 +57,28 @@ public sealed class PayslipRunCardsTests
                 "التأمينات (الكل) = حصة العامل + حصة الشركة، زي ما هي محفوظة على المسير");
         });
     }
+
+    [Fact]
+    public void No_runs_shows_a_dash_not_zero()
+    {
+        using var host = new ScreenHost();
+
+        UiTestThread.Run(() =>
+        {
+            var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            using var scope = host.CreateScope();
+            var vm = scope.ServiceProvider.GetRequiredService<HrPayslipsViewModel>();
+
+            var load = vm.LoadAsync();
+            UiTestThread.PumpUntil(dispatcher, load);
+            load.GetAwaiter().GetResult();
+
+            vm.Runs.Should().BeEmpty("قاعدة فاضية، مفيش مسير متحسب");
+            vm.TotalNetLabel.Should().Be("—", "«0.00» بيوهم إن المسير موجود وفاضي");
+            vm.TotalTaxLabel.Should().Be("—");
+            vm.TotalInsuranceLabel.Should().Be("—");
+        });
+    }
 }
