@@ -2774,7 +2774,7 @@ public static class Program
         };
         var items = new[]
         {
-            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
+            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
             ("RM-014", "حبر بلاستيسول أبيض", 210m, 20m, 12m, "كجم"),
             ("RM-022", "قماش قطن 160 جرام", 52m, 200m, 3600m, "متر"),
             ("RM-031", "حبر بلاستيسول أسود", 195m, 30m, 46m, "كجم"),
@@ -3103,11 +3103,15 @@ public static class Program
 
         // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
         // مورد حقيقية (مخزون داخل)، وتكلفة المبيعات بتطلع من تكلفة سطور الفواتير.
+        // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
+        var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+        var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
         var stockValue = await db.StockBalances
             .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
             .SumAsync();
         var soldCost = invoiceDocs.Sum(d => d.Cost);
         const decimal openingInventory = 250000m;
+        stockValue -= plannedIssueValue;
         var purchaseBillTotal = Math.Round(stockValue - openingInventory + soldCost, 2);
 
         entrySpecs.Add((4, "فاتورة مورد — خامات", "1310", "2110", purchaseBillTotal));
@@ -3309,12 +3313,20 @@ public static class Program
         }
 
         // صرف خامات واقعي لأوامر الخياطة (بعد ما الأصناف اتعملت) عشان التكلفة تبقى منطقية.
-        var seedItemId = await db.Items.Select(i => i.Id).FirstOrDefaultAsync();
+        var fabricItem = await db.Items.Where(i => i.Sku == "RM-001")
+            .Select(i => new { i.Id, i.AvgCost }).FirstOrDefaultAsync();
+        var seedItemId = fabricItem?.Id ?? 0;
+        var seedItemCost = fabricItem?.AvgCost ?? 0m;
+        // الصرف بينقص رصيد المخزون فعلًا — قبل كده كان مستند على الورق بس والرصيد مايتغيّرش.
+        var fabricBalance = seedItemId > 0
+            ? await db.StockBalances.FirstOrDefaultAsync(b => b.ItemId == seedItemId)
+            : null;
         if (seedItemId > 0 && !await db.MaterialIssues.AnyAsync())
         {
             foreach (var order in orders)
             {
-                var materialCost = Math.Round(order.Qty * 1.08m * 34m, 2);
+                var issueQty = order.Qty * 1.08m;
+                var materialCost = Math.Round(issueQty * seedItemCost, 2);
                 db.MaterialIssues.Add(new MaterialIssue
                 {
                     IssueNumber = "MI-" + order.OrderNumber,
@@ -3328,12 +3340,13 @@ public static class Program
                         new()
                         {
                             ItemId = seedItemId,
-                            Qty = order.Qty * 1.08m,
-                            UnitCost = 34m,
+                            Qty = issueQty,
+                            UnitCost = seedItemCost,
                             TotalCost = materialCost
                         }
                     }
                 });
+                if (fabricBalance is not null) fabricBalance.Qty -= issueQty;
             }
         }
 
