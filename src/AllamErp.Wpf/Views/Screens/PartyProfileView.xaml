@@ -219,7 +219,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding LastMovements}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                              AutomationProperties.Name="آخر خمس حركات">
+                              AutomationProperties.Name="آخر خمس حركات" SizeChanged="OnTableSizeChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -261,7 +261,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Contacts}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="جهات اتصال الطرف">
+                              AutomationProperties.Name="جهات اتصال الطرف" SizeChanged="OnTableSizeChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
@@ -314,7 +314,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding FollowUps}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="سجل متابعة الطرف">
+                              AutomationProperties.Name="سجل متابعة الطرف" SizeChanged="OnTableSizeChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -365,7 +365,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Documents}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="مستندات الطرف">
+                              AutomationProperties.Name="مستندات الطرف" SizeChanged="OnTableSizeChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -397,7 +397,7 @@
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding SuppliedItems}"
                               AutoGenerateColumns="False" CanUserAddRows="False"
-                              AutomationProperties.Name="أصناف توريد المورد">
+                              AutomationProperties.Name="أصناف توريد المورد" SizeChanged="OnTableSizeChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="Auto" MinWidth="100" />

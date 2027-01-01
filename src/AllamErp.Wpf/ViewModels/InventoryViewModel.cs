@@ -108,6 +108,8 @@ public sealed partial class InventoryViewModel : ObservableObject
 
     partial void OnIsLoadingChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowEmptyState));
+
         if (value)
         {
             var token = ++_visualToken;
@@ -188,6 +190,33 @@ public sealed partial class InventoryViewModel : ObservableObject
 
     /// <summary>زر المسح جوه مربع البحث بيبان لما يكون فيه كلام مكتوب.</summary>
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>
+    /// فيه أي فلتر شغّال؟ بيفرّق بين «مفيش أصناف خالص» و«الفلتر مخفي النتايج» — الرسالة
+    /// اللي بتظهر في الحالتين كانت واحدة (وهي أصلاً ما كانتش موجودة)، فالمستخدم كان بيشوف
+    /// منطقة فاضية تحت الفلاتر ومش عارف إذا كان المخزن فاضي ولا هو اللي مضيِّق الفلتر.
+    /// </summary>
+    public bool HasFilter =>
+        HasSearch || HasAdvanced ||
+        (!string.IsNullOrWhiteSpace(StatusFilter) && StatusFilter != "الكل") ||
+        (!string.IsNullOrWhiteSpace(WarehouseFilter) && WarehouseFilter != "كل المخازن");
+
+    /// <summary>الحالة الفاضية بتظهر بعد ما التحميل يخلص بس — مش وهلة التحميل.</summary>
+    public bool ShowEmptyState => !IsLoading && !HasRows;
+
+    /// <summary>بيتجنّب إعادة تحميل لكل خاصية لما بنصفّر كل الفلاتر مرة واحدة.</summary>
+    private bool _resettingFilters;
+
+    /// <summary>
+    /// دخول الشاشة: بتبدأ من الصفحة الأولى. قبل كده كانت الشاشة بترجع للصفحة اللي المستخدم
+    /// سابها — ولو البيانات قلت أو الفلتر ضاق، الصفحة دي بتبقى فاضية والعداد لسه بيقول فيه أصناف.
+    /// (ما ينفعش نصفّر الصفحة جوه LoadAsync نفسها: الترقيم بينادي LoadAsync بعد ما يزوّد الصفحة.)
+    /// </summary>
+    public Task EnterAsync()
+    {
+        _page = 1;
+        return LoadAsync();
+    }
 
     public async Task LoadAsync()
     {
@@ -285,7 +314,36 @@ public sealed partial class InventoryViewModel : ObservableObject
         await LoadAsync();
     }
 
-    partial void OnWarehouseFilterChanged(string value) => _ = ReloadAsync();
+    /// <summary>زر «امسح الفلاتر» في الحالة الفاضية: بيرجّع الشاشة لكل الأصناف مرة واحدة.</summary>
+    [RelayCommand]
+    private async Task ClearFiltersAsync()
+    {
+        _resettingFilters = true;
+        try
+        {
+            SearchText = string.Empty;
+            StatusFilter = "الكل";
+            WarehouseFilter = "كل المخازن";
+            MinQtyText = string.Empty;
+            MaxQtyText = string.Empty;
+            BelowMinimumOnly = false;
+            HasAdvanced = false;
+            AdvancedSummary = string.Empty;
+        }
+        finally
+        {
+            _resettingFilters = false;
+        }
+
+        _page = 1;
+        await LoadAsync();
+    }
+
+    partial void OnWarehouseFilterChanged(string value)
+    {
+        NotifyFilterChanged();
+        if (!_resettingFilters) _ = ReloadAsync();
+    }
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -314,11 +372,27 @@ public sealed partial class InventoryViewModel : ObservableObject
     partial void OnSearchTextChanged(string value)
     {
         UiState.Set(SearchKey, value);
-        OnPropertyChanged(nameof(HasSearch));
-        _ = ReloadAsync();
+        NotifyFilterChanged();
+        if (!_resettingFilters) _ = ReloadAsync();
     }
 
-    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnStatusFilterChanged(string value)
+    {
+        NotifyFilterChanged();
+        if (!_resettingFilters) _ = ReloadAsync();
+    }
+
+    partial void OnHasAdvancedChanged(bool value) => NotifyFilterChanged();
+
+    partial void OnHasRowsChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
+
+    /// <summary>الفلتر اتغيّر: الرسالة والحالة الفاضية بيتغيّروا معاه.</summary>
+    private void NotifyFilterChanged()
+    {
+        OnPropertyChanged(nameof(HasSearch));
+        OnPropertyChanged(nameof(HasFilter));
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
 
     private async Task ReloadAsync()
     {

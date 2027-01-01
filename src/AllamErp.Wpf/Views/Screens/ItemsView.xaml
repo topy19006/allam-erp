@@ -294,6 +294,16 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
+                    <!-- مفيش صفوف: رسالة تقول السبب — مخزن فاضي، ولا فلتر مخفي النتايج، ولا لسه بيحمّل.
+                         قبل كده كانت المنطقة تحت الفلاتر تفضل فاضية تمامًا والعداد فوق يقول فيه أصناف. -->
+                    <controls:EmptyState Grid.Row="3" Margin="{StaticResource CardBodyMargin}"
+                                         Filtered="{Binding HasFilter}"
+                                         Title="مفيش أصناف في المخازن"
+                                         Hint="ضيف صنف جديد أو استورد الأصناف — هتظهر هنا بكل مخزن ورصيده."
+                                         ActionText="امسح الفلاتر"
+                                         ActionCommand="{Binding ClearFiltersCommand}"
+                                         Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVis}}" />
+
                     <!-- الفوتر: ترقيم الصفحات -->
                     <Border Grid.Row="4" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
