@@ -189,7 +189,7 @@
                         <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding QtyDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                    <TextBlock Text="{Binding QtyDiff}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                                FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
@@ -210,7 +210,7 @@
                         <DataGridTemplateColumn Header="فرق السعر" Width="1.1*" MinWidth="128">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding PriceDiff}" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                    <TextBlock Text="{Binding PriceDiff}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                                FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">

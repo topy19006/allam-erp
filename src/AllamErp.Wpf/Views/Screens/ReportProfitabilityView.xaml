@@ -234,12 +234,12 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
+                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
-                                                       Foreground="{Binding Tone}" TextAlignment="Center" Margin="0"
-                                                       HorizontalAlignment="Center" />
+                                                       Foreground="{Binding Tone}" TextAlignment="Right"
+                                                       HorizontalAlignment="Stretch" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -282,12 +282,12 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
+                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
-                                                       Foreground="{Binding Tone}" TextAlignment="Center" Margin="0"
-                                                       HorizontalAlignment="Center" />
+                                                       Foreground="{Binding Tone}" TextAlignment="Right"
+                                                       HorizontalAlignment="Stretch" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
