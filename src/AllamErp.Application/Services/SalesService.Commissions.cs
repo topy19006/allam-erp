@@ -144,7 +144,7 @@ public sealed partial class SalesService
         {
             new JournalLineRequest(expenseId.Value, total, 0m, null, $"عمولات مندوبين {month:00}/{year}"),
             new JournalLineRequest(payableId.Value, 0m, total, null, "عمولات مستحقة")
-        }, "system", $"عمولات مندوبين {month:00}/{year}", nameof(SalesRepresentative)), cancellationToken);
+        }, "system", $"عمولات مندوبين {month:00}/{year}", "MonthlyCommissions"), cancellationToken);
 
         if (posted.IsFailure)
         {
@@ -196,7 +196,7 @@ public sealed partial class SalesService
         {
             new JournalLineRequest(payableId.Value, total, 0m, null, $"صرف عمولات {month:00}/{year}"),
             new JournalLineRequest(cashAccountId.Value, 0m, total, null, "صرف عمولات مندوبين")
-        }, "system", $"صرف عمولات {month:00}/{year}", nameof(SalesRepresentative)), cancellationToken);
+        }, "system", $"صرف عمولات {month:00}/{year}", "MonthlyCommissionsPayout"), cancellationToken);
 
         if (posted.IsFailure)
         {

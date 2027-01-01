@@ -386,7 +386,7 @@ public sealed partial class SalesService
         }
 
         var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
-            $"توريد تحصيل ميداني {date:dd/MM/yyyy}", nameof(FieldCollection)), cancellationToken);
+            $"توريد تحصيل ميداني {date:dd/MM/yyyy}", "FieldCollectionDeposit"), cancellationToken);
 
         if (posted.IsFailure)
         {

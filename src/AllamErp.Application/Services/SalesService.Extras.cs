@@ -284,14 +284,6 @@ public sealed partial class SalesService
         };
         if (vatShare > 0m) journalLines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
-            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<CreditNote>(posted.Error);
-        }
-
         var note = new CreditNote
         {
             NoteNumber = number,
@@ -303,9 +295,24 @@ public sealed partial class SalesService
             VatAmount = vatShare,
             Total = amount,
             Status = "issued",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow
         };
+
+        // الإشعار بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote), note.Id), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // الإشعار رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+            EntityTracker.Detach(_db, note);
+            return Result.Failure<CreditNote>(posted.Error);
+        }
+
+        note.JournalEntryId = posted.Value.Id;
 
         // الأصناف ومخازن أوامرها وأرصدتها باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
         // مخزن أمر الفاتورة بيتحسب لكل صنف مرة واحدة (آخر حركة صرف للأمر) بدل استعلام جواه.
@@ -398,10 +405,6 @@ public sealed partial class SalesService
 
             note.WarehouseId = targetWarehouse;
         }
-
-        // الإشعار بيتحفظ الأول عشان قيد المخزون ياخد رقمه كمرجع ويتتبع منه.
-        _db.CreditNotes.Add(note);
-        await _db.SaveChangesAsync(cancellationToken);
 
         if (stockCost > 0m && inventoryId is not null && cogsId is not null)
         {

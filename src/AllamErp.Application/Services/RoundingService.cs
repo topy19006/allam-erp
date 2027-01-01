@@ -115,7 +115,7 @@ public sealed class RoundingService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var posted = await _posting.PostAsync(new PostJournalRequest(end, lines, "system",
-            $"ترحيل فروق تقريب شهر {month}", nameof(RoundingEntry)), cancellationToken);
+            $"ترحيل فروق تقريب شهر {month}", "MonthlyRounding"), cancellationToken);
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);

@@ -118,15 +118,6 @@ public sealed class VoucherService
                 lines.Add(new JournalLineRequest(roundingAccountId.Value, 0m, -rounding, null, "فرق تقريب تحصيل"));
         }
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
-            $"سند قبض {number} - {customer.Name}", nameof(Voucher), Reason: "سند قبض"), cancellationToken);
-
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<Voucher>(posted.Error);
-        }
-
         var voucher = new Voucher
         {
             VoucherNumber = number,
@@ -141,18 +132,35 @@ public sealed class VoucherService
             PaymentMethod = "cash",
             VoucherDate = date,
             Status = "posted",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };
 
         foreach (var allocation in allocations)
-        {
             voucher.Allocations.Add(new VoucherAllocation
             {
                 TargetType = "invoice", TargetId = allocation.InvoiceId, Amount = allocation.Amount
             });
 
+        // السند بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.Vouchers.Add(voucher);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"سند قبض {number} - {customer.Name}", nameof(Voucher), voucher.Id, "سند قبض"), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // السند رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال مع سطور التخصيص.
+            foreach (var allocation in voucher.Allocations.ToList()) EntityTracker.Detach(_db, allocation);
+            EntityTracker.Detach(_db, voucher);
+            return Result.Failure<Voucher>(posted.Error);
+        }
+
+        voucher.JournalEntryId = posted.Value.Id;
+        foreach (var allocation in allocations)
+        {
             var invoice = invoices.First(i => i.Id == allocation.InvoiceId);
             invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount + allocation.Amount);
             invoice.Status = invoice.PaidAmount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
@@ -161,8 +169,6 @@ public sealed class VoucherService
         cashBox.Balance = RoundingPolicy.Money(cashBox.Balance + cashAmount);
         customer.Balance = RoundingPolicy.Money(customer.Balance - allocatedTotal);
         customer.CreditBalance = RoundingPolicy.Money(customer.CreditBalance + excess);
-
-        _db.Vouchers.Add(voucher);
         await _db.SaveChangesAsync(cancellationToken);
 
         if (rounding != 0m)
@@ -236,15 +242,6 @@ public sealed class VoucherService
             lines.Add(new JournalLineRequest(whtId!.Value, 0m, CurrencyService.ToBase(whtAmount, rate), null,
                 "ضريبة خصم وإضافة"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
-            $"سند صرف {number} - {supplier.Name}", nameof(Voucher), Reason: "سند صرف"), cancellationToken);
-
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<Voucher>(posted.Error);
-        }
-
         var voucher = new Voucher
         {
             VoucherNumber = number,
@@ -262,11 +259,26 @@ public sealed class VoucherService
             VoucherDate = date,
             Notes = notes,
             Status = "posted",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };
 
+        // السند بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.Vouchers.Add(voucher);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"سند صرف {number} - {supplier.Name}", nameof(Voucher), voucher.Id, "سند صرف"), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            // السند رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+            EntityTracker.Detach(_db, voucher);
+            return Result.Failure<Voucher>(posted.Error);
+        }
+
+        voucher.JournalEntryId = posted.Value.Id;
         cashBox.Balance = RoundingPolicy.Money(cashBox.Balance - CurrencyService.ToBase(cashAmount, rate));
         supplier.Balance = RoundingPolicy.Money(supplier.Balance - amount);
 
@@ -289,7 +301,6 @@ public sealed class VoucherService
             });
         }
 
-        _db.Vouchers.Add(voucher);
         await _db.SaveChangesAsync(cancellationToken);
 
         // ربط الشهادة بالسند بعد الحفظ (السند بياخد رقمه من قاعدة البيانات).

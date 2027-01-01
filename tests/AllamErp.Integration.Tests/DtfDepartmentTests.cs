@@ -248,6 +248,28 @@ public sealed class DtfDepartmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Material_issue_journal_entry_carries_the_issue_document_reference()
+    {
+        var seed = await SeedAsync();
+        var orderId = await Dtf().CreateAsync(Request(seed.CustomerId, approve: true));
+
+        var sheet = await Dtf().CreateSheetAsync(new DtfSheetRequest(new[] { orderId }, null, DtfQualityMode.Normal));
+        sheet.IsSuccess.Should().BeTrue(sheet.IsFailure ? sheet.Error.Message : string.Empty);
+        var sheetId = (await Db().DtfSheets.AsNoTracking().FirstAsync()).Id;
+
+        var logged = await Dtf().RecordSheetLogAsync(sheetId, new DtfSheetLogRequest(
+            _clock.Today, MetersPrinted: 2m, MetersSpoiled: 0m, CmykMl: 30m, WhiteMl: 40m,
+            PowderOutG: 60m, PowderReturnedG: 0m, CuringMinutes: 5m, PressedGoodQty: 48, PressedDefectQty: 2));
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        // سند الصرف بيتحفظ قبل الترحيل، فالقيد كان بيتسجل بـ«MaterialIssue» من غير رقم السند.
+        var issue = await Db().MaterialIssues.AsNoTracking().SingleAsync();
+        var entry = await Db().JournalEntries.AsNoTracking().SingleAsync(e => e.Id == issue.JournalEntryId);
+        entry.ReferenceType.Should().Be(nameof(MaterialIssue));
+        entry.ReferenceId.Should().Be(issue.Id, "قيد صرف الخامات لازم يشاور على سند الصرف");
+    }
+
+    [Fact]
     public async Task Department_board_shows_consumable_stock_from_the_warehouse_not_a_manual_number()
     {
         await SeedAsync();

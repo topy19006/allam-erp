@@ -368,6 +368,11 @@ public sealed partial class InventoryService
             prepared.Add((itemId, qty, item, balance, batches, needsExpiredOverride));
         }
 
+        // السند بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        // التحقق كله فوق خلص، فمفيش سند بيتكتب لصرف مرفوض.
+        _db.MaterialIssues.Add(issue);
+        await _db.SaveChangesAsync(cancellationToken);
+
         var totalCost = 0m;
         var appliedBalances = new Dictionary<int, StockBalance>();
         foreach (var (itemId, qty, item, storedBalance, batches, needsExpiredOverride) in prepared)
@@ -453,16 +458,18 @@ public sealed partial class InventoryService
         {
             new JournalLineRequest(cogsId.Value, RoundingPolicy.Money(totalCost), 0m, issueCostCenterId, $"صرف {number}"),
             new JournalLineRequest(inventoryId.Value, 0m, RoundingPolicy.Money(totalCost), null, "صرف مخزون")
-        }, "system", $"صرف خامات {number}", nameof(MaterialIssue)), cancellationToken);
+        }, "system", $"صرف خامات {number}", nameof(MaterialIssue), issue.Id), cancellationToken);
 
         if (posted.IsFailure)
         {
             if (ownsTransaction) await transaction!.RollbackAsync(cancellationToken);
+            // السند رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال مع سطوره.
+            foreach (var issueLine in issue.Lines.ToList()) EntityTracker.Detach(_db, issueLine);
+            EntityTracker.Detach(_db, issue);
             return Result.Failure<MaterialIssue>(posted.Error);
         }
 
         issue.JournalEntryId = posted.Value.Id;
-        _db.MaterialIssues.Add(issue);
         await _db.SaveChangesAsync(cancellationToken);
 
         // الحجز بيتحوّل لصرف: اللي اتصرف فعلاً بيتقفل مربوطًا بالسند.
@@ -557,7 +564,7 @@ public sealed partial class InventoryService
             new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(totalCost), 0m, cancelCostCenterId,
                 $"إلغاء صرف {issue.IssueNumber}"),
             new JournalLineRequest(cogsId.Value, 0m, RoundingPolicy.Money(totalCost), null, "إرجاع خامات للمخزن")
-        }, "system", $"إلغاء صرف خامات {issue.IssueNumber}", nameof(MaterialIssue)), cancellationToken);
+        }, "system", $"إلغاء صرف خامات {issue.IssueNumber}", nameof(MaterialIssue), issue.Id), cancellationToken);
 
         if (posted.IsFailure)
         {

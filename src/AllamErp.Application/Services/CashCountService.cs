@@ -54,6 +54,23 @@ public sealed class CashCountService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        var count = new CashCount
+        {
+            CashBoxId = cashBoxId,
+            CountDate = date,
+            BookBalance = book,
+            CountedBalance = counted,
+            Difference = difference,
+            Status = "posted",
+            Notes = notes,
+            CreatedAt = _clock.UtcNow,
+            CreatedByUserId = _currentUser.UserId
+        };
+
+        // الجرد بيتحفظ قبل الترحيل عشان القيد ياخد رقمه كمرجع — القيد المرحّل مايتعدلش بعد كده.
+        _db.CashCounts.Add(count);
+        await _db.SaveChangesAsync(cancellationToken);
+
         JournalEntry? entry = null;
         if (difference != 0m)
         {
@@ -71,32 +88,21 @@ public sealed class CashCountService
                 };
 
             var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "cashcount",
-                $"جرد خزينة {box.Name} - فرق {(difference).ToString("N2", CultureInfo.InvariantCulture)}", nameof(CashCount), Reason: notes), cancellationToken);
+                $"جرد خزينة {box.Name} - فرق {(difference).ToString("N2", CultureInfo.InvariantCulture)}",
+                nameof(CashCount), count.Id, notes), cancellationToken);
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
+                // الجرد رجع في القاعدة والكيان فاضل متتبَّع بالـId — بيتشال.
+                EntityTracker.Detach(_db, count);
                 return Result.Failure<CashCount>(posted.Error);
             }
 
             entry = posted.Value;
         }
 
-        var count = new CashCount
-        {
-            CashBoxId = cashBoxId,
-            CountDate = date,
-            BookBalance = book,
-            CountedBalance = counted,
-            Difference = difference,
-            Status = "posted",
-            JournalEntryId = entry?.Id,
-            Notes = notes,
-            CreatedAt = _clock.UtcNow,
-            CreatedByUserId = _currentUser.UserId
-        };
-
+        count.JournalEntryId = entry?.Id;
         box.Balance = counted;
-        _db.CashCounts.Add(count);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
