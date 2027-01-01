@@ -92,15 +92,71 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="Auto" MinWidth="180" />
-                        <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" />
-                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="120" />
-                        <DataGridTextColumn Header="حالي" Binding="{Binding Current}" Width="100" />
-                        <DataGridTextColumn Header="1-30" Binding="{Binding Days1To30}" Width="100" />
-                        <DataGridTextColumn Header="31-60" Binding="{Binding Days31To60}" Width="100" />
-                        <DataGridTextColumn Header="61-90" Binding="{Binding Days61To90}" Width="100" />
-                        <DataGridTextColumn Header="+90" Binding="{Binding Over90}" Width="100" />
+                        <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="Auto" MinWidth="130">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Phone}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Balance}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="حالي" Binding="{Binding Current}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Current}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="1-30" Binding="{Binding Days1To30}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Days1To30}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="31-60" Binding="{Binding Days31To60}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Days31To60}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="61-90" Binding="{Binding Days61To90}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Days61To90}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="+90" Binding="{Binding Over90}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Over90}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="أقدم" Binding="{Binding OldestDays}" Width="80" />
+                        <DataGridTextColumn Header="أقدم" Binding="{Binding OldestDays}" Width="Auto" MinWidth="80">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding OldestDays}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
