@@ -481,8 +481,6 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool heroCompareUp;
     [ObservableProperty] private bool heroCompareFlat = true;
     [ObservableProperty] private string heroTargetPct = "0٪";
-    /// في هدف متسجل الشهر ده؟ لو لأ، النسب بتختفي والكلام بيقول «مفيش هدف».
-    [ObservableProperty] private bool hasGoal;
     /// فيه خارج خزنة النهاردة؟ الأحمر معناه فلوس خارجة، مش صفر.
     [ObservableProperty] private bool hasCashOut;
     [ObservableProperty] private double heroTargetPercent;
