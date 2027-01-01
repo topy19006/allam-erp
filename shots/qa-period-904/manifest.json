@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "light",
+    "File": "shots\\qa-period-904\\ProductionWaste-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "light",
+    "File": "shots\\qa-period-904\\ReportManagement-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
