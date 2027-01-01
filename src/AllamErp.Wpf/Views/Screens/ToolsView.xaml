@@ -121,10 +121,31 @@
 <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="220"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فحص السلامة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Severity}" Width="100" />
-                                <DataGridTextColumn Header="المشكلة" Binding="{Binding Title}" Width="220" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Severity}" Width="Auto" MinWidth="100">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Severity}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="المشكلة" Binding="{Binding Title}" Width="Auto" MinWidth="220">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Title}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" MinWidth="180" />
-                                <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="160" />
+                                <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="Auto" MinWidth="160">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Reference}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTemplateColumn Header="إصلاح" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -199,9 +220,22 @@
 <DataGrid ItemsSource="{Binding Database}" Margin="{StaticResource GapTight}" MaxHeight="170"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص القاعدة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
+                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="Auto" MinWidth="150">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="ToolTip" Value="{Binding Name}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
@@ -213,9 +247,23 @@
 <DataGrid ItemsSource="{Binding Clock}" MaxHeight="140"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص الساعة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
+                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="Auto" MinWidth="150">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="ToolTip" Value="{Binding Name}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
-                                    <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="200" />
+                                    <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="Auto" MinWidth="200">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="ToolTip" Value="{Binding Hint}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
@@ -349,9 +397,23 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
                                                     ElementStyle="{StaticResource NumericCell}" MinWidth="150" />
-                                <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="130" />
+                                <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="Auto" MinWidth="130">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Screen}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" MinWidth="180" />
-                                <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="130" />
+                                <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="Auto" MinWidth="130">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding User}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"

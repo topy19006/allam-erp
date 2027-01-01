@@ -71,13 +71,48 @@
                 <DataGrid ItemsSource="{Binding Months}" RowStyle="{StaticResource MotionRow}"
                           AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="520">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="100" />
+                        <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Month}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="قاعدة المبيعات" Binding="{Binding SalesBase}" Width="*" />
-                        <DataGridTextColumn Header="ضريبة المخرجات" Binding="{Binding OutputVat}" Width="140" />
+                        <DataGridTextColumn Header="ضريبة المخرجات" Binding="{Binding OutputVat}" Width="Auto" MinWidth="140">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding OutputVat}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="قاعدة المشتريات" Binding="{Binding PurchasesBase}" Width="*" />
-                        <DataGridTextColumn Header="ضريبة المدخلات" Binding="{Binding InputVat}" Width="140" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding PayableLabel}" Width="170" />
-                        <DataGridTextColumn Header="مستندات (بيع/شراء)" Binding="{Binding Documents}" Width="150" />
+                        <DataGridTextColumn Header="ضريبة المدخلات" Binding="{Binding InputVat}" Width="Auto" MinWidth="140">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding InputVat}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding PayableLabel}" Width="Auto" MinWidth="170">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding PayableLabel}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="مستندات (بيع/شراء)" Binding="{Binding Documents}" Width="Auto" MinWidth="150">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Documents}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
