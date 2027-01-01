@@ -121,16 +121,16 @@
                                         <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" controls:ColumnFloor.Ignore="True"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="120" MinWidth="128"
+                                        <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="110" MinWidth="128"
+                                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="100" MinWidth="128"
+                                        <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="100" MinWidth="128"
+                                        <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>
