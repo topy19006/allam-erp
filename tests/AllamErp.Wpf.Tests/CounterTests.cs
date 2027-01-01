@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Threading;
 using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.Theme;
 using FluentAssertions;
@@ -86,6 +87,54 @@ public sealed class CounterTests
             text.Text.Should().Be(AnimatedNumber.FormatValue(486320m, "N0", parentheses: false));
             text.Text.Should().Be("486,320");
         });
+    }
+
+    [Fact]
+    public void Counter_lands_on_the_exact_final_value_after_the_animation()
+    {
+        UiTestThread.Run(() =>
+        {
+            var text = new TextBlock();
+            Counter.SetAnimateOnLoad(text, false);
+            Counter.SetValue(text, 100);
+
+            WithMotion(() => Counter.SetValue(text, 486940.25));
+
+            // العدّاد القديم بيتحرك بـDispatcherTimer — بنلف رسايل الـDispatcher لحد ما يخلص.
+            // لفة بمدة متغيرة (مش ٩٠٠ ثابتة): رانر مشغول بيأخر التايمرز.
+            PumpUntil(() => !Counter.IsAnimatingForTests(text));
+
+            text.Text.Should().Be("486,940.25", "العدّاد لازم يقف على القيمة الحقيقية مش على رقم في النص");
+            Counter.IsAnimatingForTests(text).Should().BeFalse();
+        });
+    }
+
+    /// <summary>بتلف رسايل الـDispatcher لحد ما الشرط يتحقق أو الوقت يخلص — زي لفة الواجهة.</summary>
+    private static void PumpUntil(Func<bool> done, int maxMilliseconds = 2500)
+    {
+        var elapsed = 0;
+        while (!done() && elapsed < maxMilliseconds)
+        {
+            Pump(100);
+            elapsed += 100;
+        }
+    }
+
+    /// <summary>بتلف رسايل الـDispatcher لمدة معروفة — زي لفة الواجهة في التطبيق.</summary>
+    private static void Pump(int milliseconds)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(Math.Max(1, milliseconds))
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            frame.Continue = false;
+        };
+        timer.Start();
+        Dispatcher.PushFrame(frame);
     }
 
     /// <summary>بيشغّل الحركة في بيئة الاختبار (مفيش إعدادات ويندوز ولا جهاز حقيقي).</summary>

@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -37,6 +38,17 @@ public static class TangibleMotion
     private const int MaxStaggered = 6;
     private const double FallbackDurationMs = 260;
     private const int CounterMs = 480;
+
+    /// <summary>
+    /// أقصى مدة يفضل فيها مقعد الحركة محجوز من غير Completed — شبكة أمان للأنيميشن اللي
+    /// بيتلغي في نصه (BeginAnimation(null)). داخلي وقابل للحقن عشان الاختبار ما يربطش نفسه
+    /// بساعة النظام ويفضلش هش على رانر مشغول.
+    ///
+    /// مقايضة مقصودة: على جهاز بطيء جدًا الدخول ممكن ياخد أكتر من المدة دي، فالمقعد بيتحرر
+    /// والحركة لسه شغالة والميزانية بتعدّ أقل من الحقيقة. ده مقبول: الشبكة دي بتمنع القفل
+    /// الدائم، ومابتضمنش دقة العد في الحالة الشاذة دي.
+    /// </summary>
+    internal static TimeSpan SeatLease = TimeSpan.FromMilliseconds(1200);
 
     /// <summary>
     /// معامل تبطيء للتصوير والاختبارات **بس**: ١ = سرعة البرنامج الطبيعية، ومفيش أي إعداد
@@ -129,11 +141,18 @@ public static class TangibleMotion
                 FillBehavior = FillBehavior.HoldEnd
             };
 
-            // المقعد في الميزانية بيتسيب مرة واحدة، على آخر حركة بتبدأ (أطول تأخير + المدة).
+            // المقعد في الميزانية بيتسيب مرة واحدة: لما الحركة تخلص، أو لما العنصر يخرج
+            // من الشجرة قبل ما تخلص — بدل ما المكان يفضل محجوز للأبد ويقفل حركة الشاشة كلها.
             var holder = target;
             var seat = slide;
-            fade.Completed += (_, _) =>
+            var released = 0;
+            DispatcherTimerShim? lease = null;
+
+            void Release()
             {
+                if (Interlocked.Exchange(ref released, 1) != 0) return;
+
+                lease?.Stop();
                 holder.BeginAnimation(UIElement.OpacityProperty, null);
                 holder.Opacity = 1;
                 if (seat is not null)
@@ -143,7 +162,27 @@ public static class TangibleMotion
                 }
 
                 Effects.Leave();
-            };
+            }
+
+            void OnUnloaded(object sender, RoutedEventArgs e)
+            {
+                holder.Unloaded -= OnUnloaded;
+                Release();
+            }
+
+            fade.Completed += (_, _) => Release();
+            target.Unloaded += OnUnloaded;
+
+            // شبكة أمان: لو حد لغى الأنيميشن في نص الطريق (BeginAnimation(null) عند تنقّل
+            // أو إعادة بناء)، الـCompleted عمره ما بيتنادى والمقعد كان بيفضل محجوز للأبد —
+            // وبعد ٤٠ مرة حركة الشاشة كلها تقف. الإيجار ده بيرجّع المقعد في كل الأحوال.
+            lease = new DispatcherTimerShim(SeatLease);
+            lease.Tick(() =>
+            {
+                lease?.Stop();
+                Release();
+            });
+            lease.Start();
 
             target.Opacity = 0;
             if (slide is not null) slide.Y = OffsetPx;
@@ -231,6 +270,9 @@ public static class TangibleMotion
     {
         public bool Done;
         public bool Animating;
+
+        /// <summary>بيوقف العدّاد الشغّال ويسيب مكان الميزانية — آمن يتنادى أكتر من مرة.</summary>
+        public Action? Stop;
     }
 
     private static void OnCountUpChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -249,6 +291,7 @@ public static class TangibleMotion
             state = new CounterState();
             text.SetValue(CounterStateProperty, state);
             TextDescriptor.AddValueChanged(text, OnTextChanged);
+            text.Unloaded += OnCountUpUnloaded;
         }
 
         // الرقم بيوصل بعد التحميل (البيانات async)، فالعدّاد بيبدأ أول ما أول نص رقمي يظهر.
@@ -259,9 +302,22 @@ public static class TangibleMotion
     {
         if (sender is not TextBlock text) return;
         if (text.GetValue(CounterStateProperty) is not CounterState state) return;
-        if (state.Animating || state.Done) return;
+
+        // النص اتغيّر والعدّاد لسه بيلف (البيانات وصلت تاني): الرقم الجديد هو الحقيقة،
+        // فالعدّاد بيقف فورًا ويسيب النص اللي وصل — قبل كده كان بيكتب فوقه الرقم القديم
+        // في آخر فريم، فالشاشة كانت بتقف على رقم مش بتاعها.
+        if (state.Animating) state.Stop?.Invoke();
+
+        if (state.Done) return;
 
         if (text.IsLoaded) Start(text, state);
+    }
+
+    /// <summary>الخروج من الشجرة في نص اللف بيوقف العدّاد ويسيب مكان الميزانية.</summary>
+    private static void OnCountUpUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBlock text && text.GetValue(CounterStateProperty) is CounterState state)
+            state.Stop?.Invoke();
     }
 
     private static void Start(TextBlock text, CounterState state)
@@ -284,6 +340,20 @@ public static class TangibleMotion
         const int steps = 24;
         var tick = 0;
         var timer = new DispatcherTimerShim(TimeSpan.FromMilliseconds(Slow(CounterMs) / steps));
+        var finished = false;
+
+        void Finish()
+        {
+            if (finished) return;
+            finished = true;
+            state.Animating = false;
+            state.Stop = null;
+            timer.Stop();
+            Effects.Leave();
+        }
+
+        state.Stop = Finish;
+
         timer.Tick(() =>
         {
             tick++;
@@ -299,9 +369,7 @@ public static class TangibleMotion
 
             // آخر فريم: النص الأصلي بالحرف — الرقم اللي الـViewModel طلعه، مش حساب جديد.
             text.SetCurrentValue(TextBlock.TextProperty, original);
-            state.Animating = false;
-            Effects.Leave();
-            timer.Stop();
+            Finish();
         });
         timer.Start();
     }
