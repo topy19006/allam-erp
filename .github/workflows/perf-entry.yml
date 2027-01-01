@@ -27,6 +27,10 @@ on:
         description: "فلاج إضافي للأداة (زي --reduce-motion أو --theme dark)"
         required: false
         default: ""
+      trace:
+        description: "تتبع التحميل ALLAM_LOAD_TRACE (1 = شغال، 0 = مقفول)"
+        required: false
+        default: "1"
   push:
     branches: ["perf/**"]
 
@@ -82,7 +86,7 @@ jobs:
             if (Test-Path $db) { Remove-Item $db -Force -ErrorAction SilentlyContinue }
             $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
             # تشخيص «الشاشة فضلت بتحمّل»: مين فتح التحميل وامتى، وستاكه لو عدّى ١٠ ثواني.
-            $env:ALLAM_LOAD_TRACE = '1'
+            $env:ALLAM_LOAD_TRACE = '${{ inputs.trace }}'
             $args = @('--screen', $screen, '--perf-entries', $entries, '--perf-cap-ms', $cap,
                       '--width', '1280', '--height', '800', '--out', "perf/$screen.png")
             $extra = '${{ inputs.extra }}'
