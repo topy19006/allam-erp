@@ -3430,6 +3430,8 @@ public static class Program
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
         var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
         var suppliers = new List<Supplier>();
+        // رصيد كل مورد كما طلع من الاستلامات — فواتير العرض بتتطابق معاه بالقرش.
+        var supplierBalances = new List<decimal>();
         var supplyItems = await db.Items.Where(x => x.Sku == "RM-001" || x.Sku == "RM-022" || x.Sku == "RM-080" || x.Sku == "RM-058")
             .OrderBy(x => x.Id).Select(x => new { x.Id, x.AvgCost }).ToListAsync();
         var supplierReceiptTargets = new[] { 41800m, 12650m, 7320m, 2400m };
@@ -3460,7 +3462,10 @@ public static class Program
                     var receiptNumber = $"GR-DEMO-{i + 1:000}-{part + 1}";
                     if (await db.GoodsReceipts.AnyAsync(x => x.ReceiptNumber == receiptNumber)) continue;
                     var item = supplyItems[(i + part) % supplyItems.Count];
-                    var partValue = Math.Round(target * (part == 0 ? 0.6m : 0.4m), 2);
+                    // الجزء التاني = باقي المبلغ، مش تقريب مستقل: ٦٠٪ + ٤٠٪ مقرّبة كل واحدة لوحدها
+                    // كانت بتسيب قروش (١٢٬٦٥٠٫٠٠ كانت بتطلع ١٢٬٦٥٠٫٠٢ على الشاشة).
+                    var firstPartValue = Math.Round(target * 0.6m, 2);
+                    var partValue = part == 0 ? firstPartValue : Math.Round(target - firstPartValue, 2);
                     var unitPrice = item.AvgCost > 0m ? item.AvgCost : 1m;
                     var qty = Math.Round(partValue / unitPrice, 3);
                     if (qty <= 0m) continue;
@@ -3497,6 +3502,7 @@ public static class Program
                     .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
+            supplierBalances.Add(supplier.Balance);
         }
 
         // فواتير موردين بتواريخ استحقاق مختلفة: من غيرها كل رصيد المورد بيقع في خانة
@@ -3512,19 +3518,25 @@ public static class Program
         {
             if (await db.SupplierBills.AnyAsync(x => x.BillNumber == spec.Number)) continue;
             var billSupplier = suppliers[spec.SupplierIndex % suppliers.Count];
+            // الفاتورة = الرصيد الفعلي اللي الاستلامات طلّعته (لو قريب من المبلغ المستهدف)،
+            // عشان الشاشة ماتوريش ١٢٬٦٥٠٫٠٢ في مكان و١٢٬٦٥٠٫٠٠ في مكان تاني.
+            var balanceForSupplier = supplierBalances[spec.SupplierIndex % supplierBalances.Count];
+            var billTotal = balanceForSupplier > 0m && Math.Abs(balanceForSupplier - spec.Total) < 1m
+                ? balanceForSupplier
+                : spec.Total;
             db.SupplierBills.Add(new SupplierBill
             {
                 BillNumber = spec.Number,
                 SupplierId = billSupplier.Id,
                 BillDate = today.AddDays(-spec.BillOffset),
                 DueDate = today.AddDays(-spec.DueOffset),
-                Subtotal = spec.Total,
+                Subtotal = billTotal,
                 VatAmount = 0m,
                 VatTreatment = "none",
-                Total = spec.Total,
-                BaseTotal = spec.Total,
+                Total = billTotal,
+                BaseTotal = billTotal,
                 PaidAmount = spec.Paid,
-                Status = spec.Paid >= spec.Total ? "paid" : "open",
+                Status = spec.Paid >= billTotal ? "paid" : "open",
                 CreatedAt = DateTime.UtcNow
             });
         }
