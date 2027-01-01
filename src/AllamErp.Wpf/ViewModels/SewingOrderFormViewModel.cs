@@ -403,7 +403,10 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormRevenue = ArFormat.Number(result.Revenue, "N2");
         FormCost = ArFormat.Number(result.TotalCost, "N2");
         FormProfit = ArFormat.Number(result.Profit, "N2");
-        FormMargin = ArFormat.Percent(result.MarginPct, "0.#");
+        // إيراد صفر = مفيش أساس للهامش. «٠٪» بتتقري «بعت بلا ربح»، والحقيقة إن مفيش سعر بيع.
+        FormMargin = result.Revenue > 0m
+            ? ArFormat.Percent(result.MarginPct, "0.#")
+            : MoneyFormat.Placeholder;
         FormUnitCost = ArFormat.Number(result.UnitCost, "N2");
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
