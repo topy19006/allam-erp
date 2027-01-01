@@ -92,7 +92,7 @@
                         Margin="0,0,14,0" />
             <ph:KpiCard Label="تحت الحد الأدنى" Value="{Binding BelowMinimumLabel}" Glyph="&#xE7BA;" Tone="danger"
                         Margin="0,0,14,0" />
-            <ph:KpiCard Label="قيمة المخزون" Value="{Binding TotalValue}" Glyph="&#xE8C7;" Tone="info"
+            <ph:KpiCard Label="قيمة المخزون — كل المخازن" Value="{Binding TotalValue}" Hint="{Binding SelectedWarehouseValueHint}" Glyph="&#xE8C7;" Tone="info"
                         Margin="0,0,14,0" />
             <ph:KpiCard Label="آخر حركة" Value="{Binding LastUpdateLabel}" Glyph="&#xE787;" Tone="neutral"
                         Margin="0" />
