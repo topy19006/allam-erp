@@ -1,6 +1,8 @@
+using AllamErp.Shared;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using System.Globalization;
 
 namespace AllamErp.Infrastructure.Reporting;
 
@@ -47,7 +49,7 @@ public static class StreamingExcelWriter
             void WriteRow(IReadOnlyList<string> row)
             {
                 writer.WriteStartElement(new Row());
-                foreach (var value in row) WriteCell(writer, value, bold: false);
+                foreach (var value in row) WriteCell(writer, value, bold: false, allowNumber: true);
                 writer.WriteEndElement();
             }
 
@@ -120,7 +122,7 @@ public static class StreamingExcelWriter
                 foreach (var row in section.Rows)
                 {
                     writer.WriteStartElement(new Row());
-                    foreach (var value in row) WriteCell(writer, value, bold: false);
+                    foreach (var value in row) WriteCell(writer, value, bold: false, allowNumber: true);
                     writer.WriteEndElement();
                 }
 
@@ -217,8 +219,20 @@ public static class StreamingExcelWriter
         writer.WriteEndElement();
     }
 
-    private static void WriteCell(OpenXmlWriter writer, string? value, bool bold)
+    /// <summary>
+    /// خلية واحدة. اللي بيتحلل رقم بيتكتب رقم في إكسل مش نص — من غير كده SUM والفلترة
+    /// والتنسيق كله بيتجاهل العمود، والمجموع بيطلع غلط من غير أي رسالة خطأ.
+    /// </summary>
+    private static void WriteCell(OpenXmlWriter writer, string? value, bool bold, bool allowNumber = false)
     {
+        if (allowNumber && !bold && TryNumber(value, out var number))
+        {
+            writer.WriteStartElement(new Cell { DataType = CellValues.Number });
+            writer.WriteElement(new CellValue(number.ToString(CultureInfo.InvariantCulture)));
+            writer.WriteEndElement();
+            return;
+        }
+
         writer.WriteStartElement(new Cell { DataType = CellValues.InlineString });
         writer.WriteStartElement(new InlineString());
         if (bold)
@@ -235,6 +249,48 @@ public static class StreamingExcelWriter
 
         writer.WriteEndElement(); // InlineString
         writer.WriteEndElement(); // Cell
+    }
+
+    /// <summary>
+    /// نص → رقم بنفس قواعد الشاشة: أرقام عربية-هندية، فاصلة ألفية، والفاصلة العشرية العربية،
+    /// والسالب بين قوسين. اللي مش رقم صريح بيفضل نص: «SO-2087»، «0012» (الصفر اللي في الأول
+    /// معناه كود مش رقم)، والنسب «12.3%» بتفضل زي ما هي.
+    /// </summary>
+    private static bool TryNumber(string? value, out decimal number)
+    {
+        number = 0m;
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        var text = ArabicInput.Normalize(value)
+            .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty)
+            .Replace("\u202C", string.Empty).Replace("\u202D", string.Empty)
+            .Replace("\u202E", string.Empty)
+            .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
+            .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty)
+            .Trim();
+        if (text.Length == 0) return false;
+
+        // نسبة أو كلام: بتفضل نص
+        if (text.Contains('%') || text.Contains('\u066A') || text.Any(char.IsLetter)) return false;
+
+        text = text.Replace(" ", string.Empty);
+
+        var negative = false;
+        if (text.Length > 2 && text.StartsWith('(') && text.EndsWith(')'))
+        {
+            negative = true;
+            text = text[1..^1].Trim();
+        }
+
+        // «0012» كود مش رقم: التحويل بيدوّب الصفر اللي في الأول
+        var digits = text.TrimStart('-', '+').Replace(",", string.Empty);
+        if (digits.Length > 1 && digits[0] == '0' && char.IsDigit(digits[1])) return false;
+
+        if (!decimal.TryParse(text, NumberStyles.Number | NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out number)) return false;
+
+        if (negative) number = -Math.Abs(number);
+        return true;
     }
 
     private static string SafeSheetName(string name)
