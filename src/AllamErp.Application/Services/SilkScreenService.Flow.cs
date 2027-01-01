@@ -267,6 +267,11 @@ public sealed partial class SilkScreenService
         var figures = unified.TryGetValue(jobId, out var computed) ? computed : null;
 
         var materials = figures is null ? RoundingPolicy.Money(job.MaterialActualCost) : figures.Materials;
+        // كل سطر في شاشة الإغلاق من نفس التعريف الموحّد، عشان الخامات + العمالة + الهالك + المكن
+        // تساوي الإجمالي بالقرش. قبل كده العمالة كانت بتتقري من مصدر تاني (سجلات أمر الإنتاج)
+        // والهالك من جدول تاني، فالسطور ما كانتش بتجمع على الإجمالي اللي جاي من التعريف الموحّد.
+        labour = figures?.Labour ?? RoundingPolicy.Money(labour);
+        quality = figures?.Waste ?? RoundingPolicy.Money(quality);
         var actual = figures?.Total ?? RoundingPolicy.Money(materials + labour + quality);
         return new JobCloseCost(job.Id, job.JobNumber, estimated, materials, RoundingPolicy.Money(labour),
             RoundingPolicy.Money(quality), actual,
