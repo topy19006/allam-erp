@@ -336,20 +336,21 @@
                         <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Grid VerticalAlignment="Center">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26" Margin="0,0,8,0" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <!-- الأفاتار في عمود DockPanel مش في Grid: العمود الـAuto في Grid كان
+                                         بيسيب نص الاسم الطويل يعدّي تحته فيبان الأفاتار فوق أول حروفه.
+                                         DockPanel بيدي الأفاتار عرضه والباقي للنص، والنص بيتقص بنقط. -->
+                                    <DockPanel VerticalAlignment="Center" LastChildFill="True"
+                                               FlowDirection="RightToLeft">
+                                        <ph:AvatarTile DockPanel.Dock="Right" PersonName="{Binding Employee}"
+                                                       TileSize="26" Margin="8,0,0,0" />
+                                        <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Employee}" Style="{StaticResource Body}"
                                                        FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Department}" Style="{StaticResource Caption}"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                    </Grid>
+                                    </DockPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
