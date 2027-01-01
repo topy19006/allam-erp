@@ -242,7 +242,7 @@
         </Border>
 
         <app:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="24"
-                        Title="مفيش أوامر طباعة في الفترة دي"
+                        Title="مفيش أوامر طباعة في العرض الحالي"
                         Hint="مفيش أوامر في العرض الحالي — اعمل أمر طباعة جديد من زرار «+ أمر طباعة»">
             <app:EmptyState.Style>
                 <Style TargetType="app:EmptyState">

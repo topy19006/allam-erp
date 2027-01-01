@@ -319,7 +319,7 @@
 
                             <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,24,20,24"
                                            Title="مفيش جدول هامش"
-                                           Hint="دخّل تكلفة المتر من فوق — الجدول بيتحسب لكل نسبة ربح من 10٪ لـ100٪."
+                                           Hint="دخّل مقاس التصميم والكمية وخامات الفيلم من فوق — الجدول بيتحسب لكل نسبة ربح من 10٪ لـ100٪."
                                            Visibility="{Binding Ladder.Count, Converter={StaticResource EmptyCollection}}" />
 
                             <Border Grid.Row="2" Padding="20,12"
