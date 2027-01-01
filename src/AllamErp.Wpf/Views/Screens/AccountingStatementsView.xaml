@@ -151,7 +151,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding TrialRows}" Margin="8,0,8,0" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="ميزان المراجعة">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
@@ -409,7 +409,7 @@
                         <DataGrid Grid.Row="2" ItemsSource="{Binding AgingRows}" Margin="8,0,8,10" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أعمار الديون">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="100">
+                                <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
