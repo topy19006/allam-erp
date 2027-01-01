@@ -150,3 +150,24 @@ public static class FriendlyErrors
         string.Create(CultureInfo.InvariantCulture,
             $"{error.Reference} | {userName ?? "—"} | {error.Technical}");
 }
+
+/// <summary>
+/// نقطة واحدة لأي استثناء الكود بيكمّل بعده: بيسجّله دايمًا بدل ما يدفنه.
+/// القاعدة اللي اتولدت من عيب حقيقي: catch فاضي دفن «no such table: AppSettings»
+/// وقتل مراقبة الخمول في صمت. لو الفشل مش حرج — بنكمّل، بس بنقول.
+/// </summary>
+public static class Swallow
+{
+    private static Action<string, Exception>? _sink;
+
+    /// <summary>التطبيق بيربط الـsink بالـSerilog عند الإقلاع.</summary>
+    public static void Route(Action<string, Exception>? sink) => _sink = sink;
+
+    /// <summary>يسجّل الاستثناء مع سياقه ويكمّل. مفيش حالة «اتبلع».</summary>
+    public static void Note(Exception ex, string context)
+    {
+        System.Diagnostics.Debug.WriteLine($"{context}: {ex}");
+        System.Diagnostics.Trace.TraceWarning($"{context}: {ex.Message}");
+        _sink?.Invoke(context, ex);
+    }
+}
