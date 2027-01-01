@@ -551,6 +551,42 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// فاتورة من أمر DTF. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromDtfAsync) وبتسجّل
+    /// قيد اليومية (مدينين · إيراد · ضريبة مخرجات)، بس مكانش فيه زرار بيوصلها من الشاشة —
+    /// فالأمر كان بيتسلّم وميتفوترش، وإيراده مايدخلش الحسابات. الزرار ده هو الوصلة.
+    /// </summary>
+    [RelayCommand]
+    private async Task IssueInvoiceAsync()
+    {
+        if (_orderId is not { } id)
+        {
+            Message = "احفظ الأمر الأول، وبعدها اعمل الفاتورة.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var issued = await _sales.CreateInvoiceFromDtfAsync(id);
+            if (issued.IsFailure)
+            {
+                Message = issued.Error.Message;
+                MessageTone = "warning";
+                return;
+            }
+
+            Message = $"اتعملت فاتورة {issued.Value.InvoiceNumber} — والقيد اتسجل في اليومية.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
+            MessageTone = "danger";
+        }
+    }
+
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
 
