@@ -73,7 +73,8 @@ public sealed class SeparationPipeline
     /// </summary>
     public IReadOnlyList<FilmFile> RunToFiles(PixelBuffer image, SeparationOptions options,
         Func<SeparationChannel, string> pathFor, out IReadOnlyList<string> notes,
-        FilmOutputFormat format = FilmOutputFormat.Png, Func<SeparationChannel, string>? maskPathFor = null)
+        FilmOutputFormat format = FilmOutputFormat.Png, Func<SeparationChannel, string>? maskPathFor = null,
+        CancellationToken token = default)
     {
         Notes.Clear();
         BlockedLayouts.Clear();
@@ -90,6 +91,8 @@ public sealed class SeparationPipeline
 
         foreach (var channel in channels)
         {
+            // الإلغاء بيتفحص بين الألواح، وجوه الكتابة كمان — مش بعد ما كل حاجة تخلص.
+            token.ThrowIfCancellationRequested();
             var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
             var plate = channel.Coverage.Resize(pw, ph);
             var tonal = !channel.IsFlat;
@@ -117,17 +120,17 @@ public sealed class SeparationPipeline
             if (format == FilmOutputFormat.Pdf)
             {
                 using var pdf = new FilmPdfWriter(path);
-                pdf.AddPage(layout.SheetWidthMm, layout.SheetHeightMm, rows.Width, rows.Height, rows.Rows(),
+                pdf.AddPage(layout.SheetWidthMm, layout.SheetHeightMm, rows.Width, rows.Height, Guard(rows.Rows(), token),
                     channel.Name);
             }
             else if (format == FilmOutputFormat.Tiff)
             {
                 // TIFF بيحمل الـDPI في وسومه — بيقبله ريك ومطبعة من غير أي إعداد.
-                FilmTiffWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+                FilmTiffWriter.Write(path, rows.Width, rows.Height, options.Dpi, Guard(rows.Rows(), token));
             }
             else
             {
-                PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+                PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, Guard(rows.Rows(), token));
             }
 
             var bytes = new FileInfo(path).Length;
@@ -142,6 +145,7 @@ public sealed class SeparationPipeline
                 var maskRows = new List<byte[]>(screen.Height);
                 for (var y = 0; y < screen.Height; y++)
                 {
+                    token.ThrowIfCancellationRequested();
                     var row = new byte[screen.Width];
                     for (var x = 0; x < screen.Width; x++) row[x] = screen[x, y] == 0 ? (byte)255 : (byte)0;
                     maskRows.Add(row);
@@ -169,6 +173,16 @@ public sealed class SeparationPipeline
         Measure = new FilmMeasure.MeasureReport(measurements, options.Dpi);
         Notes.Add(Measure.Summary);
         return files;
+    }
+
+    /// <summary>صفوف الفيلم بتمر قدام فحص الإلغاء — الإلغاء بيوقف الكتابة في نص اللوح.</summary>
+    private static IEnumerable<byte[]> Guard(IEnumerable<byte[]> rows, CancellationToken token)
+    {
+        foreach (var row in rows)
+        {
+            token.ThrowIfCancellationRequested();
+            yield return row;
+        }
     }
 
     /// <summary>عرض الحبر الفعلي في القناع (بكسل) — مش عرض الورقة.</summary>
