@@ -55,7 +55,7 @@ public sealed record SublimationStageRow(int Id, string Stage, string StageLabel
 /// <summary>صف أمر في لوحة القسم أو في قائمة الأوامر.</summary>
 public sealed record SublimationOrderRow(int Id, string OrderNumber, string CustomerName, string DesignName,
     decimal FabricMetres, decimal RollWidthCm, bool FabricIsCustomerOwned, string Status, string StatusLabel,
-    string ModeLabel, decimal CostPerMetre, decimal SalePricePerMetre, decimal Profit, decimal MarginPct)
+    string ModeLabel, decimal CostPerMetre, decimal SalePricePerMetre, decimal Profit, decimal? MarginPct)
 {
     /// <summary>عرض الرول كنص جاهز للعرض.</summary>
     public string RollWidthLabel => $"{(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
@@ -82,7 +82,7 @@ public sealed record SublimationOrderDetail(
     string Status, string StatusLabel, DateOnly OrderDate, DateOnly DueDate,
     decimal PressTemperatureC, int PressSeconds, decimal PressPressure, string? PressProfile,
     decimal MaterialsCost, decimal LabourCost, decimal ExpensesCost, decimal WasteCost, decimal FabricCost,
-    decimal TotalCost, decimal CostPerMetre, decimal Revenue, decimal Profit, decimal MarginPct,
+    decimal TotalCost, decimal CostPerMetre, decimal Revenue, decimal Profit, decimal? MarginPct,
     decimal CostIfFabricOwned, decimal FabricOwnedDelta,
     IReadOnlyList<SublimationCostLineRow> Lines,
     IReadOnlyList<SublimationStageRow> Stages,
@@ -404,7 +404,7 @@ public sealed class SublimationService
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.DesignName, o.FabricMetres, o.RollWidthCm,
                 o.FabricIsCustomerOwned, o.Status, o.Mode, o.CostPerMetre, o.SalePricePerMetre,
-                o.Profit, o.MarginPct, o.Revenue
+                o.Profit, o.Revenue, o.TotalCost
             })
             .ToListAsync(cancellationToken);
 
@@ -417,7 +417,8 @@ public sealed class SublimationService
             customers.FirstOrDefault(c => c.Id == o.CustomerId)?.Name ?? "—",
             o.DesignName ?? "—", o.FabricMetres, o.RollWidthCm, o.FabricIsCustomerOwned, o.Status,
             SublimationStatus.Label(o.Status), OperationModes.TitleAr(o.Mode),
-            o.CostPerMetre, o.SalePricePerMetre, o.Profit, o.MarginPct)).ToList();
+            o.CostPerMetre, o.SalePricePerMetre, o.Profit,
+            MarginMath.MarginPct(o.Revenue, o.TotalCost, costRecorded: o.TotalCost > 0m))).ToList();
 
         var running = rows.Where(r => SublimationStatus.Stages.Contains(r.Status)).ToList();
 
@@ -472,7 +473,8 @@ public sealed class SublimationService
             order.Status, SublimationStatus.Label(order.Status), order.OrderDate, order.DueDate,
             order.PressTemperatureC, order.PressSeconds, order.PressPressure, order.PressProfile,
             order.MaterialsCost, order.LabourCost, order.ExpensesCost, order.WasteCost, order.FabricCost,
-            order.TotalCost, order.CostPerMetre, order.Revenue, order.Profit, order.MarginPct,
+            order.TotalCost, order.CostPerMetre, order.Revenue, order.Profit,
+            MarginMath.MarginPct(order.Revenue, order.TotalCost, costRecorded: order.TotalCost > 0m),
             order.CostIfFabricOwned, RoundingPolicy.Money(order.CostIfFabricOwned - order.TotalCost),
             lines, stages,
             new SublimationCostRequest(order.PaperPricePerSqm, order.PaperWidthCm, order.InkMlPerSqm,
