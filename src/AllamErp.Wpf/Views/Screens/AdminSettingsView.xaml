@@ -204,12 +204,12 @@
                                                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                                     <TextBlock Text="الهيدر" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                                             Text="{Binding HeaderLine, UpdateSourceTrigger=PropertyChanged}" />
+                                                             Text="{Binding HeaderLine, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الهيدر" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="الفوتر" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                                             Text="{Binding FooterLine, UpdateSourceTrigger=PropertyChanged}" />
+                                                             Text="{Binding FooterLine, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الفوتر" />
                                                 </StackPanel>
                                             </Grid>
                                             <Grid>
@@ -269,21 +269,21 @@
                             </Border>
                             <TextBlock Text="الحد الأدنى لأمر الطباعة" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding MinPrintingQty, UpdateSourceTrigger=PropertyChanged}"
-                                     ui:Input.NumericOnly="True" />
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="الحد الأدنى لأمر الطباعة" />
                             <TextBlock Text="أيام المرتجع المسموحة" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding AllowedReturnDays, UpdateSourceTrigger=PropertyChanged}"
-                                     ui:Input.NumericOnly="True" />
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="أيام المرتجع المسموحة" />
                             <TextBlock Text="أساس خصم الغياب" Style="{StaticResource FieldLabelTop}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Margin="{StaticResource GapTight}"
                                       ItemsSource="{Binding AbsenceBasisOptions}" DisplayMemberPath="Label" SelectedValuePath="Key"
                                       SelectedValue="{Binding AbsenceBasis, Mode=TwoWay}" AutomationProperties.Name="أساس خصم الغياب" />
                             <TextBlock Text="تنبيه التأخير (دقايق)" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding LateAlertMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding LateAlertMinutes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="تنبيه التأخير (دقايق)" />
                             <TextBlock Text="أيام سداد الفاتورة" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}"
-                                     ui:Input.NumericOnly="True" />
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="أيام سداد الفاتورة" />
                             <TextBlock Text="قفل تلقائي بعد خمول (دقايق، 0 = مقفول)" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="قفل تلقائي بعد خمول (دقايق)" />
                             <TextBlock Text="حدود أجر الاشتراك التأميني (سنة:حد أدنى:حد أقصى، مفصولة بفاصلة)"
                                        Style="{StaticResource FieldLabelTop}" TextWrapping="Wrap" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,4"
@@ -326,18 +326,18 @@
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                                 <TextBlock Text="أقل طول" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
-                                         Text="{Binding PasswordMinLength, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding PasswordMinLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="أقل طول لكلمة السر" />
                                 <CheckBox Content="لازم رمز" IsChecked="{Binding PasswordRequireSymbol}"
-                                          Margin="{StaticResource GapTight}" />
+                                          Margin="{StaticResource GapTight}" AutomationProperties.Name="لازم رمز في كلمة السر" />
                                 <TextBlock Text="صلاحية (أيام، 0 = بدون)" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
-                                         Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                         Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" AutomationProperties.Name="صلاحية كلمة السر (أيام)" />
                                 <TextBlock Text="منع تكرار آخر كام كلمة سر" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
-                                         Text="{Binding PasswordHistory, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding PasswordHistory, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="منع تكرار آخر كام كلمة سر" />
                                 <TextBlock Text="مدة القفل بعد المحاولات (دقايق)" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
-                                         Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="مدة القفل بعد المحاولات (دقايق)" />
                                 <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SavePolicyCommand}" AutomationProperties.Name="حفظ سياسة كلمة السر" />
                             </StackPanel>
@@ -350,15 +350,15 @@
                                 <TextBlock Text="نسخة يومية مجدولة، وكلمة السر اللي بتتشفّر بيها"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                                 <CheckBox Content="نسخة يومية مجدولة" IsChecked="{Binding BackupEnabled}"
-                                          Margin="{StaticResource GapTight}" />
+                                          Margin="{StaticResource GapTight}" AutomationProperties.Name="نسخة يومية مجدولة" />
                                 <TextBlock Text="وقت النسخة (HH:mm)" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
                                          FontFamily="{StaticResource NumFont}"
-                                         Text="{Binding BackupTime, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding BackupTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="وقت النسخة (HH:mm)" />
                                 <TextBlock Text="مجلد النسخ" Style="{StaticResource FieldLabelTop}" />
-                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="مجلد النسخ" />
                                 <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource FieldLabelTop}" />
-                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عدد النسخ المحفوظة" />
                                 <TextBlock Text="التكرار" Style="{StaticResource FieldLabelTop}" />
                                 <ComboBox Style="{StaticResource AppComboBox}" Margin="{StaticResource GapTight}"
                                           ItemsSource="{Binding BackupFrequencyOptions}" DisplayMemberPath="Label" SelectedValuePath="Key"
@@ -386,9 +386,9 @@
                                 </StackPanel>
                                 <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="{StaticResource GapRow}" />
                                 <TextBlock Text="طابعة الملصقات" Style="{StaticResource FieldLabelTop}" />
-                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="طابعة الملصقات" />
                                 <TextBlock Text="طابعة الإيصالات" Style="{StaticResource FieldLabelTop}" />
-                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource FieldBox}" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="طابعة الإيصالات" />
                                 <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SavePrintersCommand}" AutomationProperties.Name="حفظ الطابعات" />
                             </StackPanel>

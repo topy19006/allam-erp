@@ -63,7 +63,7 @@
                 <TextBlock Text="القسم" Style="{StaticResource CardDescription}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" Width="140"
                           ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
-                          SelectedValuePath="Key" SelectedValue="{Binding DepartmentKey}" />
+                          SelectedValuePath="Key" SelectedValue="{Binding DepartmentKey}" AutomationProperties.Name="القسم" />
             </StackPanel>
         </Grid>
 
@@ -79,37 +79,37 @@
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="الكمية" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="الكمية" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="الوحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding UnitLabel, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding UnitLabel, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الوحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="خامة العميل / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="خامة العميل / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="موادنا / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding MaterialsText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding MaterialsText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="موادنا / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="عمالة / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding LabourText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding LabourText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عمالة / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="مصاريف مباشرة / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding ExpensesText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding ExpensesText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="مصاريف مباشرة / وحدة" />
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="الهالك %" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="الهالك %" />
                     </StackPanel>
                 </UniformGrid>
 
@@ -117,32 +117,32 @@
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="إهلاك المكن (ملك) / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding MachineOwnedText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding MachineOwnedText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="إهلاك المكن (ملك) / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="سعر التطبيع عند الغير / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding MachineOutsourceText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding MachineOutsourceText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="سعر التطبيع عند الغير / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="سعر «لحسابي» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="سعر «لحسابي» / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="أجرة «طباعة للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="أجرة «طباعة للغير» / وحدة" />
                     </StackPanel>
                     <StackPanel Margin="{StaticResource CardGap}">
                         <TextBlock Text="أجرة «تصنيع للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                 Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="أجرة «تصنيع للغير» / وحدة" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Text="المكن ملكنا؟" Style="{StaticResource InputLabel}" />
                         <CheckBox IsChecked="{Binding MachineOwned}" Content="ملكي (إهلاك) — شيل العلامة للتطبيع عند الغير"
-                                  Height="{StaticResource ControlHeight}" />
+                                  Height="{StaticResource ControlHeight}" AutomationProperties.Name="المكن ملكنا" />
                     </StackPanel>
                 </UniformGrid>
             </Grid>
