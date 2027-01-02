@@ -346,11 +346,15 @@ public sealed partial class AccountingViewModel : ObservableObject
             row.Code, row.Name, row.Debit, row.Credit, row.BalanceLabel
         }).ToList();
 
+        // صف الإجماليات تحت أعمدته: مدين تحت مدين ودائن تحت دائن، والتحقق في عمود الاسم.
+        // نفس الأرقام، مكانها بس.
         var summary = new[]
         {
-            $"إجمالي المدين: {TotalDebitLabel}",
-            $"إجمالي الدائن: {TotalCreditLabel}",
-            HasDifference ? $"فرق: {DifferenceLabel}" : "الميزان متوازن"
+            string.Empty,
+            HasDifference ? $"فرق: {DifferenceLabel}" : "الميزان متوازن",
+            TotalDebitLabel,
+            TotalCreditLabel,
+            string.Empty
         };
 
         var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll("ميزان المراجعة", columns, rows, summary);

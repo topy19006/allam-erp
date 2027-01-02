@@ -208,7 +208,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
         var columns = new List<ExportColumn>
         {
-            new("التاريخ", 1f, true), new("المستند", 1.4f), new("النوع", 1f), new("مدين", 1.2f, true),
+            new("التاريخ", 1f), new("المستند", 1.4f), new("النوع", 1f), new("مدين", 1.2f, true),
             new("دائن", 1.2f, true), new("الرصيد", 1.2f, true)
         };
         var rows = _statement.Rows.Select(r => (IReadOnlyList<string>)new[]
@@ -220,11 +220,18 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
         return new[]
         {
-            new ExportSection($"كشف حساب — {_statement.Customer}",
+            // صف الإجماليات بيتحاذى تحت أعمدته: كل رقم في خلية عموده، والباقي فاضي.
+            // نفس الأرقام اللي كانت بتطلع قبل كده بالظبط — مكانها بس اللي اتظبط.
+            new ExportSection(
+                string.IsNullOrWhiteSpace(_statement.Phone)
+                    ? $"كشف حساب — {_statement.Customer}"
+                    : $"كشف حساب — {_statement.Customer} — {_statement.Phone}",
                 columns, rows, new[]
                 {
-                    $"مدين {ArFormat.Number((_statement.TotalDebit), "N2")}", $"دائن {ArFormat.Number((_statement.TotalCredit), "N2")}",
-                    $"{BalanceLabel} {(_statement.Balance).ToString("N2", CultureInfo.InvariantCulture)}", _statement.Phone
+                    string.Empty, "الإجمالي", string.Empty,
+                    _statement.TotalDebit.ToString("N2", CultureInfo.InvariantCulture),
+                    _statement.TotalCredit.ToString("N2", CultureInfo.InvariantCulture),
+                    _statement.Balance.ToString("N2", CultureInfo.InvariantCulture)
                 })
         };
     }

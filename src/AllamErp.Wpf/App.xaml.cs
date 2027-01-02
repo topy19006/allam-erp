@@ -186,6 +186,47 @@ public partial class App : System.Windows.Application
             await _host.StartAsync();
             AllamErp.Wpf.Services.StartupTrace.Mark("host");
 
+            // ترويسة التصدير (Excel/PDF/Word): نفس بيانات الشركة اللي الفواتير بتقراها من الإعدادات،
+            // مش اسم وعنوان مكتوبين في الكود. الخانة اللي إعدادها فاضي بتفضل فاضية.
+            var exportHeaderLogger = _host.Services.GetService<ILoggerFactory>()?.CreateLogger("ExportHeader");
+            try
+            {
+                var settingsCache = _host.Services.GetService(typeof(AllamErp.Application.Abstractions.ISettingsCache))
+                    as AllamErp.Application.Abstractions.ISettingsCache;
+                var scopes = _host.Services.GetRequiredService<IServiceScopeFactory>();
+
+                string? ReadCompanySetting(string key)
+                {
+                    if (settingsCache is not null && settingsCache.TryGet(key, out var cached)) return cached;
+                    try
+                    {
+                        // قراءة متزامنة على الأقل مرة واحدة لكل مفتاح، وبعدها بتيجي من الكاش.
+                        using var scope = scopes.CreateScope();
+                        var settings = scope.ServiceProvider.GetRequiredService<AllamErp.Application.Services.SettingsService>();
+                        var value = settings.GetAsync(key, CancellationToken.None).GetAwaiter().GetResult();
+                        settingsCache?.Set(key, value);
+                        return value;
+                    }
+                    catch (Exception ex)
+                    {
+                        // مفتاح واحد مش مقروء: الخانة بتفضل فاضية، والسبب بيتسجّل —
+                        // عشان ترويسة ناقصة على مستند عميل تبقى معروفة المصدر مش لغز.
+                        exportHeaderLogger?.LogWarning(ex,
+                            "export.header_key_unreadable — تعذّرت قراءة إعداد {SettingKey} لترويسة التصدير", key);
+                        return null;
+                    }
+                }
+
+                AllamErp.Infrastructure.Reporting.ExportHeader.Resolver =
+                    () => AllamErp.Infrastructure.Reporting.ExportHeader.FromSettings(ReadCompanySetting);
+            }
+            catch (Exception ex)
+            {
+                // مفيش إعدادات = الترويسة الافتراضية زي الأول، مش عطل يشيل البرنامج — بس مش صامت.
+                exportHeaderLogger?.LogWarning(ex,
+                    "export.header_unreadable — تعذّرت قراءة بيانات الشركة لترويسة التصدير؛ الترويسة الافتراضية مستخدمة");
+            }
+
             // بند ١٩٤: واجهة التكامل المحلية (localhost) — بتفتح بس لو مفعّلة في الإعدادات.
             try
             {
