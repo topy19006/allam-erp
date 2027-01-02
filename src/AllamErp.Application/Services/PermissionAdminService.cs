@@ -33,7 +33,9 @@ public sealed class PermissionAdminService
 
     /// <summary>تعديل مصفوفة الصلاحيات محتاج صلاحية على الإعدادات.</summary>
     private Result Guard(PermissionAction action) =>
-        _currentUser is null || _currentUser.UserId is null
+        _currentUser is { HasSignedOut: true }
+            ? Result.Failure(new Error("session.ended", "الجلسة اتقفلت — سجّل الدخول من جديد"))
+            : _currentUser is null || _currentUser.UserId is null
         || _currentUser.HasPermission(Modules.Settings, action)
             ? Result.Success()
             : Result.Failure(PermissionGuard.Denied(Modules.Settings, action));

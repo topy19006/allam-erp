@@ -80,7 +80,9 @@ public sealed class UserAdminService
 
     /// <summary>إدارة المستخدمين محتاجة صلاحية على الإعدادات — مش أي حد يقدر يضيف أو يعطّل حساب.</summary>
     private Result Guard(PermissionAction action) =>
-        _currentUser.UserId is null
+        _currentUser.HasSignedOut
+            ? Result.Failure(new Error("session.ended", "الجلسة اتقفلت — سجّل الدخول من جديد"))
+            : _currentUser.UserId is null
             ? Result.Success()
             : _currentUser.HasPermission(Modules.Settings, action)
                 ? Result.Success()

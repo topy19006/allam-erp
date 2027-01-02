@@ -949,7 +949,9 @@ public sealed partial class SalesService
     /// من غير جلسة (سياق نظام: ترحيل، اختبارات) مفيش مستخدم يتفحص زي باقي الحراس.
     /// </summary>
     private bool IsApprover() =>
-        _currentUser.UserId is null || _currentUser.HasPermission(Modules.Settings, PermissionAction.Edit);
+        _currentUser.UserId is null
+            ? !_currentUser.HasSignedOut
+            : _currentUser.HasPermission(Modules.Settings, PermissionAction.Edit);
 
     /// <summary>تسجيل موافقة مدير على خصم أو تجاوز حد ائتمان — بترجع رقم الموافقة اللي بيتحفظ على الفاتورة.</summary>
     public async Task<Result<ApprovalRecord>> ApproveAsync(string scope, string kind, string entityType, int entityId,

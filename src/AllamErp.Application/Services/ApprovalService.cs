@@ -35,7 +35,8 @@ public sealed class ApprovalService
     /// </summary>
     public async Task<bool> IsApproverAsync(CancellationToken cancellationToken = default)
     {
-        if (_currentUser.UserId is not { } userId) return true;
+        // مفيش جلسة ومفيش خروج = سياق نظام (اختبارات/تهيئة). بعد الخروج الرفض.
+        if (_currentUser.UserId is not { } userId) return !_currentUser.HasSignedOut;
 
         var roleId = await _db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
