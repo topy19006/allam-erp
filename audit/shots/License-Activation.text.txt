@@ -1,45 +1,41 @@
-﻿# window: الترخيص والتفعيل 1120x1015
-574,48	9.7	9.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	ع	onscreen
-542,42	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل	onscreen
-542,60	97.9	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP	onscreen
-938,309	493.6	52.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	يعمل النسخة	offscreen
-938,333	107.3	107.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	44	سيريال واحد. كل أجهزة المصنع.	offscreen
-938,455	30.5	30.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الترخيص مربوط بالسيريال ووصلة كل جهاز \u2014 تقدر ترفع حد 5 أجهزة على نفس الاشتراك\u060C وكل جهاز بيبصمته.	offscreen
-919,524	455.6	62	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	خطة الترخيص	offscreen
-919,540	455.6	171.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	اشتراك سنوي \u2014 5 أجهزة	offscreen
-919,584	455.6	179.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	4,800 ج.م سنوي	offscreen
-919,616	455.6	131.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	1,500 ج.م لكل جهاز إضافي	offscreen
-919,634	455.6	127.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	600 ج.م تفعيل جهاز واحد	offscreen
-857,897	206.7	71.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	22	98.6%	onscreen
-1064,924	206.7	43.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	دقة القيد	offscreen
-857,897	206.7	42.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	22	386	onscreen
-857,924	206.7	67.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مصنّف أقمشة	onscreen
-651,897	206.7	60	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	22	1,240	onscreen
-651,924	206.7	93.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	أمر تشغيل هذا الشهر	onscreen
-384,20	364	315	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	الترخيص والتفعيل	onscreen
-384,64	15	12.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حالة الترخيص على الجهاز ده\u060C وكود الجهاز اللي بيتحول لسيريال تفعيل	onscreen
-365,108	326	61.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حالة الترخيص	onscreen
-365,127	326	169.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	نسخة تجريبية \u2014 باقي 14 يوم	onscreen
-365,170	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	البرنامج شغال تجربة 14 يوم كاملة المزايا. بعد كده بيبقى قراءة وطباعة بس. ابعت كود الجهاز للمالك لتفعيله.	onscreen
-365,244	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كود الجهاز	onscreen
-90,277	26.4	26.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	نسخ	onscreen
-365,305	12.2	12.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	ابعت الكود ده على واتساب للمالك\u060C وهو بيبعتلك كود التفعيل المقابل له.	onscreen
-365,362	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السيريال السحابي	onscreen
-306,394	43.8	43.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	السيريال	onscreen
-145,394	81.9	81.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل أونلاين	onscreen
-365,423	36.6	36.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السيريال بيتبعت لسيرفر التراخيص\u060C والسيرفر بيرد بترخيص موقّع بيتحقق منه البرنامج أوفلاين. بعد التفعيل البرنامج بيشتغل من غير نت لمهلة السماح.	onscreen
-344,482	88.3	88.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فحص السيريال	onscreen
-225,482	179.6	179.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مفيش سيريال سحابي على الجهاز	onscreen
-365,516	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	لو المالك بعتلك سيريال (ALLAM-XXXX-XXXX-XXXX)\u060C اكتبه فوق واضغط «تفعيل أونلاين».	onscreen
-365,590	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كود التفعيل	onscreen
-290,622	59.7	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	كود التفعيل	onscreen
-106,622	38.2	38.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل	onscreen
-365,651	24.4	24.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الصق الكود كامل واضغط «تفعيل». لو ظهر «الكود ده لجهاز تاني»\u060C ابعت كود الجهاز تاني.	onscreen
-365,675	24.4	24.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الكود ده للتراخيص القديمة اللي من غير نت. لو المالك بعتلك سيريال\u060C استخدم الخانة اللي فوق.	onscreen
-370,739	30.5	30.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك\u060C أو استورد ملف .lic.	onscreen
-365,808	326	160.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	محتاج ترخيص أو مساعدة\u061F	onscreen
-365,834	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	واتساب بيفتح في المتصفح الافتراضي\u060C والرسالة جاهزة وفيها كود الجهاز.	onscreen
-324,889	137.7	137.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كلّم المالك على واتساب	onscreen
-101,889	42	42	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الأسعار	onscreen
--7,889	65.2	65.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	في مشكلة	onscreen
-39,926	326	143.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	01012379950 · 01551659399	onscreen
+﻿# window: الترخيص والتفعيل 1044x751
+# notrendered: 0
+# zeroheight: 0
+1016,9	65.4	65.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	علام تكستيال	offscreen	13.4
+870,55	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل	onscreen	18.3
+833,73	61.3	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP	onscreen	12.1
+851,252	131.1	131.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	20	حالة الترخيص	onscreen	24.4
+800,307	62.6	62.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	النسخة الحالية	onscreen	12.2
+964,324	20.7	20.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	17	نسخة تجريبية \u2014 باقي 14 يوم	offscreen	20.7
+981,389	24.4	24.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	البرنامج شغال تجربة 14 يوم كاملة المزايا. بعد كده بيبقى قراءة وطباعة بس. ابعت كود الجهاز للمالك لتفعيله.	offscreen	24.4
+799,451	62	62	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	خطة الترخيص	onscreen	12.2
+892,469	154.9	154.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	19	4,800 ج.م سنوي	onscreen	23.2
+853,498	116.1	116.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	اشتراك سنوي \u2014 5 أجهزة	onscreen	13.4
+1007,537	24.4	24.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	بعد انتهاء التجربة البرنامج يفضل يفتح ويطبع\u060C وممنوع من الكتابة لحد التفعيل.	offscreen	24.4
+815,723	95	95	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	علام تكستايل · بلبيس	onscreen	12.2
+1020,723	54.7	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الإصدار 2.0.1	offscreen	12.2
+164,137	64.7	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ثلاث خطوات	onscreen	13.4
+262,158	162.3	162.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	23	تفعيل البرنامج	onscreen	28
+329,193	229.1	229.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	بياناتك بتفضل زي ما هي\u060C مفيش حاجة بتتمسح	onscreen	13.4
+173,231	3.8	3.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	1	onscreen	12.2
+152,229	53	53	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	السيريال	onscreen	15.8
+266,253	166.9	166.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السيريال اللي وصلك من علام تكستايل	onscreen	12.2
+184,283	77.5	77.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فعّل بالسيريال	onscreen	13.4
+315,314	65.8	65.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	فحص السيريال	onscreen	12.2
+243,314	143.7	143.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مفيش سيريال سحابي على الجهاز	onscreen	12.2
+503,328	12.2	24.4	12h	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	لو المالك بعتلك سيريال (ALLAM-XXXX-XXXX-XXXX)\u060C اكتبه فوق واضغط «تفعيل أونلاين».	onscreen	12.2
+184,361	5.9	5.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	2	onscreen	12.2
+163,359	63.5	63.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	كود الجهاز	onscreen	15.8
+337,382	237.1	237.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الكود ده بيخص الجهاز ده لوحده\u060C وبيتبعت مع السيريال	onscreen	12.2
+147,413	21.7	21.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نسخ	onscreen	13.4
+243,458	5.9	5.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	3	onscreen	12.2
+221,456	77.5	77.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الكود القديم	onscreen	15.8
+138,458	38.3	38.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	(اختياري)	onscreen	12.2
+319,480	219.8	219.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	لو كنت مفعّل على جهاز تاني وحابب تنقل الترخيص	onscreen	12.2
+152,510	31.9	31.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تفعيل	onscreen	13.4
+585,553	12.2	12.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك\u060C أو استورد ملف .lic.	onscreen	12.2
+460,596	136.9	136.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	01012379950 · 01551659399	onscreen	12.2
+395,595	87.2	87.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	محتاج مساعدة	onscreen	14.6
+304,596	103.9	103.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	كلّم المالك على واتساب	onscreen	12.2
+192,596	31.3	31.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الأسعار	onscreen	12.2
+153,596	49.6	49.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	في مشكلة	onscreen	12.2
