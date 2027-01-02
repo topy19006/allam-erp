@@ -147,6 +147,8 @@ jobs:
             @("Stock",          "app-shots/full-stock.png",                  @()),
             @("ReportStockAging","app-shots/full-report-stock-aging.png",    @()),
             @("ProductionSchedule","app-shots/full-production-schedule.png", @()),
+            @("ProductionStages","app-shots/full-production-stages.png",    @()),
+            @("PartyAging",     "app-shots/full-party-aging.png",           @()),
             @("Collections",    "app-shots/full-collections.png",            @()),
             @("Dashboard",      "app-shots/full-dark-dashboard.png",         @("--theme","dark")),
             @("Invoice",        "app-shots/full-dark-invoice.png",           @("--theme","dark")),
@@ -164,6 +166,15 @@ jobs:
               $img.Dispose()
             }
           }
+
+      # أعمار الديون: الجرد اتعمل على 1600×939 مش 1920×1080، فبنسجّل المقاس اللي
+      # الشاشة اتصممت عليه كمان — عشان القص يبان لو حصل.
+      - name: Capture PartyAging at the reviewed size
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen PartyAging --width 1600 --height 939 --out app-shots/full-party-aging-1600.png --exact-render 2>&1 | Tee-Object -FilePath app-shots/fullsize-capture.log -Append | Out-Host
+          if (-not (Test-Path app-shots/full-party-aging-1600.png)) { Write-Host "MISSING app-shots/full-party-aging-1600.png" }
 
       # الوضع الغامق: الشل والثيم بيتحوّلوا بالكامل لما --theme dark، واللقطات كلها كانت فاتحة،
       # فأي لون أو حدود غلط في الغامق كان بيعدّي من غير ما حد يشوفه.
