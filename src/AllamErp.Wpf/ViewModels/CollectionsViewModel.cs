@@ -148,7 +148,13 @@ public sealed partial class CollectionsViewModel : ObservableObject
 
     public ObservableCollection<PartyPick> Customers { get; } = new();
     public ObservableCollection<SilkPickOption> CashBoxes { get; } = new();
-    public ObservableCollection<string> Methods { get; } = new() { "cash", "bank", "cheque" };
+    // العناصر صفوف فيها المفتاح والنص العربي — البحث بيدوّر في «نقدي»/«بنك»/«شيك».
+    public ObservableCollection<LabeledOption> Methods { get; } = new()
+    {
+        new("cash", Converters.StatusToArabicConverter.Translate("cash")),
+        new("bank", Converters.StatusToArabicConverter.Translate("bank")),
+        new("cheque", Converters.StatusToArabicConverter.Translate("cheque"))
+    };
     public ObservableCollection<CollectionRowItem> Allocations { get; } = new();
 
     public async Task LoadAsync()

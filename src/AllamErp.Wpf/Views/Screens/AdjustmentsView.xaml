@@ -51,10 +51,11 @@
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="النوع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Kinds}"
-                                  SelectedItem="{Binding SelectedKind}" AutomationProperties.Name="نوع البند">
+                                  SelectedValuePath="Key" SelectedValue="{Binding SelectedKind}"
+                                  TextSearch.TextPath="Label" AutomationProperties.Name="نوع البند">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+                                    <TextBlock Text="{Binding Label}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
