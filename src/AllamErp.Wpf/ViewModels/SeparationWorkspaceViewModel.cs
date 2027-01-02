@@ -104,6 +104,29 @@ public sealed partial class SeparationTile : ObservableObject
 }
 
 /// <summary>
+/// عنصر في قائمة «ملفات أخيرة»: الاسم والمسار **وصورة مصغّرة** (المرجع بيعرض كروت بصور،
+/// مش سطور نص). المصغّرة بتتولد مرة وتتخزن — لو الملف مش صورة، بيفضل مكانها فاضي.
+/// </summary>
+public sealed class SeparationRecentItem
+{
+    public SeparationRecentItem(string path, string? thumbnailPath)
+    {
+        Path = path;
+        Name = System.IO.Path.GetFileName(path);
+        ThumbnailPath = thumbnailPath;
+    }
+
+    public string Path { get; }
+    public string Name { get; }
+    public string? ThumbnailPath { get; }
+
+    public bool HasThumbnail => ThumbnailPath is not null;
+
+    public System.Windows.Media.ImageSource? ThumbnailImage =>
+        Controls.ImageSourceHelper.FromPath(ThumbnailPath);
+}
+
+/// <summary>
 /// شاشة فصل التصميمات: كانفس + شريط أفلام + رافعة يمين + إجراء واحد أساسي.
 /// الفيلم بيتولّد بالكامل من محركنا، وكل بلاطة بتطبع فيلمها هي.
 /// </summary>
@@ -144,7 +167,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         Settings = SeparationSettings.Load();
         _recovery.BeginSession(Settings.LastDesignPath);
         RecentFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentFiles));
-        foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
+        foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(RecentItem(recent));
         ReloadSettings(Settings);
         if (!string.IsNullOrWhiteSpace(Settings.LastDesignPath) && File.Exists(Settings.LastDesignPath))
             DesignPath = Settings.LastDesignPath;
@@ -361,7 +384,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         // قائمة الملفات الأخيرة بتتبني من الإعدادات، فمسحها من التفضيلات لازم يبان في نفس
         // اللحظة — قبل كده كان لازم يقفل البرنامج ويفتحه عشان القائمة تتمسح.
         RecentFiles.Clear();
-        foreach (var recent in settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
+        foreach (var recent in settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(RecentItem(recent));
         OnPropertyChanged(nameof(HasRecentFiles));
     }
 
@@ -1676,7 +1699,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     }
 
     // ---- ملفات أخيرة: آخر ٨ تصميمات اتفتحت، في قائمة «ملف» ----
-    public ObservableCollection<string> RecentFiles { get; } = new();
+    public ObservableCollection<SeparationRecentItem> RecentFiles { get; } = new();
 
     /// <summary>حجم واجهة القسم من التفضيلات — بيغيّر خط الشاشة كلها.</summary>
     public string UiScale => Settings.UiScale;
@@ -1694,29 +1717,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     {
         if (string.IsNullOrWhiteSpace(path)) return;
         if (!Settings.KeepRecentFiles) return;
-        var existing = RecentFiles.FirstOrDefault(r => string.Equals(r, path, StringComparison.OrdinalIgnoreCase));
+        var existing = RecentFiles.FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase));
         if (existing is not null) RecentFiles.Remove(existing);
-        RecentFiles.Insert(0, path);
+        RecentFiles.Insert(0, RecentItem(path));
         while (RecentFiles.Count > 8) RecentFiles.RemoveAt(RecentFiles.Count - 1);
         OnPropertyChanged(nameof(HasRecentFiles));
-        Settings.RecentFiles = RecentFiles.ToList();
+        Settings.RecentFiles = RecentFiles.Select(r => r.Path).ToList();
         try { Settings.Save(); } catch (Exception) { /* قائمة الملفات مش بتوقف الشغل */ }
     }
 
     [RelayCommand]
-    private void OpenRecent(string? path)
+    private void OpenRecent(SeparationRecentItem? item)
     {
-        if (string.IsNullOrWhiteSpace(path)) return;
-        if (!File.Exists(path))
+        if (item is null) return;
+        if (!File.Exists(item.Path))
         {
-            RecentFiles.Remove(path);
+            RecentFiles.Remove(item);
             OnPropertyChanged(nameof(HasRecentFiles));
             ShowToast("الملف ده اتنقل أو اتمسح — اتشال من القائمة");
             return;
         }
 
-        DesignPath = path;
-        ShowToast($"اتفتح: {Path.GetFileName(path)}");
+        DesignPath = item.Path;
+        ShowToast($"اتفتح: {item.Name}");
+    }
+
+    /// <summary>عنصر قائمة بصورته المصغّرة — التوليد بيتخزن في مجلد بيانات القسم.</summary>
+    private static SeparationRecentItem RecentItem(string path)
+    {
+        var cache = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamErp", "sep-thumbs");
+        var thumb = Allam.Separation.Output.DesignThumbnail.GetOrCreate(path, cache);
+        return new SeparationRecentItem(path, thumb);
     }
 
     /// <summary>تقرير جودة الفصل بالأرقام (ألوان/أحبار/ΔE) — بيتكتب تحت الكروت.</summary>

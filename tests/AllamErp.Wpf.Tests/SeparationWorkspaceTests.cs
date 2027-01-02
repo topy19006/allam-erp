@@ -137,7 +137,7 @@ public sealed class SeparationWorkspaceTests
         try
         {
             viewModel.ReloadSettings(new SeparationSettings { RecentFiles = new List<string> { design } });
-            viewModel.RecentFiles.Should().Contain(design);
+            viewModel.RecentFiles.Select(r => r.Path).Should().Contain(design);
 
             viewModel.ReloadSettings(new SeparationSettings { RecentFiles = new List<string>() });
 
