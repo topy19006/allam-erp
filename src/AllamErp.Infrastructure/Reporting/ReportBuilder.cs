@@ -203,7 +203,7 @@ public sealed partial class ReportBuilder
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to);
         var invoiceCount = await period.CountAsync(ct);
         var invoiceQuery = period.OrderBy(i => i.InvoiceDate)
-            .Select(i => new { i.InvoiceNumber, i.InvoiceDate, i.CustomerId, i.Total, i.PaidAmount });
+            .Select(i => new { i.InvoiceNumber, i.InvoiceDate, i.CustomerId, i.Total, i.PaidAmount, i.BaseTotal, i.FxRate });
         var invoices = await (rowLimit is { } limit ? invoiceQuery.Take(limit) : invoiceQuery).ToListAsync(ct);
         var customers = await _db.Customers.AsNoTracking()
             .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
@@ -227,8 +227,8 @@ public sealed partial class ReportBuilder
                 rowLimit is { } shown && invoiceCount > shown
                     ? $"عرض أول {Count(shown)} من {Count(invoiceCount)} فاتورة — الباقي في التصدير"
                     : $"{Count(invoiceCount)} فاتورة",
-                $"الإجمالي {Money(invoices.Sum(i => i.Total))}",
-                $"المتبقي {Money(invoices.Sum(i => i.Total - i.PaidAmount))}"),
+                $"الإجمالي {Money(invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.BaseOf(i.BaseTotal, i.Total, i.FxRate)))}",
+                $"المتبقي {Money(invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.Total - i.PaidAmount, i.FxRate)))}"),
             Section("أعمار الديون لكل عميل",
                 new[] { ("العميل", 2.2f, false), ("جاري", 1f, true), ("1-30", 1f, true), ("31-60", 1f, true), ("61-90", 1f, true), ("أكثر من 90", 1.1f, true), ("الإجمالي", 1.2f, true) },
                 aging.Rows,
@@ -255,17 +255,25 @@ public sealed partial class ReportBuilder
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Current = g.Sum(i => i.DueDate >= asOf ? i.Total - i.PaidAmount : 0m),
-                D30 = g.Sum(i => i.DueDate < asOf && i.DueDate >= d30 ? i.Total - i.PaidAmount : 0m),
-                D60 = g.Sum(i => i.DueDate < d30 && i.DueDate >= d60 ? i.Total - i.PaidAmount : 0m),
-                D90 = g.Sum(i => i.DueDate < d60 && i.DueDate >= d90 ? i.Total - i.PaidAmount : 0m),
-                Over = g.Sum(i => i.DueDate < d90 ? i.Total - i.PaidAmount : 0m)
+                // بالعملة الأساسية: الأعمار والتقارير بالجنيه، وفاتورة بعملة أجنبية لازم تتحول بسعرها.
+                // التعبير مكتوب بعمليات بسيطة عشان يترجم لـSQL (نداء دالة جوه تجميع مش بيترجم)،
+                // وده نفس النمط المستخدم في SalesService ملخص المبيعات.
+                Current = g.Sum(i => (i.DueDate >= asOf ? i.Total - i.PaidAmount : 0m)
+                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                D30 = g.Sum(i => (i.DueDate < asOf && i.DueDate >= d30 ? i.Total - i.PaidAmount : 0m)
+                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                D60 = g.Sum(i => (i.DueDate < d30 && i.DueDate >= d60 ? i.Total - i.PaidAmount : 0m)
+                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                D90 = g.Sum(i => (i.DueDate < d60 && i.DueDate >= d90 ? i.Total - i.PaidAmount : 0m)
+                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                Over = g.Sum(i => (i.DueDate < d90 ? i.Total - i.PaidAmount : 0m)
+                    * (i.FxRate <= 0m ? 1m : i.FxRate))
             })
             .ToListAsync(ct);
 
         // الفواتير اللي مالهاش تاريخ استحقاق (قليلة): استحقاقها = تاريخ الفاتورة + ٣٠ يوم.
         var withoutDue = await openQuery.Where(i => i.DueDate == null)
-            .Select(i => new { i.CustomerId, i.InvoiceDate, Outstanding = i.Total - i.PaidAmount })
+            .Select(i => new { i.CustomerId, i.InvoiceDate, Outstanding = i.Total - i.PaidAmount, i.FxRate })
             .ToListAsync(ct);
 
         var customers = await _db.Customers.AsNoTracking()
@@ -278,12 +286,13 @@ public sealed partial class ReportBuilder
                 decimal current = 0m, b30 = 0m, b60 = 0m, b90 = 0m, over = 0m;
                 foreach (var invoice in g)
                 {
+                    var outstanding = AllamErp.Domain.Calculators.MoneySums.ToBase(invoice.Outstanding, invoice.FxRate);
                     var late = asOf.DayNumber - invoice.InvoiceDate.AddDays(30).DayNumber;
-                    if (late <= 0) current += invoice.Outstanding;
-                    else if (late <= 30) b30 += invoice.Outstanding;
-                    else if (late <= 60) b60 += invoice.Outstanding;
-                    else if (late <= 90) b90 += invoice.Outstanding;
-                    else over += invoice.Outstanding;
+                    if (late <= 0) current += outstanding;
+                    else if (late <= 30) b30 += outstanding;
+                    else if (late <= 60) b60 += outstanding;
+                    else if (late <= 90) b90 += outstanding;
+                    else over += outstanding;
                 }
 
                 return (CustomerId: g.Key, Current: current, D30: b30, D60: b60, D90: b90, Over: over);
@@ -355,27 +364,39 @@ public sealed partial class ReportBuilder
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                Total = g.Sum(x => x.BaseTotal > 0m
+                    ? x.BaseTotal
+                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate))
+            })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
         var prior = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate < from)
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                Total = g.Sum(x => x.BaseTotal > 0m
+                    ? x.BaseTotal
+                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate))
+            })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
         var receipts = await _db.Vouchers.AsNoTracking()
             .Where(v => v.PartyType == "customer" && v.VoucherType == "receipt" && v.Status != "cancelled"
                         && v.VoucherDate >= from && v.VoucherDate <= to && v.PartyId != null)
             .GroupBy(v => v.PartyId)
-            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount) })
+            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate)) })
             .ToDictionaryAsync(x => x.PartyId ?? 0, x => x.Amount, ct);
 
         var priorReceipts = await _db.Vouchers.AsNoTracking()
             .Where(v => v.PartyType == "customer" && v.VoucherType == "receipt" && v.Status != "cancelled"
                         && v.VoucherDate < from && v.PartyId != null)
             .GroupBy(v => v.PartyId)
-            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount) })
+            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate)) })
             .ToDictionaryAsync(x => x.PartyId ?? 0, x => x.Amount, ct);
 
         var credits = await _db.CreditNotes.AsNoTracking()
@@ -989,7 +1010,7 @@ public sealed partial class ReportBuilder
     {
         var sales = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.InvoiceDate, i.Subtotal, i.VatAmount })
+            .Select(i => new { i.InvoiceDate, i.Subtotal, i.VatAmount, i.BaseTotal, i.FxRate })
             .ToListAsync(ct);
         var purchases = await _db.PurchaseOrders.AsNoTracking()
             .Where(p => !p.IsDeleted && p.OrderDate >= from && p.OrderDate <= to)
@@ -1004,8 +1025,11 @@ public sealed partial class ReportBuilder
 
         var rows = months.Select(m =>
         {
-            var salesBase = sales.Where(s => s.InvoiceDate.Year == m.Year && s.InvoiceDate.Month == m.Month).Sum(s => s.Subtotal);
-            var output = sales.Where(s => s.InvoiceDate.Year == m.Year && s.InvoiceDate.Month == m.Month).Sum(s => s.VatAmount);
+            // الأساس والضريبة بالعملة الأساسية (إقرار ض.ق.م بالجنيه)؛ أوامر الشراء مالهاش عملة.
+            var salesBase = sales.Where(s => s.InvoiceDate.Year == m.Year && s.InvoiceDate.Month == m.Month)
+                .Sum(s => AllamErp.Domain.Calculators.MoneySums.ToBase(s.Subtotal, s.FxRate));
+            var output = sales.Where(s => s.InvoiceDate.Year == m.Year && s.InvoiceDate.Month == m.Month)
+                .Sum(s => AllamErp.Domain.Calculators.MoneySums.ToBase(s.VatAmount, s.FxRate));
             var purchaseBase = purchases.Where(p => p.OrderDate.Year == m.Year && p.OrderDate.Month == m.Month).Sum(p => p.Subtotal);
             var input = purchases.Where(p => p.OrderDate.Year == m.Year && p.OrderDate.Month == m.Month).Sum(p => p.VatAmount);
             var net = RoundingPolicy.Money(output - input);
@@ -1017,7 +1041,7 @@ public sealed partial class ReportBuilder
             };
         }).ToList();
 
-        var totalOutput = sales.Sum(s => s.VatAmount);
+        var totalOutput = sales.Sum(s => AllamErp.Domain.Calculators.MoneySums.ToBase(s.VatAmount, s.FxRate));
         var totalInput = purchases.Sum(p => p.VatAmount);
         return new[]
         {
