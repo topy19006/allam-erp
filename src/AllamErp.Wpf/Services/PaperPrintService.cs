@@ -20,6 +20,7 @@ public enum PaperKind
     Delivery,
     PurchaseOrder,
     GoodsReceipt,
+    CreditNote,
     Report
 }
 
@@ -98,6 +99,7 @@ public sealed class PaperPrintService
         PaperKind.PurchaseOrder => "أمر شراء",
         PaperKind.GoodsReceipt => "إذن استلام",
         PaperKind.Delivery => "إذن تسليم",
+        PaperKind.CreditNote => "إشعار دائن",
         _ => "تقرير المبيعات والإنتاج"
     };
 
@@ -161,6 +163,12 @@ public sealed class PaperPrintService
                 var model = await _data.PurchaseOrderAsync(id, cancellationToken);
                 if (model is null) return new BuiltDocument(null, string.Empty);
                 return new BuiltDocument(PaperPurchase.PurchaseOrder(model), $"purchase-{Safe(model.Number)}");
+            }
+            case PaperKind.CreditNote:
+            {
+                var model = await _data.CreditNoteAsync(id, cancellationToken);
+                if (model is null) return new BuiltDocument(null, string.Empty);
+                return new BuiltDocument(PaperCreditNote.Document(model), $"credit-{Safe(model.Number)}");
             }
             case PaperKind.GoodsReceipt:
             {

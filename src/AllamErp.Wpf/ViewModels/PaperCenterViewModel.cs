@@ -66,6 +66,8 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             "بيانات المورد والبنود وقبل الضريبة والضريبة والإجمالي", true));
         Types.Add(new PaperTypeRow(PaperKind.GoodsReceipt, "إذن استلام",
             "المورد وأمر الشراء والكميات المستلمة والمرفوضة وتوقيعات الاستلام", true));
+        Types.Add(new PaperTypeRow(PaperKind.CreditNote, "إشعار دائن",
+            "الفاتورة الأصلية قبل وبعد الإشعار والبنود المرتجعة وسبب الإرجاع", true));
         Types.Add(new PaperTypeRow(PaperKind.Report, "تقرير المبيعات والإنتاج",
             "أرقام الفترة، الإيراد الشهري، أوامر الشهر، المستحقات، وأفضل العملاء", false));
     }
@@ -361,6 +363,31 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     r.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     r.VoucherType == "payment" ? "سند صرف" : "سند قبض",
                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+            }
+
+            case PaperKind.CreditNote:
+            {
+                // الإشعارات الصادرة بس: الملغي مايتطبعش، فمايظهرش في القايمة أصلاً.
+                var query = from note in _db.CreditNotes.AsNoTracking()
+                            join customer in _db.Customers.AsNoTracking() on note.CustomerId equals customer.Id
+                            where note.Status == "issued"
+                            select new
+                            {
+                                note.Id, note.NoteNumber, note.IssueDate, note.Total,
+                                CustomerName = customer.Name
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.NoteNumber.Contains(term!) || x.CustomerName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.IssueDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
+
+                return rows.Select(r => new PaperRecordRow(r.Id, r.NoteNumber, r.CustomerName,
+                    r.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "إشعار دائن",
+                    r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
             }
 
             case PaperKind.PurchaseOrder:
