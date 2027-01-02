@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.IO;
 using System.Security.Cryptography;
 using AllamErp.Infrastructure.Licensing;
@@ -4604,28 +4604,81 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
                 }
             }
 
+            // ⚠️ مش بنكتب فوق مفتاح جاي من القواميس المدمجة. `MoneyText` مثلاً معرّف
+            // كـStyle في Theme/Typography.xaml وكـConverter في App.xaml — والـ46 شاشة
+            // اللي بتستخدمه كـStyle بتقع لو الكونفرتر غطّى عليه. اللي بيفضل للقاموس
+            // هو اللي التطبيق بيشوفه فعلًا، والأداة لازم تشوف نفس الحاجة.
+            if (app.Resources.Contains(key))
+            {
+                Console.WriteLine($"APPXAML|keep-dictionary={key}");
+                continue;
+            }
+
             app.Resources[key] = instance;
         }
     }
 
     /// <summary>القايمة الاحتياطية — بتشتغل بس لو App.xaml مش مقروء كـresource.</summary>
-    private static void RegisterFallbackConverters(System.Windows.Application app)
+    /// <summary>
+    /// القايمة الاحتياطية كبيانات مش كسطور متكررة — عشان الحاجز في التستات يقدر يقراها
+    /// ويقارنها بمفاتيح App.xaml. أي كونفرتر جديد في App.xaml ومش هنا = شاشة حمرا في الجرد
+    /// وهي سليمة في التطبيق، وده اللي ضيّع وقت الليلة على ٤ شاشات.
+    /// </summary>
+    internal static readonly (string Key, Func<object> Create)[] FallbackResources =
     {
-        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
-        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
-        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
-        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
-        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
-        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
-        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
-        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
-        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
-        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
-        app.Resources["ItemLabel"] = new AllamErp.Wpf.Converters.ItemLabelConverter();
+        ("BoolToVis", () => new System.Windows.Controls.BooleanToVisibilityConverter()),
+        ("EmptyToCollapsed", () => new AllamErp.Wpf.Converters.EmptyToCollapsedConverter()),
+        ("Placeholder", () => new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter()),
+        ("InverseBoolToVisibility", () => new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter()),
+        ("StatusToArabic", () => new AllamErp.Wpf.Converters.StatusToArabicConverter()),
+        ("RatioStar", () => new AllamErp.Wpf.Converters.RatioStarConverter()),
+        ("ImagePath", () => new AllamErp.Wpf.Converters.ImagePathConverter()),
+        ("Percent", () => new AllamErp.Wpf.Converters.PercentConverter()),
+        ("EmptyCollection", () => new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter()),
+        ("FilledCollection", () => new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter()),
+        ("MoneyText", () => new AllamErp.Wpf.Converters.NumberTextConverter()),
+        // الاسم الجديد بعد ما المفتاح القديم اتغيّر عشان يتعارض مع Style في Typography.xaml.
+        ("MoneyTextConverter", () => new AllamErp.Wpf.Converters.NumberTextConverter()),
+        ("MoneyText0", () => new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N0" }),
+        ("ZoomText", () => new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N1", Suffix = "×" }),
+        ("SelectionBoxContent", () => new AllamErp.Wpf.Converters.SelectionBoxContentConverter()),
+        ("ItemLabel", () => new AllamErp.Wpf.Converters.ItemLabelConverter()),
+    };
+
+    /// <summary>مفاتيح القايمة الاحتياطية — بيقارنها الحاجز في التستات بمفاتيح App.xaml.</summary>
+    internal static System.Collections.Generic.List<string> FallbackKeys()
+    {
+        var keys = new System.Collections.Generic.List<string>();
+        foreach (var entry in FallbackResources) keys.Add(entry.Key);
+        return keys;
     }
 
+    private static void RegisterFallbackConverters(System.Windows.Application app)
+    {
+        foreach (var entry in FallbackResources) app.Resources[entry.Key] = entry.Create();
+    }
+
+    /// <summary>
+    /// App.xaml بيتحوّل BAML وقت البناء، فالقراءة كـpack resource بترجّع بايتات ثنائية مش XML
+    /// (وده اللي بيدي «hexadecimal value 0x0C, is an invalid character. Line 1, position 1»).
+    /// المسار الأساسي هو الملف المصدر من الشجرة؛ الـpack resource شبكة أمان بس.
+    /// </summary>
     private static System.Xml.Linq.XDocument? AppXamlDocument()
     {
+        var sourcePath = AppXamlSourcePath();
+        if (sourcePath is not null)
+        {
+            try
+            {
+                var text = ReadAppXamlSource(sourcePath);
+                return System.Xml.Linq.XDocument.Parse(text);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("APPXAML|error=" + ex.Message + "|source=" + sourcePath);
+            }
+        }
+
         try
         {
             var info = System.Windows.Application.GetResourceStream(
@@ -4639,6 +4692,36 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
             Console.WriteLine("APPXAML|error=" + ex.Message);
             return null;
         }
+    }
+
+    /// <summary>ملف App.xaml المصدر — بنطلع من مجلد التشغيل لحد ما نلاقي AllamErp.sln.</summary>
+    internal static string? AppXamlSourcePath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "AllamErp.sln")))
+            {
+                var candidate = Path.Combine(directory.FullName, "src", "AllamErp.Wpf", "App.xaml");
+                if (File.Exists(candidate)) return candidate;
+            }
+            directory = directory.Parent;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// بيقرا الملف صراحة UTF-8، وبينضّف محارف التحكم اللي XML بيرفضها (&lt; 0x20 ما عدا \t \r \n)
+    /// قبل ما يتسلّم للـparser. الحاجات دي مش بتبان في محرر نصوص وبتوقّف التحليل كله.
+    /// </summary>
+    internal static string ReadAppXamlSource(string path)
+    {
+        using var reader = new StreamReader(path, new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
+        var text = reader.ReadToEnd();
+        var sb = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text)
+            if (ch >= 0x20 || ch == '\t' || ch == '\r' || ch == '\n') sb.Append(ch);
+        return sb.ToString();
     }
 
 }

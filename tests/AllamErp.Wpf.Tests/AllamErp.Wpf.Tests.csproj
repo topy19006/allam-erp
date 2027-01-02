@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -13,6 +13,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Wpf\AllamErp.Wpf.csproj" />
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+    <!-- حاجز قايمة أداة اللقطات بيقارن مفاتيح App.xaml بالقايمة الاحتياطية،
+         فالتست محتاج يقرا الأداة نفسها. الأداة بتفتح InternalsVisibleTo للاسم ده. -->
+    <ProjectReference Include="..\..\tools\AllamErp.UiSnapshot\AllamErp.UiSnapshot.csproj" />
   </ItemGroup>
   <!-- نفس محرك SQLCipher اللي البرنامج شغال بيه، عشان الاختبار يفتح نفس قاعدة البيانات. -->
   <ItemGroup>
