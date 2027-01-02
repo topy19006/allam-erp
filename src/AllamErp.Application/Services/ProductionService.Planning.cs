@@ -277,14 +277,14 @@ public sealed partial class ProductionService
         if (pageSize < 1) pageSize = ListCap.DefaultLimit;
 
         var today = _clock.Today;
-        // نفس تعريف ProductionLate: الميعاد عدّى && فيه متبقي على آخر مرحلة نشطة && الأمر مفتوح.
+        // نفس تعريف ProductionLate: الميعاد عدّى && فيه متبقي على آخر مرحلة نشطة && الإنتاج لسه ما خلصش.
         var lastStageId = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
             .OrderByDescending(s => s.SortOrder).Select(s => (int?)s.Id)
             .FirstOrDefaultAsync(cancellationToken) ?? 0;
 
         var lateQuery = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.DueDate < today
-                        && !ProductionLate.ClosedStatuses.Contains(o.Status)
+                        && !ProductionLate.ProductionDoneStatuses.Contains(o.Status)
                         && o.Qty > _db.OrderStageProgress
                             .Where(p => p.ProductionOrderId == o.Id && p.StageId == lastStageId)
                             .Select(p => p.QtyCompleted).FirstOrDefault());
