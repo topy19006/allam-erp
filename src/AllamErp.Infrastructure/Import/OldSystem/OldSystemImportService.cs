@@ -70,6 +70,16 @@ public sealed class OldSystemImportService
     private readonly Dictionary<string, string> _oldKeyByAccountCode = new(StringComparer.Ordinal);
     private readonly Dictionary<long, string> _designNameByOldOrderId = new();
 
+    /// <summary>
+    /// صف تفاصيل السلك سكرين كامل لكل أمر. الأعمدة اللي ليها مقابل في أمر الطباعة الجديد
+    /// (صورة التصميم، مسار العمل الفني، موضع الطباعة، حرارة التجفيف، ملاحظات السكويجي، سبب الإلغاء)
+    /// كانت بتضيع في الاستيراد وهي موجودة في القديم.
+    /// </summary>
+    private readonly Dictionary<long, OldRow> _silkDetailByOldOrderId = new();
+
+    /// <summary>عدد الألوان — كان بيتكتب صفر لكل أمر طباعة، وهو اللي بيحدد الشبلونات والحبر.</summary>
+    private readonly Dictionary<long, int> _colorCountByOldOrderId = new();
+
     /// <summary>اللي المستندات رحّلته على كل حساب قديم (مدين − دائن) — عشان القيد الافتتاحي يبقى الباقي.</summary>
     private readonly Dictionary<string, decimal> _postedByOldAccount = new(StringComparer.Ordinal);
 
@@ -255,6 +265,8 @@ public sealed class OldSystemImportService
         _newAccountIdByKey.Clear();
         _oldKeyByAccountCode.Clear();
         _designNameByOldOrderId.Clear();
+        _colorCountByOldOrderId.Clear();
+        _silkDetailByOldOrderId.Clear();
         _postedByOldAccount.Clear();
         _openingInventory = 0m;
         _openingReceivable = 0m;
@@ -940,13 +952,11 @@ public sealed class OldSystemImportService
 
             var status = (row.Text("status") ?? "active").ToLowerInvariant();
             var balance = row.Money("balance_int");
-            if (balance == 0m)
-            {
-                var opening = row.Money("opening_balance_int");
-                balance = string.Equals(row.Text("opening_balance_type"), "credit", StringComparison.OrdinalIgnoreCase)
-                    ? -opening
-                    : opening;
-            }
+            var opening = row.Money("opening_balance_int");
+            var openingSigned = string.Equals(row.Text("opening_balance_type"), "credit", StringComparison.OrdinalIgnoreCase)
+                ? -opening
+                : opening;
+            if (balance == 0m) balance = openingSigned;
 
             var legacyCustomerId = row.Long("legacy_customer_id");
 
@@ -973,7 +983,10 @@ public sealed class OldSystemImportService
                         IsOnHold = status is "on_hold" or "blocked",
                         HoldReason = status is "on_hold" or "blocked" ? status : null,
                         HoldSince = status is "on_hold" or "blocked" ? _clock.Today : null,
-                        OpeningBalance = balance,
+                        // الرصيد الافتتاحي هو افتتاحي القديم (٤١)، مش الرصيد الحالي: الرصيد بيتنقل
+                        // في Balance والقيد الافتتاحي بيرحّله، فلو الاتنين اتحطوا بنفس الرقم أي شاشة
+                        // بتحسب «افتتاحي + حركات» هتعدّ المبلغ مرتين.
+                        OpeningBalance = openingSigned,
                         Balance = balance,
                         DefaultVatTreatment = MapVatTreatment(row.Text("default_vat_treatment")),
                         CreatedAt = row.Timestamp("created_at") ?? _clock.UtcNow
@@ -1082,7 +1095,9 @@ public sealed class OldSystemImportService
                 Code = code,
                 Name = name,
                 Phone = row.Text("phone"),
-                OpeningBalance = balance,
+                // جدول العملاء القديم ملهوش عمود رصيد افتتاحي — الرصيد كله بيتنقل في Balance
+                // والقيد الافتتاحي بيرحّله، فالافتتاحي صفر بدل تكرار الرصيد.
+                OpeningBalance = 0m,
                 Balance = balance,
                 CreatedAt = row.Timestamp("created_at") ?? _clock.UtcNow
             };
@@ -1356,6 +1371,26 @@ public sealed class OldSystemImportService
 
         if (custody > 0)
             stage.Notes.Add($"{custody} صف بضاعة أمانة عملاء ما اتنقلش — البضاعة دي ملك العميل ومحتاجة قسم أمانة العملاء");
+
+        // كمية الصنف في القديم مكتوبة في مكانين: items.current_qty_int و stock_balances. المستورد
+        // بيقرا التفاصيل بس، فصنف عنده كمية ومفيش له صف مخزون كان كميته بتضيع في السكوت. مش بنعمل
+        // له صف من عندنا لأن قيمة المخزون بتيجي من التفاصيل، وزيادة صف بتغيّر حساب المخزون عن القديم؛
+        // بنقول الرقم صريح عشان يبان.
+        if (old.HasTable("items"))
+        {
+            var qtyOnlyOnItem = old.Scalar("""
+                SELECT COUNT(*) FROM items i
+                WHERE i.deleted_at IS NULL AND i.current_qty_int > 0
+                  AND NOT EXISTS (SELECT 1 FROM stock_balances b WHERE b.item_id = i.id)
+                """);
+            if (qtyOnlyOnItem > 0)
+            {
+                var count = (int)qtyOnlyOnItem;
+                stage.Notes.Add($"{count} صنف عنده كمية في بطاقة الصنف ومفيش له صف مخزون — كميته مش اتنقلت");
+                report.Warnings.Add($"{count} صنف عنده كمية في بطاقة الصنف (items.current_qty_int) ومفيش له " +
+                                    "صف في أرصدة المخزون — الكمية دي مش داخلة المخزون؛ راجعها قبل ما تعتمد الجرد");
+            }
+        }
         if (fromLastPurchase > 0)
             stage.Notes.Add($"{fromLastPurchase} رصيد اتقيّم بآخر سعر شراء من القديم");
         if (unvalued > 0)
@@ -1868,6 +1903,12 @@ public sealed class OldSystemImportService
                 var orderId = detail.Long("production_order_id");
                 var design = detail.Text("design_name");
                 if (orderId is not null && design is not null) _designNameByOldOrderId[orderId.Value] = design;
+                if (orderId is not null)
+                {
+                    _silkDetailByOldOrderId[orderId.Value] = detail;
+                    var colors = detail.Long("color_count") ?? 0L;
+                    if (colors > 0) _colorCountByOldOrderId[orderId.Value] = (int)colors;
+                }
             }
         }
 
@@ -1928,11 +1969,20 @@ public sealed class OldSystemImportService
                     continue;
                 }
 
+                var silk = _silkDetailByOldOrderId.GetValueOrDefault(row.Id);
                 var job = new PrintingJob
                 {
                     JobNumber = number,
                     CustomerId = customer.Id,
                     DesignName = _designNameByOldOrderId.GetValueOrDefault(row.Id),
+                    ColorsCount = _colorCountByOldOrderId.GetValueOrDefault(row.Id),
+                    // نفس المعنى باسم مختلف في الجديد — نقل مباشر، من غير أي حساب فلوس.
+                    DesignImage = silk?.Text("design_image_path"),
+                    ArtworkPath = silk?.Text("artwork_file_path"),
+                    PrintLocation = silk?.Text("positions_text"),
+                    DryerTemp = silk?.Long("curing_temp_c") is long temp ? (int)temp : null,
+                    Notes = silk?.Text("squeegee_notes"),
+                    CloseNotes = silk?.Text("cancel_reason"),
                     QtyRequired = qty,
                     // تاريخ الأمر: تقارير أوامر السلك وربحيتها بتفلتر على OrderDate مش على
                     // CreatedAt. من غير السطر ده الأمر المستورد بياخد 0001-01-01 فيغيب عن أي
