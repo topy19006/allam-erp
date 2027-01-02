@@ -257,4 +257,46 @@ public sealed partial class PayrollService
 
         return Result.Success(PayrollStatutoryDefaults.Brackets.Count);
     }
+
+    /// <summary>مفتاح بصمة قاعدة الحساب المحفوظة مع كل مسير: <c>Payroll.RuleStamp.{runId}</c>.</summary>
+    public const string RuleStampKeyPrefix = "Payroll.RuleStamp.";
+
+    /// <summary>
+    /// بصمة كل الإعدادات اللي بتدخل في حساب المسير (الضريبة والتأمينات ونهاية الخدمة).
+    /// المسودة المخزّنة اتحسبت بقاعدة؛ لو الإعدادات اتغيّرت بعدها، البصمة بتختلف — والفرق ده
+    /// هو اللي بيخلي الشاشة تقول «المسير قديم» بدل ما تعرض رقمين لشهر واحد بصمت.
+    /// </summary>
+    public async Task<string> RuleStampAsync(CancellationToken cancellationToken = default)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var policy = await PolicyAsync(cancellationToken, _clock.Today.Year);
+        var brackets = string.Join(",", policy.Brackets.Select(b =>
+            b.From.ToString(culture) + ":" + (b.To?.ToString(culture) ?? "-") + ":" +
+            b.RatePct.ToString(culture)));
+        return string.Join(";", new[]
+        {
+            "tax=" + (policy.IncomeTaxEnabled ? "1" : "0"),
+            "ex=" + policy.AnnualExemption.ToString(culture),
+            "base=" + (policy.TaxBaseDeductsInsurance ? "1" : "0"),
+            "br=" + brackets,
+            "ins=" + (policy.SocialInsuranceEnabled ? "1" : "0"),
+            "pct=" + policy.EmployeePct.ToString(culture) + "/" + policy.EmployerPct.ToString(culture),
+            "lim=" + policy.MinInsurableWage.ToString(culture) + "/" + policy.MaxInsurableWage.ToString(culture),
+            "eos=" + (policy.EndOfServiceEnabled ? "1" : "0") + "/" +
+            policy.EndOfServiceMonthsPerYear.ToString(culture) + "/" +
+            policy.EndOfServiceMaxMonths.ToString(culture) + "/" +
+            policy.EndOfServiceAfterFiveYearsMonths.ToString(culture)
+        });
+    }
+
+    /// <summary>
+    /// هل المسير محسوب بقاعدة قديمة؟ <c>null</c> = مسير اتحسب قبل ما البصمة تتسجّل (مجهول).
+    /// </summary>
+    public async Task<bool?> IsRuleStampStaleAsync(int payrollRunId, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null) return null;
+        var stored = await _settings.GetAsync(RuleStampKeyPrefix + payrollRunId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(stored)) return null;
+        return stored != await RuleStampAsync(cancellationToken);
+    }
 }
