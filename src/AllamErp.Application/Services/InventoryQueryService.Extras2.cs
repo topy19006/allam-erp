@@ -131,16 +131,58 @@ public sealed partial class InventoryQueryService
         }).OrderByDescending(row => row.DaysSinceLastIssue).ToList();
     }
 
-    /// <summary>قيمة المخزون الراكد (بلا صرف من المدة) مقسّمة بالمخزن.</summary>
+    /// <summary>
+    /// قيمة المخزون الراكد مقسّمة بالمخزن.
+    /// <para>
+    /// نفس تعريف <see cref="DeadAndFastAsync"/> بالحرف: آخر **حركة** (استلام أو صرف) أقدم من
+    /// المدة. قبل كده كان مبني على StockAging اللي بيقيس آخر **صرف**، فشاشة الراكد وشاشة
+    /// أعمار المخزون كانوا يعرضوا صنف واحد بقيمتين مختلفتين. أعمار المخزون بتسأل سؤال تاني
+    /// («بقاله قد إيه مبيتصرفش») وده يخصها؛ الركود بيسأل «مفيش عليه أي حركة».
+    /// </para>
+    /// </summary>
     public async Task<IReadOnlyList<(string Warehouse, decimal Value, int Items)>> DeadStockValueAsync(int days,
         CancellationToken cancellationToken = default)
     {
-        var aging = await StockAgingAsync(cancellationToken);
-        return aging.Where(row => row.DaysSinceLastIssue >= days)
+        var since = DateTime.UtcNow.AddDays(-Math.Abs(days));
+        var lastByItem = await LastMovementByItemAsync(cancellationToken);
+
+        var balances = await (
+            from balance in _db.StockBalances.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
+            join warehouse in _db.Warehouses.AsNoTracking() on balance.WarehouseId equals warehouse.Id
+            where balance.Qty > 0m && !item.IsDeleted
+            select new
+            {
+                balance.ItemId, Warehouse = warehouse.NameAr, balance.Qty,
+                ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost
+            }).ToListAsync(cancellationToken);
+
+        return balances
+            .Where(row => !lastByItem.TryGetValue(row.ItemId, out var at) || at < since)
             .GroupBy(row => row.Warehouse)
-            .Select(g => (g.Key, RoundingPolicy.Money(g.Sum(r => r.Value)), g.Count()))
+            .Select(g => (g.Key,
+                RoundingPolicy.Money(g.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost))), g.Count()))
             .OrderByDescending(row => row.Item2)
             .ToList();
+    }
+
+    /// <summary>
+    /// آخر حركة لكل صنف — **أي حركة** (استلام أو صرف). التعريف الوحيد للركود:
+    /// <see cref="DeadAndFastAsync"/> و<see cref="DeadStockValueAsync"/> بيقروا من هنا،
+    /// فمستحيل يختلفوا.
+    /// <para>
+    /// مفيش fallback على StockBalance.UpdatedAt: الصنف اللي رصيده اتكتب من غير حركة (استيراد
+    /// رصيد افتتاحي) مالوش تاريخ حركة أصلًا، فبيتعلّم «لم يتحرك أبدًا» — وده وصفه الصح، بدل
+    /// ما نخترع له تاريخ من سطر رصيد اتكتب مرة في الاستيراد.
+    /// </para>
+    /// </summary>
+    private async Task<Dictionary<int, DateTime>> LastMovementByItemAsync(CancellationToken cancellationToken)
+    {
+        var movements = await _db.StockMovements.AsNoTracking()
+            .GroupBy(m => m.ItemId)
+            .Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) })
+            .ToListAsync(cancellationToken);
+        return movements.ToDictionary(row => row.ItemId, row => row.Last);
     }
 
     /// <summary>

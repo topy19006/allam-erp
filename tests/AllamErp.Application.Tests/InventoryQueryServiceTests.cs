@@ -124,9 +124,10 @@ public sealed class InventoryQueryServiceTests : IDisposable
     [Fact]
     public async Task Aging_And_DeadStock_Agree_WhenItemWasReceivedButNeverIssued()
     {
-        // نفس الحالة اللي كسرت التلات شاشات: صنف اتستلم امبارح وماصرفش ولا مرة.
-        // «آخر حركة» بتقول نشط (استلام)، و«آخر صرف» بتقول راكد. التعريف المعتمد هو الصرف،
-        // فلازم StockAging و DeadStock يقولوا نفس الرقم — قبل الإصلاح واحد قال 930 ألف والتاني صفر.
+        // صنف اتستلم امبارح وماصرفش ولا مرة. السؤالين مختلفين ولازم يتقالوا مختلفين:
+        // أعمار المخزون بتسأل «بقاله قد إيه مبيتصرفش» (ماصرفش = 999)، والركود بيسأل
+        // «مفيش عليه أي حركة» — والاستلام حركة، فالصنف **مش** راكد. قبل كده الشاشتين كانوا
+        // يعرضوا نفس الصنف بقيمتين مختلفتين، والركود كان بيعدّ كل صنف عنده رصيد راكد من أول يوم.
         var (central, _) = SeedWarehouses();
         var item = SeedItem("ITM-RECV", "صنف مستلم وماصرفش", minQty: 5m, avgCost: 100m);
         SeedBalance(item, central, 100m);
@@ -140,12 +141,20 @@ public sealed class InventoryQueryServiceTests : IDisposable
         row.DaysSinceLastIssue.Should().Be(999, "مفيش صرف مسجّل — مش صفر يوم");
         row.Bucket.Should().Be("ماصرفش");
 
-        deadValue.Should().ContainSingle(d => d.Warehouse == central.NameAr);
-        deadValue[0].Value.Should().Be(row.Value, "نفس الصنف لازم يطلع بنفس القيمة في الشاشتين");
-        deadValue[0].Items.Should().Be(1);
-
-        dead.Should().Contain(r => r.Sku == "ITM-RECV", "الاستلام مش صرف، فالصنف راكد");
+        // الشاشتين بيتفقوا: الصنف اللي اتحرك امبارح مش راكد، ومش داخل في قيمة الراكد.
+        deadValue.Should().BeEmpty("الصنف اتحرك امبارح — الاستلام حركة، فمش راكد");
+        dead.Should().BeEmpty("نفس السبب: آخر حركة عليه امبارح");
         fast.Should().BeEmpty();
+
+        // والصنف اللي مالهوش أي حركة خالص بيتعلّم «لم يتحرك أبدًا» بدل رقم أيام مش مقيس.
+        var untouched = SeedItem("ITM-NEVER", "صنف مالمسش حاجة", minQty: 0m, avgCost: 50m);
+        SeedBalance(untouched, central, 10m);
+        await _db.SaveChangesAsync();
+        var (dead2, _) = await _service.DeadAndFastAsync(90);
+        var never = dead2.Should().ContainSingle(r => r.Sku == "ITM-NEVER").Subject;
+        never.NeverMoved.Should().BeTrue();
+        never.LastMovement.Should().BeNull();
+        dead2.Should().NotContain(r => r.Sku == "ITM-RECV");
     }
 
     [Fact]

@@ -19,7 +19,13 @@ public sealed record ReorderRow(int ItemId, string Sku, string Name, decimal Qty
 public sealed record ValuationRow(string Sku, string Name, decimal Qty, decimal AvgCost, decimal Value,
     decimal? LastPrice, decimal? Difference, decimal? DifferencePct);
 
-public sealed record DeadStockRow(string Sku, string Name, decimal Qty, decimal Value, DateOnly? LastMovement, int DaysIdle);
+/// <summary>
+/// صنف راكد: عنده رصيد، وآخر حركة عليه (استلام أو صرف) أقدم من نافذة الركود.
+/// <paramref name="NeverMoved"/> = مفيش عليه أي حركة خالص — الحالة دي بتتعرض «لم يتحرك أبدًا»
+/// مش «راكد ٣٠ يوم»، لأن الرقم ده مش مقيس، هو مجرد طول النافذة.
+/// </summary>
+public sealed record DeadStockRow(string Sku, string Name, decimal Qty, decimal Value, DateOnly? LastMovement,
+    int DaysIdle, bool NeverMoved = false);
 
 public sealed record FastMoverRow(string Sku, string Name, decimal QtyOut, decimal ValueOut);
 
@@ -184,13 +190,12 @@ public sealed partial class InventoryQueryService
 
         // آخر حركة لكل صنف: تجميع في القاعدة. قبل كده كان بيسحب ٤٠٠ ألف حركة للذاكرة
         // ويدوّر على كل صنف فيهم بلفة كاملة (١٥ ألف صنف × ٤٠٠ ألف حركة).
-        // نفس تعريف الركود في StockAgingAsync و IdleStockAsync: آخر **صرف** (كمية سالبة).
-        var lastMovements = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.Qty < 0m)
-            .GroupBy(m => m.ItemId)
-            .Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) })
-            .ToListAsync(cancellationToken);
-        var lastByItem = lastMovements.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First().Last);
+        //
+        // **أي حركة** — استلام أو صرف. قبل كده كان الصرف بس (كمية سالبة)، فصنف اتستلم
+        // النهاردة ولسه مبيتصرفش كان بيطلع «راكد ٣٠ يوم» و«آخر حركة —»، وده بيخلي المشتري
+        // يفتكر إن عنده بضاعة ميتة فيشتري تاني. التعريف في LastMovementByItemAsync مرة واحدة
+        // وبيشاركه DeadStockValueAsync.
+        var lastByItem = await LastMovementByItemAsync(cancellationToken);
 
         var dead = new List<DeadStockRow>();
         foreach (var row in rows.Rows)
@@ -199,9 +204,10 @@ public sealed partial class InventoryQueryService
             var last = lastByItem.TryGetValue(row.ItemId, out var at) ? at : DateTime.MinValue;
             if (last >= since) continue;
 
-            var idle = last == DateTime.MinValue ? days : (int)(DateTime.UtcNow - last).TotalDays;
+            var neverMoved = last == DateTime.MinValue;
+            var idle = neverMoved ? days : (int)(DateTime.UtcNow - last).TotalDays;
             dead.Add(new DeadStockRow(row.Sku, row.Name, row.Qty, row.Value,
-                last == DateTime.MinValue ? null : DateOnly.FromDateTime(last), idle));
+                neverMoved ? null : DateOnly.FromDateTime(last), idle, neverMoved));
         }
 
         // أسرع ١٠ أصناف خروجاً في الفترة: بنسحب حركات الفترة (من تاريخ محدد) وبنجمع في الذاكرة —
