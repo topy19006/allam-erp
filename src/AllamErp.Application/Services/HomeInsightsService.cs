@@ -67,7 +67,15 @@ public sealed record HomeOverview(
     IReadOnlyList<OperationRow> Operations,
     IReadOnlyList<MaterialAlertRow> Materials,
     int OpenAlerts,
-    IReadOnlyList<CardPreferenceRow> Cards);
+    IReadOnlyList<CardPreferenceRow> Cards)
+{
+    /// <summary>
+    /// عدد الفواتير المفتوحة المستحقة قبل النهاردة — نفس الرقم اللي الرئيسية بتستخدمه في
+    /// «يحتاج قرارك». بيتحسب هنا مرة واحدة مع المتأخرات، عشان مايتحسبش تاني في DashboardService
+    /// على نفس التحميل (كان بياخد ~٣٠٠ مللي لوحده).
+    /// </summary>
+    public int OpenOverdueInvoices { get; init; }
+}
 
 public sealed record CardPreferenceRow(string Key, string Title, int SortOrder, bool IsHidden)
 {
@@ -168,7 +176,7 @@ public sealed class HomeInsightsService
         var stockThisMonth = await NetStockMovementValueAsync(monthStart, today, cancellationToken);
         var stockPrevMonth = await NetStockMovementValueAsync(prevStart, prevEnd, cancellationToken);
 
-        var overdue = await LoadOverdueAsync(today, cancellationToken);
+        var (overdue, openOverdueInvoices) = await LoadOverdueWithCountAsync(today, cancellationToken);
         var treasury = await LoadTreasuryAsync(today, cancellationToken);
         var goal = await LoadGoalAsync(today, cancellationToken);
         var operations = await LoadOperationsAsync(cancellationToken);
@@ -188,7 +196,7 @@ public sealed class HomeInsightsService
             operations,
             materials,
             alerts.Count(a => !a.IsDone),
-            cards);
+            cards) { OpenOverdueInvoices = openOverdueInvoices };
     }
 
 
@@ -331,14 +339,24 @@ public sealed class HomeInsightsService
 
     public async Task<IReadOnlyList<OverdueCustomerRow>> LoadOverdueAsync(DateOnly today,
         CancellationToken cancellationToken = default)
+        => (await LoadOverdueWithCountAsync(today, cancellationToken)).Rows;
+
+    /// <summary>
+    /// نفس <see cref="LoadOverdueAsync"/>، ومعاها عدد الفواتير المفتوحة المستحقة اللي الحساب
+    /// ده اتبنى عليها — من غير استعلام زيادة. الرئيسية كانت بتسأل السؤال ده مرتين في نفس
+    /// التحميل: مرة هنا ومرة في DashboardService.
+    /// </summary>
+    public async Task<(IReadOnlyList<OverdueCustomerRow> Rows, int OpenCount)> LoadOverdueWithCountAsync(
+        DateOnly today, CancellationToken cancellationToken = default)
     {
         // مصدر واحد للمستحق: InvoicePaymentLedger (دفعات الفواتير + سندات القبض بتاريخ،
         // والإشعارات الدائنة، والتقييد عند صفر) — نفس اللي بيغذّي لوحة المالك وأعمار الديون.
         // قبل كده الكارت ده كان بيحسب Total − PaidAmount الجاري من غير تواريخ، فكان بيطلع
         // رقم تالت لنفس العميل.
         var open = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken, dueBefore: today);
+        var openCount = open.Count;
         var overdue = open.Where(i => i.DueDate < today).ToList();
-        if (overdue.Count == 0) return Array.Empty<OverdueCustomerRow>();
+        if (overdue.Count == 0) return (Array.Empty<OverdueCustomerRow>(), openCount);
 
         var top = overdue
             .GroupBy(i => i.CustomerId)
@@ -357,12 +375,12 @@ public sealed class HomeInsightsService
             .Where(c => customerIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        return top.Select(x => new OverdueCustomerRow(x.CustomerId,
+        return (top.Select(x => new OverdueCustomerRow(x.CustomerId,
                 names.TryGetValue(x.CustomerId, out var name) ? name : $"عميل #{x.CustomerId}",
                 RoundingPolicy.Money(x.Due), today.DayNumber - x.Oldest.DueDate.DayNumber, x.Oldest.InvoiceNumber))
             .OrderByDescending(row => row.Due)
             .ThenByDescending(row => row.DaysLate)
-            .ToList();
+            .ToList(), openCount);
     }
 
     public async Task<TreasuryCard> LoadTreasuryAsync(DateOnly today, CancellationToken cancellationToken = default)
