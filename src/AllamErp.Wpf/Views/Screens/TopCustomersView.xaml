@@ -167,7 +167,7 @@
                         <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="96"
+                        <DataGridTextColumn Header="المساهمة" Binding="{Binding ShareLabel}" Width="Auto" MinWidth="96"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
