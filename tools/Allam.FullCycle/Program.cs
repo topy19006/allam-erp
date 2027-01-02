@@ -463,11 +463,49 @@ try
     var subPay = await sales.AddPaymentAsync(subInvoice.Value.Id, 11400m, day, "cash", null);
     Guard("٢٨) تحصيل 11,400", subPay.IsSuccess, subPay.IsSuccess ? null : subPay.Error.Message);
 
-    // ٢٩) التقارير بعد السلسلتين: الإيراد = 2,400 + 24,000 + 2,500 + 10,000 = 38,900.
+    // ── ٣٠) سيناريو خاسر: نفس مسار السبليميشن بس البيع ٤٠/متر والتكلفة ٧٤٫٢٠ ──
+    // الأمر الخاسر مش عيب — ده شغل حقيقي في مطبعة. اللي مطلوب إن الأرقام تقول الحقيقة،
+    // والهامش يطلع سالب ومتعرض كسالب، مش صفر ولا null ولا شرطة.
+    var lossRes = await sub.CreateAsync(new SublimationOrderRequest(
+        CustomerId: customerId, FabricMetres: 100m, RollWidthCm: 150m, SalePricePerMetre: 40m,
+        OrderDate: day, DueDate: day.AddDays(7), DesignName: "أمر خاسر"));
+    Guard("٣٠) إنشاء أمر سبليميشن خاسر (100 متر × 40)", lossRes.IsSuccess,
+        lossRes.IsSuccess ? null : lossRes.Error.Message);
+    var lossId = lossRes.Value.Id;
+
+    var lossCost = await sub.SaveCostAsync(lossId, new SublimationCostRequest(
+        PaperPricePerSqm: 25m, PaperWidthCm: 160m, InkMlPerSqm: 12m, InkPricePerLitre: 900m,
+        ProtectivePaperPricePerSqm: 4m, ElectricityCostPerMetre: 3m, LabourCostPerMetre: 6m,
+        CuttingPrepCostPerMetre: 1m, MaintenanceCostPerMetre: 0.5m, RentCostPerMetre: 1m,
+        DepreciationCostPerMetre: 0.5m, OutsourceCostPerMetre: 0m));
+    Guard("٣٠) تكلفة الأمر الخاسر", lossCost.IsSuccess, lossCost.IsSuccess ? null : lossCost.Error.Message);
+
+    var lossOrder = await db.SublimationOrders.AsNoTracking().FirstAsync(o => o.Id == lossId);
+    Check("٣٠) إيراد الأمر الخاسر (100 × 40)", 4000m, lossOrder.Revenue);
+    Check("٣٠) تكلفة الأمر الخاسر", 7420m, lossOrder.TotalCost);
+    Check("٣٠) خسارة الأمر (4,000 − 7,420)", -3420m, lossOrder.Profit);
+    Check("٣٠) الهامش المخزّن سالب (مش صفر)", "-85.50", lossOrder.MarginPct.ToString("N2", inv));
+
+    var lossDetail = await sub.LoadAsync(lossId);
+    if (lossDetail is null) throw new StopCycle("٣٠) تفاصيل الأمر الخاسر", "LoadAsync رجع null");
+    Check("٣٠) الهامش في شاشة الأمر سالب", "-85.50", lossDetail.MarginPct is null
+        ? "null" : lossDetail.MarginPct.Value.ToString("N2", inv));
+
+    var lossInvoice = await sales.CreateInvoiceFromSublimationAsync(lossId, day);
+    Guard("٣٠) فاتورة الأمر الخاسر", lossInvoice.IsSuccess, lossInvoice.IsSuccess ? null : lossInvoice.Error.Message);
+    Check("٣٠) إجمالي فاتورة الأمر الخاسر (4,000 + 14%)", 4560m, lossInvoice.Value.Total);
+    var lossPay = await sales.AddPaymentAsync(lossInvoice.Value.Id, 4560m, day, "cash", null);
+    Guard("٣٠) تحصيل 4,560 للأمر الخاسر", lossPay.IsSuccess, lossPay.IsSuccess ? null : lossPay.Error.Message);
+    Console.WriteLine("الخاسر: إيراد=" + lossOrder.Revenue.ToString("N2", inv)
+        + " · تكلفة=" + lossOrder.TotalCost.ToString("N2", inv)
+        + " · خسارة=" + lossOrder.Profit.ToString("N2", inv)
+        + " · هامش=" + lossOrder.MarginPct.ToString("N2", inv) + "%");
+
+    // ٣١) التقارير بعد كل السلاسل: الإيراد = 2,400 + 24,000 + 2,500 + 10,000 + 4,000 = 42,900.
     var inc3 = await reports.IncomeStatementAsync(yearStart, day);
-    Check("٢٩) الإيراد بعد الأقسام الأربعة", 38900m, inc3.RevenueTotal);
+    Check("٣١) الإيراد بعد كل السلاسل", 42900m, inc3.RevenueTotal);
     var tb3 = await accounting.TrialBalanceAsync(yearStart, day);
-    Check("٢٩) ميزان المراجعة مدين = دائن", tb3.Sum(r => r.Debit), tb3.Sum(r => r.Credit));
+    Check("٣١) ميزان المراجعة مدين = دائن", tb3.Sum(r => r.Debit), tb3.Sum(r => r.Credit));
 }
 catch (StopCycle stop)
 {
