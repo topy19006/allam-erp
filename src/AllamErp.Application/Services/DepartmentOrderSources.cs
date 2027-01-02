@@ -195,7 +195,9 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
             // أمر لسه مافيهوش أي حركة فعلية (مفيش صرف ولا أجور مسجّلة ولا هالك): التكلفة الفعلية
             // هتطلع شبه صفر وربحه ١٠٠٪ — وده مضلّل لأن الشاشة بتتفتح قبل التنفيذ عشان التسعير.
             // في الحالة دي بنعرض التكلفة التقديرية من بنود الأمر ونقول إنها تقديرية.
-            var hasActivity = materials > 0m || labour > 0m || waste > 0m;
+            // **الماكينة حركة**: أمر بماكينة مملوكة استهلاكها مسجّل ومفيش صرف خامات لسه — لو
+            // ماكنة مش داخلة في الشرط، تكلفة حقيقية مسجّلة بتتبدل بتقدير والرقم الحقيقي يختفي.
+            var hasActivity = materials > 0m || labour > 0m || waste > 0m || machine > 0m;
             var cost = actual;
             var basis = "actual";
             if (!hasActivity && order.EstimatedCost > 0m)

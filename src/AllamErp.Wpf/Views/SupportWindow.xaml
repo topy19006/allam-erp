@@ -4,10 +4,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="في مشكلة" Height="640" Width="760"
         WindowStartupLocation="CenterOwner"
+        FocusManager.FocusedElement="{Binding ElementName=DialogRoot}"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
         Background="{DynamicResource BackgroundBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+    <!-- التركيز بيبدأ على الحاوية مش على أول زر: أول زر هنا بيفتح واتساب،
+         فكان Enter بعد فتح النافذة بيفتح واتساب من غير ما المستخدم يطلب. -->
+    <ScrollViewer x:Name="DialogRoot" Focusable="True" IsTabStop="False" FocusVisualStyle="{x:Null}"
+                  VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel>
             <TextBlock Text="في مشكلة" Style="{StaticResource PageTitle}" />
             <TextBlock Text="ابعتلنا التفاصيل مرة واحدة" Style="{StaticResource CardDescription}" Margin="0,6,0,4" />

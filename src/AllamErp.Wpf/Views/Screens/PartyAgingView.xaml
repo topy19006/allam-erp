@@ -207,7 +207,7 @@
                     <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
                               AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
                               GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0"
-                              MaxHeight="440" VerticalScrollBarVisibility="Auto"
+                              MaxHeight="440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                               AutomationProperties.Name="أعمار الديون لكل طرف">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
@@ -223,35 +223,35 @@
                             <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="حالي" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="حالي" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource CurrentCell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="1-30" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="1-30" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days30Label}" Style="{StaticResource Days30Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="31-60" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="31-60" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days60Label}" Style="{StaticResource Days60Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="61-90" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="61-90" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days90Label}" Style="{StaticResource Days90Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="+90" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="+90" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Over90Label}" Style="{StaticResource Over90Cell}" />

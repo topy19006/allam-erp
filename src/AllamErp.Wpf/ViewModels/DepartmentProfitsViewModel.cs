@@ -236,7 +236,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
 
             var result = await _backfill.ApplyAsync(from, to);
             BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {ArFormat.Number((result.TotalAmount), "N2")} — " +
-                              $"الفرق {ArFormat.Number((result.DifferenceBefore), "N2")} → {ArFormat.Number((result.DifferenceAfter), "N2")}";
+                              $"الفرق {ArFormat.Number((result.DifferenceBefore), "N2")} ← {ArFormat.Number((result.DifferenceAfter), "N2")}";
             await LoadAsync();
         }
         catch (Exception ex)

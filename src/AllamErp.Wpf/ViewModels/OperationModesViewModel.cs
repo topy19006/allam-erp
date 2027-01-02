@@ -258,7 +258,7 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
         WhereItShows.Add(new InfoLine("على تقرير القسم",
             "أرباح الأقسام بتقرا نوع كل أمر عشان تفصل إيراد البيع عن إيراد الأجرة."));
         WhereItShows.Add(new InfoLine("الافتراضي حسب القسم",
-            "الخياطة → تصنيع للغير، وأقسام الطباعة (سلك سكرين · DTF · سبليميشن) → طباعة للغير. والاختيار على كل أمر."));
+            "الخياطة ← تصنيع للغير، وأقسام الطباعة (سلك سكرين · DTF · سبليميشن) ← طباعة للغير. والاختيار على كل أمر."));
     }
 
     partial void OnQtyTextChanged(string value) => Recalculate();
