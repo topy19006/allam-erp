@@ -172,7 +172,7 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
 
         // والقسايم بتتحمّل مع نفس الاختيار: قبل كده كان لازم يضغط «عرض القسايم»، وكانت الشاشة
         // بتفضل «مفيش قسايم معروضة» على مسير محسوب — واللي بيقراها يفهم إن المسير مفيهوش قسايم.
-        _ = LoadPayslipsAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadPayslipsAsync(), "HrPayslipsView");
     }
 
     /// <summary>

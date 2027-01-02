@@ -147,7 +147,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
         OnPropertyChanged(nameof(IsProduction));
     }
 
-    partial void OnStatusFilterChanged(string value) => _ = RefreshAsync();
+    partial void OnStatusFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(EtaInvoicingViewModel));
 
     [ObservableProperty] private EtaInvoiceGridRow? selectedRow;
 
@@ -320,7 +320,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
                row.StatusLabel.Contains(term, StringComparison.OrdinalIgnoreCase);
     }
 
-    partial void OnFilterChanged(string value) => _ = RefreshAsync();
+    partial void OnFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(EtaInvoicingViewModel));
 
     private async Task LoadAttemptsAsync(EtaInvoiceGridRow? row)
     {

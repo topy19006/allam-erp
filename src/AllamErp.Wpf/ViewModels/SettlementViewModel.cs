@@ -166,7 +166,7 @@ public sealed partial class SettlementViewModel : ObservableObject
 
     partial void OnSelectedEmployeeChanged(SettlementEmployeeOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(SettlementViewModel));
     }
 
     [RelayCommand]

@@ -97,7 +97,7 @@ public partial class ChangeSummaryCard : UserControl
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
-        _ = LoadSafelyAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadSafelyAsync(), nameof(ChangeSummaryCard));
     }
 
     private async Task LoadSafelyAsync()

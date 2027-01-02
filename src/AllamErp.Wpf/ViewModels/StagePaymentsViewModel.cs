@@ -150,7 +150,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(StageOrderOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(StagePaymentsViewModel));
     }
 
     [RelayCommand]

@@ -145,12 +145,12 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
 
     partial void OnSelectedReportChanged(PurchaseReportKind? value)
     {
-        if (value is not null) _ = RefreshAsync();
+        if (value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(PurchaseReportsViewModel));
     }
 
     partial void OnSelectedSupplierChanged(PurchaseReportOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(PurchaseReportsViewModel));
     }
 
     [RelayCommand]

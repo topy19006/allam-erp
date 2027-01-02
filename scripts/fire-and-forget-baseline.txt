@@ -1,0 +1,5 @@
+# `_ = Load...Async()` من غير انتظار — كل سطر: المسار | الدالة | السبب
+# سطر هنا معناه «عرفناه وقررنا نسيبها لسبب» — مش «مش عيب». شيل السطر لما تصلحه.
+# البوابة (--gate) بتفشل على أي سطر جديد.
+src/AllamErp.Wpf/ViewModels/ShellViewModel.cs | RefreshAsync | قراءة إعدادات الطباعة عند الدخول، مش تحميل شاشة — فشلها مايمنعش الشاشة، وبانر خطأ عند الدخول أسوأ من إعداد افتراضي
+src/AllamErp.Wpf/Navigation/NavigationService.cs | ReloadCachedAsync | الكاتش جوه الميثود بقى بيسجل (Navigation.reload_cache_failed) — مش بلع صامت

@@ -163,7 +163,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject, AllamErp
     partial void OnSelectedSupplierChanged(ReturnOption? value)
     {
         if (_loading) return;
-        _ = RefreshAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), "SupplierReturnView");
         _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReceiptsAsync);
     }
 

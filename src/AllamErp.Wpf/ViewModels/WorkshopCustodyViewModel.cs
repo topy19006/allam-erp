@@ -360,7 +360,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject, AllamEr
     partial void OnExpectedDaysChanged(string value)
     {
         UiState.Set("custody.expectedDays", value);
-        _ = RefreshAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), "WorkshopCustodyView");
     }
 
     [RelayCommand]
