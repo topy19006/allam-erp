@@ -10,7 +10,7 @@
         Background="{DynamicResource BackgroundBrush}">
     <!-- التركيز على الحاوية مش على «−»: أول زر في النافذة بيصغّر الرسمة، فEnter بعد
          الفتح كان بيصغّرها لحد الآخر. -->
-    <Grid x:Name="DialogRoot" Focusable="True" IsTabStop="False" FocusVisualStyle="{x:Null}"
+    <Grid x:Name="DialogRoot" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{x:Null}"
           controls:TangibleReveal.Stagger="True" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
