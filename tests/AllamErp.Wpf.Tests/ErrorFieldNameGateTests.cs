@@ -88,7 +88,7 @@ public sealed class ErrorFieldNameGateTests
 
             var xaml = File.ReadAllText(file);
             foreach (Match input in Regex.Matches(xaml,
-                "<(?:TextBox|PasswordBox|ComboBox|DatePicker|CheckBox)\\b[^>]*?/?>", RegexOptions.Singleline))
+                "<(?:TextBox|PasswordBox|ComboBox|DatePicker|CheckBox)(?=[\\s/>])[^>]*?/?>", RegexOptions.Singleline))
             {
                 if (input.Value.Contains("AutomationProperties.Name", StringComparison.Ordinal)) continue;
                 offenders.Add($"{name} (سطر {xaml.Take(input.Index).Count(c => c == '\n') + 1})");
