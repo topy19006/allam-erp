@@ -98,13 +98,8 @@ public sealed class SeparationPipeline
             token.ThrowIfCancellationRequested();
             var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
             var plate = channel.Coverage.Resize(pw, ph);
-            var tonal = !channel.IsFlat;
-            var screen = tonal
-                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
-                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
-                    options.Halftone.DotShape, options.Halftone.OvalRatio)
-                : HalftoneScreen.Solid(plate);
-            Notes.Add(tonal
+            var screen = BuildScreen(channel, plate, options);
+            Notes.Add(!channel.IsFlat
                 ? $"{channel.Name}: شبكة هافتون (التصميم فيه تدرّج)."
                 : $"{channel.Name}: فيلم سادة (مفيش تدرّج).");
 
@@ -337,6 +332,36 @@ public sealed class SeparationPipeline
         notes = notes.Concat(Notes).ToList();
         return new FilmFile(channels.Count > 0 ? channels[0] : throw new InvalidOperationException("مفيش قنوات"),
             width, height, path, bytes, null);
+    }
+
+    /// <summary>
+    /// شاشة القناة: سادة لو اللوحة مسطّحة، وهافتون بزاويتها لو فيها تدرّج. مكان واحد بيتشارك
+    /// بين التوليد الكامل وإعادة رسم لوحة واحدة، عشان الفيلم المعاد رسمه يطلع بنفس قواعد التوليد.
+    /// </summary>
+    private static Mask BuildScreen(SeparationChannel channel, Mask plate, SeparationOptions options)
+        => channel.IsFlat
+            ? HalftoneScreen.Solid(plate)
+            : HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                options.Halftone.DotShape, options.Halftone.OvalRatio);
+
+    /// <summary>
+    /// إعادة رسم فيلم لوحة واحدة على القرص بنفس مسار التوليد (نفس المقاس ونفس الشبكة ونفس العلامات).
+    /// بيتنادى بعد أي تغيير على اللوحة نفسها — دمج أو تبديل لون حبر — عشان اللي بيتطبع في المطبعة
+    /// يبقى هو اللي على الشاشة، مش نسخة قديمة.
+    /// </summary>
+    public static FilmFile RenderChannelToPng(SeparationChannel channel, SeparationOptions options, string path)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(options);
+        var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+        var plate = channel.Coverage.Resize(pw, ph);
+        var screen = BuildScreen(channel, plate, options);
+        var rows = new FilmRows(options, screen, channel);
+        if (rows.Layout.Blocked)
+            throw new InvalidOperationException(rows.Layout.Warning ?? "مفيش فيلم — الورقة أصغر من التصميم.");
+        PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+        return new FilmFile(channel, rows.Width, rows.Height, path, new FileInfo(path).Length, rows.Layout);
     }
 
     public IReadOnlyList<ChannelFilm> Run(PixelBuffer image, SeparationOptions options,

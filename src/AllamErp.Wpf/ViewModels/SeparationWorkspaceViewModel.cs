@@ -461,7 +461,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     [ObservableProperty]
     private SeparationPaletteItem? _selectedSwatch;
 
-    /// <summary>دمج البلاطة المختارة مع اللي بعدها: قناع واحد بأقصى تغطية، وشارة +N.</summary>
+    /// <summary>
+    /// دمج البلاطة المختارة مع اللي بعدها: لوحة جديدة بقناع أقصى تغطية، **وفيلم جديد بيتكتب على القرص**،
+    /// والتراجع بيرجّع اللوحتين الأصليتين بقناعهما. إعادة الرسم مش رفاهية: الشارة لوحدها كانت
+    /// بتوهم الفني إن الدمج اتعمل، والفيلم اللي بيروح المطبعة لسه اللي قبل الدمج.
+    /// </summary>
     [RelayCommand]
     private void MergeNext()
     {
@@ -471,25 +475,36 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
 
         var first = Channels[index];
         var second = Channels[index + 1];
-        var data = first.Channel.Coverage.Data;
-        for (var i = 0; i < data.Length; i++)
-            if (second.Channel.Coverage.Data[i] > data[i]) data[i] = second.Channel.Coverage.Data[i];
+        var mergedChannel = LayerMerger.Merge(first.Channel, second.Channel);
+        var mergedPath = Path.Combine(Path.GetDirectoryName(first.FilmPath) ?? Path.GetTempPath(),
+            $"{mergedChannel.Name}-مدموج.png");
+        try
+        {
+            SeparationPipeline.RenderChannelToPng(mergedChannel, _options, mergedPath);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Status = $"مفيش دمج — {ex.Message}";
+            return;
+        }
 
-        var mergedBefore = first.MergedCount;
-        var secondCount = second.MergedCount;
-        first.MergedCount += second.MergedCount + 1;
+        var merged = new SeparationTile(mergedChannel, mergedPath)
+        {
+            MergedCount = first.MergedCount + second.MergedCount + 1,
+            QualityScore = first.QualityScore,
+        };
+        Channels[index] = merged;
         Channels.RemoveAt(index + 1);
-        SelectedTile = first;
+        SelectedTile = merged;
         PushUndo($"دمج {second.Name} في {first.Name}", () =>
         {
-            first.MergedCount = mergedBefore;
             Channels.Insert(Math.Min(index + 1, Channels.Count), second);
-            second.MergedCount = secondCount;
+            Channels[index] = first;
             SelectedTile = first;
             OnPropertyChanged(nameof(HasFilms));
         });
         OnPropertyChanged(nameof(HasFilms));
-        Status = $"اتدمجت {first.Name} — الشارة +{first.MergedCount}";
+        Status = $"اتدمجت {second.Name} في {first.Name} — فيلم واحد جديد وفيه الاتنين";
     }
 
     /// <summary>فك الدمج بيرجّع آخر بلاطة اتدمجت (بيحتاج إعادة توليد عشان ترجع درجاتها).</summary>
@@ -501,21 +516,62 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         await GenerateFilmsAsync();
     }
 
-    /// <summary>تبديل لون الحبر المختار من اللوحة.</summary>
+    /// <summary>
+    /// تبديل لون الحبر المختار من اللوحة. الفيلم بيشيل اسم الحبر وكوده، فتبديل اللون من غير
+    /// إعادة رسم بيخلّي المطبعة تطبع الاسم القديم — البلاطة الجديدة بتيجي بفيلمها المعاد رسمه.
+    /// </summary>
     [RelayCommand]
     private void ApplySwatch()
     {
         if (SelectedTile is null || SelectedSwatch is null) return;
         var tile = SelectedTile;
+        var index = Channels.IndexOf(tile);
         var oldColor = tile.Channel.InkColor;
         var oldName = tile.Channel.Name;
-        tile.SwapInk(SelectedSwatch.Color, SelectedSwatch.Name);
+        var recolored = RecolorTile(tile, SelectedSwatch.Color, SelectedSwatch.Name);
+        if (recolored is null) return;
+        if (index >= 0) Channels[index] = recolored;
+        SelectedTile = recolored;
         PushUndo($"لون {oldName}", () =>
         {
-            tile.SwapInk(oldColor, oldName);
-            SelectedTile = tile;
+            var back = RecolorTile(recolored, oldColor, oldName);
+            if (index >= 0 && back is not null) Channels[index] = back;
+            SelectedTile = back ?? tile;
         });
-        Status = $"لون {SelectedTile.Name}: {SelectedSwatch.Name} {SelectedSwatch.Hex}";
+        Status = $"لون {recolored.Name}: {SelectedSwatch.Name} {recolored.InkHex}";
+    }
+
+    /// <summary>بلاطة بلون حبر تاني وفيلم معاد رسمه — الكوفرج نفسه، الاسم والكود الجديد على الفيلم.</summary>
+    private SeparationTile? RecolorTile(SeparationTile tile, Rgb color, string name)
+    {
+        var channel = new SeparationChannel
+        {
+            Name = name,
+            InkColor = color,
+            Coverage = tile.Channel.Coverage,
+            Kind = tile.Channel.Kind,
+            PressOrder = tile.Channel.PressOrder,
+            AngleDegrees = tile.Channel.AngleDegrees,
+            Visible = tile.Channel.Visible,
+            IsFlat = tile.Channel.IsFlat,
+        };
+        var dir = Path.GetDirectoryName(tile.FilmPath) ?? Path.GetTempPath();
+        var path = Path.Combine(dir, $"{name}-{color.Hex.TrimStart('#')}.png");
+        try
+        {
+            SeparationPipeline.RenderChannelToPng(channel, _options, path);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Status = $"مفيش تبديل لون — {ex.Message}";
+            return null;
+        }
+
+        return new SeparationTile(channel, path)
+        {
+            MergedCount = tile.MergedCount,
+            QualityScore = tile.QualityScore,
+        };
     }
 
     /// <summary>طباعة الأفلام من طابور ويندوز — الحوار بيتفتح على الأفلام المولّدة.</summary>
