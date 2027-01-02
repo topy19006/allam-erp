@@ -73,7 +73,8 @@ public static class ErrorFocus
         var inputs = Descendants(root)
             .Where(element => element is FrameworkElement)
             .Cast<FrameworkElement>()
-            .Where(element => element.IsVisible && element.IsEnabled && element.Focusable && element.IsTabStop)
+            .Where(element => element.IsVisible && element.IsEnabled && element.Focusable
+                            && KeyboardNavigation.GetIsTabStop(element))
             .Where(IsInput)
             .ToList();
 
