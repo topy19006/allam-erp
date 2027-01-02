@@ -7,7 +7,10 @@ namespace AllamErp.Infrastructure.Reporting;
 
 public sealed record VoucherPrintModel(CompanyHeader Company, string Title, string VoucherNumber, DateOnly Date,
     string PartyName, decimal Amount, string PaymentMethod, string CashBoxName, string? Notes,
-    string? Signature1, string? Signature2, string? Signature3);
+    string? Signature1, string? Signature2, string? Signature3,
+    // المبلغ كتابةً: مطلوب في السندات المحاسبية المصرية — القبض والصرف بيتسلّموا بتوقيع
+    // والرقم بالحروف بيمنع التعديل على الأرقام. فاضي = بيتحسب من المبلغ نفسه.
+    string? AmountInWords = null);
 
 public sealed record LabelPrintModel(string Title, string Code, string? Subtitle, string? Workshop, int Copies);
 
@@ -92,6 +95,10 @@ public static class AdminPdfDocuments
                     .FontFamily(ArabicFont).FontSize(11).DirectionFromRightToLeft();
                 column.Item().PaddingTop(6).Text($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)}")
                     .FontFamily(ArabicFont).FontSize(14).Bold().DirectionFromRightToLeft();
+                // كان السند بيطلع بالرقم بس، وأي سند قبض/صرف بيتسلّم للطرف لازم يبقى فيه المبلغ بالحروف.
+                var words = model.AmountInWords is { Length: > 0 } w ? w : Paper.Tafqeet.Amount(model.Amount);
+                column.Item().PaddingTop(2).Text($"المبلغ كتابةً: {words}")
+                    .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
                 column.Item().PaddingTop(4).Text($"طريقة الدفع: {model.PaymentMethod} · الخزينة: {model.CashBoxName}")
                     .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
 
