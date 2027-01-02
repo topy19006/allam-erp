@@ -220,7 +220,8 @@ public sealed class DtfDepartmentTests : IDisposable
         row.Revenue.Should().Be(1000m);
         row.CostMissing.Should().BeTrue("تكلفة مش مسجّلة مش ربح كامل");
         row.CostBasis.Should().Be("unrecorded");
-        row.MarginPct.Should().Be(0m);
+        // مفيش تكلفة مسجّلة = الهامش مش معروف («—»)، مش ٠٪ ومش ١٠٠٪.
+        row.MarginPct.Should().BeNull();
         row.Profit.Should().Be(0m);
     }
 
@@ -250,7 +251,8 @@ public sealed class DtfDepartmentTests : IDisposable
         row.CostMissing.Should().BeTrue();
         row.CostBasis.Should().Be("unrecorded");
         row.Profit.Should().Be(0m);
-        row.MarginPct.Should().Be(0m);
+        // مفيش تكلفة مسجّلة = الهامش مش معروف («—»)، مش ٠٪ ومش ١٠٠٪.
+        row.MarginPct.Should().BeNull();
     }
 
     /// <summary>
