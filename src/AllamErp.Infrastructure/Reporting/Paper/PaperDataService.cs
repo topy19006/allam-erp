@@ -174,7 +174,8 @@ public sealed class PaperDataService
             Kind: AllamErp.Domain.Entities.InvoiceKinds.Of(invoice, invoice.Lines),
             IssuedBy: null,
             DiscountWithVat: discountWithVat,
-            Credited: credited);
+            Credited: credited,
+            AdditionAmount: invoice.AdditionAmount);
     }
 
     // ===== ٠٢ — أمر الشغل =====

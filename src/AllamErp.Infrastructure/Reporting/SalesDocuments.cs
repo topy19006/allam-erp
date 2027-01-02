@@ -22,7 +22,9 @@ public sealed record ThermalReceiptPrintModel(CompanyHeader Company, string Invo
     // ض.ق.م محسوبة على صافي البنود قبل خصم الفاتورة، بنسبة كل بند
     decimal VatAmount = 0m,
     // نسبة ض.ق.م المعروضة (من الفاتورة/الإعدادات). صفر = معفى أو نسبة متنوعة
-    decimal VatRatePct = 0m);
+    decimal VatRatePct = 0m,
+    // الإضافات (نولون/خدمة). قاعدة النظام: Total = Subtotal + Addition + Vat.
+    decimal AdditionAmount = 0m);
 
 /// <summary>
 /// قوالب طباعة المبيعات والعملاء: كشف حساب الطرف على A4، وإيصال حراري ٨٠ مم للعميل اللي بياخد بضاعة فورًا.
@@ -182,10 +184,14 @@ public static class SalesDocuments
                 // سلّم الحساب: مجموع البنود + الضريبة = الإجمالي قبل الخصم، وناقص الخصم
                 // (شامل ضريبته) = الإجمالي بعد الخصم. كل رقم هنا جاي من الفاتورة نفسها
                 // أو فرق بين رقمين مطبوعين، فالعميل يقدر يطرح بالآلة ويطلع على اللي تحته.
-                var beforeDiscount = model.Subtotal + model.VatAmount;
+                var beforeDiscount = model.Subtotal + model.AdditionAmount + model.VatAmount;
                 if (model.VatAmount > 0m)
                 {
                     TotalLine("المجموع قبل الضريبة", Money(model.Subtotal), 7);
+                    if (model.AdditionAmount > 0m)
+                    {
+                        TotalLine("إضافات", Money(model.AdditionAmount), 7);
+                    }
                     // عزل LTR للنسبة: من غيره «15٪» بترسم «٪15» (علامة النسبة محايدة اتجاهيًا).
                     TotalLine(model.VatRatePct > 0m
                             ? "ض.ق.م " + PdfDocuments.Isolate(model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture) + "٪")

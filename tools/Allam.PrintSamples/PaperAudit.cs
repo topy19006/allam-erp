@@ -39,9 +39,11 @@ public static class PaperAudit
     // الأرقام متطابقة عن قصد: ٨٬٧٠٠٬٠٠٠ + ١٥٪ (١٬٣٠٥٬٠٠٠) − خصم ٥٬٠٠٠٫٠١ = ٩٬٩٩٩٬٩٩٩٫٩٩
     private const decimal Subtotal = 8_700_000.00m;
     private const decimal VatRate = 15m;
-    private const decimal Vat = 1_305_000.00m;
+    private const decimal Addition = 25_000.00m;          // إضافات بضريبتها
+    private const decimal Vat = 1_308_750.00m;            // ١٥٪ على الصافي + على الإضافة
     private const decimal Discount = 5_000.01m;
-    private const decimal Total = 9_999_999.99m;
+    // Total = Subtotal + Addition + Vat — نفس قيد CK_Invoices_Total بالحرف.
+    private const decimal Total = 10_033_750.00m;
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -95,7 +97,8 @@ public static class PaperAudit
             Signatures,
             Footer,
             QtyTotal: 1200,
-            DiscountWithVat: Discount)));
+            DiscountWithVat: Discount,
+            AdditionAmount: Addition)));
 
         // ٢) نفس الفاتورة — إيصال حراري ٨٠مم
         var thermalLines = Lines()
