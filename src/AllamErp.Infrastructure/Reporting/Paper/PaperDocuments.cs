@@ -68,27 +68,36 @@ public static class PaperDocuments
 
                 column.Item().PaddingTop(2).Table(table =>
                 {
+                    // عمود «خصم» بيظهر بس لما يكون فيه خصم سطر فعلي — عمود فاضي على كل
+                    // فاتورة بياخد عرض من الوصف من غير فايدة.
+                    var hasLineDiscount = model.Lines.Any(l => l.Discount > 0m);
+
                     table.ColumnsDefinition(columns =>
                     {
                         columns.ConstantColumn(20);
                         columns.RelativeColumn(3);
-                        columns.ConstantColumn(58);
-                        columns.ConstantColumn(74);
+                        columns.ConstantColumn(52);
+                        columns.ConstantColumn(hasLineDiscount ? 62 : 72);
                         columns.ConstantColumn(42);
                         // 60 مش 52: «9,999,999.99» بعرض 48.8pt بخط Noto Naskh 8.5pt — الهامش
                         // كان 3.2pt بس، وأي خط أعرض أو حجم أكبر كان هيقص الرقم من أوله
                         // (والقص في الورق بيبان كرقم تاني، مش كخطأ). الـ8pt من عمود الوصف النسبي.
                         columns.ConstantColumn(60);
+                        // عمود الخصم لازم يكون في تعريف الأعمدة كمان، مش في العناوين بس —
+                        // عناوين أكتر من أعمدة بتكسر الجدول كله (الوصف بيتقص والأرقام تتلخبط).
+                        if (hasLineDiscount) columns.ConstantColumn(52);
                         columns.ConstantColumn(64);
                     });
 
                     table.Header(header =>
                     {
-                        foreach (var (title, numeric) in new[]
-                                 {
-                                     ("#", true), ("الوصف", false), ("اللون", false), ("المقاسات", false),
-                                     ("الكمية", true), ("السعر", true), ("الإجمالي", true)
-                                 })
+                        var titles = new List<string> { "#", "الوصف", "اللون", "المقاسات", "الكمية", "السعر" };
+                        if (hasLineDiscount) titles.Add("خصم");
+                        // «الصافي قبل الضريبة» مش «الإجمالي»: العمود ده مش شامل الضريبة،
+                        // و«إجمالي» جنبه ضريبة تحته بتتقري شامل وبتخلي العميل يجمع رقم أكبر من الصافي.
+                        titles.Add("الصافي قبل الضريبة");
+
+                        foreach (var title in titles)
                         {
                             header.Cell().BorderBottom(0.8f).BorderColor(Colors.Black)
                                 .PaddingBottom(3).PaddingTop(2)
@@ -111,8 +120,14 @@ public static class PaperDocuments
                             .Element(c => AllamPaperV2.LtrText(c, line.Qty.ToString("0.###", CultureInfo.InvariantCulture), 8.5f));
                         table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, Money(line.UnitPrice), 8.5f));
+                        if (hasLineDiscount)
+                        {
+                            table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
+                                .Element(c => AllamPaperV2.LtrText(c, line.Discount > 0m ? Money(line.Discount) : "—", 8.5f));
+                        }
+                        // الصافي قبل الضريبة: مجموع العمود ده = الصافي المطبوع في السلّم بالقرش.
                         table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
-                            .Element(c => AllamPaperV2.Strong(c, Money(line.Total), 8.5f, rightAligned: false));
+                            .Element(c => AllamPaperV2.Strong(c, Money(line.Net ?? line.Total), 8.5f, rightAligned: false));
                         index++;
                     }
                 });

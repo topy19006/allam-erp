@@ -21,8 +21,15 @@ public sealed record PaperBankAccount(string Bank, string Account, string? Iban)
 /// <summary>خانة توقيع في آخر المستند.</summary>
 public sealed record PaperSignature(string Title, bool WithStamp = false);
 
+/// <summary>
+/// سطر في جدول بنود الفاتورة. <paramref name="Total"/> = صافي السطر + ضريبته (زي ما هو مخزّن
+/// في <c>InvoiceLine.Total</c>)، و<paramref name="Net"/> = الصافي قبل الضريبة اللي بيتطبع في
+/// عمود «الصافي قبل الضريبة». <paramref name="Discount"/> = خصم السطر لوحده — مش نصيبه من
+/// خصم الفاتورة (ده ظاهر في السلّم كسطر مستقل).
+/// </summary>
 public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total,
-    string? Color = null, string? Sizes = null);
+    string? Color = null, string? Sizes = null,
+    decimal Discount = 0m, decimal? Net = null, decimal Vat = 0m);
 
 /// <summary>سطر في سجل حركات الفاتورة: دفعة أو تسوية، والرصيد بعدها.</summary>
 public sealed record InvoicePaymentRow(DateOnly Date, string Statement, string? Reference,

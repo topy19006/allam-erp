@@ -108,7 +108,8 @@ public sealed class PaperDataService
 
         var lines = invoice.Lines
             .OrderBy(l => l.LineNo)
-            .Select(l => new PaperLine(string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!, l.Qty, l.UnitPrice, l.Total))
+            .Select(l => new PaperLine(string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!,
+                l.Qty, l.UnitPrice, l.Total, Discount: l.Discount, Net: l.Net, Vat: l.Vat))
             .ToList();
 
         var paid = invoice.Payments.Count > 0 ? invoice.Payments.Sum(p => p.Amount) : invoice.PaidAmount;

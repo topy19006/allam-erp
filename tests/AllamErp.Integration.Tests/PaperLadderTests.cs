@@ -80,3 +80,37 @@ public sealed class PercentTextTests
         AllamPaperV2.IsolatePercent("").Should().Be("");
     }
 }
+
+/// <summary>
+/// عمود «الصافي قبل الضريبة» في جدول البنود لازم يساوي الصافي المطبوع في السلّم بالقرش —
+/// وإلا العميل بيجمع العمود ويلاقي رقم غير اللي تحته، ويقول الحساب غلط.
+/// </summary>
+public sealed class InvoiceLineColumnTests
+{
+    private static decimal Printed(string text) =>
+        decimal.Parse(text, System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void مجموع_عمود_الصافي_يساوي_الصافي_في_السلّم(bool withDiscount)
+    {
+        var model = PaperSamples.Invoice(withDiscount);
+        var columnTotal = model.Lines.Sum(l => l.Net ?? l.Total);
+
+        columnTotal.Should().Be(model.Subtotal, "مجموع صافي السطور = الصافي المطبوع");
+        model.Lines.Sum(l => (l.Net ?? l.Total) + l.Vat).Should().Be(model.Total,
+            "صافي + ضريبة = الإجمالي المطبوع");
+    }
+
+    [Fact]
+    public void كل_سطر_فيه_صافي_وضريبة_وإجمالي_مطابق()
+    {
+        foreach (var line in PaperSamples.Invoice(withDiscount: true).Lines)
+        {
+            line.Net.Should().NotBeNull("الورق بيعرض صافي السطر، لازم يبقى معروف");
+            (line.Net!.Value + line.Vat).Should().Be(line.Total);
+        }
+    }
+}

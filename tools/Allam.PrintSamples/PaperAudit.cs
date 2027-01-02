@@ -63,26 +63,32 @@ public static class PaperAudit
         var inputs = new List<InvoiceLineInput>();
         for (var i = 1; i <= 11; i++)
             inputs.Add(new InvoiceLineInput(i, 100, 7_000.00m, 0m, VatRate, $"تيشيرت قطن رجالي — TS-{1000 + i}"));
-        inputs.Add(new InvoiceLineInput(12, 100, 10_000.00m, 0m, VatRate, "هودي رجالي مبطن — HD-2001"));
+        // البند ١٢ عليه خصم سطر — عشان عمود «خصم» على الورق يتجرّب على بند حقيقي،
+        // والفرق بين «الكمية × السعر» والصافي يبقى مكتوب جنبه مش مخفي.
+        inputs.Add(new InvoiceLineInput(12, 100, 10_000.00m, 500.00m, VatRate, "هودي رجالي مبطن — HD-2001"));
         return inputs.ToArray();
     }
 
-    /// <summary>١٢ بند: ١١ × (١٠٠ × ٧٬٠٠٠٫٠٠) + ١ × (١٠٠ × ١٠٬٠٠٠٫٠٠) = ٨٬٧٠٠٬٠٠٠٫٠٠</summary>
-    private static PaperLine[] Lines()
-    {
-        var lines = new List<PaperLine>();
-        for (var i = 1; i <= 11; i++)
-        {
-            lines.Add(new PaperLine(
-                // نص واقعي زي أصناف البرنامج نفسها (Allam.PrintSamples): الاسم والكود بس.
-                // النص المولّد («موديل — … — قطن 180») كان أطول من أي صنف حقيقي، فكان بيختبر
-                // كسر مش موجود في الشغل، ويخفي اللي بيحصل على صنف عادي.
-                $"تيشيرت قطن رجالي — TS-{1000 + i}", 100, 7_000.00m, 700_000.00m, "أسود", "L"));
-        }
+    /// <summary>
+    /// سطور الورقة من نتايج المحرك نفسها: الكمية والسعر زي ما اتطبعوا، والصافي بعد خصم
+    /// السطر ونصيبه من خصم الفاتورة، والإجمالي = صافي + ضريبة (نفس <c>InvoiceLine.Total</c>).
+    /// </summary>
+    private static PaperLine[] Lines() => Calculated.Lines
+        .Select(line => new PaperLine(
+            Description(line.LineNo),
+            line.Qty,
+            line.UnitPrice,
+            line.Total,
+            line.LineNo == 12 ? "رمادي" : "أسود",
+            line.LineNo == 12 ? "XL" : "L",
+            Discount: line.LineDiscount,
+            Net: line.Net,
+            Vat: line.Vat))
+        .ToArray();
 
-        lines.Add(new PaperLine("هودي رجالي مبطن — HD-2001", 100, 10_000.00m, 1_000_000.00m, "رمادي", "XL"));
-        return lines.ToArray();
-    }
+    private static string Description(int lineNo) => lineNo == 12
+        ? "هودي رجالي مبطن — HD-2001"
+        : $"تيشيرت قطن رجالي — TS-{1000 + lineNo}";
 
     public static void Generate(string outDir)
     {
