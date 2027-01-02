@@ -231,6 +231,42 @@ public sealed class ApprovalGateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_credit_approval_is_compared_in_base_currency()
+    {
+        var customerId = await CustomerAsync();
+        var sales = Service<SalesService>();
+
+        var customer = await Db.Customers.SingleAsync(c => c.Id == customerId);
+        customer.CreditLimit = 1000m;
+        await Db.SaveChangesAsync();
+
+        // فاتورة ٥٠٠٠ دولار بسعر ٥٠ = ٢٥٠٠٠٠ جنيه بالأساسي.
+        var request = new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, null, "توريد", 1m, 5000m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null, CurrencyCode: "USD", FxRate: 50m);
+
+        var refused = await sales.CreateInvoiceAsync(request);
+        refused.Error.Code.Should().Be("sales.creditLimit");
+
+        // اعتماد ١٠٠٠٠٠ **جنيه** مايغطيش ٢٥٠٠٠٠ جنيه.
+        var small = await sales.ApproveAsync("sales", "credit_limit", nameof(Customer), customerId,
+            100000m, null, "محمد علام", "اعتماد ١٠٠ ألف");
+        small.IsSuccess.Should().BeTrue(small.IsFailure ? small.Error.Message : string.Empty);
+
+        var big = await sales.CreateInvoiceAsync(request with { CreditLimitApprovalId = small.Value.Id });
+        big.IsFailure.Should().BeTrue("الاعتماد بيتقارن بالأساسي: ١٠٠٠٠٠ < ٢٥٠٠٠٠");
+        big.Error.Code.Should().Be("sales.creditApprovalAmount");
+
+        // اعتماد ٣٠٠٠٠٠ جنيه بيغطيها.
+        var enough = await sales.ApproveAsync("sales", "credit_limit", nameof(Customer), customerId,
+            300000m, null, "محمد علام", "اعتماد ٣٠٠ ألف");
+        enough.IsSuccess.Should().BeTrue(enough.IsFailure ? enough.Error.Message : string.Empty);
+
+        var ok = await sales.CreateInvoiceAsync(request with { CreditLimitApprovalId = enough.Value.Id });
+        ok.IsSuccess.Should().BeTrue(ok.IsFailure ? ok.Error.Message : string.Empty);
+    }
+
+    [Fact]
     public async Task Selling_below_cost_is_refused_for_a_user_without_settings_permission_and_allowed_for_a_manager()
     {
         var customerId = await CustomerAsync();
