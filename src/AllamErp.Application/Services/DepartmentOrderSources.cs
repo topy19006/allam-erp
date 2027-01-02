@@ -426,7 +426,7 @@ public sealed class SublimationOrderSource : DepartmentOrderSourceBase
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.Mode, o.FabricMetres, o.RollWidthCm,
                 o.FabricIsCustomerOwned, o.SalePricePerMetre, o.Status, o.DueDate, o.MachineOwned,
-                o.WastePercent, o.Revenue, o.TotalCost, o.Profit, o.MarginPct,
+                o.WastePercent, o.Revenue, o.TotalCost, o.Profit,
                 o.MaterialsCost, o.LabourCost, o.WasteCost, o.ExpensesCost
             })
             .ToListAsync(cancellationToken);
