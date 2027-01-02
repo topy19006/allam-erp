@@ -100,10 +100,19 @@ public static class SensitiveActions
     /// <summary>فاتورة فوق حد الاعتماد محتاجة موافقة مدير قبل الترحيل.</summary>
     public const string InvoiceOverThreshold = "sales.invoice.approve";
 
+    /// <summary>
+    /// المفاتيح اللي ليها **بوابة حقيقية** بتسأل عن الطلب قبل التنفيذ. أي مفتاح بيتسجّل ومحدش بيسأل عنه
+    /// بيتشال من هنا: طلب اعتماد بلا بوابة بيوهم اللي بيعمله إن حد وافق.
+    /// اللي اتشال ولإيه:
+    /// - VoucherDelete / UserDelete / AttachmentCleanup: العملية نفسها مش موجودة في النظام.
+    /// - PeriodClose: مقفولة بتأكيد كلمة سر (SensitiveActionService.PeriodClose) — مفيش داعي لطلب تاني.
+    /// - BackupRestore: مقفولة بتأكيد كلمة سر (SensitiveActionService.BackupRestore) في مسار الاستعادة.
+    /// - SettingsChange: محكومة بصلاحية «تعديل الإعدادات» وسجل التدقيق.
+    /// - DepreciationRun: بتمشي جوه إقفال الفترة، واللي مقفول بتأكيد كلمة سر.
+    /// </summary>
     public static readonly string[] All =
     {
-        ExpenseDelete, VoucherDelete, PeriodClose, BackupRestore, SettingsChange, UserDelete,
-        AttachmentCleanup, DepreciationRun, InvoiceOverThreshold
+        ExpenseDelete, InvoiceOverThreshold
     };
 
     public static string TitleAr(string actionKey) => actionKey switch
