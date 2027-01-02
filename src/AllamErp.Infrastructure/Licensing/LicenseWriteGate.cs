@@ -21,13 +21,29 @@ public sealed class LicenseWriteGate : ILicenseWriteGate
     /// **لازم يتشال قبل التوزيع التجاري** (أو يتقيّد بمفتاح دعم) — أي حد يعرف الاسم ده
     /// بيفتح البرنامج بيه على جهازه.
     /// </summary>
-    public static bool Disabled
+    public static bool Disabled => SupportEscapeHatchCompiledIn && IsEscapeHatchRequested();
+
+    /// <summary>
+    /// الباب الخلفي موجود في بناء التطوير (Debug) بس. في **Release** السطر ده بيتشال من
+    /// الكومبايل خالص، فحتى لو حد عرف اسم المتغير وحطه، البرنامج بيتجاهله تمامًا —
+    /// قبل كده كان سطر واحد في متغير بيئة بيفتح البرنامج بالكامل على أي عدد أجهزة،
+    /// والبرنامج ده بيتباع بحماية.
+    /// </summary>
+#if DEBUG
+    public static bool SupportEscapeHatchCompiledIn => true;
+#else
+    public static bool SupportEscapeHatchCompiledIn => false;
+#endif
+
+    /// <summary>المتغير مطلوب فعلًا (بيتقرا في Debug بس).</summary>
+    private static bool IsEscapeHatchRequested()
     {
-        get
-        {
-            var value = Environment.GetEnvironmentVariable("ALLAM_LICENSE_NO_BLOCK");
-            return value is "1" or "true" or "TRUE";
-        }
+#if DEBUG
+        var value = Environment.GetEnvironmentVariable("ALLAM_LICENSE_NO_BLOCK");
+        return value is "1" or "true" or "TRUE";
+#else
+        return false;
+#endif
     }
 
     public string? BlockReason => Disabled ? null : _reason;
