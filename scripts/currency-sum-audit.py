@@ -33,7 +33,10 @@ SKIP_DIRS = {"Migrations", "bin", "obj"}
 
 SUM = re.compile(r"\.Sum\s*\(")
 MONEY = re.compile(r"\.\s*(?:Total|PaidAmount|Subtotal|VatAmount|BaseTotal|Amount|Net)\b")
-CONVERTED = re.compile(r"MoneySums|BaseOf\s*\(|ToBase\s*\(|BaseFx\s*\(|BaseNet\s*\(|RevenueBase\s*\(")
+CONVERTED = re.compile(
+    r"MoneySums|BaseOf\s*\(|ToBase\s*\(|BaseFx\s*\(|BaseNet\s*\(|RevenueBase\s*\("
+    # النمط المضمّن المستخدم في تجميعات SQL: الضرب في سعر الصرف جوه التعبير نفسه.
+    r"|FxRate\s*<=\s*0m\s*\?\s*1m")
 
 
 def scan():
@@ -47,10 +50,25 @@ def scan():
             path = os.path.join(base, name)
             rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
             with open(path, encoding="utf-8", errors="replace") as handle:
-                for line in handle:
-                    text = line.strip()
-                    if SUM.search(text) and MONEY.search(text) and not CONVERTED.search(text):
-                        hits.append((rel, text))
+                lines = handle.readlines()
+            i = 0
+            while i < len(lines):
+                text = lines[i].strip()
+                if ".Sum(" not in text.replace(" ", ""):
+                    i += 1
+                    continue
+                # التعبير ممكن يكون على أكتر من سطر (زي تجميعات ReportBuilder): بنجمّع
+                # السطور لحد ما الأقواس تتقفل، وبعدين نفحص التعبير كله — مش السطر الأول بس.
+                joined = text
+                depth = text.count("(") - text.count(")")
+                j = i
+                while depth > 0 and j + 1 < len(lines) and j - i < 8:
+                    j += 1
+                    joined += " " + lines[j].strip()
+                    depth += lines[j].count("(") - lines[j].count(")")
+                if MONEY.search(joined) and not CONVERTED.search(joined):
+                    hits.append((rel, text))
+                i = j + 1
     return hits
 
 
