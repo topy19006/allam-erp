@@ -731,7 +731,9 @@ public sealed class SalesHrPlusTests : IDisposable
         var settlement = await settlementService.CalculateAsync(employee.Id, today);
         settlement.Should().NotBeNull();
         settlement!.YearsOfService.Should().BeGreaterThan(5m);
-        settlement.LeaveValue.Should().Be(2000m, "١٠ أيام × ٢٠٠");
+        // بدل الإجازة بقى بنفس أساس اليوم اللي الغياب بيتخصم بيه (٢٦ يوم افتراضي)، مش ٣٠ ثابتة:
+        // ٦٠٠٠ ÷ ٢٦ = ٢٣٠٫٧٦٩ × ١٠ أيام. قبل التوحيد كان ٦٠٠٠ ÷ ٣٠ = ٢٠٠ × ١٠ = ٢٠٠٠.
+        settlement.LeaveValue.Should().BeApproximately(2307.69m, 0.01m, "١٠ أيام × (٦٠٠٠ ÷ ٢٦)");
         Math.Abs(settlement.EndOfServiceAward - 39000m).Should().BeLessThan(200m,
             "٥ سنين × شهر + سنة × ١٫٥ شهر = ٦٫٥ شهر × ٦٠٠٠ = ٣٩٬٠٠٠");
 

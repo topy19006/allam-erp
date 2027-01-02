@@ -182,7 +182,11 @@ public sealed class SettlementService
         // في أول السنة كانت بتدفع صفر إجازات وهي شايفة «0» كأنه الحقيقة — والفرق فلوس الموظف.
         var leaveBalanceMissing = leave is null;
         var leaveDays = leave?.AvailableDays ?? 0m;
-        var dayRate = monthlyWage > 0m ? monthlyWage / 30m : 0m;
+        // نفس أساس اليوم اللي المسير بيخصم بيه الغياب (٢٦/٣٠/أيام الشهر/أيام العمل من الإعدادات).
+        // قبل كده بدل الإجازات كان على ٣٠ ثابتة والغياب على ٢٦، فنفس اليوم بيتقوّم بقيمتين
+        // في نفس البرنامج — والموظف بياخد بدل إجازة أقل من اللي بيتخصم منه لو غاب.
+        var basisDays = await AbsenceBasisDaysAsync(date, cancellationToken);
+        var dayRate = monthlyWage > 0m ? RoundingPolicy.Money(monthlyWage / basisDays) : 0m;
         var leaveValue = RoundingPolicy.Money(Math.Max(0m, leaveDays) * dayRate);
 
         // المكافآت والجزاءات المعتمدة اللي **لسه ما اتحسبتش في مخالصة**، أي تاريخ قبل يوم المخالصة.
@@ -258,6 +262,18 @@ public sealed class SettlementService
             wageDays, daysInMonth, fullMonth,
             RoundingPolicy.Money(paidBonuses.Sum(b => b.Amount)),
             paidBonuses.Select(b => b.PayrollRunId!.Value).Distinct().OrderBy(id => id).ToList());
+    }
+
+
+    /// <summary>أيام أساس اليوم الواحد — من نفس إعداد المسير (HR.AbsenceDeductionBasis).</summary>
+    private async Task<int> AbsenceBasisDaysAsync(DateOnly date, CancellationToken cancellationToken)
+    {
+        var stored = await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken);
+        var basis = PayrollPolicy.Normalize(stored);
+        var weekendDay = (int)await _settings.GetDecimalAsync(SettingKeys.WeekendDay, 5m, cancellationToken);
+        var daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
+        var workingDays = AttendancePolicy.WorkingDaysInMonth(date.Year, date.Month, weekendDay);
+        return Math.Max(1, PayrollPolicy.BasisDays(basis, daysInMonth, workingDays));
     }
 
     /// <summary>

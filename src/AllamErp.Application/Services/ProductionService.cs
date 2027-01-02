@@ -427,7 +427,9 @@ public sealed partial class ProductionService
         return await (from progress in _db.OrderStageProgress.AsNoTracking()
                       join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
                       join order in orders on progress.ProductionOrderId equals order.Id
-                      where stage.IsActive && progress.Status != "done"
+                      // مفيش حالة اسمها "done" في البرنامج (الفعلي: pending/in_progress/completed)،
+                      // والشرط عليها كان ميت. المرحلة «الشغالة» بتتحدد بتاريخ البداية/النهاية.
+                      where stage.IsActive
                             && progress.StartDate != null && progress.StartDate <= today
                             && (progress.EndDate == null || progress.EndDate >= today)
                       select progress).CountAsync(cancellationToken);

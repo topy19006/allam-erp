@@ -138,6 +138,14 @@ jobs:
           python scripts/arabic-format-audit.py 2>&1 | Tee-Object -FilePath arabic-format.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # أي مقارنة قسم بنص مكتوب بالإيد ("printing" بدل Departments.Silk) بتعدّي من غير استثناء
+      # ولا تحذير — وده اللي خلّى أوامر السلك سكرين تظهر «خياطة» في الرئيسية والتنبيهات.
+      - name: Department literal audit (no hand-written department keys in comparisons)
+        shell: pwsh
+        run: |
+          python scripts/department-literal-audit.py 2>&1 | Tee-Object -FilePath department-literal.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: SQL Server LocalDB availability (probe only, never blocks)
         shell: pwsh
         run: |

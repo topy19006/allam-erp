@@ -169,7 +169,7 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             var orders = _orders.Where(o => SelectedDepartment switch
             {
                 "خياطة" => (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing,
-                "طباعة" => o.Department == "printing",
+                "طباعة" => AllamErp.Domain.Entities.Departments.KeyFor(o.Department) == AllamErp.Domain.Entities.Departments.Silk,
                 _ => true
             }).ToList();
 
