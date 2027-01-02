@@ -121,9 +121,15 @@ public sealed class AccountingReconciliationService
         var payments = await _db.InvoicePayments.AsNoTracking()
             .Select(p => new { p.InvoiceId, p.Amount, p.BaseAmount }).ToListAsync(cancellationToken);
 
+        // سطور تخصيص السند بعملة السند، وسعر الصرف على السند نفسه: جمعها بعملتها كان بيخصم
+        // ١٠٠٠ (دولار) من رصيد عميل مسجل بالجنيه — والنتيجة فرق مطابقة وهمي و«مستحق» غلط.
+        // والمصدر الواحد للتخصيصات (InvoicePaymentLedger) بيستثني السند الملغي، فبنستثنيه هنا كمان.
         var allocations = await _db.VoucherAllocations.AsNoTracking()
-            .Where(a => a.TargetType == "invoice")
-            .Select(a => new { a.TargetId, a.Amount }).ToListAsync(cancellationToken);
+            .Join(_db.Vouchers.AsNoTracking(), allocation => allocation.VoucherId, voucher => voucher.Id,
+                (allocation, voucher) => new { allocation, voucher })
+            .Where(x => x.allocation.TargetType == "invoice" && x.voucher.Status != "cancelled")
+            .Select(x => new { x.allocation.TargetId, x.allocation.Amount, x.voucher.FxRate })
+            .ToListAsync(cancellationToken);
 
         var creditNotes = await _db.CreditNotes.AsNoTracking()
             .Select(c => new { c.CustomerId, c.Total }).ToListAsync(cancellationToken);
@@ -136,7 +142,8 @@ public sealed class AccountingReconciliationService
 
             var invoiced = customerInvoices.Sum(i => BaseOf(i.BaseTotal, i.Total));
             var paid = payments.Where(p => invoiceIds.Contains(p.InvoiceId)).Sum(p => BaseOf(p.BaseAmount, p.Amount));
-            var allocated = allocations.Where(a => invoiceIds.Contains(a.TargetId)).Sum(a => a.Amount);
+            var allocated = allocations.Where(a => invoiceIds.Contains(a.TargetId))
+                .Sum(a => InvoicePaymentLedger.ToBase(a.Amount, a.FxRate));
             var credited = creditNotes.Where(c => c.CustomerId == customer.Id).Sum(c => c.Total);
 
             var documents = RoundingPolicy.Money(invoiced - paid - allocated - credited);
@@ -162,7 +169,7 @@ public sealed class AccountingReconciliationService
 
         var supplierPayments = await _db.Vouchers.AsNoTracking()
             .Where(v => v.VoucherType == "payment" && v.PartyType == "supplier" && v.Status != "cancelled")
-            .Select(v => new { v.PartyId, v.Amount }).ToListAsync(cancellationToken);
+            .Select(v => new { v.PartyId, v.Amount, v.FxRate }).ToListAsync(cancellationToken);
 
         var supplierReturns = await _db.SupplierReturns.AsNoTracking()
             .Select(r => new { r.SupplierId, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
@@ -176,7 +183,8 @@ public sealed class AccountingReconciliationService
                 receiptLines.Where(l => receiptIds.Contains(l.ReceiptId)).Sum(l => l.AcceptedQty * l.UnitPrice)
                 + supplierReceipts.Sum(r => r.LandedCostTotal));
             var variance = RoundingPolicy.Money(billVariances.Where(b => b.SupplierId == supplier.Id).Sum(b => b.Variance));
-            var paid = RoundingPolicy.Money(supplierPayments.Where(p => p.PartyId == supplier.Id).Sum(p => p.Amount));
+            var paid = RoundingPolicy.Money(supplierPayments.Where(p => p.PartyId == supplier.Id)
+            .Sum(p => InvoicePaymentLedger.ToBase(p.Amount, p.FxRate)));
             var returned = RoundingPolicy.Money(supplierReturns.Where(r => r.SupplierId == supplier.Id)
                 .Sum(r => r.Qty * r.UnitCost));
 

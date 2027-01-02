@@ -280,12 +280,12 @@ public sealed partial class ReportsInsightsService
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var openBills = await _db.SupplierBills
             .Where(b => b.Status != "cancelled")
-            .Select(b => new { b.BillDate, b.DueDate, b.Total, b.PaidAmount })
+            .Select(b => new { b.BillDate, b.DueDate, b.Total, b.PaidAmount, b.FxRate })
             .ToListAsync(cancellationToken);
 
         var payroll = await _db.PayrollRuns
@@ -304,9 +304,13 @@ public sealed partial class ReportsInsightsService
             .Where(l => l.BillCount == 0)
             .Sum(l => l.Total);
 
+        // توقع الكاش كله بالعملة الأساسية: فاتورة ١٠٠ دولار (×٥٠) كانت بتتوقع ١٠٠ جنيه داخلة
+        // بدل ٥٠٠٠، والمستحق للمورد بالدولار كان بيطلع أصغر من حقيقته بنفس الطريقة.
         var weekRows = new List<CashForecastWeek>();
-        var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start).Sum(i => i.Total - i.PaidAmount);
-        var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start).Sum(b => b.Total - b.PaidAmount);
+        var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start)
+            .Sum(i => AllamErp.Application.Services.CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate));
+        var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start)
+            .Sum(b => AllamErp.Application.Services.CurrencyService.ToBase(b.Total - b.PaidAmount, b.FxRate));
 
         for (var w = 0; w < weeks; w++)
         {
@@ -316,7 +320,7 @@ public sealed partial class ReportsInsightsService
 
             var receivablesIn = openInvoices
                 .Where(i => i.DueDate is { } due && due >= from && due <= to)
-                .Sum(i => i.Total - i.PaidAmount);
+                .Sum(i => AllamErp.Application.Services.CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate));
             if (w == 0 && overdueIn > 0m)
             {
                 receivablesIn += overdueIn;
@@ -325,7 +329,7 @@ public sealed partial class ReportsInsightsService
 
             var payablesOut = openBills
                 .Where(b => b.DueDate is { } due && due >= from && due <= to)
-                .Sum(b => b.Total - b.PaidAmount);
+                .Sum(b => AllamErp.Application.Services.CurrencyService.ToBase(b.Total - b.PaidAmount, b.FxRate));
             if (w == 0 && undatedPayables > 0m)
             {
                 payablesOut += undatedPayables;
