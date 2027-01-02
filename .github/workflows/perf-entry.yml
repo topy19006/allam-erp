@@ -213,6 +213,9 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          # البوابة تثبت الأول إنها بتفشل على حالة معروفة، وبعدها تحكم.
+          python scripts/perf-gate.py --selftest
+          if ($LASTEXITCODE -ne 0) { throw 'selftest بوابة الأداء فشل' }
           python scripts/perf-gate.py --tsv perf/entry.tsv --tsv perf/entry-2.tsv 2>&1 | Tee-Object -FilePath perf-gate.md
           $code = $LASTEXITCODE
           if (Test-Path perf-gate.md) {

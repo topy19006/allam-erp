@@ -52,6 +52,13 @@ jobs:
 
       # بوابة جديدة — INFO لمدة أسبوع: بتطبع وبتفشل بالكود، بس الخطوة مش بتوقف الران.
       # بعد ما نثبت إن main نضيف عليها، بتتشال continue-on-error.
+      # البوابة لازم تثبت إنها بتفشل على حالة معروفة — الخطوة دي مش INFO.
+      - name: displayed-parse audit — selftest (لازم يعدّي)
+        shell: pwsh
+        run: |
+          python scripts/displayed-parse-audit.py --selftest
+          if ($LASTEXITCODE -ne 0) { throw 'selftest البوابة فشل — البوابة مش بتفحص حاجة' }
+
       - name: displayed-parse audit (INFO)
         shell: pwsh
         continue-on-error: true
