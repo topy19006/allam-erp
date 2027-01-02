@@ -42,7 +42,7 @@
                         <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
                                  FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontLg}" VerticalContentAlignment="Center"
                                  AutomationProperties.AutomationId="PaletteQuery"
-                                 TextChanged="OnQueryChanged" PreviewKeyDown="OnQueryKeyDown" />
+                                 TextChanged="OnQueryChanged" PreviewKeyDown="OnQueryKeyDown"  AutomationProperties.Name="بحث سريع في البرنامج"/>
                         <TextBlock x:Name="Placeholder" Grid.Column="1" Text="اكتب اسم شاشة أو إجراء…"
                                    FontSize="{StaticResource FontLg}" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Foreground="{DynamicResource SecondaryInkBrush}" />
