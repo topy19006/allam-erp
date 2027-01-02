@@ -171,10 +171,12 @@ jobs:
           Get-Content localdb.log
           exit 0
 
-      # على الـPR: مشاريع الوحدات بس (Domain · Application · Wpf · Separation).
-      # Integration.Tests (734 تست) هي أغلب الـ16 دقيقة، وبتفضل بوابة main:
-      # أي كسر تكامل بيمسكه ران main بعد الدمج، وساعتها الدمج يقف لحد ما main يرجع أخضر.
-      - name: Tests (pull_request - unit projects only)
+      # على الـPR: مشاريع الوحدات (Domain · Application · Wpf · Separation)، والتكامل
+      # بيتشغّل كمان لو الـPR لمس طبقة الخدمات (شوف خطوة الـscope تحت).
+      # Integration.Tests هي أغلب الـ16 دقيقة، فمش منطقي تشتغل على كل PR — بس سيبها
+      # على main لوحدها كان بيكلّف أكتر: أي كسر في الخدمات بيعدّي أخضر ويتكشف بعد الدمج
+      # (حصل مع #957: قيد شيت الجرد على صفوف الأرصدة فرّغ الشيت لمخزن جديد، وmain بقى أحمر).
+      - name: Tests (pull_request - unit projects)
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
@@ -193,6 +195,38 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed += $p; Write-Host "::error::مشروع تست فشل: $p" }
           }
           if ($failed.Count -gt 0) { Write-Host "مشاريع فشلت: $($failed -join ', ')"; exit 1 }
+
+      # هل الـPR ده لمس طبقة بتغطيها تستات التكامل؟ الفلتر بالمسار مش بالحجم:
+      # Services/Domain/Infrastructure هي اللي بتتكسر وتتكشف في التكامل بس.
+      - name: Scope - does this PR touch a layer integration tests cover?
+        if: github.event_name == 'pull_request'
+        id: scope
+        shell: pwsh
+        run: |
+          $base = "${{ github.event.pull_request.base.sha }}"
+          $head = "${{ github.event.pull_request.head.sha }}"
+          $files = @(git diff --name-only "${base}...${head}")
+          # لو الفرق ماتحسبش (أساس مش موجود مثلًا)، التكامل بيشتغل احتياطيًا —
+          # الاتجاه الآمن إننا نشغّل تست زيادة مش إننا نعدّي كسر بصمت.
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::تعذر حساب فرق الملفات — التكامل هيشتغل احتياطيًا"
+            "integration=true" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $pattern = '^src/AllamErp\.(Application|Domain|Infrastructure)/'
+          $hit = @($files | Where-Object { $_ -match $pattern })
+          Write-Host "الملفات المتغيرة: $($files.Count) — على طبقة مغطّاة بالتكامل: $($hit.Count)"
+          $hit | Select-Object -First 40 | ForEach-Object { Write-Host "  $_" }
+          if ($hit.Count -gt 0) { "integration=true" >> $env:GITHUB_OUTPUT }
+          else { "integration=false" >> $env:GITHUB_OUTPUT }
+
+      - name: Tests (pull_request - integration when a covered layer changed)
+        if: github.event_name == 'pull_request' && steps.scope.outputs.integration == 'true'
+        shell: pwsh
+        run: |
+          dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj `
+            -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath integration.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # تست البصمة لوحده: أي migration بدون رفع CurrentVersion مش بتتطبق على قواعد العملاء،
       # والتست ده هو اللي بيمسكها. الخطوة دي إشارة — تتحول لـrequired في branch protection بعد ما main يبقى أخضر.
@@ -218,7 +252,14 @@ jobs:
       - name: Test gate - failures, counts and core groups from the trx
         if: always()
         shell: pwsh
+        env:
+          INTEGRATION_RAN: ${{ steps.scope.outputs.integration }}
         run: |
+          # لو التكامل اتشغّل على الـPR، البوابة لازم تلاقي ملف trx بتاعه كمان —
+          # وإلا المشروع يبقى «مشغّلش» وده بالظبط اللي البوابة موجودة عشان تمنعه.
+          if ($env:INTEGRATION_RAN -eq 'true') {
+            $env:GATE_EXPECTED_PROJECTS = "AllamErp.Domain.Tests,AllamErp.Application.Tests,AllamErp.Wpf.Tests,Allam.Separation.Tests,AllamErp.Integration.Tests"
+          }
           python scripts/test-gate.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
