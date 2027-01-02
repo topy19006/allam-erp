@@ -174,6 +174,23 @@ public sealed partial class SalesViewModel : ObservableObject
     public ObservableCollection<InvoiceRowItem> Rows { get; } = new();
     public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "مسدد", "مسدد جزئيًا", "غير مسدد" };
 
+    /// <summary>
+    /// الفترة اللي البيانات المعروضة عليها فعلًا. البيل في التولبار كان مكتوب فيه «ديسمبر 2026»
+    /// بالإيد، والفلتر بيروح لأول الشهر الحالي — فالرقم اللي المستخدم بيشوفه ماكانش بيوصف اللي قدامه.
+    /// </summary>
+    public string PeriodLabel
+    {
+        get
+        {
+            var today = _clock.Today;
+            var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsedFrom) ? parsedFrom : new DateOnly(today.Year, today.Month, 1);
+            var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
+            return $"{AppDate.Short(from)} — {AppDate.Short(to)}";
+        }
+    }
+
     private string? StatusKey => StatusFilter switch
     {
         "مسدد" => "paid",
@@ -456,8 +473,17 @@ public sealed partial class SalesViewModel : ObservableObject
     }
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
-    partial void OnFromDateChanged(string value) => _ = ReloadAsync();
-    partial void OnToDateChanged(string value) => _ = ReloadAsync();
+    partial void OnFromDateChanged(string value)
+    {
+        OnPropertyChanged(nameof(PeriodLabel));
+        _ = ReloadAsync();
+    }
+
+    partial void OnToDateChanged(string value)
+    {
+        OnPropertyChanged(nameof(PeriodLabel));
+        _ = ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {
