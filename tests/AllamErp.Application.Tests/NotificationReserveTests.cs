@@ -5,11 +5,11 @@ using Xunit;
 namespace AllamErp.Application.Tests;
 
 /// <summary>
-/// مساحة التنبيهات بتتحسب من **مساحة المحتوى** مش من ارتفاع النافذة.
+/// مساحة التنبيهات المحجوزة تحت المحتوى: **رقم ثابت** مش تابع لارتفاع الستاك.
 ///
-/// الرياضة هنا مش رسم: نفس الأرقام اللي بتحصل في الشل (نافذة ٩٠٠px، محتوى ٧٠٠px،
-/// ستاك ٣ كروت ٣٩٤px). المرجع القديم (النافذة) بيدي رقم أكبر من اللي بيبان للمستخدم،
-/// فالنسبة المكتوبة في الكود مش هي النسبة المرسومة.
+/// كان الحجز بيتبع ارتفاع الستاك (أقل من ارتفاعه، بسقف نسبة من مساحة المحتوى)، والستاك
+/// بيزيد وينقص مع كل تنبيه — فالمحتوى كان بيقفز لفوق ولتحت تحت إيد المستخدم. التستات هنا
+/// بتقفل القاعدة الجديدة: نفس الرقم لكارت واحد ولأربعة، وصفر لما مفيش تنبيهات.
 /// </summary>
 public sealed class NotificationReserveTests
 {
@@ -20,7 +20,7 @@ public sealed class NotificationReserveTests
     }
 
     [Fact]
-    public void The_reserve_is_fixed_so_the_layout_does_not_move()
+    public void The_reserve_is_a_fixed_height_regardless_of_stack_size()
     {
         // كارت واحد ١٢٠px: الحجز بيفضل ١٦٠ مش ١٢٠. لو اتبع الستاك، المحتوى كان هيقفز
         // لفوق ولتحت مع كل تنبيه بيظهر أو بيتقفل — والمستخدم بيقرا أو بيملا فورم.
@@ -28,10 +28,10 @@ public sealed class NotificationReserveTests
     }
 
     [Fact]
-    public void A_tall_stack_is_capped_by_a_share_of_the_content_not_the_window()
+    public void A_tall_stack_reserves_the_same_fixed_height_as_a_short_one()
     {
-        // ٣ كروت = ٣٩٤px على محتوى ٧٠٠px → ٢٠٪ = ١٤٠ أقل من الحد الأدنى ١٦٠، فبيتحجز ١٦٠.
-        // (لو المرجع كان النافذة ٩٠٠ كانت هتطلع ٢٢٥ — واللي بيبان للمستخدم نسبة من المحتوى.)
+        // ٣ كروت = ٣٩٤px على محتوى ٧٠٠px → ١٦٠ برضه، زي الكارت الواحد بالظبط.
+        // الرقم مش تابع للستاك خلاص، فاللي بيفضل زيادة بيتقفل والعدّاد بيعدّه.
         LayoutBudget.NotificationReserve(394d, 700d).Should().Be(160d);
     }
 
@@ -54,9 +54,9 @@ public sealed class NotificationReserveTests
     }
 
     [Fact]
-    public void The_cap_never_drops_below_the_minimum()
+    public void A_small_content_area_still_reserves_the_fixed_height()
     {
-        // محتوى صغير ٤٠٠px: ٢٥٪ = ١٠٠ أقل من الحد الأدنى ١٦٠، فبيتحجز ١٦٠.
+        // محتوى صغير ٤٠٠px: لسه ١٦٠ — الحجز مابيتصغّرش مع المحتوى.
         LayoutBudget.NotificationReserve(394d, 400d).Should().Be(160d);
     }
 
