@@ -93,13 +93,15 @@ public static class PaperPayrollSheet
                     {
                         foreach (var title in new[]
                                  {
-                                     "الكود", "الاسم", "القسم", "الأساسي", "الإنتاج/الإضافي", "البدلات", "المكافآت",
-                                     "إجمالي الاستحقاقات", "الغياب والجزاءات", "السلف", "التأمينات", "ضريبة كسب العمل",
-                                     "إجمالي الاستقطاعات", "الصافي"
+                                     "الكود", "الاسم", "القسم", "الأساسي", "إنتاج/إضافي", "بدلات", "مكافآت",
+                                     "إجمالي الاستحقاق", "غياب/جزاءات", "سلف", "تأمينات", "ضريبة كسب",
+                                     "إجمالي الخصم", "الصافي"
                                  })
                         {
+                            // الترويسة متوسّطة على عمودها زي الرقم اللي تحتها بالظبط. قبل كده كانت
+                            // محاذاة الترويسة مختلفة عن محاذاة الأرقام، والقارئ بيقرا رقم تحت عمود تاني.
                             header.Cell().BorderBottom(0.8f).BorderColor(Colors.Black)
-                                .PaddingBottom(2).PaddingTop(2)
+                                .PaddingBottom(2).PaddingTop(2).AlignCenter()
                                 .Element(c => AllamPaperV2.Caption(c, title));
                         }
                     });
@@ -114,7 +116,7 @@ public static class PaperPayrollSheet
 
                         void MoneyCell(decimal value, bool bold = false) =>
                             table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black)
-                                .PaddingTop(1.8f).PaddingBottom(1.8f)
+                                .PaddingTop(1.8f).PaddingBottom(1.8f).AlignCenter()
                                 .Element(c => Cell(c, Money(value), bold));
 
                         table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(1.8f).PaddingBottom(1.8f)
