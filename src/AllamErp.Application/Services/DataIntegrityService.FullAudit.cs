@@ -61,7 +61,8 @@ public sealed partial class DataIntegrityService
             await PurchaseTotalVsComponentsAsync(cancellationToken),
             await ReturnSubtotalVsLinesAsync(cancellationToken),
             await ReturnTotalVsComponentsAsync(cancellationToken),
-            await PayrollHeaderVsLinesAsync(cancellationToken)
+            await PayrollHeaderVsLinesAsync(cancellationToken),
+            await ForeignKeyOrphansAsync(cancellationToken)
         };
 
         return new IntegrityReport(scope, _clock.UtcNow, findings);
@@ -372,5 +373,86 @@ public sealed partial class DataIntegrityService
             rows.Count, rows.Sum(r => Math.Abs(r.TotalGross - r.Gross) + Math.Abs(r.TotalNet - r.Net)),
             rows.Take(SampleSize).Select(r =>
                 $"{r.Month}: إجمالي {Money(r.TotalGross)}/{Money(r.Gross)} · صافي {Money(r.TotalNet)}/{Money(r.Net)}").ToList());
+    }
+
+    // ٢٠) مراجع يتيمة في الأعمدة اللي من غير قيد مفتاح خارجي.
+    //
+    // الفحص بيدور على الصفوف اللي بتشاور على سجل مش موجود في ١٧ عمود شبه-مفتاح (٦ جداول).
+    // ليه فحص لوحده؟ لأن الوضع اللي بيضيع فيه الربط (استيراد قاعدة قديمة) بيوصل NULL مش رقم
+    // مكسور: الصف بيتكتب بلا مرجع، فـ foreign_key_check بيطلع نضيف والبيانات ناقصة. القاعدة اللي
+    // اتثبتت على الاستيراد: «صفر يتيم» مش دليل نضافة لو القيمة اللي بتوصل NULL، والعمود اللي
+    // مفيش فيه ولا صف «مش مقيس» مش «آمن».
+    //
+    // قراءة فقط. Count = صفر يعني الفحص ناجح، والـdanger مش بيتفعّل غير لما فيه يتيم فعلًا.
+    // الأب بيتقرأ بـ IgnoreQueryFilters: السجل المحذوف ناعمًا لسه موجود في القاعدة، فالصف اللي
+    // بيشاور عليه مش يتيم. الطفل بيتقرأ بالفلتر العادي: مستند محذوف مش محتاج مرجع سليم.
+    // PRAGMA foreign_key_check مش هنا لأن IAppDbContext مش بيعرض الاتصال، وقيود المفاتيح
+    // المعرّفة في الموديل مفعّلة على كل كتابة من البرنامج — الناقص هنا هو الأعمدة اللي مفيهاش قيد.
+    private async Task<IntegrityFinding> ForeignKeyOrphansAsync(CancellationToken cancellationToken)
+    {
+        var columns = new List<(string Column, int Orphans)>
+        {
+            ("Invoices.ProductionOrderId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.ProductionOrderId != null
+                    && !_db.ProductionOrders.IgnoreQueryFilters().Any(p => p.Id == i.ProductionOrderId), cancellationToken)),
+            ("Invoices.PrintingJobId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.PrintingJobId != null
+                    && !_db.PrintingJobs.IgnoreQueryFilters().Any(p => p.Id == i.PrintingJobId), cancellationToken)),
+            ("Invoices.SublimationOrderId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.SublimationOrderId != null
+                    && !_db.SublimationOrders.IgnoreQueryFilters().Any(p => p.Id == i.SublimationOrderId), cancellationToken)),
+            ("Invoices.DtfOrderId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.DtfOrderId != null
+                    && !_db.DtfOrders.IgnoreQueryFilters().Any(p => p.Id == i.DtfOrderId), cancellationToken)),
+            ("Invoices.SourceQuoteId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.SourceQuoteId != null
+                    && !_db.Quotes.IgnoreQueryFilters().Any(p => p.Id == i.SourceQuoteId), cancellationToken)),
+            ("Invoices.JournalEntryId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.JournalEntryId != null
+                    && !_db.JournalEntries.Any(p => p.Id == i.JournalEntryId), cancellationToken)),
+            ("Invoices.CogsJournalEntryId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.CogsJournalEntryId != null
+                    && !_db.JournalEntries.Any(p => p.Id == i.CogsJournalEntryId), cancellationToken)),
+            // الأب الحقيقي للأعمدة التلاتة دي ApprovalRecords مش ApprovalRequests — الربط الغلط
+            // مش بيبان في أي تست لأن الجدولين فاضيين في القواعد المتولدة.
+            ("Invoices.DiscountApprovalId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.DiscountApprovalId != null
+                    && !_db.ApprovalRecords.Any(p => p.Id == i.DiscountApprovalId), cancellationToken)),
+            ("Invoices.CreditLimitApprovalId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.CreditLimitApprovalId != null
+                    && !_db.ApprovalRecords.Any(p => p.Id == i.CreditLimitApprovalId), cancellationToken)),
+            ("Invoices.CreditHoldApprovalId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.CreditHoldApprovalId != null
+                    && !_db.ApprovalRecords.Any(p => p.Id == i.CreditHoldApprovalId), cancellationToken)),
+            ("Invoices.ApprovalRequestId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.ApprovalRequestId != null
+                    && !_db.ApprovalRequests.Any(p => p.Id == i.ApprovalRequestId), cancellationToken)),
+            ("Invoices.SalesRepId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.SalesRepId != null
+                    && !_db.SalesRepresentatives.Any(p => p.Id == i.SalesRepId), cancellationToken)),
+            ("Invoices.CreatedByUserId", await _db.Invoices.AsNoTracking()
+                .CountAsync(i => i.CreatedByUserId != null
+                    && !_db.Users.IgnoreQueryFilters().Any(p => p.Id == i.CreatedByUserId), cancellationToken)),
+            ("InvoiceLines.PrintingJobId", await _db.InvoiceLines.AsNoTracking()
+                .CountAsync(l => l.PrintingJobId != null
+                    && !_db.PrintingJobs.IgnoreQueryFilters().Any(p => p.Id == l.PrintingJobId), cancellationToken)),
+            ("InvoiceLines.ProductionOrderId", await _db.InvoiceLines.AsNoTracking()
+                .CountAsync(l => l.ProductionOrderId != null
+                    && !_db.ProductionOrders.IgnoreQueryFilters().Any(p => p.Id == l.ProductionOrderId), cancellationToken)),
+            ("Quotes.ConvertedOrderId", await _db.Quotes.AsNoTracking()
+                .CountAsync(q => q.ConvertedOrderId != null
+                    && !_db.ProductionOrders.IgnoreQueryFilters().Any(p => p.Id == q.ConvertedOrderId), cancellationToken)),
+            ("Quotes.CreatedByUserId", await _db.Quotes.AsNoTracking()
+                .CountAsync(q => q.CreatedByUserId != null
+                    && !_db.Users.IgnoreQueryFilters().Any(p => p.Id == q.CreatedByUserId), cancellationToken))
+        };
+
+        var total = columns.Sum(c => c.Orphans);
+        return new IntegrityFinding("reference.fkOrphans", "danger", "مراجع يتيمة في أعمدة من غير مفتاح خارجي",
+            "صفوف بتشاور على سجل مش موجود — الربط ضاع في استيراد قديم أو القاعدة اتعدلت من بره البرنامج. " +
+            "المرجع المفقود بيوصل NULL مش رقم مكسور، فـ«صفر يتيم» في فحص المفاتيح مش دليل إن البيانات كاملة",
+            total, 0m,
+            columns.Where(c => c.Orphans > 0).OrderByDescending(c => c.Orphans).Take(SampleSize)
+                .Select(c => $"{c.Column}: {c.Orphans}").ToList());
     }
 }
