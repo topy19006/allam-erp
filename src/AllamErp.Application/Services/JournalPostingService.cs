@@ -125,8 +125,40 @@ public sealed class JournalPostingService
             account.Balance += line.Debit - line.Credit;
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsClosedPeriodAbort(ex))
+        {
+            // القاعدة رفضت القيد لأن الفترة اتقفلت بعد الفحص وقبل الكتابة. بنرجّع رسالة
+            // مفهومة، وبعد ما نشيل القيد من التتبّع ونرجّع أرصدة الحسابات اللي عدّلناها —
+            // وإلا القيد يفضل معلّق في الذاكرة وأول حفظ تاني يكتبه بترقيم مستهلك.
+            Detach(entry, accounts, request);
+            return ClosedPeriodFailure();
+        }
+
         return Result.Success(entry);
+    }
+
+    private static Result<JournalEntry> ClosedPeriodFailure() =>
+        Result.Failure<JournalEntry>(new Error(FiscalAbortCodes.ClosedPeriod,
+            "الفترة المالية اتقفلت أثناء تسجيل القيد — القيد اترفض ومفيش حاجة اتسجلت. " +
+            "لو القيد لازم يتحسب، افتح الفترة أو سجّله بتاريخ فترة مفتوحة."));
+
+    private static bool IsClosedPeriodAbort(Exception ex) =>
+        ex.ToString().Contains(FiscalAbortCodes.ClosedPeriod, StringComparison.Ordinal);
+
+    private void Detach(JournalEntry entry, IReadOnlyList<Account> accounts, PostJournalRequest request)
+    {
+        if (_db is not DbContext context) return;
+        foreach (var line in entry.Lines.ToList()) context.Entry(line).State = EntityState.Detached;
+        context.Entry(entry).State = EntityState.Detached;
+        foreach (var line in request.Lines)
+        {
+            var account = accounts.First(a => a.Id == line.AccountId);
+            account.Balance -= line.Debit - line.Credit;
+        }
     }
 
     /// <summary>

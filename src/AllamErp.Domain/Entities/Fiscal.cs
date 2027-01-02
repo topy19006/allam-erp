@@ -25,6 +25,16 @@ public class FiscalPeriod
     public FiscalYear? FiscalYear { get; set; }
 }
 
+/// <summary>
+/// أكواد الرفض اللي بترفعها القاعدة نفسها (تريجر). الكود بيرجّعها للمستخدم برسالة مفهومة
+/// بدل ما تطلع استثناء SQLite خام.
+/// </summary>
+public static class FiscalAbortCodes
+{
+    /// <summary>قيد بيتكتب في فترة مش مفتوحة — التريجر TRG_JournalEntries_ClosedPeriod.</summary>
+    public const string ClosedPeriod = "journal.periodClosed";
+}
+
 public static class FiscalStatus
 {
     public const string Open = "open";

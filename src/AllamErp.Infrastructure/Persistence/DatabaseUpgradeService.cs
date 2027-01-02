@@ -36,7 +36,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 20;
+    public const int CurrentVersion = 21;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -168,6 +168,12 @@ public sealed class DatabaseUpgradeService
         // تاريخ الأمر للأوامر القديمة = تاريخ تسجيلها (مفيش تاريخ تاني متاح)، فالأرقام ما تتغيّرش.
         var datedJobs = await BackfillJobOrderDatesAsync(cancellationToken);
         if (datedJobs > 0) steps.Add($"تاريخ الأمر لأوامر الطباعة و DTF ({datedJobs})");
+
+        // حماية القفل على مستوى القاعدة: تريجر بيرفض أي قيد بيتكتب في فترة مش مفتوحة.
+        // بيوصل القواعد الموجودة كلها، مش الجديدة بس — والفحص في الكود لوحده ما بيحميش من
+        // جهاز بيقفل الشهر في نفس لحظة التسجيل.
+        if (await SchemaTriggers.EnsureClosedPeriodTriggerAsync(_db, cancellationToken))
+            steps.Add("إضافة حماية القفل: قيد في فترة مقفولة يترفض من القاعدة");
 
         await WriteVersionAsync(CurrentVersion, cancellationToken);
         steps.Add($"تحديث إصدار القاعدة إلى {CurrentVersion}");
