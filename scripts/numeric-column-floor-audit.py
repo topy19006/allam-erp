@@ -30,6 +30,12 @@ import subprocess
 import sys
 import pathlib
 
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # عمود جدول بأي نوع: DataGridTextColumn / DataGridTemplateColumn / DataGridComboBoxColumn …
 COLUMN = re.compile(r'<(?:[A-Za-z0-9_.]+:)?DataGrid[A-Za-z]*Column\b((?:(?!/>)[\s\S])*?)/?>')
 ATTR = r'\b{0}\s*=\s*"([^"]*)"'
