@@ -471,7 +471,10 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
             case "ledger" when _ledger is not null:
                 return new[]
                 {
-                    new ExportSection($"دفتر الأستاذ — {_ledger.AccountCode} {_ledger.AccountName}",
+                    new ExportSection(
+                        string.IsNullOrWhiteSpace(LedgerDirection)
+                            ? $"دفتر الأستاذ — {_ledger.AccountCode} {_ledger.AccountName}"
+                            : $"دفتر الأستاذ — {_ledger.AccountCode} {_ledger.AccountName} — الرصيد {LedgerDirection}",
                         new[]
                         {
                             new ExportColumn("التاريخ", 1f), new ExportColumn("القيد", 1.3f),
@@ -482,11 +485,11 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                         {
                             r.Date, r.Number, r.Description, r.Debit, r.Credit, r.Running
                         }).ToList(),
+                        // صف الإجماليات تحت أعمدته: مدين تحت مدين، دائن تحت دائن، والرصيد الختامي تحت الرصيد.
                         new[]
                         {
-                            $"الرصيد الافتتاحي {LedgerOpening} ({LedgerOpeningSide})",
-                            $"حركة الفترة: مدين {LedgerDebitTotal} · دائن {LedgerCreditTotal}",
-                            $"الرصيد الختامي {LedgerClosing} ({LedgerDirection})"
+                            string.Empty, string.Empty, $"رصيد افتتاحي {LedgerOpening} ({LedgerOpeningSide})",
+                            LedgerDebitTotal, LedgerCreditTotal, LedgerClosing
                         })
                 };
             case "income" when _income is not null:
@@ -523,7 +526,8 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
             case "aging" when _aging is not null:
                 return new[]
                 {
-                    new ExportSection(AgingSuppliers ? "أعمار ديون الموردين" : "أعمار ديون العملاء",
+                    new ExportSection(
+                        $"{(AgingSuppliers ? "أعمار ديون الموردين" : "أعمار ديون العملاء")} — في تاريخ {To:dd/MM/yyyy}",
                         new[]
                         {
                             new ExportColumn("الكود", 0.9f), new ExportColumn("الاسم", 2f),
@@ -537,16 +541,20 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                             r.Code, r.Name, r.Phone, r.BalanceLabel, r.CurrentLabel, r.Days30Label,
                             r.Days60Label, r.Days90Label, r.Over90Label, r.OldestLabel
                         }).ToList(),
+                        // صف الإجماليات: الإجمالي تحت «الرصيد»، وكل خانة تحت عمودها.
                         new[]
                         {
-                            $"الإجمالي {AgingTotal} · حالي {AgingCurrent} · 1-30 {AgingDays30} · 31-60 {AgingDays60} · 61-90 {AgingDays90} · +90 {AgingOver90}",
-                            $"في تاريخ {To:dd/MM/yyyy}"
+                            string.Empty, "الإجمالي", string.Empty, AgingTotal,
+                            AgingCurrent, AgingDays30, AgingDays60, AgingDays90, AgingOver90, string.Empty
                         })
                 };
             case "vat" when _vat is not null:
                 return new[]
                 {
-                    new ExportSection($"ضريبة القيمة المضافة {VatYear}",
+                    new ExportSection(
+                        string.IsNullOrWhiteSpace(VatState)
+                            ? $"ضريبة القيمة المضافة {VatYear}"
+                            : $"ضريبة القيمة المضافة {VatYear} — {VatState}",
                         new[]
                         {
                             new ExportColumn("الشهر", 1f), new ExportColumn("المبيعات", 1.3f, true),
@@ -560,10 +568,11 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                             r.Month, r.Sales, r.Purchases, r.DeclaredOutput, r.DeclaredInput, r.DeclaredNet,
                             r.LedgerOutput, r.LedgerInput, r.LedgerNet, r.Difference
                         }).ToList(),
+                        // صف الإجماليات تحت أعمدته الأربعة الأخيرة (الدفاتر والصافي والفرق).
                         new[]
                         {
-                            VatState,
-                            $"مخرجات الدفاتر {VatOutputTotal} · مدخلات الدفاتر {VatInputTotal} · الصافي {VatNetTotal} · الفرق {VatDifferenceTotal}"
+                            string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
+                            VatOutputTotal, VatInputTotal, VatNetTotal, VatDifferenceTotal
                         })
                 };
             default:
@@ -584,10 +593,12 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                                 r.Code, r.Name, r.OpeningDebit, r.OpeningCredit, r.Debit, r.Credit,
                                 r.ClosingDebit, r.ClosingCredit
                             }).ToList(),
+                            // صف الإجماليات تحت أعمدته الستة، والحالة في عمود الاسم.
                             new[]
                             {
-                                $"الإجمالي: افتتاحي مدين {TrialOpeningDebitTotal} · افتتاحي دائن {TrialOpeningCreditTotal} · حركة مدين {TrialDebitTotal} · حركة دائن {TrialCreditTotal} · ختامي مدين {TrialClosingDebitTotal} · ختامي دائن {TrialClosingCreditTotal}",
-                                TrialState
+                                string.Empty, TrialState,
+                                TrialOpeningDebitTotal, TrialOpeningCreditTotal, TrialDebitTotal, TrialCreditTotal,
+                                TrialClosingDebitTotal, TrialClosingCreditTotal
                             })
                     };
         }
