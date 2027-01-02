@@ -41,7 +41,7 @@ public sealed partial class SalesService
         var open = await _db.Invoices.AsNoTracking()
             .Where(i => i.CustomerId == customerId && !i.IsDeleted
                         && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-            .Select(i => new { i.InvoiceNumber, i.DueDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.InvoiceNumber, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var overdueRows = open
@@ -49,7 +49,10 @@ public sealed partial class SalesService
                         && i.Total - i.PaidAmount > 0m)
             .ToList();
 
-        var overdue = RoundingPolicy.Money(overdueRows.Sum(i => i.Total - i.PaidAmount));
+        // المتأخر بالعملة الأساسية: فاتورة ١٠٠ دولار (×٥٠) متأخرة بـ١٠٠ مش بـ٥٠٠٠ كانت بتخلي
+        // البرنامج يفتح البيع لعميل متأخر فعلًا (أو يوقفه بالغلط في الحالة العكسية).
+        var overdue = RoundingPolicy.Money(overdueRows.Sum(i =>
+            CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate)));
         var worstDays = overdueRows.Count == 0
             ? 0
             : overdueRows.Max(i => today.DayNumber - i.DueDate!.Value.DayNumber);
@@ -90,10 +93,13 @@ public sealed partial class SalesService
             : (await _db.Invoices.AsNoTracking()
                 .Where(i => customerIds.Contains(i.CustomerId) && !i.IsDeleted
                             && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-                .Select(i => new { i.CustomerId, i.DueDate, i.Total, i.PaidAmount })
+                .Select(i => new { i.CustomerId, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
                 .ToListAsync(cancellationToken))
             .GroupBy(i => i.CustomerId)
-            .ToDictionary(g => g.Key, g => g.Select(i => (i.DueDate, i.Total, i.PaidAmount)).ToList());
+            .ToDictionary(g => g.Key, g => g
+                .Select(i => (i.DueDate, Total: CurrencyService.ToBase(i.Total, i.FxRate),
+                    PaidAmount: CurrencyService.ToBase(i.PaidAmount, i.FxRate)))
+                .ToList());
 
         var rows = new List<CreditBoardRow>(shown.Count);
         foreach (var customer in shown)

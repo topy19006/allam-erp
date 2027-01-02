@@ -280,7 +280,10 @@ public sealed class VoucherService
 
         voucher.JournalEntryId = posted.Value.Id;
         cashBox.Balance = RoundingPolicy.Money(cashBox.Balance - CurrencyService.ToBase(cashAmount, rate));
-        supplier.Balance = RoundingPolicy.Money(supplier.Balance - amount);
+        // رصيد المورد مخزّن بالعملة الأساسية (زي Customer.Balance)، فسند صرف بعملة أجنبية لازم
+        // ينقص بالمعادل بالأساس مش بمبلغ السند بعملته — وإلا مورد اتسدد له ١٠٠٠ دولار (×٥٠)
+        // يفضل عليه ٤٩٠٠٠ جنيه وهميين، ومطابقة أرصدة الموردين تطلع فرق.
+        supplier.Balance = RoundingPolicy.Money(supplier.Balance - baseAmount);
 
         if (whtAmount > 0m)
         {
