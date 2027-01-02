@@ -243,7 +243,7 @@ public sealed partial class SalesService
             select new
             {
                 customer.Id, customer.Code, customer.Name,
-                InvoiceId = invoice.Id, invoice.Total, invoice.VatAmount
+                InvoiceId = invoice.Id, invoice.Total, invoice.VatAmount, invoice.FxRate
             }).ToListAsync(cancellationToken);
 
         var costs = await (
@@ -297,7 +297,8 @@ public sealed partial class SalesService
         var rows = new List<CustomerProfitRow>();
         foreach (var group in revenue.GroupBy(i => new { i.Id, i.Code, i.Name }))
         {
-            var customerRevenue = RoundingPolicy.Money(group.Sum(i => i.Total - i.VatAmount));
+            var customerRevenue = RoundingPolicy.Money(group
+                .Sum(i => CurrencyService.ToBase(i.Total - i.VatAmount, i.FxRate)));
             var returned = RoundingPolicy.Money(returnsByCustomer.TryGetValue(group.Key.Id, out var credit)
                 ? credit
                 : 0m);
