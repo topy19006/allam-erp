@@ -204,7 +204,7 @@ public sealed partial class EtaInvoicingService
 
         return new EtaOperationResult(failed == 0, failed == 0 ? EtaDocumentStatus.Submitted : EtaDocumentStatus.Failed,
             $"اترفع {sent} · فشل {failed}" + (firstError.Length > 0 ? $" — أول خطأ: {firstError}" : string.Empty),
-            Array.Empty<string>());
+            Array.Empty<string>(), Array.Empty<string>());
     }
 
     /// <summary>بيسأل ETA عن حالة المستند ويحدّث السجل (الحالة + أسباب الرفض لو فيه).</summary>
@@ -268,7 +268,7 @@ public sealed partial class EtaInvoicingService
         };
 
         return new EtaOperationResult(parsed.Status is not (EtaDocumentStatus.Invalid or EtaDocumentStatus.Rejected),
-            parsed.Status, message, Array.Empty<string>());
+            parsed.Status, message, Array.Empty<string>(), Array.Empty<string>());
     }
 
     /// <summary>بيصدّر المستند الموقّع لملف تختاره (أو لمجلد المستندات) — للمراجعة أو للأرشفة.</summary>

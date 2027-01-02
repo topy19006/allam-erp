@@ -19,8 +19,9 @@ public sealed record EtaBuildInput(
 
 /// <summary>نتيجة التوليد: المستند، أو قائمة الأسباب اللي منعته (بالعربي، جاهزة للعرض).</summary>
 public sealed record EtaBuildOutcome(EtaInvoiceDocument? Document, IReadOnlyList<string> Problems,
-    IReadOnlyList<EtaTaxGroup>? TaxBreakdown = null)
+    IReadOnlyList<string> Warnings, IReadOnlyList<EtaTaxGroup>? TaxBreakdown = null)
 {
+    /// <summary>المستند جاهز: مفيش أسباب منع. التحذيرات بتتقال بس مش بتمنع.</summary>
     public bool Ok => Document is not null && Problems.Count == 0;
 }
 
@@ -51,6 +52,7 @@ public sealed class EtaDocumentBuilder
     public EtaBuildOutcome Build(EtaBuildInput input)
     {
         var problems = new List<string>();
+        var warnings = new List<string>();
         var invoice = input.Invoice;
         var setup = input.Setup;
 
@@ -204,7 +206,7 @@ public sealed class EtaDocumentBuilder
         if (Math.Abs(totalAmount - Round5(invoice.Total)) > 0.01m)
             problems.Add($"إجمالي المستند ({totalAmount:0.####}) مش مطابق لإجمالي الفاتورة ({invoice.Total:0.####}) — راجع الخصم والضريبة قبل الإرسال.");
 
-        var receiver = BuildReceiver(input, invoice, problems);
+        var receiver = BuildReceiver(input, invoice, problems, warnings);
 
         var document = new EtaInvoiceDocument
         {
@@ -251,14 +253,15 @@ public sealed class EtaDocumentBuilder
         if (Math.Abs(breakdownTax - taxTotal) > 0.01m)
             problems.Add($"تفصيل الضريبة ({breakdownTax:0.####}) مش مطابق لإجمالي ضريبة المستند ({taxTotal:0.####}).");
 
-        return new EtaBuildOutcome(document, problems, breakdown);
+        return new EtaBuildOutcome(document, problems, warnings, breakdown);
     }
 
     /// <summary>
     /// المستلم: شركة برقم تسجيل ضريبي، أو شخص بالرقم القومي.
     /// الرقم القومي بيبقى إجباري فوق الحد اللي ETA بتحدده (بيتسجل في الإعدادات)، وتحته ينفع يتبعت من غيره.
     /// </summary>
-    private static EtaTaxpayer BuildReceiver(EtaBuildInput input, Invoice invoice, List<string> problems)
+    private static EtaTaxpayer BuildReceiver(EtaBuildInput input, Invoice invoice, List<string> problems,
+        List<string> warnings)
     {
         var customer = input.Customer;
         var setup = input.Setup;
@@ -308,13 +311,25 @@ public sealed class EtaDocumentBuilder
             };
         }
 
-        // الحد «مش متسجل» مش صفر: صفر معناها «حذّر على أي فاتورة»، والفاضي معناه «مفيش تحذير».
-        if (setup.NationalIdThreshold is { } nationalIdThreshold && nationalIdThreshold >= 0m
-            && invoice.Total >= nationalIdThreshold)
+        // ETA بتطلب الرقم القومي للعميل (شخص) فوق حد بتحدده هي ومش منشور في التوثيق.
+        // الحد متسجل والمبلغ عدّاه ⇒ منع، لأن ETA بترفض المستند ده فعلاً.
+        // الحد مش متسجل ⇒ تحذير مش منع: المنع هنا كان هيقفل كل بيع نقدي على رقم المستخدم مش عارفه،
+        // وسكوته كان هيخلي المستند يترفض عند الإرسال من غير ما حد يعرف ليه.
+        if (setup.NationalIdThreshold is { } nationalIdThreshold)
         {
-            problems.Add(
-                $"العميل «{customer?.Name ?? "نقدي"}» مالوش رقم تسجيل ضريبي ولا رقم قومي، وإجمالي الفاتورة " +
-                $"{invoice.Total:0.##} ≥ الحد المسموح بدون رقم ({nationalIdThreshold:0.##}) — سجّل رقم العميل أو عدّل الحد من الإعدادات.");
+            if (nationalIdThreshold >= 0m && invoice.Total >= nationalIdThreshold)
+            {
+                problems.Add(
+                    $"العميل «{customer?.Name ?? "نقدي"}» مالوش رقم تسجيل ضريبي ولا رقم قومي، وإجمالي الفاتورة " +
+                    $"{invoice.Total:0.##} ≥ الحد المسموح بدون رقم ({nationalIdThreshold:0.##}) — سجّل رقم العميل أو عدّل الحد من الإعدادات.");
+            }
+        }
+        else
+        {
+            warnings.Add(
+                $"العميل «{customer?.Name ?? "نقدي"}» مالوش رقم تسجيل ضريبي ولا رقم قومي، وحد الرقم القومي مش متسجل. " +
+                "ETA بتطلب الرقم فوق حد بتحدده هي ومش منشور في التوثيق، فالمستند ممكن يترفض عند الإرسال — " +
+                "سجّل الحد من الإعدادات، أو سجّل رقم العميل.");
         }
 
         return new EtaTaxpayer

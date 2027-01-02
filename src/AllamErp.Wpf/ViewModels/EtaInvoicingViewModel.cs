@@ -106,6 +106,8 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string certificateSummary = "مفيش شهادة مقروءة";
     [ObservableProperty] private string problemsText = string.Empty;
+    /// <summary>تحذيرات: بتتقال للمستخدم بس مش بتمنع المستند (زي حد الرقم القومي اللي ETA بتحدده ومش منشور).</summary>
+    [ObservableProperty] private string warningsText = string.Empty;
     [ObservableProperty] private string filter = string.Empty;
     [ObservableProperty] private bool busy;
 
@@ -239,6 +241,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
         IdentityBaseUrl = setup.IdentityBaseUrl ?? string.Empty;
         ApiBaseUrl = setup.ApiBaseUrl ?? string.Empty;
         ProblemsText = string.Join(" · ", setup.Problems);
+        WarningsText = string.Empty;
 
         var certificate = _service.DescribeCertificate(setup);
         CertificateSummary = certificate is null
@@ -374,6 +377,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
         await _service.SaveSetupAsync(setup);
         EtaApiClient.ClearTokenCache();
         ProblemsText = string.Join(" · ", setup.Problems);
+        WarningsText = string.Empty;
         StatusMessage = setup.Problems.Count == 0
             ? "الإعدادات اتحفظت — جاهز للإرسال."
             : "الإعدادات اتحفظت، بس لسه ناقص: " + ProblemsText;
@@ -416,6 +420,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
             var result = await _service.SubmitPendingAsync();
             StatusMessage = result.Message;
             ProblemsText = string.Join(" · ", result.Problems);
+            WarningsText = string.Join(" · ", result.Warnings);
         }
         finally
         {
@@ -438,6 +443,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
             var result = await action(SelectedRow);
             StatusMessage = result.Message;
             ProblemsText = string.Join(" · ", result.Problems);
+            WarningsText = string.Join(" · ", result.Warnings);
         }
         finally
         {

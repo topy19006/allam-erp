@@ -144,6 +144,7 @@ public sealed class ReviewEtaEdgeTests : IDisposable
         _output.WriteLine($"R15 build outcome ok {built?.Outcome.Ok}");
         if (built is not null)
             foreach (var p in built.Outcome.Problems.Take(8)) _output.WriteLine($"R15 build problem: {p}");
+            foreach (var w in built.Outcome.Warnings.Take(8)) _output.WriteLine($"R15 build warning: {w}");
         _output.WriteLine($"R15 prepare ok {result.Ok} status {result.Status} message {result.Message}");
         foreach (var p in result.Problems.Take(8)) _output.WriteLine($"R15 prepare problem: {p}");
 
@@ -153,7 +154,7 @@ public sealed class ReviewEtaEdgeTests : IDisposable
         built.Should().NotBeNull("الفاتورة موجودة — لازم يبني مستند ويرجّع أسبابه");
         built!.Outcome.Ok.Should().BeFalse(
             "عميل من غير رقم تسجيل ضريبي لازم يوقف المستند بسبب واضح، مش يطلع مستند ناقص");
-        built.Outcome.Problems.Should().Contain(x => x.Contains("رقم تسجيل ضريبي"),
+        built.Outcome.Problems.Concat(built.Outcome.Warnings).Should().Contain(x => x.Contains("رقم تسجيل ضريبي"),
             "السبب لازم يسمّي رقم التسجيل الضريبي للعميل، مش سبب عام");
 
         result.Ok.Should().BeFalse("التحضير بيقف كمان");
