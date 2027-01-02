@@ -29,11 +29,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="{Binding CodeLabel}" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"  AutomationProperties.Name="كود الطرف"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{Binding NameLabel}" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="اسم الطرف"/>
                     </StackPanel>
                 </Grid>
 
@@ -44,17 +44,17 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="التليفون" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"  AutomationProperties.Name="التليفون"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Visibility="{Binding IsSupplier, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="نوع التوريد" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="نوع التوريد"/>
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Margin="0,14,0,0">
                     <TextBlock Text="العنوان" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                    <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="العنوان"/>
                 </StackPanel>
 
                 <Grid Margin="0,14,0,0">
@@ -64,11 +64,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="مدة السداد (يوم)" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsDays, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsDays, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="مدة السداد"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="شروط السداد" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsText, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsText, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="شروط السداد"/>
                     </StackPanel>
                 </Grid>
 
@@ -79,16 +79,16 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="الرقم الضريبي" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding TaxRegNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding TaxRegNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"  AutomationProperties.Name="الرقم الضريبي"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="ملاحظات" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="ملاحظات"/>
                     </StackPanel>
                 </Grid>
 
                 <CheckBox Content="{Binding ActiveLabel}" IsChecked="{Binding IsActive}" Margin="0,14,0,0"
-                          Visibility="{Binding IsSupplier, Converter={StaticResource BoolToVis}}" />
+                          Visibility="{Binding IsSupplier, Converter={StaticResource BoolToVis}}"  AutomationProperties.Name="الطرف مفعّل"/>
 
                 <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
                            Margin="0,12,0,0" TextWrapping="Wrap" />

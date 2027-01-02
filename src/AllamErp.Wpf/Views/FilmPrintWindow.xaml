@@ -61,7 +61,7 @@
                         <ListBox x:Name="FilmList" SelectionMode="Multiple" BorderThickness="0" Background="Transparent">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,4" />
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,4"  AutomationProperties.Name="اختيار الفيلم للطباعة"/>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>

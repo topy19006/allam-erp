@@ -19,7 +19,7 @@
                        Style="{StaticResource CardDescription}" Margin="0,8,0,22" TextWrapping="Wrap" />
 
             <TextBlock Text="كلمة المرور" Style="{StaticResource Label}" Margin="0,0,0,6" />
-            <PasswordBox x:Name="PasswordInput" Style="{StaticResource AppPasswordBox}" />
+            <PasswordBox x:Name="PasswordInput" Style="{StaticResource AppPasswordBox}"  AutomationProperties.Name="كلمة المرور"/>
 
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Hint}"
                        Margin="0,12,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
