@@ -84,7 +84,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="Auto" MaxWidth="360"
+                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="Auto" MinWidth="200" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="Auto" MaxWidth="360"
                                                 ElementStyle="{StaticResource TableCell}" />
