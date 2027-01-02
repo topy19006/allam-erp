@@ -149,4 +149,37 @@ public sealed class SeparationWorkspaceTests
             if (File.Exists(design)) File.Delete(design);
         }
     }
+
+    /// <summary>
+    /// الدمج بعد تغيير الورق: الفيلم الجديد لازم يطلع على الورق المختار **دلوقتي**، مش ورق
+    /// آخر توليد. المقاس بيتقرا من ملف الـPNG نفسه (IHDR) مش من الإعدادات.
+    /// </summary>
+    [Fact]
+    public void MergeNext_RendersTheFilmOnThePaperChosenAfterGeneration()
+    {
+        var viewModel = Screen();
+        var first = Tile("أحمر", "#C8102E", 60, 40, 2, 20);
+        var second = Tile("أزرق", "#0033A0", 60, 40, 40, 58);
+        viewModel.Channels.Add(first);
+        viewModel.Channels.Add(second);
+        viewModel.SelectedTile = first;
+
+        // الفني غيّر الورق بعد التوليد، وبعدين دمج.
+        viewModel.PaperLabel = "A3";
+
+        viewModel.MergeNextCommand.Execute(null);
+
+        var (width, height) = PngSize(viewModel.Channels[0].FilmPath);
+        Assert.Equal((int)Math.Round(297 / 25.4 * 100), width);
+        Assert.Equal((int)Math.Round(420 / 25.4 * 100), height);
+    }
+
+    /// <summary>مقاس الـPNG من الـIHDR — من غير أي مكتبة رسم.</summary>
+    private static (int Width, int Height) PngSize(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+        var height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+        return (width, height);
+    }
 }
