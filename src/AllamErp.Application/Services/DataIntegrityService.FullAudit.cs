@@ -390,7 +390,24 @@ public sealed partial class DataIntegrityService
     // المعرّفة في الموديل مفعّلة على كل كتابة من البرنامج — الناقص هنا هو الأعمدة اللي مفيهاش قيد.
     private async Task<IntegrityFinding> ForeignKeyOrphansAsync(CancellationToken cancellationToken)
     {
-        var columns = new List<(string Column, int Orphans)>
+        var columns = await OrphanCountsAsync(cancellationToken);
+
+        var total = columns.Sum(c => c.Orphans);
+        return new IntegrityFinding("reference.fkOrphans", "danger", "مراجع يتيمة في أعمدة من غير مفتاح خارجي",
+            "صفوف بتشاور على سجل مش موجود — الربط ضاع في استيراد قديم أو القاعدة اتعدلت من بره البرنامج. " +
+            "المرجع المفقود بيوصل NULL مش رقم مكسور، فـ«صفر يتيم» في فحص المفاتيح مش دليل إن البيانات كاملة",
+            total, 0m,
+            columns.Where(c => c.Orphans > 0).OrderByDescending(c => c.Orphans).Take(SampleSize)
+                .Select(c => $"{c.Column}: {c.Orphans}").ToList());
+    }
+
+    /// <summary>
+    /// عدّ اليتيم في الأعمدة السبعتاشر شبه-المفتاح (٦ جداول) — مصدر واحد للفحص الشامل (فحص ٢٠)
+    /// ولشاشة «حالة النظام»، عشان أي عمود جديد يتضاف في مكان واحد.
+    /// </summary>
+    private async Task<List<(string Column, int Orphans)>> OrphanCountsAsync(CancellationToken cancellationToken)
+    {
+        return new List<(string Column, int Orphans)>
         {
             ("Invoices.ProductionOrderId", await _db.Invoices.AsNoTracking()
                 .CountAsync(i => i.ProductionOrderId != null
@@ -446,13 +463,5 @@ public sealed partial class DataIntegrityService
                 .CountAsync(q => q.CreatedByUserId != null
                     && !_db.Users.IgnoreQueryFilters().Any(p => p.Id == q.CreatedByUserId), cancellationToken))
         };
-
-        var total = columns.Sum(c => c.Orphans);
-        return new IntegrityFinding("reference.fkOrphans", "danger", "مراجع يتيمة في أعمدة من غير مفتاح خارجي",
-            "صفوف بتشاور على سجل مش موجود — الربط ضاع في استيراد قديم أو القاعدة اتعدلت من بره البرنامج. " +
-            "المرجع المفقود بيوصل NULL مش رقم مكسور، فـ«صفر يتيم» في فحص المفاتيح مش دليل إن البيانات كاملة",
-            total, 0m,
-            columns.Where(c => c.Orphans > 0).OrderByDescending(c => c.Orphans).Take(SampleSize)
-                .Select(c => $"{c.Column}: {c.Orphans}").ToList());
     }
 }
