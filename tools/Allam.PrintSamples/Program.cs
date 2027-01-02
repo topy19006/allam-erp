@@ -110,4 +110,30 @@ Save("09-فاتورة-ضريبية-بخصم.pdf",
     AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(
         AllamErp.Infrastructure.Reporting.Paper.PaperSamples.Invoice(withDiscount: true)));
 
+// ١٠) كشف راتب — الصافي = الاستحقاقات − الاستقطاعات، والخصومات كل واحدة باسمها.
+// مفيش عيّنة رواتب كانت موجودة قبل كده، يعني الورقة دي عمرها ما اتراجعت بصريًا.
+var payrollCompany = new AllamErp.Infrastructure.Reporting.Paper.PaperCompany(
+    "علام تكستايل", "ALLAM TEXTILE", "512345678900003", "12345",
+    "المنطقة الصناعية — طنطا، الغربية", new[] { "01001234567", "0403331234" }, null,
+    new[] { new AllamErp.Infrastructure.Reporting.Paper.PaperBankAccount("بنك مصر", "1234567890123456", "EG380019000500000000263180002") });
+
+var payrollAmounts = new AllamErp.Infrastructure.Reporting.Paper.PayslipAmounts(
+    Base: 6000m, Piecework: 1850.50m, Overtime: 320m, Allowance: 400m, Bonus: 250m, Gross: 8820.50m,
+    Absence: 200m, Penalty: 50m, Loan: 500m, IncomeTax: 145.25m, EmployeeInsurance: 484m,
+    EmployerInsurance: 726m, Net: 7441.25m, Disbursed: 7441.25m);
+
+Save("10-كشف-راتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayroll.Payslip(
+    new AllamErp.Infrastructure.Reporting.Paper.PayslipPaperModel(
+        payrollCompany, "ديسمبر 2026", "معتمد", "EMP-014", "فيصل عبد الرحمن", "قسم الخياطة",
+        "خياط أول", "شهري + بالقطعة", "12/03/2024",
+        new AllamErp.Infrastructure.Reporting.Paper.PayslipAttendanceSummary(30, 26, 2, 1, 1, 12.5m, 35),
+        payrollAmounts, LoanRemaining: 1500m, LeaveAvailable: 14m, LeaveUsed: 3m,
+        new[]
+        {
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("الموظف"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المحاسب"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المدير", true)
+        },
+        "كشف راتب — يُحفظ مع مسير الشهر.", PrintedBy: "محمد")));
+
 Console.WriteLine("done");
