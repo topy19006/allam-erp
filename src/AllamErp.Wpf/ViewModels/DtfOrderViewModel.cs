@@ -348,13 +348,34 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
     /// تاريخ الأمر (شغل العميل) — مش تاريخ التسجيل. الافتراضي النهارده.
     [ObservableProperty] private DateTime? orderDate = DateTime.Today;
 
-    private DtfOrderRequest BuildRequest(bool approve) => new(
+    /// <summary>رسالة موحّدة: بتسمّي الحقل والقيمة اللي اتكتبت — مش «قيمة غير صحيحة».</summary>
+    private void FailNumber(string field, string? text)
+    {
+        Message = $"{field} «{text}» مش رقم — صحّحه قبل الحفظ.";
+        MessageTone = "danger";
+    }
+
+    private DtfOrderRequest? BuildRequest(bool approve)
+    {
+        // النص اللي مش رقم كان بيتحوّل صفر وينزل في المستند من غير ما حد يعرف.
+        if (!DtfInput.TryParse(WastePercent, out var waste)) { FailNumber("نسبة الهالك", WastePercent); return null; }
+        if (!DtfInput.TryParse(QtyRequired, out var qty)) { FailNumber("الكمية المطلوبة", QtyRequired); return null; }
+        if (!DtfInput.TryParse(SellingPriceTotal, out var sellingPrice)) { FailNumber("سعر البيع الإجمالي", SellingPriceTotal); return null; }
+        if (!DtfInput.TryParse(BlankUnitCost, out var blankUnitCost)) { FailNumber("تكلفة البلانكة للقطعة", BlankUnitCost); return null; }
+        decimal? whiteCoverage = null;
+        if (!string.IsNullOrWhiteSpace(WhiteCoverage))
+        {
+            if (!DtfInput.TryParse(WhiteCoverage, out var parsedCoverage)) { FailNumber("نسبة تغطية الأبيض", WhiteCoverage); return null; }
+            whiteCoverage = parsedCoverage;
+        }
+
+        return new(
         SelectedCustomer?.Id ?? 0,
         JobName,
         null,
         SelectedMode is null ? OperationMode.PrintForOthers : (OperationMode)SelectedMode.Id,
         MachineOwned,
-        ParseDecimal(WastePercent),
+        waste,
         null,
         null,
         QualityOptions.FirstOrDefault(o => o.Id == (SelectedQuality?.Id ?? 1))?.Id == 0
@@ -363,18 +384,19 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
                 ? DtfQualityMode.Normal
                 : DtfQualityMode.High,
         WhiteInkMode,
-        string.IsNullOrWhiteSpace(WhiteCoverage) ? null : ParseDecimal(WhiteCoverage),
+        whiteCoverage,
         IncludePressing,
-        (int)ParseDecimal(QtyRequired),
-        ParseDecimal(SellingPriceTotal),
+        (int)qty,
+        sellingPrice,
         DtfInput.TryParseDate(DueDate, out var parsedDue) ? parsedDue : (DateOnly?)null,
         string.IsNullOrWhiteSpace(Notes) ? null : Notes,
         Designs.Select(d => d.ToRequest()).ToList(),
         approve,
         BlanksAreOurs,
-        ParseDecimal(BlankUnitCost),
+        blankUnitCost,
         _filmConsumableId,
         OrderDate is { } orderDate ? DateOnly.FromDateTime(orderDate) : null);
+    }
 
     [RelayCommand]
     private async Task CalculateAsync()
@@ -383,7 +405,9 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
 
         try
         {
-            var preview = await _dtf.PreviewAsync(BuildRequest(false));
+            var request = BuildRequest(false);
+            if (request is null) return;
+            var preview = await _dtf.PreviewAsync(request);
             ApplyPreview(preview);
             var defectNote = DefectNote(preview.Cost);
             Message = defectNote is null
@@ -440,14 +464,18 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
         {
             if (_orderId is { } existingId)
             {
-                await _dtf.UpdateAsync(existingId, BuildRequest(false));
+                var updateRequest = BuildRequest(false);
+                if (updateRequest is null) return;
+                await _dtf.UpdateAsync(existingId, updateRequest);
                 Message = "تم تحديث الأمر — التكلفة والهامش اتعادوا حسابهم.";
                 MessageTone = "success";
                 await LoadExistingAsync(existingId);
                 return;
             }
 
-            var id = await _dtf.CreateAsync(BuildRequest(false));
+            var createRequest = BuildRequest(false);
+            if (createRequest is null) return;
+            var id = await _dtf.CreateAsync(createRequest);
             _orderId = id;
             Message = "تم حفظ أمر DTF — التصميم مستني اعتماد قبل ما يتحرك للمرحلة اللي بعدها.";
             MessageTone = "success";
@@ -469,7 +497,9 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
         {
             if (_orderId is { } existingId)
             {
-                await _dtf.UpdateAsync(existingId, BuildRequest(true));
+                var approveRequest = BuildRequest(true);
+                if (approveRequest is null) return;
+                await _dtf.UpdateAsync(existingId, approveRequest);
                 var detail = await _dtf.GetAsync(existingId);
                 if (detail?.Order.DesignApprovedAt is null)
                     await _dtf.ApproveDesignAsync(existingId);
@@ -480,7 +510,9 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
                 return;
             }
 
-            var id = await _dtf.CreateAsync(BuildRequest(true));
+            var approveCreateRequest = BuildRequest(true);
+            if (approveCreateRequest is null) return;
+            var id = await _dtf.CreateAsync(approveCreateRequest);
             _orderId = id;
             Message = "تم حفظ الأمر واعتماد التصميم — جاهز لطباعة الفيلم.";
             MessageTone = "success";
@@ -607,8 +639,6 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
 
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
-
-    private static decimal ParseDecimal(string? text) => DtfInput.Parse(text);
 
     /// <summary>تاريخ التسليم لو مكتوب لازم يتقرأ — ما ينفعش يتشال في صمت.</summary>
     private bool ValidateDueDate()

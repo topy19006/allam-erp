@@ -122,7 +122,12 @@ def scan():
                 warnings.append(f"{where}: {match.group(1)}.TryParse على «{first}» — لو ده نص معروض، "
                                 f"ArabicInput.TryNumber")
     allowed = load_baseline()
-    for where, code in scan_zero_fallbacks():
+    hits = scan_zero_fallbacks()
+    # قايمة قديمة بتخفي مخالفة جديدة على نفس السطر — السطر اللي بقى نضيف لازم يتشال.
+    live = {where for where, _ in hits}
+    for stale in sorted(set(allowed) - live):
+        warnings.append(f"{stale}: سطر في القايمة بس مفيش مخالفة هناك — القايمة قديمة، شيله")
+    for where, code in hits:
         if where in allowed:
             warnings.append(f"{where}: صفر بدل فشل تحليل (مسموح في القايمة: {allowed[where]})")
         else:

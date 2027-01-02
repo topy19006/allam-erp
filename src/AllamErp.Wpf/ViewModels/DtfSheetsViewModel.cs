@@ -248,10 +248,29 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
                 return;
             }
 
+            // أرقام الورقة: النص اللي مش رقم كان بيتحوّل صفر وينزل في سجل التشغيل،
+            // فورقة الورشة تقول «تم التسليم: 0» والرقم الحقيقي حاجة تانية.
+            var fields = new (string Label, string? Text)[]
+            {
+                ("الأمتار المطبوعة", MetersPrinted), ("الأمتار التالفة", MetersSpoiled),
+                ("CMYK (مل)", CmykMl), ("الأبيض (مل)", WhiteMl), ("البودرة الخارج", PowderOut),
+                ("البودرة المرتجع", PowderReturned), ("زمن التثبيت (دقيقة)", CuringMinutes),
+                ("المطبوع السليم", PressedGood), ("المطبوع التالف", PressedDefect)
+            };
+            var parsed = new decimal[fields.Length];
+            for (var i = 0; i < fields.Length; i++)
+            {
+                if (!DtfInput.TryParse(fields[i].Text, out parsed[i]))
+                {
+                    Message = $"{fields[i].Label} «{fields[i].Text}» مش رقم — صحّحه قبل الحفظ.";
+                    MessageTone = "danger";
+                    return;
+                }
+            }
+
             var request = new DtfSheetLogRequest(
-                workDate, ParseDecimal(MetersPrinted), ParseDecimal(MetersSpoiled), ParseDecimal(CmykMl),
-                ParseDecimal(WhiteMl), ParseDecimal(PowderOut), ParseDecimal(PowderReturned),
-                ParseDecimal(CuringMinutes), (int)ParseDecimal(PressedGood), (int)ParseDecimal(PressedDefect),
+                workDate, parsed[0], parsed[1], parsed[2], parsed[3], parsed[4], parsed[5],
+                parsed[6], (int)parsed[7], (int)parsed[8],
                 string.IsNullOrWhiteSpace(SpoilReason) ? null : SpoilReason, null, IssueMaterials);
 
             var result = await _dtf.RecordSheetLogAsync(SelectedSheet.Id, request);
@@ -282,5 +301,4 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
 
-    private static decimal ParseDecimal(string? text) => DtfInput.Parse(text);
 }
