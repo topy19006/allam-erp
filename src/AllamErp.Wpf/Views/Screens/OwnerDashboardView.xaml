@@ -145,6 +145,7 @@
                 </Grid>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
@@ -166,6 +167,5 @@
                 </StackPanel>
             </Border>
         </Border>
-        </ScrollViewer>
     </Grid>
 </UserControl>
