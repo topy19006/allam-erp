@@ -171,18 +171,21 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
         return new[]
         {
             new ExportSection(
-                $"دفتر أستاذ {SelectedAccount?.Label ?? string.Empty}",
+                string.IsNullOrWhiteSpace(ClosingSide)
+                    ? $"دفتر أستاذ {SelectedAccount?.Label ?? string.Empty}"
+                    : $"دفتر أستاذ {SelectedAccount?.Label ?? string.Empty} — الرصيد {ClosingSide}",
                 new[]
                 {
                     new ExportColumn("التاريخ", 1f), new ExportColumn("رقم القيد", 1.2f),
-                    new ExportColumn("البيان", 3f), new ExportColumn("مدين", 1.1f),
-                    new ExportColumn("دائن", 1.1f), new ExportColumn("الرصيد", 1.2f)
+                    new ExportColumn("البيان", 3f), new ExportColumn("مدين", 1.1f, true),
+                    new ExportColumn("دائن", 1.1f, true), new ExportColumn("الرصيد", 1.2f, true)
                 },
                 rows,
+                // الإجماليات تحت أعمدتها: مدين تحت مدين، دائن تحت دائن، والرصيد الختامي تحت الرصيد.
                 new[]
                 {
-                    $"رصيد افتتاحي: {OpeningLabel}", $"إجمالي مدين: {DebitLabel}",
-                    $"إجمالي دائن: {CreditLabel}", $"الرصيد النهائي: {ClosingLabel} {ClosingSide}"
+                    string.Empty, string.Empty, $"رصيد افتتاحي: {OpeningLabel}",
+                    DebitLabel, CreditLabel, ClosingLabel
                 })
         };
     }
@@ -308,19 +311,22 @@ public sealed partial class VatReturnViewModel : ReportPageViewModel
         return new[]
         {
             new ExportSection(
-                $"إقرار ضريبة القيمة المضافة {SelectedYear}",
+                string.IsNullOrWhiteSpace(PayableSide)
+                    ? $"إقرار ضريبة القيمة المضافة {SelectedYear}"
+                    : $"إقرار ضريبة القيمة المضافة {SelectedYear} — {PayableSide}",
                 new[]
                 {
-                    new ExportColumn("الشهر", 1f), new ExportColumn("قاعدة المبيعات", 1.4f),
-                    new ExportColumn("ضريبة المخرجات", 1.4f), new ExportColumn("قاعدة المشتريات", 1.4f),
-                    new ExportColumn("ضريبة المدخلات", 1.4f), new ExportColumn("الصافي", 1.4f),
+                    new ExportColumn("الشهر", 1f), new ExportColumn("قاعدة المبيعات", 1.4f, true),
+                    new ExportColumn("ضريبة المخرجات", 1.4f, true), new ExportColumn("قاعدة المشتريات", 1.4f, true),
+                    new ExportColumn("ضريبة المدخلات", 1.4f, true), new ExportColumn("الصافي", 1.4f),
                     new ExportColumn("مستندات (بيع/شراء)", 1.2f)
                 },
                 rows,
+                // صف الإجماليات تحت أعمدته: ضريبة المخرجات تحت عمودها، والمدخلات تحت عمودها،
+                // والصافي تحت «الصافي». نفس الأرقام، مكانها بس.
                 new[]
                 {
-                    $"ضريبة المخرجات: {OutputLabel}", $"ضريبة المدخلات: {InputLabel}",
-                    $"الصافي: {PayableLabel} {PayableSide}"
+                    string.Empty, string.Empty, OutputLabel, string.Empty, InputLabel, PayableLabel, string.Empty
                 })
         };
     }
@@ -429,6 +435,13 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
     [ObservableProperty] private string overdueCountLabel = "0";
     [ObservableProperty] private bool isEmpty;
 
+    // إجمالي كل خانة عمر — بيتحسب من نفس التوتال اللي الشاشة بتعرضه، وبيتحط تحت عموده في التصدير.
+    private string _days30Label = "0.00";
+    private string _days60Label = "0.00";
+    private string _days90Label = "0.00";
+    private string _over90Label = "0.00";
+    private string _overdueNote = "0.00";
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
@@ -444,6 +457,11 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             TotalLabel = MoneyFormat.Amount(report.Totals.Total);
             CurrentLabel = MoneyFormat.Amount(report.Totals.Current);
             OverdueLabel = MoneyFormat.Amount(report.OverdueTotal);
+            _days30Label = MoneyFormat.Amount(report.Totals.Days1To30);
+            _days60Label = MoneyFormat.Amount(report.Totals.Days31To60);
+            _days90Label = MoneyFormat.Amount(report.Totals.Days61To90);
+            _over90Label = MoneyFormat.Amount(report.Totals.Over90);
+            _overdueNote = MoneyFormat.Plain(report.OverdueTotal);
             WorstLabel = MoneyFormat.Amount(report.Totals.Over90);
             OverdueCountLabel = QtyFormat.Value(report.OverdueCount);
             // فواتير الموردين مالهاش دفعات بتاريخ، فأعمار الموردين بتتحسب بالرصيد الجاري — لازم تتسمى
@@ -487,20 +505,25 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
 
         return new[]
         {
+            // «منه متأخر» ملاحظة في عنوان القسم: صف الإجماليات لازم يفضل على قد الأعمدة،
+            // و«متأخر» مجموع أربع خانات مش عمود، فمكانه مش في الصف.
             new ExportSection(
-                ShowSuppliers ? "أعمار ديون الموردين" : "أعمار ديون العملاء",
+                $"{(ShowSuppliers ? "أعمار ديون الموردين" : "أعمار ديون العملاء")} — منه متأخر: {_overdueNote}",
                 new[]
                 {
                     new ExportColumn("الكود", 0.9f), new ExportColumn("الاسم", 2.2f), new ExportColumn("الهاتف", 1.2f),
-                    new ExportColumn("الرصيد", 1.1f), new ExportColumn("حالي", 1f), new ExportColumn("1-30", 1f),
-                    new ExportColumn("31-60", 1f), new ExportColumn("61-90", 1f), new ExportColumn("+90", 1f),
-                    new ExportColumn("الإجمالي", 1.2f), new ExportColumn("أقدم خانة", 1.2f)
+                    new ExportColumn("الرصيد", 1.1f, true), new ExportColumn("حالي", 1f, true), new ExportColumn("1-30", 1f, true),
+                    new ExportColumn("31-60", 1f, true), new ExportColumn("61-90", 1f, true), new ExportColumn("+90", 1f, true),
+                    new ExportColumn("الإجمالي", 1.2f, true), new ExportColumn("أقدم خانة", 1.2f)
                 },
                 rows,
+                // صف الإجماليات: «الإجمالي» في عمود الاسم، وإجمالي كل خانة تحت عمودها،
+                // وإجمالي العمود الأخير تحت «الإجمالي». نفس أرقام الكروت بالظبط.
                 new[]
                 {
-                    $"الإجمالي: {TotalLabel}", $"حالي: {CurrentLabel}", $"متأخر: {OverdueLabel}",
-                    $"أكتر من 90 يوم: {WorstLabel}"
+                    string.Empty, "الإجمالي", string.Empty, string.Empty,
+                    CurrentLabel, _days30Label, _days60Label, _days90Label, _over90Label, TotalLabel,
+                    string.Empty
                 })
         };
     }

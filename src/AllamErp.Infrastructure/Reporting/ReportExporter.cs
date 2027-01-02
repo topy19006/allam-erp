@@ -12,7 +12,35 @@ namespace AllamErp.Infrastructure.Reporting;
 /// <summary>هيدر الشركة اللي بيتطبع في كل صيغة: الاسم والعنوان والرقم الضريبي والتليفون والشعار.</summary>
 public sealed record ExportHeader(string Name, string Address, string? TaxNumber, string? Phone, string? LogoPath = null)
 {
-    public static ExportHeader Default => new("علام تكستايل", "بلبيس - الشرقية", null, null);
+    /// <summary>الترويسة اللي بتتطبع لما مفيش إعدادات شركة مقروءة (اختبارات أو أدوات بره البرنامج).</summary>
+    private static readonly ExportHeader Fallback = new("علام تكستايل", "بلبيس - الشرقية", null, null);
+
+    /// <summary>
+    /// مصدر بيانات الشركة للترويسة. البرنامج بيركّبه من إعدادات الشركة نفسها اللي الفواتير
+    /// بتقرا منها، والاختبارات بتستبدله. لما يرجّع null بنستخدم <see cref="Fallback"/>.
+    /// </summary>
+    public static Func<ExportHeader?>? Resolver { get; set; }
+
+    public static ExportHeader Default => Resolver?.Invoke() ?? Fallback;
+
+    /// <summary>
+    /// بيبني الترويسة من إعدادات الشركة: الاسم والعنوان والرقم الضريبي والتليفون.
+    /// الخانة اللي إعدادها فاضي بتفضل فاضية — مفيش رقم ضريبي أو تليفون مزيف على مستند رسمي.
+    /// لو الإعدادات كلها فاضية بيرجّع null عشان اللي بينادي يستخدم الافتراضي.
+    /// </summary>
+    public static ExportHeader? FromSettings(Func<string, string?> read)
+    {
+        var name = Clean(read(SettingKeys.CompanyName));
+        var address = Clean(read(SettingKeys.CompanyAddress));
+        var tax = Clean(read(SettingKeys.CompanyTaxNo));
+        var phone = Clean(read(SettingKeys.CompanyPhone));
+
+        if (name is null && address is null && tax is null && phone is null) return null;
+
+        return new ExportHeader(name ?? string.Empty, address ?? string.Empty, tax, phone);
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 /// <summary>عمود في تقرير: العنوان، عرضه النسبي، وهل بيتحاذى لليسار لأنه رقم.</summary>

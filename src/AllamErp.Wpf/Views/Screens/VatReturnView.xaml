@@ -80,7 +80,7 @@
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
                         <DataGridTextColumn Header="قاعدة المبيعات" Binding="{Binding SalesBase}" Width="*" />
-                        <DataGridTextColumn Header="ضريبة المخرجات" Binding="{Binding OutputVat}" Width="Auto" MinWidth="140">
+                        <DataGridTextColumn Header="ضريبة المخرجات (دفاتر)" Binding="{Binding OutputVat}" Width="Auto" MinWidth="140">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
