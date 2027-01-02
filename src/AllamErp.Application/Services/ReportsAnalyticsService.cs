@@ -11,7 +11,8 @@ namespace AllamErp.Application.Services;
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal? MarginPct,
-    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual")
+    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual",
+    decimal Undelivered = 0m, decimal CostAfterClose = 0m)
 {
     /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
     public bool CostUnrecorded => CostBasis == "unrecorded";
@@ -140,7 +141,7 @@ public sealed class ReportsAnalyticsService
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status,
-                o.Department })
+                o.Department, o.ActualCost })
             .ToListAsync(cancellationToken);
 
         // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
@@ -250,8 +251,8 @@ public sealed class ReportsAnalyticsService
         foreach (var order in orders)
         {
             var deliveredQty = delivered.TryGetValue(order.Id, out var shipped) ? shipped : 0;
-            var billedQty = deliveredQty > 0 ? deliveredQty : order.Qty;
-            var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
+            // الإيراد على المسلّم بس: أمر لسه ما اتسلّمش إيراده صفر، والفرق بيظهر في «لسه ما اتسلّمش».
+            var billedQty = deliveredQty;
             var materialsCost = RoundingPolicy.Money(materials.TryGetValue(order.Id, out var material) ? material : 0m);
             var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
             var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
@@ -267,10 +268,16 @@ public sealed class ReportsAnalyticsService
                 PrintingJobCostService.OrderShare(jobCosts[j.Id])));
             var incomplete = linkedJobs.Any(j =>
                 !jobCosts[j.Id].MaterialsActual || !jobCosts[j.Id].LaborRecorded);
-            var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
-            var profit = RoundingPolicy.Money(revenue - cost);
+            var componentsCost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
+            // التعريف الواحد: المقفول يقرا ActualCost، والمفتوح يقرا المكوّنات — نفس اللي الكارت بيقراه.
+            var figure = ProfitMath.ForOrder(order.SalePrice, deliveredQty, order.Qty, componentsCost,
+                order.ActualCost, string.Equals(order.Status, ProductionService.ClosedStatus,
+                    StringComparison.OrdinalIgnoreCase));
+            var revenue = RoundingPolicy.Money(figure.Revenue);
+            var cost = RoundingPolicy.Money(figure.Cost);
+            var profit = RoundingPolicy.Money(figure.Profit);
             // تكلفة مش مسجّلة = هامش مش معروف («—»)، مش ١٠٠٪. نفس قاعدة DepartmentOrderSources.
-            var margin = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
+            var margin = figure.MarginPct;
             var pieces = Math.Max(1, billedQty);
 
             // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
@@ -278,8 +285,6 @@ public sealed class ReportsAnalyticsService
             // ينبّهوا بدل ما يعرضوا رقم نهائي مضلّل (نفس قاعدة التكلفة التقديرية في أوامر الأقسام).
             // الأساس من التعريف الواحد: صفر تكلفة = غير مسجّل، وأمر لسه شغال = تقديري.
             // قبل كده الأمر المفتوح كان بيتعرض «فعلي» وهو لسه ما اتقفلش.
-            var figure = ProfitMath.Compute(revenue, cost, costRecorded: cost > 0m,
-                closed: string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase));
             var costBasis = figure.Basis switch
             {
                 ProfitBasis.Unrecorded => "unrecorded",
@@ -293,7 +298,8 @@ public sealed class ReportsAnalyticsService
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",
                 string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
                 billedQty, revenue, materialsCost, laborCost, wasteCost, cost, profit, margin,
-                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis));
+                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis,
+                RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose)));
         }
 
         // أوامر DTF: نفس تعريف OrderActualCostAsync — الصرف الفعلي لو موجود وإلا التقديري،

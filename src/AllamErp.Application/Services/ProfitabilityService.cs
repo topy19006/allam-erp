@@ -8,7 +8,16 @@ namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
     decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal? MarginPct,
-    string CostBasis = "actual");
+    string CostBasis = "actual", decimal Undelivered = 0m, decimal CostAfterClose = 0m)
+{
+    /// <summary>الأساس كلمة تتعرض على الشاشة: «ربح تقديري» / «ربح فعلي» / «غير مسجّل».</summary>
+    public string BasisLabel => CostBasis switch
+    {
+        "unrecorded" => "غير مسجّل",
+        "estimated" => "ربح تقديري — الأمر لسه شغال",
+        _ => "ربح فعلي"
+    };
+}
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
 
@@ -64,19 +73,24 @@ public sealed class ProfitabilityService
         var linkedPrintingCost = await LinkedPrintingCostAsync(orderId, cancellationToken);
         var delivered = await _db.DeliveryNotes.Where(d => d.ProductionOrderId == orderId)
             .SumAsync(d => d.Qty, cancellationToken);
-        var billedQty = delivered > 0 ? delivered : order.Qty;
-        var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
         // الأمر المقفول تكلفته الفعلية مثبّتة وقت الإغلاق — التقرير مايعيدش حسابها بأثر رجعي.
         var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-        var totalCost = closed && order.ActualCost > 0m
-            ? order.ActualCost
-            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
-        var profit = RoundingPolicy.Money(revenue - totalCost);
-        // تكلفة مش مسجّلة (صفر) = هامش مش معروف، مش ١٠٠٪.
-        var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+        // نفس تعريف تقرير الربح بالحرف: الإيراد على المسلّم، والمقفول يقرا ActualCost،
+        // والمفتوح يقرا المكوّنات المرحّلة. من غير التوحيد ده كان نفس الأمر المقفول
+        // بيطلع رقمين (الكارت ActualCost والتقرير مجموع المكوّنات).
+        var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
+            RoundingPolicy.Money(sewingCost + linkedPrintingCost), order.ActualCost, closed);
+        var revenue = RoundingPolicy.Money(figure.Revenue);
+        var totalCost = RoundingPolicy.Money(figure.Cost);
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
-            totalCost, profit, margin, sewing.Basis);
+            totalCost, RoundingPolicy.Money(figure.Profit), figure.MarginPct,
+            figure.Basis switch
+            {
+                ProfitBasis.Unrecorded => "unrecorded",
+                ProfitBasis.Estimated => "estimated",
+                _ => "actual"
+            }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose));
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)

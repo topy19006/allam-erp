@@ -236,6 +236,25 @@ public sealed partial class ReportBuilder
         };
     }
 
+    /// <summary>الأساس كلمة مش رقم: «فعلي» مش زي «تقديري» ومش زي «غير مسجّل».</summary>
+    private static string BasisWord(string costBasis) => costBasis switch
+    {
+        "unrecorded" => "غير مسجّل",
+        "estimated" => "تقديري",
+        _ => "فعلي"
+    };
+
+    /// <summary>اللي لسه ما اتسلّمش — إيراد متوقع مش بيع.</summary>
+    private static string UndeliveredLine(ProfitabilityReport report) =>
+        $"لسه ما اتسلّمش {Money(report.Rows.Sum(r => r.Undelivered))}";
+
+    /// <summary>تكلفة اتسجلت بعد إغلاق الأمر: الفرق اللي كان بيطلع رقمين متعارضين.</summary>
+    private static string AfterCloseLine(ProfitabilityReport report)
+    {
+        var after = report.Rows.Sum(r => r.CostAfterClose);
+        return after > 0m ? $"تكلفة اتسجلت بعد الإغلاق: +{Money(after)}" : string.Empty;
+    }
+
     private sealed record AgingTable(IReadOnlyList<IReadOnlyList<string>> Rows, decimal Total, decimal Overdue);
 
     /// <summary>أعمار ديون العملاء: كل فاتورة غير مسددة بالكامل بتتحسب على شريحة تأخرها.</summary>
@@ -329,7 +348,7 @@ public sealed partial class ReportBuilder
             Money(r.Labor), Money(r.Waste),
             r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost), Money(r.Profit),
             r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct),
-            Money(r.ProfitPerPiece)
+            Money(r.ProfitPerPiece), BasisWord(r.CostBasis), Money(r.Undelivered)
         }).ToList();
 
         var unrecorded = report.Rows.Count(r => r.CostBasis == "unrecorded");
@@ -337,17 +356,19 @@ public sealed partial class ReportBuilder
             ? new[]
             {
                 $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}",
-                $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
+                $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة",
+                UndeliveredLine(report), AfterCloseLine(report)
             }
             : new[]
             {
-                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}"
+                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}",
+                UndeliveredLine(report), AfterCloseLine(report)
             };
 
         return new[]
         {
             Section("ربح أوامر التشغيل",
-                new[] { ("الأمر", 1.2f, false), ("العميل", 1.8f, false), ("الكمية", 0.8f, true), ("الإيراد", 1f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1f, true), ("الربح", 1f, true), ("النسبة", 0.8f, true), ("ربح القطعة", 1f, true) },
+                new[] { ("الأمر", 1.2f, false), ("العميل", 1.8f, false), ("الكمية", 0.8f, true), ("الإيراد", 1f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1f, true), ("الربح", 1f, true), ("النسبة", 0.8f, true), ("ربح القطعة", 1f, true), ("الأساس", 1.1f, false), ("لسه ما اتسلّمش", 1.1f, true) },
                 rows,
                 footers)
         };
