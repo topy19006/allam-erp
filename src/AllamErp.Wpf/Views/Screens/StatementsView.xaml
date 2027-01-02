@@ -100,7 +100,7 @@
                             </DataGridTextColumn>
                             <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -128,7 +128,7 @@
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -156,7 +156,7 @@
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -189,7 +189,7 @@
                             <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                             <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -257,7 +257,7 @@
                                 <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="300" />
                                 <DataGridTextColumn Binding="{Binding Amount}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="150" />
                                 <DataGridTextColumn Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
