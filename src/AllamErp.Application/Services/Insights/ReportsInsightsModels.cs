@@ -75,7 +75,10 @@ public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierA
 
 public sealed record OrderActualCostRow(string OrderNumber, string Customer, string? Product, int Qty, int DeliveredQty,
     decimal MaterialCost, decimal LabourCost, decimal PrintingCost, decimal WasteCost, decimal ActualTotal,
-    decimal ActualPerPiece, decimal EstimatedPerPiece, decimal SalePerPiece, decimal MarginPct,
+    // null = مفيش قطعة مسلَّمة نتقسم عليها ⇒ الرقم **مجهول**، مش صفر ومش قسمة على المطلوب.
+    decimal? ActualPerPiece, decimal EstimatedPerPiece,
+    // null = مفيش إنتاج/تسليم نتقسم عليه (أوامر DTF قبل الإنتاج) ⇒ سعر القطعة مجهول.
+    decimal? SalePerPiece, decimal? MarginPct,
     // true = الرقم ده فيه جزء تقديري (خامات من غير سند صرف فعلي أو عمالة مش مسجّلة).
     // التقرير لازم يعلّم الصف، وإلا «فعلي» بيبقى اسم مش حقيقة.
     bool CostIncomplete = false,
@@ -85,25 +88,30 @@ public sealed record OrderActualCostRow(string OrderNumber, string Customer, str
 {
     public string CostBasisNote => CostMissing ? "مفيش تكلفة مسجّلة" : CostIncomplete ? "فيه تقديري" : "فعلي";
 
-    public decimal VariancePct => EstimatedPerPiece == 0m
-        ? 0m
-        : Math.Round((ActualPerPiece - EstimatedPerPiece) / EstimatedPerPiece * 100m, 1, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// الفرق بين الفعلي والمقدّر. null لما الفعلي مجهول (مفيش تسليم) أو مفيش تقدير —
+    /// مقارنة تنبؤ بتقدير ونسبة واثقة مبنية على ولا حاجة أسوأ من الفراغ.
+    /// </summary>
+    public decimal? VariancePct => ActualPerPiece is decimal actual && EstimatedPerPiece > 0m
+        ? Math.Round((actual - EstimatedPerPiece) / EstimatedPerPiece * 100m, 1, MidpointRounding.AwayFromZero)
+        : null;
 }
 
 public sealed record OrderActualCostReport(DateOnly From, DateOnly To, IReadOnlyList<OrderActualCostRow> Rows)
 {
     public decimal TotalActual => Rows.Sum(r => r.ActualTotal);
+
     /// <summary>
-    /// متوسط تكلفة القطعة: على المسلَّم، وبالكمية المخططة لو مفيش تسليم مسجّل — نفس القاعدة
-    /// اللي كل صف بيستخدمها. القسمة على صفر كانت بتطلّع 0.00 جنب إجمالي تكلفة كبير.
+    /// متوسط تكلفة القطعة = إجمالي التكلفة ÷ **المسلَّم**. مفيش تسليم ⇒ null («—»)،
+    /// مش صفر ومش قسمة على الكمية المخططة: القسمة على المطلوب بتجاوب على سؤال تاني
+    /// («لو سلّمت كل المطلوب») وبتعرضها كأنها تكلفة فعلية.
     /// </summary>
-    public decimal AvgPerPiece
+    public decimal? AvgPerPiece
     {
         get
         {
             var delivered = Rows.Sum(r => r.DeliveredQty);
-            var denominator = delivered > 0 ? delivered : Rows.Sum(r => r.Qty);
-            return denominator <= 0 ? 0m : Math.Round(TotalActual / denominator, 2, MidpointRounding.AwayFromZero);
+            return delivered <= 0 ? null : Math.Round(TotalActual / delivered, 2, MidpointRounding.AwayFromZero);
         }
     }
 }

@@ -188,7 +188,7 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("أداء الأقسام جنب بعض",
-                new[] { ("القسم", 1.6f, false), ("أوامر", 0.8f, true), ("كمية", 0.9f, true), ("تكلفة القطعة", 1.1f, true), ("هالك", 0.8f, true), ("كفاءة", 0.8f, true), ("متأخر", 0.8f, true), ("إيراد", 1.2f, true), ("هامش", 0.8f, true) },
+                new[] { ("القسم", 1.6f, false), ("أوامر", 0.8f, true), ("كمية", 0.9f, true), ("تكلفة القطعة (على المطلوب)", 1.1f, true), ("هالك", 0.8f, true), ("كفاءة", 0.8f, true), ("متأخر", 0.8f, true), ("إيراد", 1.2f, true), ("هامش", 0.8f, true) },
                 OrEmpty(rows, 9))
         };
     }

@@ -29,8 +29,13 @@ public sealed class ReportOrderActualCostViewModel : InsightTableViewModel
         var rows = _data.Rows.Select(r => new[]
         {
             r.OrderNumber, r.Customer, r.Product ?? "—", Quantity(r.Qty), Quantity(r.DeliveredQty), Money(r.MaterialCost),
-            Money(r.LabourCost), Money(r.PrintingCost), Money(r.WasteCost), Money(r.ActualPerPiece),
-            Money(r.EstimatedPerPiece), Percent(r.VariancePct), Money(r.SalePerPiece), Percent(r.MarginPct),
+            Money(r.LabourCost), Money(r.PrintingCost), Money(r.WasteCost),
+            // «—» مش 0.00: مفيش قطعة مسلَّمة نتقسم عليها، فالرقم مجهول مش صفر.
+            r.ActualPerPiece is decimal perPiece ? Money(perPiece) : "—",
+            Money(r.EstimatedPerPiece),
+            r.VariancePct is decimal variance ? Percent(variance) : "—",
+            r.SalePerPiece is decimal sale ? Money(sale) : "—",
+            r.MarginPct is decimal margin ? Percent(margin) : "—",
             r.CostBasisNote
         }).ToList();
         return (new[]
@@ -43,11 +48,13 @@ public sealed class ReportOrderActualCostViewModel : InsightTableViewModel
     protected override async Task<IReadOnlyList<KpiCard>> BuildCardsAsync()
     {
         _data ??= await _service.OrderActualCostAsync(From, To);
-        var over = _data.Rows.Count(r => r.VariancePct > 0m);
+        // الصفوف اللي فعليها مجهول مش «فوق المقدّر» — بتتعدّ بس لما الفرق يبقى مقيس.
+        var over = _data.Rows.Count(r => r.VariancePct is decimal variance && variance > 0m);
         return new[]
         {
             new KpiCard("إجمالي التكلفة الفعلية", Money(_data.TotalActual)),
-            new KpiCard("متوسط تكلفة القطعة", Money(_data.AvgPerPiece)),
+            new KpiCard("متوسط تكلفة القطعة",
+                _data.AvgPerPiece is decimal avg ? Money(avg) : "—"),
             new KpiCard("أوامر فوق المقدّر", Number(over), over > 0 ? "danger" : "good"),
             new KpiCard("أوامر في التقرير", Number(_data.Rows.Count))
         };

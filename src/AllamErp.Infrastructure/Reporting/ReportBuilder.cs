@@ -52,6 +52,9 @@ public sealed partial class ReportBuilder
     /// <summary>نسبة مش معروفة (هامش تكلفته مش مسجّلة) بتتطبع «—» مش ٠٪.</summary>
     internal static string Pct(decimal? value) => value is { } pct ? Pct(pct) : "—";
 
+    /// <summary>«—» لما الرقم مجهول — نفس قاعدة Pct: صفر مش بديل للمجهول.</summary>
+    internal static string Money(decimal? value) => value is { } amount ? Money(amount) : "—";
+
     /// <summary>أقسام التقرير كاملة — للتصدير والطباعة.</summary>
     public Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default) =>
