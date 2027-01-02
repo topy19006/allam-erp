@@ -1,0 +1,214 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using AllamErp.Application.Services;
+using AllamErp.Application.Services.Insights;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Integrations;
+using AllamErp.Infrastructure.Persistence;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AllamErp.Application.Tests;
+
+/// <summary>
+/// محور الفلوس: أي رقم فلوس بيتجمع من أكتر من مستند لازم يكون بالعملة الأساسية، والهامش
+/// اللي تكلفته مش مسجّلة بيتعرض «—» مش ١٠٠٪.
+///
+/// الاختبارات دي بتقيس المواضع اللي كانت بتجمع مبلغ المستند بعملته (Total) جنب أرقام
+/// بالجنيه، فكانت بتخلط عملات بصمت — عكس القاعدة المكتوبة في CurrencyService.BaseOf
+/// وInvoicePaymentLedger («المصدر الوحيد للحقيقة»).
+/// </summary>
+public sealed class MoneyAxisAuditTests : IDisposable
+{
+    private readonly string _databasePath =
+        Path.Combine(Path.GetTempPath(), $"allam-money-{Guid.NewGuid():N}.db");
+    private readonly ServiceProvider _provider;
+
+    // النهاردة من الساعة الحقيقية: الخدمات بتقرا _clock.Today بتاعها، فالتواريخ لازم تكون
+    // نسبة لليوم الفعلي مش تاريخ ثابت.
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Now);
+
+    public MoneyAxisAuditTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={_databasePath}");
+        services.AddAllamErpIntegrations();
+        _provider = services.BuildServiceProvider();
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        try { File.Delete(_databasePath); } catch { /* ملف مؤقت */ }
+    }
+
+    private static Invoice UsdInvoice(int customerId, string number, decimal documentTotal, decimal fxRate,
+        DateOnly dueDate, decimal paidAmount = 0m, string status = InvoiceStatus.Issued) => new()
+    {
+        InvoiceNumber = number,
+        CustomerId = customerId,
+        InvoiceDate = Today.AddDays(-30),
+        DueDate = dueDate,
+        Status = status,
+        CurrencyCode = "USD",
+        FxRate = fxRate,
+        Subtotal = documentTotal,
+        Total = documentTotal,
+        BaseTotal = documentTotal * fxRate,
+        PaidAmount = paidAmount
+    };
+
+    private static Invoice EgpInvoice(int customerId, string number, decimal total, DateOnly dueDate) => new()
+    {
+        InvoiceNumber = number,
+        CustomerId = customerId,
+        InvoiceDate = Today.AddDays(-30),
+        DueDate = dueDate,
+        Status = InvoiceStatus.Issued,
+        CurrencyCode = CurrencyCodes.Base,
+        FxRate = 1m,
+        Subtotal = total,
+        Total = total,
+        BaseTotal = total
+    };
+
+    private static async Task<Customer> SeedCustomerAsync(AppDbContext db, string code)
+    {
+        var customer = new Customer { Code = code, Name = "عميل " + code, CreatedAt = DateTime.UtcNow };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+        return customer;
+    }
+
+    [Fact]
+    public async Task Cash_forecast_counts_a_foreign_invoice_in_base_currency()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-CF");
+        // ١٠٠ دولار × ٥٠ = ٥٠٠٠ جنيه مستحقة الأسبوع الجاي.
+        db.Invoices.Add(UsdInvoice(customer.Id, "INV-USD-CF", 100m, 50m, Today.AddDays(1)));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var reports = scope.ServiceProvider.GetRequiredService<ReportsInsightsService>();
+        var forecast = await reports.CashForecastAsync(Today, 4);
+
+        forecast.TotalIn.Should().Be(5000m,
+            "الداخل المتوقع = ١٠٠ دولار × ٥٠؛ الجمع بعملة المستند كان بيطلّع ١٠٠");
+        forecast.Weeks[0].ReceivablesIn.Should().Be(5000m);
+    }
+
+    [Fact]
+    public async Task Credit_standing_overdue_is_in_base_currency()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-CR");
+        // متأخرة ١٠ أيام: ١٠٠ دولار × ٥٠ = ٥٠٠٠ جنيه.
+        db.Invoices.Add(UsdInvoice(customer.Id, "INV-USD-CR", 100m, 50m, Today.AddDays(-10)));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var standing = await sales.CreditStandingAsync(customer.Id, Today);
+
+        standing.Should().NotBeNull();
+        standing!.Overdue.Should().Be(5000m,
+            "المتأخر بالجنيه = ١٠٠ × ٥٠؛ الجمع بعملة المستند كان بيطلّع ١٠٠");
+        standing.Blocked.Should().BeTrue("عميل متأخر بمبلغ حقيقي لازم يوقف البيع عليه");
+    }
+
+    [Fact]
+    public async Task Party_balance_reconciliation_converts_voucher_allocations_to_base()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-PB");
+        var invoice = UsdInvoice(customer.Id, "INV-USD-PB", 100m, 50m, Today.AddDays(15));
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+
+        // سند قبض بالدولار سدّد الفاتورة كلها: ١٠٠ دولار × ٥٠ = ٥٠٠٠ جنيه.
+        var voucher = new Voucher
+        {
+            VoucherNumber = "RCV-USD-1",
+            VoucherType = "receipt",
+            CashBoxId = 1,
+            PartyType = "customer",
+            PartyId = customer.Id,
+            Amount = 100m,
+            CurrencyCode = "USD",
+            FxRate = 50m,
+            BaseAmount = 5000m,
+            VoucherDate = Today.AddDays(-1),
+            Status = "posted",
+            CreatedAt = DateTime.UtcNow
+        };
+        voucher.Allocations.Add(new VoucherAllocation { TargetType = "invoice", TargetId = invoice.Id, Amount = 100m });
+        db.Vouchers.Add(voucher);
+        await db.SaveChangesAsync();
+
+        customer.Balance = 0m;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var reconciliation = scope.ServiceProvider.GetRequiredService<AccountingReconciliationService>();
+        var rows = await reconciliation.PartyBalancesAsync();
+
+        var row = rows.Single(r => r.Kind == "customer" && r.Id == customer.Id);
+        row.Difference.Should().Be(0m,
+            "الفاتورة ٥٠٠٠ جنيه والسند سدّد ٥٠٠٠ جنيه: مفيش فرق. التخصيص بعملة السند (١٠٠) كان بيطلّع فرق وهمي ٤٩٠٠");
+        row.IsMatched.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Invoice_profit_is_in_base_currency_and_missing_cost_is_not_a_100_percent_margin()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-PR");
+
+        // فاتورة دولار: إيراد ٥٠٠٠ جنيه، تكلفة ٢٥٠٠ جنيه (WAC بالجنيه).
+        var usd = UsdInvoice(customer.Id, "INV-USD-PR", 100m, 50m, Today.AddDays(15));
+        usd.CogsAmount = 2500m;
+        usd.CogsPosted = true;
+        db.Invoices.Add(usd);
+
+        // فاتورة جنيه تكلفتها ما اتسجلتش: الهامش لازم يبقى «—» مش ١٠٠٪.
+        var noCost = EgpInvoice(customer.Id, "INV-EGP-PR", 1000m, Today.AddDays(15));
+        noCost.CogsPosted = false;
+        db.Invoices.Add(noCost);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var costing = scope.ServiceProvider.GetRequiredService<InvoiceCostingService>();
+        var rows = await costing.GrossProfitAsync(Today.AddDays(-60), Today);
+
+        var usdRow = rows.Single(r => r.Number == "INV-USD-PR");
+        usdRow.NetSales.Should().Be(5000m, "الإيراد بالجنيه: ١٠٠ × ٥٠ — مش ١٠٠");
+        usdRow.GrossProfit.Should().Be(2500m);
+        usdRow.MarginPct.Should().Be(50m);
+
+        var noCostRow = rows.Single(r => r.Number == "INV-EGP-PR");
+        noCostRow.MarginPct.Should().BeNull("تكلفة غير مسجّلة = «—»، مش ربح ١٠٠٪");
+    }
+}
