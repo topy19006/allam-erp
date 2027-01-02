@@ -7,6 +7,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -480,5 +481,6 @@
                 </StackPanel>
             </Border>
         </Border>
+        </ScrollViewer>
     </Grid>
 </UserControl>
