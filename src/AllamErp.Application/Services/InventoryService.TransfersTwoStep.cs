@@ -221,7 +221,7 @@ public sealed partial class InventoryService
 
             foreach (var share in shares)
             {
-                DateOnly? expiry = DateOnly.TryParse(share.ExpiryDate, out var parsed) ? parsed : null;
+                DateOnly? expiry = ArabicInput.TryDate(share.ExpiryDate, out var parsed) ? parsed : null;
                 _db.ItemBatches.Add(new ItemBatch
                 {
                     ItemId = line.ItemId,

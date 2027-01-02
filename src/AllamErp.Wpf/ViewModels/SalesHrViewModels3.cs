@@ -582,7 +582,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
         BeginLoadVisual();
     try
     {
-        if (SelectedRep.Key == 0 || !DateOnly.TryParse(WorkDate, out var date)) return;
+        if (SelectedRep.Key == 0 || !ArabicInput.TryDate(WorkDate, out var date)) return;
 
         var reconciliation = await _sales.FieldDayReconciliationAsync(SelectedRep.Key, date);
         if (reconciliation is null) return;
@@ -618,7 +618,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(WorkDate, out var date))
+        if (!ArabicInput.TryDate(WorkDate, out var date))
         {
             Show("التاريخ لازم يكون بصيغة يوم/شهر/سنة");
             return;

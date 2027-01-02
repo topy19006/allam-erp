@@ -374,7 +374,7 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
             return;
         }
 
-        DateOnly? next = DateOnly.TryParse(NextFollowUp, out var parsed) ? parsed : null;
+        DateOnly? next = ArabicInput.TryDate(NextFollowUp, out var parsed) ? parsed : null;
         var result = await _sales.UpdateQuoteFollowUpAsync(Selected.Id, Status, next, LostReason);
         Show(result.IsFailure ? result.Error.Message : "تم تحديث حالة العرض");
         if (result.IsSuccess) await LoadAsync();
@@ -389,7 +389,7 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(DueDate, out var due))
+        if (!ArabicInput.TryDate(DueDate, out var due))
         {
             Show("تاريخ التسليم لازم يكون بصيغة يوم/شهر/سنة");
             return;
