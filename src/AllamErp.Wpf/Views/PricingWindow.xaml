@@ -4,10 +4,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="أسعار الترخيص" Height="720" Width="1080"
         WindowStartupLocation="CenterOwner"
+        FocusManager.FocusedElement="{Binding ElementName=DialogRoot}"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
         Background="{DynamicResource BackgroundBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+    <!-- التركيز على الحاوية: أول زر في النافذة «اطلب على واتساب»، وEnter بعد الفتح
+         كان بيطلّع بره البرنامج. -->
+    <ScrollViewer x:Name="DialogRoot" Focusable="True" IsTabStop="False" FocusVisualStyle="{x:Null}"
+                  VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel>
             <TextBlock Text="أسعار الترخيص" Style="{StaticResource PageTitle}" />
             <TextBlock Text="كل الخطط بتفتح البرنامج كامل · الفرق في المدة بس · الأسعار قبل ضريبة 14%"
