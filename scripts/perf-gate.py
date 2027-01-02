@@ -110,6 +110,8 @@ def load_baseline():
         return {}
     out = {}
     for k, v in raw.items():
+        if k.startswith("_"):
+            continue  # ملاحظات الملف (_note) مش شاشات
         key = tuple(k.split("|", 1))
         if isinstance(v, dict):
             out[key] = (float(v["ms"]), float(v["peakMb"]) if v.get("peakMb") is not None else None)
