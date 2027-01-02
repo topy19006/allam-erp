@@ -1,0 +1,15 @@
+﻿# window: علام تكستايل — تسجيل الدخول 1040x660
+# notrendered: 0
+# zeroheight: 0
+604,49	9.7	9.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	ع	onscreen	18.3
+570,43	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل	onscreen	18.3
+472,61	61.3	61.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP	onscreen	12.1
+846,240	108	107.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	44	كل المطبعة في شاشة واحدة.	onscreen	108
+846,364	52	30.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أوامر\u060C مخزون\u060C تسعير السلك سكرين\u060C طباعة وخياطة وحسابات \u2014 بأرقام مظبوطة ولوحة واحدة بتتحرك خطوة بخطوة.	onscreen	52
+647,572	175	175	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نظام إدارة متكامل لمصانع الملابس	onscreen	13.4
+388,149	348	52.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	أول تشغيل	onscreen	12.2
+388,169	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	عيّن كلمة سر المدير	onscreen	26.8
+388,204	30	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	البرنامج بيتسلّم من غير كلمة سر معروفة. اكتب كلمة سر قوية للمدير\u060C وهي اللي هتدخل بيها من دلوقتي.	onscreen	30
+388,260	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كلمة السر الجديدة	onscreen	13.4
+388,339	13.4	13.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تأكيد كلمة السر	onscreen	13.4
+243,442	58.6	58.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ وابدأ	onscreen	15.2

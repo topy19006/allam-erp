@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Login",
+    "Theme": "light",
+    "File": "shots\\login-serial-v1\\Login-light-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  },
+  {
+    "Screen": "Activation",
+    "Theme": "light",
+    "File": "shots\\login-serial-v1\\Activation-light-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  }
+]
