@@ -16,6 +16,28 @@ on:
       - "src/AllamErp.Application/Services/DataIntegrityService*.cs"
       - ".github/workflows/data-integrity.yml"
 
+  # البوابة دي كانت بتشتغل على فروع integrity/* وworkflow_dispatch بس — يعني عمليًا معطّلة:
+  # أي PR بيلمس النسخ/الاستعادة/القاعدة/الترقية كان بيمشي من غيرها، وmain كمان.
+  # وهي اللي مسكت إن «الاستعادة ماكانتش بتستعيد» أصلًا.
+  # مش على كل PR (الرانر تقيل): PRs اللي بتلمس ملفات الخطر دي، وليلة واحدة كل يوم على main.
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**/*Backup*.cs"
+      - "src/**/*Restore*.cs"
+      - "src/**/*Database*.cs"
+      - "src/**/*Migration*.cs"
+      - "src/**/Migrations/**"
+      - "src/**/Backup/**"
+      - "src/**/Persistence/**"
+      - "src/**/Security/**"
+      - "tools/Allam.DataIntegrity/**"
+      - "tools/Allam.ReportsBench/**"
+      - "src/AllamErp.Application/Services/DataIntegrityService*.cs"
+      - ".github/workflows/data-integrity.yml"
+  schedule:
+    - cron: "0 2 * * *"
+
 permissions:
   contents: write
 
