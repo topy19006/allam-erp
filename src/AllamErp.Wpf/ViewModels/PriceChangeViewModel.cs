@@ -29,6 +29,17 @@ public sealed partial class PriceItemRow : ObservableObject
     public decimal SalePrice { get; }
     public decimal AvgCost { get; }
 
+    /// <summary>
+    /// سعر بيع أقل من التكلفة: الشاشة دي بالظبط المفروض تكشف ده، وكانت بتعرض الصف عادي.
+    /// FG-125 بتبيع 231.00 وتكلفتها 410.00 — خسارة 179 للقطعة، ومفيش أي علامة على الصف.
+    /// </summary>
+    public bool IsBelowCost => AvgCost > 0m && SalePrice < AvgCost;
+
+    public string BelowCostLabel => !IsBelowCost
+        ? string.Empty
+        // الرقم مع العلامة: «تحت التكلفة» لوحدها بتقول إن فيه مشكلة ومش بتقول قد إيه.
+        : $"تحت التكلفة (−{(AvgCost - SalePrice).ToString("N2", CultureInfo.InvariantCulture)})";
+
     public string SaleLabel => SalePrice.ToString("N2", CultureInfo.InvariantCulture);
     public string CostLabel => AvgCost.ToString("N2", CultureInfo.InvariantCulture);
 
