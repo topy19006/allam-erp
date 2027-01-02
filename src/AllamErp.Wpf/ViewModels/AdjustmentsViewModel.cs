@@ -30,7 +30,13 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
 
     public ObservableCollection<AdjustmentEmployeeOption> Employees { get; } = new();
     public ObservableCollection<AdjustmentRow> Rows { get; } = new();
-    public ObservableCollection<string> Kinds { get; } = new() { "bonus", "penalty" };
+    // العناصر صفوف فيها المفتاح والنص العربي: البحث بالكتابة بيدوّر في «مكافأة» و«جزاء»
+    // اللي على الشاشة، مش في "bonus"/"penalty".
+    public ObservableCollection<LabeledOption> Kinds { get; } = new()
+    {
+        new("bonus", Converters.StatusToArabicConverter.Translate("bonus")),
+        new("penalty", Converters.StatusToArabicConverter.Translate("penalty"))
+    };
 
     [ObservableProperty] private AdjustmentEmployeeOption? selectedEmployee;
     [ObservableProperty] private string selectedKind = "bonus";
