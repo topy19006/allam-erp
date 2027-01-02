@@ -1,0 +1,10 @@
+# شاشات فيها قايمة ومفيش «حالة فاضية» — كل سطر: الشاشة.xaml|السبب
+# سطر هنا معناه «عرفناها وقررنا نسيبها لسبب» — مش «مش عيب». شيل السطر لما تصلح الشاشة.
+# البوابة (--gate) بتفشل على أي شاشة جديدة مش موجودة هنا.
+DeviceSettingsView.xaml|ItemsSource الوحيد (PaperSizes) على ComboBox — قايمة اختيار، مش شبكة بيانات
+DtfOrderView.xaml|StageWorkers/Customers/ModeOptions مصادر ComboBox؛ Designs/CostLines سطور فورم أمر جديد بتبدأ فاضية وبتزيد بزر «أضف»
+FirstRunImportView.xaml|Steps خطوات المعالج (ثابتة)، وErrors فاضية = الحالة السليمة للاستيراد
+JournalEntryView.xaml|Lines سطور قيد جديد بتزيد بزر «إضافة سطر» (الحالة الخاصة اللي الأب حددها)، وAccounts مصدر ComboBox
+SewingOrderFormView.xaml|Customers/Modes مصادر ComboBox؛ StageRows/MarginRows سطور فورم أمر جديد بتبدأ فاضية
+SilkCalculatorView.xaml|Customers/QuoteMargins مصادر ComboBox — مفيش قايمة بيانات في الشاشة
+SilkOrderFormView.xaml|Customers/ModeOptions مصادر ComboBox؛ Colors/Sizes/Ladder/Lines/ColorCosts/ScreenCosts سطور فورم أمر جديد بتبدأ فاضية

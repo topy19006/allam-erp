@@ -303,7 +303,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject, A
     partial void OnSelectedCustomerChanged(CustodyPickOption? value)
     {
         if (value is null || _suppressReload) return;
-        _ = ReloadCustomerAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadCustomerAsync(), "CustomerFabricCustodyView");
     }
 
     /// <summary>تحميل عميل جديد من اختيار المستخدم — بنفس القفل عشان مايتزاحمش مع تحميل شغال.</summary>

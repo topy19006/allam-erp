@@ -370,7 +370,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject, AllamErp.W
 
     partial void OnSelectedPartyChanged(PartyPick? value)
     {
-        if (!_loading) _ = RefreshAsync();
+        if (!_loading) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(PartyProfileViewModel));
     }
 
     private async Task RefreshAsync()

@@ -175,7 +175,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
 
     partial void OnSelectedReportChanged(ReportKind? value)
     {
-        if (value is not null) _ = RefreshAsync();
+        if (value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(StockReportsViewModel));
     }
 
     [RelayCommand]

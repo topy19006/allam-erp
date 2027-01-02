@@ -294,27 +294,27 @@ public sealed partial class PurchasesViewModel : ObservableObject
     partial void OnSearchTextChanged(string value)
     {
         UiState.Set("purchases.search", value);
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PurchasesView");
     }
 
-    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnStatusFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PurchasesView");
 
     partial void OnSupplierFilterChanged(SupplierFilterOption? value)
     {
         if (_suppressSupplierReload) return;
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PurchasesView");
     }
 
     partial void OnFromDateChanged(string value)
     {
         UiState.Set("purchases.from", value);
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PurchasesView");
     }
 
     partial void OnToDateChanged(string value)
     {
         UiState.Set("purchases.to", value);
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PurchasesView");
     }
 
     private async Task ReloadAsync()

@@ -168,7 +168,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
 
     partial void OnSelectedOrderChanged(DistributionOrderOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(ProductionDistributionViewModel));
     }
 
     /// <summary>إفلات كارت عامل على مرحلة = ربط العامل بالمرحلة بسعرها الافتراضي.</summary>
