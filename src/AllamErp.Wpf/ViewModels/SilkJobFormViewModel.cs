@@ -660,6 +660,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
         HasMessage = true;
     }
 
+    [RelayCommand]
     private async Task SaveAsync()
     {
         TitleInvalid = false;
