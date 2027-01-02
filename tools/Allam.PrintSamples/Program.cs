@@ -63,9 +63,9 @@ Save("03-توزيع-عمل.pdf", ProductionPrints.WorkDistribution(new Distribut
 // ٤) ملصقات أصناف — كود + اسم + سعر بكسور
 Save("04-ملصقات.pdf", ItemLabelDocument.Build(new[]
 {
-    new ItemLabelModel("TS-1001", "تيشيرت قطن رجالي", "قطعة", 240, 185.00m),
-    new ItemLabelModel("HD-2001", "هودي رجالي", "قطعة", 95, 420.50m),
-    new ItemLabelModel("PL-3001", "بنطلون جينز", "قطعة", 60, 550.00m)
+    new ItemLabelModel("TS-1001", "تيشيرت قطن رجالي", "قطعة", 240),
+    new ItemLabelModel("HD-2001", "هودي رجالي", "قطعة", 95),
+    new ItemLabelModel("PL-3001", "بنطلون جينز", "قطعة", 60)
 }));
 
 
