@@ -15,6 +15,8 @@ cosmetic trim.
 
 Usage:
     python scripts/text-clip-audit.py shots/qa1280covB
+    python scripts/text-clip-audit.py audit/shots --gate      # بوابة: الجديد بس فوق حد معنوي
+    python scripts/text-clip-audit.py audit/shots --write-baseline
     python scripts/text-clip-audit.py shots/qa1280covB --numbers-only
     python scripts/text-clip-audit.py shots/qa1280covB --limit 40
     python scripts/text-clip-audit.py --selftest
@@ -29,7 +31,14 @@ except Exception:
     pass
 
 COLUMNS = 9
-NUMBER = re.compile(r"^[\s(]*[-+]?[\d,.\u00A0\u066B\u066C]+%?[)\s]*$")
+NUMBER = re.compile(r"^[\s(]*[-+]?(?=[\d,.\u00A0\u066B\u066C]*\d)[\d,.\u00A0\u066B\u066C]+%?[)\s]*$")
+DATE = re.compile(r"^\s*\d{1,4}[/\-]\d{1,2}[/\-]\d{1,4}\s*$")
+
+# البوابة: قص معنوي = بيخفي أكتر من ٥٪ من النص، أو بيقطع رقم/تاريخ (رقم مقصوص = رقم غلط).
+# القص ١–٣px على فاصلة أو نقطة جوّه رقم الـKPI المتقسّم على كذا TextBlock مش عيب للمستخدم.
+MEANINGFUL_RATIO = 0.05
+MIN_OVERFLOW_PX = 4  # أقل من كده قص جليف (فاصلة/نقطة) مش باين للمستخدم
+BASELINE_NAME = "text-clip-baseline.txt"
 
 
 def parse(path):
@@ -91,6 +100,71 @@ def visible_part(row):
     if row["dir"] == "RightToLeft":
         return "…" + text[-count:]
     return text[:count] + "…"
+
+
+def meaningful(row):
+    """القص اللي يستاهل يفشل البوابة: ٤px أو أكتر، ورقم/تاريخ أو فوق ٥٪ من النص."""
+    if row["overflow"] < MIN_OVERFLOW_PX or not row["onscreen"]:
+        return False
+    text = row["text"].strip()
+    if NUMBER.match(text) or DATE.match(text):
+        return True
+    natural = row["natural"]
+    return natural > 0 and (row["overflow"] / natural) > MEANINGFUL_RATIO
+
+
+def baseline_key(row):
+    """مفتاح ثابت عبر الجولات: الشاشة + النص + الوحدة (القياس بالبكسل بيتغيّر مع الخط)."""
+    return f'{row["file"].replace(".text.txt", "")}|{row["text"]}|{row["unit"] or "w"}'
+
+
+def load_baseline(path):
+    if not path.exists():
+        return set()
+    keys = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        keys.add(line)
+    return keys
+
+
+def gate(folder, baseline_path):
+    """يفشل على الجديد بس: أي قص معنوي مش مسجّل في الـbaseline."""
+    root = pathlib.Path(folder)
+    files = sorted(root.rglob("*.text.txt"))
+    if not files:
+        print(f"مفيش ملفات .text.txt في {folder} — البوابة مش بتقدر تحكم من غير dumps.")
+        return 2
+
+    rows = [row for path in files for row in parse(path) if meaningful(row)]
+    known = load_baseline(baseline_path)
+    new = [row for row in rows if baseline_key(row) not in known]
+
+    print(f"ملفات: {len(files)} · قص معنوي: {len(rows)} · في الـbaseline: {len(known)} · جديد: {len(new)}")
+    if new:
+        print()
+        print("قص جديد مش في الـbaseline (صلّحه أو سجّله بـ--write-baseline بسبب مكتوب):")
+        for row in sorted(new, key=lambda r: -r["overflow"]):
+            name = row["file"].replace(".text.txt", "")
+            print(f"  {name} | {row['text'][:40]} | ناقص {row['overflow']:.0f}{row['unit']} "
+                  f"من {row['natural']:.0f} | بيظهر {visible_part(row)[:24]}")
+    return 1 if new else 0
+
+
+def write_baseline(folder, baseline_path):
+    root = pathlib.Path(folder)
+    rows = [row for path in sorted(root.rglob("*.text.txt")) for row in parse(path) if meaningful(row)]
+    keys = sorted({baseline_key(row) for row in rows})
+    header = [
+        "# قص معنوي مقبول مؤقتًا — كل سطر: الشاشة|النص|الوحدة",
+        "# البوابة (--gate) بتفشل على أي قص معنوي جديد مش موجود هنا.",
+        "# سطر هنا معناه «عرفناه وقررنا نسيبها» — مش «مش عيب». شيل السطر لما تصلح الشاشة.",
+    ]
+    baseline_path.write_text("\n".join(header + keys) + "\n", encoding="utf-8")
+    print(f"كتبت {len(keys)} سطر في {baseline_path}")
+    return 0
 
 
 def report(folder, numbers_only=False, limit=0):
@@ -185,6 +259,26 @@ def selftest():
     else:
         print(f"ok   visible_part -> {tail}")
 
+    # البوابة: القص التافه مش عيب، والرقم/التاريخ المقصوص عيب مهما كان صغير
+    cases = [
+        ("قص ١px على فاصلة لوحدها", ",", 8, 9, False),
+        ("قص ١px على رقم كامل", "12,396,595,509.00", 111, 112, False),
+        ("قص ٣px على رقم (تحت حد ٤px)", "0.00", 67, 70, False),
+        ("قص ٦px على رقم", "0.00", 64, 70, True),
+        ("قص ٣px على نص طويل", "شركة النيل للملابس والمطابع", 300, 303, False),
+        ("قص ٢٠٪ من نص", "شركة النيل للملابس", 80, 100, True),
+        ("تاريخ مقصوص", "02/01/2027", 50, 69, True),
+    ]
+    for name, text, actual, natural, expect in cases:
+        row = {"text": text, "actual": actual, "natural": natural, "overflow": max(0, natural - actual),
+               "unit": "w", "onscreen": True}
+        got = meaningful(row)
+        if got != expect:
+            print(f"FAIL meaningful({name}): {got} expected {expect}")
+            ok = False
+        else:
+            print(f"ok   meaningful({name})")
+
     print("النتيجة:", "سليم" if ok else "فيه فشل")
     return 0 if ok else 1
 
@@ -193,6 +287,16 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:]]
     if "--selftest" in args:
         sys.exit(selftest())
+
+    if "--gate" in args or "--write-baseline" in args:
+        folders = [a for a in args if not a.startswith("--")]
+        if not folders:
+            print("محتاج مجلد اللقطات: python scripts/text-clip-audit.py audit/shots --gate")
+            sys.exit(2)
+        target = pathlib.Path(__file__).resolve().parent / BASELINE_NAME
+        if "--write-baseline" in args:
+            sys.exit(write_baseline(folders[0], target))
+        sys.exit(gate(folders[0], target))
 
     numbers_only = "--numbers-only" in args
     limit = 0
