@@ -19,6 +19,15 @@ public partial class ActivationWindow : Window
         _scopes = scopes;
     }
 
+    // ===== شريط العنوان (WindowStyle=None) =====
+    // النافذة NoResize فمفيش زرار تكبير، لكن السحب والتصغير والقفل لازم يشتغلوا.
+    private void AuthTitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        AuthWindowBar.Drag(this, e);
+
+    private void CaptionMinimize_Click(object sender, RoutedEventArgs e) => AuthWindowBar.Minimize(this);
+
+    private void CaptionClose_Click(object sender, RoutedEventArgs e) => AuthWindowBar.Close(this);
+
     private void OpenPricing(object sender, RoutedEventArgs e) => Show<PricingWindow>();
 
     private void OpenSupport(object sender, RoutedEventArgs e) => Show<SupportWindow>();

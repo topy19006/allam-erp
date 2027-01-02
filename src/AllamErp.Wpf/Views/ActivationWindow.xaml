@@ -2,7 +2,8 @@
         x:Class="AllamErp.Wpf.Views.ActivationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="الترخيص والتفعيل" Width="1044" Height="720"
+        Title="الترخيص والتفعيل" Width="1044" Height="751"
+        WindowStyle="None" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
@@ -152,9 +153,110 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="Margin" Value="0,5,0,7" />
         </Style>
+        <!-- ===== شريط العنوان =====
+             النافذة WindowStyle=None، فالشريط ده بديل شريط ويندوز: بنرسمه إحنا
+             بنفس ألوان اللوحة الغامقة عشان يبان جزء من التصميم مش حاجة ملزوقة. -->
+        <LinearGradientBrush x:Key="AuthTitleBarBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#1F1B10" Offset="0" />
+            <GradientStop Color="#15120B" Offset="1" />
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="AuthTitleInk" Color="#A2967A" />
+
+        <Style x:Key="AuthCaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="31" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource AuthTitleInk}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#26C8A24A" />
+                                <Setter Property="Foreground" Value="#C8A24A" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#4DC8A24A" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- زرار القفل: أحمر عند المرور زي كل برامج ويندوز — ده المتوقع، مش اختيار جمالي. -->
+        <Style x:Key="AuthCaptionCloseButton" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="31" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource AuthTitleInk}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#C0392B" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#9E2B20" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <!-- ٣١ بكسل: نفس ارتفاع شريط ويندوز بالظبط، فالتبديل مش بيتحسّ. -->
+            <RowDefinition Height="31" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="AuthTitleBar" Grid.Row="0" Background="{StaticResource AuthTitleBarBrush}"
+              MouseLeftButtonDown="AuthTitleBar_MouseLeftButtonDown">
+            <Grid.ColumnDefinitions>
+                <!-- RTL: العمود ٠ على اليمين — العلامة والاسم. -->
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Path Width="9" Height="10" Stretch="Uniform" Fill="#2F9169"
+                      Data="M5,0 L9.5,2.6 L9.5,7.4 L5,10 L0.5,7.4 L0.5,2.6 Z" />
+                <TextBlock Text="علام تكستيال" Foreground="{StaticResource AuthTitleInk}"
+                           FontSize="11" Margin="7,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                        <Button x:Name="CaptionMinimize" Style="{StaticResource AuthCaptionButton}"
+                                                ToolTip="تصغير" Click="CaptionMinimize_Click">
+                                            <Path Data="M0,0 L10,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                        </Button>
+                                        <Button x:Name="CaptionClose" Style="{StaticResource AuthCaptionCloseButton}"
+                                                ToolTip="قفل" Click="CaptionClose_Click">
+                                            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                        </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="348" />
             <ColumnDefinition Width="*" />
@@ -414,6 +516,7 @@
                     </Grid>
                 </StackPanel>
             </Border>
+        </Grid>
         </Grid>
     </Grid>
 </Window>
