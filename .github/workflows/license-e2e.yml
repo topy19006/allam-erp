@@ -34,13 +34,13 @@ jobs:
         shell: pwsh
         run: |
           dotnet restore AllamErp.sln
-          dotnet build AllamErp.sln -c Release --no-restore
+          dotnet build AllamErp.sln -c Debug --no-restore
 
       - name: Publish the panel and the snapshot tool
         shell: pwsh
         run: |
-          dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Release -r win-x64 --self-contained false -o publish-panel
-          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Debug -r win-x64 --self-contained false -o publish-panel
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Debug -r win-x64 --self-contained false -o publish-snapshot
 
       - name: One-hand code flow on a clean panel
         shell: pwsh

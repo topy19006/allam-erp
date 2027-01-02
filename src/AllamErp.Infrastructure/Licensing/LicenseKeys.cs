@@ -61,8 +61,28 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
     /// المفتاح المدمج ومفتاح السيرفر فقط — أي مفتاح بيتحط جنب التطبيق أو في متغير بيئة
     /// مايصحّحش ترخيص، وإلا أي عميل يولّد زوج مفاتيح بنفسه ويوقّع لنفسه للأبد.
     /// </summary>
-    public static bool DevKeyOverrideEnabled =>
-        string.Equals(Environment.GetEnvironmentVariable("ALLAM_LICENSE_DEV"), "1", StringComparison.Ordinal);
+    public static bool DevKeyOverrideEnabled => DevKeyOverrideCompiledIn && IsDevOverrideRequested();
+
+    /// <summary>
+    /// وضع المطوّر موجود في بناء التطوير (Debug) بس. في **Release** بيتشال من الكومبايل:
+    /// قبل كده `ALLAM_LICENSE_DEV=1` + ملف مفتاح عام جنب البرنامج كانوا كافيين إن العميل
+    /// يولّد زوج مفاتيح بنفسه ويوقّع لنفسه **ترخيص دائم** — يعني البرنامج يتباع بحماية
+    /// وهو بياخد ترخيص مجاني للأبد بسطر في متغير بيئة.
+    /// </summary>
+#if DEBUG
+    public static bool DevKeyOverrideCompiledIn => true;
+#else
+    public static bool DevKeyOverrideCompiledIn => false;
+#endif
+
+    private static bool IsDevOverrideRequested()
+    {
+#if DEBUG
+        return string.Equals(Environment.GetEnvironmentVariable("ALLAM_LICENSE_DEV"), "1", StringComparison.Ordinal);
+#else
+        return false;
+#endif
+    }
 
     public static string ResolvePublicKeyPem(string? baseDirectory = null)
     {
