@@ -95,7 +95,7 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("التكلفة الفعلية للقطعة لكل أمر",
-                new[] { ("الأمر", 1.1f, false), ("العميل", 1.6f, false), ("الصنف", 1.4f, false), ("الكمية", 0.8f, true), ("مسلّم", 0.8f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("طباعة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1.1f, true), ("تكلفة القطعة", 1.1f, true), ("المقدّر", 1f, true), ("سعر البيع", 1f, true), ("الهامش", 0.8f, true), ("الفرق", 0.8f, true) },
+                new[] { ("الأمر", 1.1f, false), ("العميل", 1.6f, false), ("الصنف", 1.4f, false), ("الكمية", 0.8f, true), ("مسلّم", 0.8f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("طباعة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1.1f, true), ("تكلفة القطعة (على المطلوب)", 1.1f, true), ("المقدّر", 1f, true), ("سعر البيع", 1f, true), ("الهامش", 0.8f, true), ("الفرق", 0.8f, true) },
                 rows,
                 $"إجمالي التكلفة {Money(report.TotalActual)}",
                 $"متوسط تكلفة القطعة {Money(report.AvgPerPiece)}")
@@ -188,7 +188,7 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("أداء الأقسام جنب بعض",
-                new[] { ("القسم", 1.6f, false), ("أوامر", 0.8f, true), ("كمية", 0.9f, true), ("تكلفة القطعة", 1.1f, true), ("هالك", 0.8f, true), ("كفاءة", 0.8f, true), ("متأخر", 0.8f, true), ("إيراد", 1.2f, true), ("هامش", 0.8f, true) },
+                new[] { ("القسم", 1.6f, false), ("أوامر", 0.8f, true), ("كمية", 0.9f, true), ("تكلفة القطعة (على المطلوب)", 1.1f, true), ("هالك", 0.8f, true), ("كفاءة", 0.8f, true), ("متأخر", 0.8f, true), ("إيراد", 1.2f, true), ("هامش", 0.8f, true) },
                 OrEmpty(rows, 9))
         };
     }
