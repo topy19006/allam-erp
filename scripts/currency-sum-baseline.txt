@@ -92,3 +92,33 @@ src/AllamErp.Wpf/ViewModels/SalesHrViewModels3.cs::TotalNetLabel = Money(rows.Su
 src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::Equity.Add(new MoneyRowItem("إجمالي المعروض", equity.Sum(r => r.Amount), true)); # أرصدة دفاتر بالجنيه
 src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::filtering ? assets.Sum(r => r.Amount) : sheet.Assets.Total, true)); # أرصدة دفاتر بالجنيه
 src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::filtering ? liabilities.Sum(r => r.Amount) : sheet.Liabilities.Total, true)); # أرصدة دفاتر بالجنيه
+src/AllamErp.Application/Services/InvoicePaymentLedger.cs::PaidAsOf = g.Sum(x => x.PaymentDate <= asOf # التحويل بـToBase/BaseAmount جوه التعبير على سطر لاحق
+src/AllamErp.Application/Services/SalesService.Commissions.cs::RoundingPolicy.Quantity(g.Sum(x => x.Qty)), RoundingPolicy.Money(g.Sum(x => x.Net)))) # سطور عرض سعر — مفيش عملة على العرض
+src/AllamErp.Application/Services/SalesService.Commissions.cs::.OrderByDescending(g => g.Sum(x => x.Total)) # عروض أسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Commissions.cs::.Select(g => $"{g.Key}: {g.Count()} عرض بقيمة {(RoundingPolicy.Money(g.Sum(x => x.Total))).ToString("N2", CultureInfo.InvariantCulture)}") # عروض أسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Commissions.cs::RoundingPolicy.Money(rejected.Sum(r => r.Total)), # عروض أسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Commissions.cs::RoundingPolicy.Money(cancelled.Sum(c => c.Total)), # عروض أسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Credit.cs::var overdue = RoundingPolicy.Money(overdueRows.Sum(i => i.Total - i.PaidAmount)); # الأرقام بقت بالعملة الأساسية في استعلام اللوحة (ToBase في ToDictionary)
+src/AllamErp.Application/Services/SalesService.Extras.cs::var amount = RoundingPolicy.Money(lines.Sum(l => l.Amount)); # سطور مستند واحد (بنود فاتورة/إشعار) — مفيش عملة على السطر
+src/AllamErp.Application/Services/SalesService.Extras.cs::var revenue = RoundingPolicy.Money(group.Sum(l => l.Net)); # سطور مستند واحد (بنود فاتورة/إشعار) — مفيش عملة على السطر
+src/AllamErp.Application/Services/SalesService.Extras.cs::var unknown = RoundingPolicy.Money(group.Sum(l => # سطور مستند واحد (بنود فاتورة/إشعار) — مفيش عملة على السطر
+src/AllamErp.Application/Services/VoucherService.cs::var allocatedTotal = allocations.Sum(a => a.Amount); # تخصيصات السند بمبلغ السند نفسه — بتتقارن بالمبلغ في نفس العملة
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.Operations.cs::return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount); # بنود تكلفة/أوامر بالجنيه
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.Operations.cs::Revenue = g.Sum(x => x.Net) # بنود تكلفة/أوامر بالجنيه
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.Operations.cs::var unlinkedRevenue = RoundingPolicy.Money(allLines.Sum(l => l.Net) - grouped.Sum(g => g.Revenue)); # بنود تكلفة/أوامر بالجنيه
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.cs::.Sum(l => l.Total); # سطور SupplierPayableLine بقت بالعملة الأساسية بعد إصلاح SupplierPayablesLedger
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.cs::.Sum(r => r.Amount); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/Insights/ReportsInsightsService.cs::return new SupplierAgingReport(asOf, sorted, RoundingPolicy.Money(sorted.Sum(r => r.Total)), # صفوف الأعمار بقت بالعملة الأساسية بعد إصلاح SupplierPayablesLedger
+src/AllamErp.Infrastructure/Import/OldSystem/OldSystemImportService.cs::invoices.Sum(i => i.Total), # تقرير استيراد: إجماليات للعرض فقط، مش بتغذي رصيد ولا قيد
+src/AllamErp.Infrastructure/Import/OldSystem/OldSystemImportService.cs::vouchers.Sum(v => v.Amount), # تقرير استيراد: إجماليات للعرض فقط، مش بتغذي رصيد ولا قيد
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::return new AgingTable(buckets.Select(x => x.Row).ToList(), buckets.Sum(x => x.Total), # مجاميع خانات محسوبة خلاص بالعملة الأساسية
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::.Select(g => new { SupplierId = g.Key, Total = g.Sum(x => x.Total), Orders = g.Count() }) # أوامر شراء — مفيش عملة على أمر الشراء
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::$"{Count(orders.Count)} أمر", $"الإجمالي {Money(orders.Sum(p => p.Total))}"), # أوامر شراء — مفيش عملة
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::$"{Count(payables.Count)} مورد", $"الإجمالي {Money(payables.Sum(p => p.Total))}") # أوامر شراء — مفيش عملة
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::var purchaseBase = purchases.Where(p => p.OrderDate.Year == m.Year && p.OrderDate.Month == m.Month).Sum(p => p.Subtotal); # أوامر شراء — مفيش عملة
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::var input = purchases.Where(p => p.OrderDate.Year == m.Year && p.OrderDate.Month == m.Month).Sum(p => p.VatAmount); # أوامر شراء — مفيش عملة
+src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::var totalInput = purchases.Sum(p => p.VatAmount); # أوامر شراء — مفيش عملة
+src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs::var paid = invoice.Payments.Count > 0 ? invoice.Payments.Sum(p => p.Amount) : invoice.PaidAmount; # مدفوعات فاتورة واحدة بعملتها — عرض مستند واحد
+src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs::.ToDictionary(g => g.Key, g => g.Sum(i => i.PaidAmount)); # مدفوعات فواتير أمر واحد بنفس عملة الأمر
+src/AllamErp.Wpf/ViewModels/InvoiceViewModel.cs::LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture); # سطور فاتورة واحدة — عرض مستند واحد
+src/AllamErp.Wpf/ViewModels/WarehousesViewModel.cs::Summary = $"{rows.Count} مخزن · {rows.Sum(r => r.ItemCount)} صنف · قيمة {MoneyFormat.Amount(rows.Sum(r => r.Value))} ج.م"; # قيمة مخزون بالجنيه (WAC) — مفيش عملة
