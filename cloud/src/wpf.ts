@@ -462,6 +462,8 @@ export async function wpfActivate(
       expiresAt: license.kind === 'perpetual' ? null : license.expires_at,
       graceDays: wpfGraceDays(license),
       features: licenseFeatures(license),
+      // عدد الأجهزة اللي المالك حدده للسيريال ده — الشاشة بتعرضه للعميل بدل رقم مخترع.
+      maxDevices: license.max_devices,
       serverTime: nowIso
     }
   }
@@ -568,6 +570,8 @@ export async function wpfCheck(
       expiresAt: license.kind === 'perpetual' ? null : license.expires_at,
       graceDays: wpfGraceDays(license),
       features: licenseFeatures(license),
+      // عدد الأجهزة اللي المالك حدده للسيريال ده — الشاشة بتعرضه للعميل بدل رقم مخترع.
+      maxDevices: license.max_devices,
       serverTime: nowIso
     }
   }

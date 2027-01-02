@@ -192,6 +192,28 @@ public sealed class CloudLicenseTests : IDisposable
         Db.Licenses.Should().BeEmpty();
     }
 
+    // ===== عدد الأجهزة: من السيرفر، مش رقم مكتوب في الشاشة =====
+
+    [Fact]
+    public async Task The_device_count_shown_to_the_customer_comes_from_the_server()
+    {
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", 10,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(365)),
+            _clock.UtcNow, MaxDevices: 5);
+
+        (await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ")).IsSuccess.Should().BeTrue();
+
+        Service.CloudSummary!.MaxDevices.Should().Be(5, "الرقم اللي المالك حدده للسيريال هو اللي بيتعرض");
+        Store.Load()!.MaxDevices.Should().Be(5, "وبيتحفظ مع السجل عشان يفضل معروض أوفلاين");
+
+        // الفحص الدوري بيحدّثه لو المالك غيّر العدد.
+        _cloud.Check = new CloudCheck(CloudLicenseStatus.Active,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(365)),
+            "ورشة النور", "annual", 10, _clock.UtcNow, null, MaxDevices: 8);
+        (await Service.RefreshCloudAsync()).IsSuccess.Should().BeTrue();
+        Service.CloudSummary!.MaxDevices.Should().Be(8);
+    }
+
     // ===== مرجع الوقت: من المظروف الموقّع، مش من حقل الرد =====
 
     [Fact]

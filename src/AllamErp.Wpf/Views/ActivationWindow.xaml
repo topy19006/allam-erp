@@ -368,7 +368,7 @@
                                            FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" />
                                 <TextBlock Text="4,800 ج.م سنوي" Foreground="{StaticResource AuthGold}" FontSize="19"
                                            FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                                <TextBlock Text="اشتراك سنوي — 5 أجهزة" Foreground="#BDB6A4"
+                                <TextBlock Text="{Binding PlanDevicesText}" Foreground="#BDB6A4"
                                            FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>

@@ -33,6 +33,16 @@ public partial class ActivationViewModel : ObservableObject
     /// <summary>إصدار البرنامج من الأسمبلي — مش رقم مكتوب في XAML.</summary>
     public string VersionLabel => AllamErp.Wpf.Services.AppVersion.Label;
 
+    /// <summary>
+    /// سطر عدد الأجهزة في كارت «خطة الترخيص». الرقم **من السيرفر** (المالك بيحدده لكل سيريال
+    /// من ١ لـ٢٠)، مش من الخطة ومش رقم مكتوب هنا. لو السيرفر مارجّعش (نسخة قديمة أو أوفلاين)
+    /// بنقولها صريح بدل ما نخترع رقم — قبل كده كان مكتوب «٥ أجهزة» ثابت لكل العملاء.
+    /// </summary>
+    public string PlanDevicesText
+        => _license.CloudSummary?.MaxDevices is int devices && devices > 0
+            ? $"اشتراك سنوي — {devices} أجهزة"
+            : "عدد الأجهزة حسب السيريال";
+
     public ActivationViewModel(ILicenseService license)
     {
         _license = license;
@@ -93,6 +103,7 @@ public partial class ActivationViewModel : ObservableObject
     /// <summary>ملخص السيريال السحابي: الحالة وآخر اتصال بالسيرفر والمهلة.</summary>
     private void LoadSerialState()
     {
+        OnPropertyChanged(nameof(PlanDevicesText));
         var summary = _license.CloudSummary;
         if (summary is null)
         {

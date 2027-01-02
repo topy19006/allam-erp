@@ -46,6 +46,9 @@ public sealed class LicenseActivationRecord
     public string? CustomerName { get; set; }
     public string? Plan { get; set; }
 
+    /// <summary>عدد الأجهزة اللي السيريال مسموح له بيها (من رد السيرفر) — للعرض في شاشة التفعيل.</summary>
+    public int? MaxDevices { get; set; }
+
     /// <summary>اتكشف تلاعب (ملف متعدّل، أو ساعة رجعت).</summary>
     public bool Tampered { get; set; }
 

@@ -120,7 +120,7 @@ public sealed class LicenseService : ILicenseService
     public CloudLicenseSummary? CloudSummary =>
         _record is { Serial.Length: > 0 } record
             ? new CloudLicenseSummary(record.Serial, record.Status, record.AnchorUtc,
-                record.GraceDays, record.Plan, record.CustomerName)
+                record.GraceDays, record.Plan, record.CustomerName, record.MaxDevices)
             : null;
 
     /// <summary>سبب القراءة فقط بالعربي، أو null لو الترخيص شغال. الشاشات بتعرضه للمستخدم.</summary>
@@ -373,7 +373,8 @@ public sealed class LicenseService : ILicenseService
             StatusAtUtc = value.ServerTime,
             GraceDays = GraceFromPayload(payload, value.GraceDays),
             CustomerName = info.CustomerName,
-            Plan = value.Plan
+            Plan = value.Plan,
+            MaxDevices = value.MaxDevices
         };
 
         _store.Save(record);
@@ -471,6 +472,7 @@ public sealed class LicenseService : ILicenseService
             record.GraceDays = GraceFromPayload(payload, value.GraceDays);
             record.CustomerName = verified.Value.CustomerName ?? record.CustomerName;
             record.Plan = value.Plan ?? record.Plan;
+            record.MaxDevices = value.MaxDevices ?? record.MaxDevices;
             record.Tampered = false;
             record.TamperReason = null;
         }
