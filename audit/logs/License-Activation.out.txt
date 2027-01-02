@@ -1,4 +1,4 @@
-15:51:12.493 start
+02:59:38.368 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (14ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-15:51:14.689 DB-READY attempt=1 max=6
+02:59:39.691 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -250,9 +250,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
-APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
-APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|keep-dictionary=EmptyCollection
+APPXAML|keep-dictionary=SelectionBoxContent
+APPXAML|keep-dictionary=BoolToVis
 APPXAML|dictionaries=5|resources=11|dark=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -282,7 +282,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = 'license.serial'
       LIMIT 1
-GATE|end|ActivationViewModel#46490379
-15:51:17.860 rendered Activation 1120x1015
-15:51:17.894 done 0
-15:51:17.896 process exit
+GATE|end|ActivationViewModel#44391164
+02:59:42.577 rendered Activation 1120x1015
+02:59:42.598 done 0
+02:59:42.600 process exit
