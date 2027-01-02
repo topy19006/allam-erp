@@ -46,7 +46,7 @@ public static class SupplierPayablesLedger
 
         var bills = await db.SupplierBills.AsNoTracking()
             .Where(b => b.Status != "cancelled")
-            .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount })
+            .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount, b.FxRate })
             .ToListAsync(cancellationToken);
 
         var bySupplier = bills.GroupBy(b => b.SupplierId).ToDictionary(g => g.Key, g => g.ToList());
@@ -60,7 +60,10 @@ public static class SupplierPayablesLedger
                 ? new List<SupplierPayableBill>()
                 : own!.Select(b => new SupplierPayableBill(
                         b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays),
-                        RoundingPolicy.Money(b.Total - b.PaidAmount)))
+                        // المتبقي بالعملة الأساسية: فاتورة مورد بعملة أجنبية كانت بتتحسب بعملتها،
+                        // فكل الشاشات اللي بتجمّع من هنا (المشتريات، لوحة المالك، الأعمار) بتخلط عملات.
+                        RoundingPolicy.Money(AllamErp.Domain.Calculators.MoneySums.ToBase(
+                            b.Total - b.PaidAmount, b.FxRate))))
                     .Where(b => b.Remaining > 0m)
                     .ToList();
 
