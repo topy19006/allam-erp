@@ -78,14 +78,8 @@ public sealed class ProfitabilityService
         // نفس تعريف تقرير الربح بالحرف: الإيراد على المسلّم، والمقفول يقرا ActualCost،
         // والمفتوح يقرا المكوّنات المرحّلة. من غير التوحيد ده كان نفس الأمر المقفول
         // بيطلع رقمين (الكارت ActualCost والتقرير مجموع المكوّنات).
-        // مكوّنات المفتوح من نفس مصدر التقرير (خامات + عمالة + هالك + حصة الطباعة) — مش
-        // خياطة + طباعة، عشان أمر مفتوح واحد مايطلعش رقمين على سطحين.
-        var components = await OrderCostComponentsQuery.ComputeAsync(_db, new[] { order.Id }, cancellationToken);
-        var componentsCost = components.TryGetValue(order.Id, out var computed)
-            ? computed.Total
-            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
-            RoundingPolicy.Money(componentsCost), order.ActualCost, closed);
+            RoundingPolicy.Money(sewingCost + linkedPrintingCost), order.ActualCost, closed);
         var revenue = RoundingPolicy.Money(figure.Revenue);
         var totalCost = RoundingPolicy.Money(figure.Cost);
 
@@ -230,17 +224,21 @@ public sealed class ProfitabilityService
                     : (actual, "actual");
             var linkedPrintingCost = linkedCostByOrder.GetValueOrDefault(order.Id);
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
-            var billedQty = delivered > 0 ? delivered : order.Qty;
-            var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
+            // نفس تعريف الكارت والتقرير: الإيراد على المسلّم، والمقفول ActualCost، والأساس مع الرقم.
             var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-            var totalCost = closed && order.ActualCost > 0m
-                ? order.ActualCost
-                : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
-            var orderProfit = RoundingPolicy.Money(revenue - totalCost);
-            var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+            var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
+                RoundingPolicy.Money(orderSewingCost + linkedPrintingCost), order.ActualCost, closed);
+            var revenue = RoundingPolicy.Money(figure.Revenue);
+            var totalCost = RoundingPolicy.Money(figure.Cost);
 
             orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
-                linkedPrintingCost, totalCost, orderProfit, margin, basis));
+                linkedPrintingCost, totalCost, RoundingPolicy.Money(figure.Profit), figure.MarginPct,
+                figure.Basis switch
+                {
+                    ProfitBasis.Unrecorded => "unrecorded",
+                    ProfitBasis.Estimated => "estimated",
+                    _ => basis
+                }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose)));
         }
 
         // صفوف الشغلانات بتقرا التعريف الواحد (PrintingJobCostService) — نفس اللي التقرير الفردي
