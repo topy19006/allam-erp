@@ -344,18 +344,24 @@ public sealed class FinancialStatementsService
         // فاتورة ملغية مش مبيعات ومش ضريبة: القاعدة الموحدة بتستثنيها.
         var invoices = await _db.Invoices.ActiveInvoices().AsNoTracking()
             .Where(i => i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
-            .Select(i => new { i.Subtotal, i.VatAmount }).ToListAsync(cancellationToken);
+            .Select(i => new { i.Subtotal, i.VatAmount, i.BaseTotal, i.FxRate }).ToListAsync(cancellationToken);
 
         var bills = await _db.SupplierBills.AsNoTracking()
             .Where(b => b.BillDate >= fromDate && b.BillDate <= toDate)
-            .Select(b => new { b.Subtotal, b.VatAmount }).ToListAsync(cancellationToken);
+            .Select(b => new { b.Subtotal, b.VatAmount, b.BaseTotal, b.FxRate }).ToListAsync(cancellationToken);
+
+        // الأساس بالعملة الأساسية: الضريبة (outputVat/inputVat) جاية من الدفاتر بالجنيه،
+        // فجمع الأساس بعملة المستند كان بيطلّع تقرير ض.ق.م أساسه وضريبته على مقياسين مختلفين.
+        var invoiceBase = RoundingPolicy.Money(invoices
+            .Sum(i => CurrencyService.BaseOf(i.BaseTotal, i.Subtotal, i.FxRate)));
+        var billBase = RoundingPolicy.Money(bills
+            .Sum(b => CurrencyService.BaseOf(b.BaseTotal, b.Subtotal, b.FxRate)));
 
         var lines = new List<VatReportLine>
         {
-            new("ضريبة المخرجات (مبيعات)", RoundingPolicy.Money(invoices.Sum(i => i.Subtotal)), outputVat, "output"),
-            new("ضريبة المدخلات (مشتريات ومصروفات)", RoundingPolicy.Money(bills.Sum(b => b.Subtotal)), inputVat, "input"),
-            new("الصافي المستحق للمصلحة", RoundingPolicy.Money(invoices.Sum(i => i.Subtotal) - bills.Sum(b => b.Subtotal)),
-                net, "net")
+            new("ضريبة المخرجات (مبيعات)", invoiceBase, outputVat, "output"),
+            new("ضريبة المدخلات (مشتريات ومصروفات)", billBase, inputVat, "input"),
+            new("الصافي المستحق للمصلحة", RoundingPolicy.Money(invoiceBase - billBase), net, "net")
         };
 
         return new VatReport(fromDate, toDate, outputVat, inputVat, net, invoices.Count, bills.Count, lines);

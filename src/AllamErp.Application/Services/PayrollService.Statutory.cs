@@ -139,9 +139,14 @@ public sealed partial class PayrollService
     /// <summary>معاينة ضريبة موظف قبل المسير: الإجمالي، التأمينات، الضريبة، والصافي.</summary>
     public async Task<(decimal Gross, decimal EmployeeInsurance, decimal EmployerInsurance, decimal Tax,
         decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default,
-        int? payrollYear = null)
+        int? payrollYear = null, decimal absenceDeduction = 0m, decimal unpaidLeaveDeduction = 0m)
     {
-        // المعاينة بتستخدم نفس سياسة المسير بالحرف، فالرقم اللي بيتعرض هو اللي هيتحسب.
+        // المعاينة بتستخدم نفس دوال المسير ونفس الخصم لحصة التأمينات قبل الضريبة. اللي مش بتعرفه
+        // هو الغياب و«بدون أجر»، فلازم يتبعتوا في absenceDeduction/unpaidLeaveDeduction: المسير
+        // بيحسب التأمينات والضريبة على (الإجمالي − الغياب − بدون أجر) (PayrollService.Draft.cs:724، 737)
+        // مش على الإجمالي. قبل كده المعاينة كانت بتحسب على gross، فموظف عنده غياب كان بيشوف رقم
+        // والمعاينة بتقول «نفس المسير بالحرف» — والاتنين مش زي بعض.
+        var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absenceDeduction - unpaidLeaveDeduction));
         var policy = await PolicyAsync(cancellationToken, payrollYear ?? _clock.Today.Year);
         var brackets = policy.Brackets
             .Select(b => new AllamErp.Domain.Calculators.TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
@@ -150,26 +155,26 @@ public sealed partial class PayrollService
         // نفس دالة الدومين اللي المسير بيستخدمها: الحد الأدنى والحد الأقصى مع بعض،
         // عشان المعاينة ما تطلعش رقم والمسير يطلع رقم تاني.
         var insurance = policy.SocialInsuranceEnabled
-            ? PayrollTaxCalculator.SocialInsurance(gross, policy.EmployeePct, policy.EmployerPct,
+            ? PayrollTaxCalculator.SocialInsurance(taxable, policy.EmployeePct, policy.EmployerPct,
                 policy.MinInsurableWage, policy.MaxInsurableWage)
             : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
         // نفس تقييد المسير: حصة العامل ما تزيدش عن أجره، والفرق على الشركة — عشان المعاينة
         // تعرض نفس اللي هيتخصم فعلًا.
         var capped = PayrollTaxCalculator.CapEmployeeShareToWage(
-            insurance.EmployeeShare, insurance.EmployerShare, gross);
+            insurance.EmployeeShare, insurance.EmployerShare, taxable);
         var employeeShare = capped.EmployeeShare;
         var employerShare = capped.EmployerShare;
 
         // نفس وعاء المسير بالحرف: التأمينات بتتخصم قبل الضريبة لو الإعداد مفعّل.
         var taxBase = policy.TaxBaseDeductsInsurance
-            ? Math.Max(0m, RoundingPolicy.Money(gross - employeeShare))
-            : gross;
+            ? Math.Max(0m, RoundingPolicy.Money(taxable - employeeShare))
+            : taxable;
         var tax = policy.IncomeTaxEnabled
             ? AllamErp.Domain.Calculators.IncomeTaxCalculator.MonthlyTax(taxBase, policy.AnnualExemption, brackets)
             : 0m;
 
         return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,
-            RoundingPolicy.Money(gross - employeeShare - tax));
+            RoundingPolicy.Money(taxable - employeeShare - tax));
     }
 
     /// <summary>
