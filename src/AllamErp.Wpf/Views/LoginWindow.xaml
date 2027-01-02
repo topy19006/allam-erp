@@ -460,9 +460,12 @@
                             </TextBlock>
                         </Border>
 
+                        <!-- «الافتراضي» واحد في النافذة: ده بيبقى هو الافتراضي في وضع أول تشغيل بس.
+                             قبل كده كان فيه اتنين IsDefault في نفس النافذة (ده و«دخول»)، والاتنين
+                             بيسجلوا Enter عند نفس الـAccessKeyManager — فـEnter ممكن ينفّذ التاني وهو مخفي. -->
                         <Button x:Name="FirstRunSaveButton" Content="حفظ وابدأ" Style="{StaticResource AuthPrimaryButton}"
                                 Margin="0,20,0,0" AutomationProperties.AutomationId="FirstRunSaveButton"
-                                Command="{Binding CompleteFirstRunCommand}" IsDefault="True" />
+                                Command="{Binding CompleteFirstRunCommand}" IsDefault="{Binding IsFirstRun}" />
                     </StackPanel>
 
                     <!-- الدخول العادي -->
@@ -520,8 +523,20 @@
                         </Border>
 
                         <Button x:Name="LoginButton" Content="دخول" AutomationProperties.AutomationId="LoginButton"
-                                Style="{StaticResource AuthPrimaryButton}" Margin="0,20,0,0"
-                                Command="{Binding LoginCommand}" IsDefault="True" />
+                                Margin="0,20,0,0" Command="{Binding LoginCommand}">
+                            <!-- نفس الشكل بالظبط، والفرق بس إن «دخول» بيبقى الافتراضي لما مانكونش
+                                 في وضع أول تشغيل — عشان Enter مايبقاش عند زرين في نفس الوقت. -->
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AuthPrimaryButton}">
+                                    <Setter Property="IsDefault" Value="True" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFirstRun}" Value="True">
+                                            <Setter Property="IsDefault" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
 
                         <Button Content="تفعيل البرنامج" AutomationProperties.AutomationId="ActivationButton"
                                 Style="{StaticResource AuthLinkButton}" HorizontalAlignment="Center"
