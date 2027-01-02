@@ -427,7 +427,7 @@ public sealed partial class SilkScreenService
 
     public async Task<Result<PrintingJob>> LogProductionAsync(int jobId, int produced, int defects,
         decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
-        CancellationToken cancellationToken = default)
+        string? notes = null, CancellationToken cancellationToken = default)
     {
         if (produced <= 0)
             return Result.Failure<PrintingJob>(new Error("silk.produced", "الكمية المنجزة يجب أن تكون أكبر من صفر"));
@@ -461,14 +461,14 @@ public sealed partial class SilkScreenService
             new[]
             {
                 new ProductionLogRow(employeeId, stageEntity.Id, produced, defects, 0, minutesWorked,
-                    rate > 0m ? rate : null)
+                    rate > 0m ? rate : null, Notes: notes)
             },
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("silk.production", nameof(PrintingJob), job.Id.ToString(),
-            newValueJson: $"produced={produced};defects={defects};status={job.Status}",
+            newValueJson: $"produced={produced};defects={defects};status={job.Status};notes={notes}",
             cancellationToken: cancellationToken);
 
         return Result.Success(job);
@@ -482,7 +482,7 @@ public sealed partial class SilkScreenService
     /// </summary>
     public async Task<Result<PrintingJob>> LogStageProductionAsync(int jobId, string stage, int qtyIn, int qtyOut,
         int defects, decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
-        CancellationToken cancellationToken = default)
+        string? notes = null, CancellationToken cancellationToken = default)
     {
         if (!SilkProductionOrderLinker.StageNames.Contains(stage))
             return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة غير معروفة"));
@@ -513,7 +513,7 @@ public sealed partial class SilkScreenService
         var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
         var batch = await production.LogBatchAsync(order.Id, WorkDateFor(job),
             new[] { new ProductionLogRow(employeeId, stageEntity.Id, qtyOut, defects, 0, minutesWorked,
-                effectiveRate > 0m ? effectiveRate : null) },
+                effectiveRate > 0m ? effectiveRate : null, Notes: notes) },
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
 
@@ -532,7 +532,7 @@ public sealed partial class SilkScreenService
 
         await _audit.WriteAsync("silk.stage.production", nameof(PrintingJob), job.Id.ToString(),
             newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={effectiveRate};" +
-                          $"order={order.Id};printed={job.QtyPrinted}",
+                          $"order={order.Id};printed={job.QtyPrinted};notes={notes}",
             cancellationToken: cancellationToken);
 
         // أجر من غير عامل: بيتحسب في تكلفة الأمر ومستحيل يوصل للمسير — مفيش اسم يتربط بيه. السطر ده

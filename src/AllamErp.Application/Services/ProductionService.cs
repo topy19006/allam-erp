@@ -15,7 +15,8 @@ public sealed record ProductionOrderRequest(int CustomerId, string Department, s
     decimal CustomerGoodsPerUnit = 0m);
 
 public sealed record ProductionLogRow(int? EmployeeId, int StageId, int QtyGood, int QtyDefect,
-    int QtyRework, int MinutesWorked, decimal? PieceRate = null, string? DefectReason = null);
+    int QtyRework, int MinutesWorked, decimal? PieceRate = null, string? DefectReason = null,
+    string? Notes = null);
 
 public sealed record SkippedRow(int RowIndex, string Reason);
 
@@ -173,6 +174,7 @@ public sealed partial class ProductionService
                 QtyDefect = row.QtyDefect,
                 QtyRework = row.QtyRework,
                 DefectReason = row.DefectReason,
+                Notes = string.IsNullOrWhiteSpace(row.Notes) ? null : row.Notes.Trim(),
                 MinutesWorked = row.MinutesWorked,
                 PieceRate = rate,
                 Wage = wage,
