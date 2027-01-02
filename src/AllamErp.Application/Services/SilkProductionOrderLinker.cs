@@ -60,7 +60,9 @@ public sealed class SilkProductionOrderLinker
             CustomerId = job.CustomerId,
             Qty = job.QtyRequired,
             SalePrice = job.SalePricePerPiece,
-            OrderDate = today,
+            // تاريخ أمر الإنتاج = تاريخ أمر العميل: التقارير والمسير بيقروا منه، فلو اتسجل بتاريخ
+            // النهارده كان شغل الشهر اللي فات بيتحسب في الشهر الغلط.
+            OrderDate = job.OrderDate.Year >= 1900 ? job.OrderDate : today,
             DueDate = today.AddDays(7),
             Status = "new",
             ProductionMode = "print",

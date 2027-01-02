@@ -178,6 +178,48 @@ public sealed class SilkStageAndCostTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stage_wage_lands_in_the_order_month_not_the_month_the_code_ran()
+    {
+        var seed = await SeedAsync();
+
+        // أمر بتاريخ يونيو ٢٠٢٦، والتسجيل النهارده (يناير ٢٠٢٧). الأجر لازم يقع في يونيو.
+        var orderDate = new DateOnly(2026, 6, 15);
+        var job = await seed.Db.PrintingJobs.FirstAsync(j => j.Id == seed.JobId);
+        job.OrderDate = orderDate;
+        // بنفك الربط القديم عشان أمر الإنتاج يتعمل من جديد بتاريخ الأمر (الربط اللي في الـseed
+        // اتعمل قبل ما نغيّر التاريخ).
+        job.ProductionOrderId = null;
+        await seed.Db.SaveChangesAsync();
+
+        var logged = await seed.Silk.LogStageProductionAsync(seed.JobId, "طباعة", 200, 200, 0,
+            pieceRate: 1.5m, employeeId: seed.EmployeeId);
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        var orderId = (await seed.Db.PrintingJobs.AsNoTracking()
+            .FirstAsync(j => j.Id == seed.JobId)).ProductionOrderId;
+        var log = await seed.Db.ProductionLogs.AsNoTracking().FirstAsync(l => l.ProductionOrderId == orderId);
+        log.WorkDate.Should().Be(orderDate, "الأجر بيتبع تاريخ الأمر مش تاريخ تشغيل الكود");
+        log.Wage.Should().Be(300m);
+
+        // وأمر الإنتاج المربوط بياخد نفس التاريخ، وإلا التقارير تقراه في الشهر الغلط.
+        var order = await seed.Db.ProductionOrders.AsNoTracking().FirstAsync(o => o.Id == orderId);
+        order.OrderDate.Should().Be(orderDate);
+
+        // والمسير: السطر في مسير يونيو، ومش في مسير يناير.
+        var payroll = Svc<PayrollService>();
+        var june = await payroll.DraftAsync("2026-06");
+        june.IsSuccess.Should().BeTrue(june.IsFailure ? june.Error.Message : string.Empty);
+        june.Value.Run.Lines.Should().Contain(l => l.EmployeeId == seed.EmployeeId && l.PieceworkAmount == 300m,
+            "٣٠٠ أجر ٢٠٠ × ١٫٥ لازم يكونوا في مسير يونيو ٢٠٢٦");
+        (await payroll.DiscardDraftAsync(june.Value.Run.Id)).IsSuccess.Should().BeTrue();
+
+        var january = await payroll.DraftAsync("2027-01");
+        january.IsSuccess.Should().BeTrue(january.IsFailure ? january.Error.Message : string.Empty);
+        january.Value.Run.Lines.Should().NotContain(l => l.EmployeeId == seed.EmployeeId && l.PieceworkAmount > 0m,
+            "الشغل ده مش بتاع يناير — مالوش سطر أجر فيه");
+    }
+
+    [Fact]
     public async Task Wage_without_a_worker_is_flagged_in_the_audit_log()
     {
         var seed = await SeedAsync();

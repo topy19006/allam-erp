@@ -56,6 +56,24 @@ public static class PayrollTaxCalculator
     }
 
     /// <summary>
+    /// حصة العامل في التأمينات ما تزيدش عن أجره: مفيش خصم أكبر من اللي الموظف استحقه الشهر ده.
+    /// الفرق بين الحصة المحسوبة واللي الأجر يغطيه بتتحمله الشركة (بيتحوّل على حصة صاحب العمل)،
+    /// عشان: (١) المبلغ اللي بيتورّد للتأمينات يفضل هو هو — مش بنقلل الاشتراك، (٢) القيد يفضل
+    /// متوازن، (٣) الصافي ما يبقاش سالب. ده اللي بيحصل في السوق المصري لما أجر العامل يقل عن
+    /// الحد الأدنى لأجر الاشتراك: الاشتراك بيتحسب على الحد الأدنى، والشركة بتغطي الفرق بدل ما
+    /// تخصمه من أجر أقل من الاشتراك نفسه.
+    /// </summary>
+    public static (decimal EmployeeShare, decimal EmployerShare) CapEmployeeShareToWage(
+        decimal employeeShare, decimal employerShare, decimal payableWage)
+    {
+        if (employeeShare <= 0m) return (0m, employerShare);
+        var wage = Math.Max(0m, payableWage);
+        if (employeeShare <= wage) return (employeeShare, employerShare);
+        var shortfall = RoundingPolicy.Money(employeeShare - wage);
+        return (RoundingPolicy.Money(wage), RoundingPolicy.Money(employerShare + shortfall));
+    }
+
+    /// <summary>
     /// مكافأة نهاية الخدمة: أول ٥ سنين بنسبة شهر عن كل سنة، وبعد كده بنسبة تانية —
     /// النسبتين من الإعدادات، والأجر الأساسي هو اللي بيتحسب عليه.
     /// </summary>

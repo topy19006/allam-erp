@@ -202,6 +202,12 @@ public sealed partial class PayrollService
         var run = NewRun(month, built, _clock.UtcNow, "draft");
         _db.PayrollRuns.Add(run);
         await _db.SaveChangesAsync(cancellationToken);
+
+        // ربط سجلات الإنتاج بالسطور بعد الحفظ (الربط محتاج رقم السطر). من غير الربط ده الاعتماد
+        // بيرفض المسودة بحجة «سجل إنتاج اتسجل بعد الاحتساب» — يعني أي شهر فيه إنتاج مش بيتعتمد
+        // خالص من شاشة المسير — وسجل الإنتاج يفضل «غير مدفوع» ويتدفع تاني في مسير جاي.
+        LinkProductionLogs(built);
+        await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("payroll.draft", nameof(PayrollRun), run.Id.ToString(),
@@ -352,6 +358,8 @@ public sealed partial class PayrollService
             return Result.Failure(new Error("payroll.notdraft",
                 "المسير ده مش مسودة — المسودات بس هي اللي بتتحذف"));
 
+        // السطور الأول: العلاقة مطلوبة، فحذف المسير لوحده بيرمي «العلاقة اتقطعت» وحذف المسودة يفشل.
+        if (run.Lines.Count > 0) _db.PayrollLines.RemoveRange(run.Lines);
         _db.PayrollRuns.Remove(run);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -734,8 +742,13 @@ public sealed partial class PayrollService
                 ? PayrollTaxCalculator.SocialInsurance(insurableWage, taxPolicy.EmployeePct, taxPolicy.EmployerPct,
                     taxPolicy.MinInsurableWage, taxPolicy.MaxInsurableWage)
                 : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
-            var employeeInsurance = insurance.EmployeeShare;
-            var employerInsurance = insurance.EmployerShare;
+            // حصة العامل مقيدة بأجره: أجر ٣٠٠ على حد أدنى ٢٧٠٠ كان بيدّي حصة ٣٥٢ أكبر من الأجر،
+            // فالصافي بيتقفل على صفر والقيد بيطلع غير متوازن والمسير كله يترجع. الفرق بتتحمله الشركة
+            // (شوف CapEmployeeShareToWage) — الاشتراك اللي بيتورّد للتأمينات ما بيقلّش.
+            var cappedInsurance = PayrollTaxCalculator.CapEmployeeShareToWage(
+                insurance.EmployeeShare, insurance.EmployerShare, taxable);
+            var employeeInsurance = cappedInsurance.EmployeeShare;
+            var employerInsurance = cappedInsurance.EmployerShare;
 
             // وعاء الضريبة = الإجمالي ناقص الغياب (المكافأة والبدلات جزء من الأجر الشهري الخاضع)،
             // وناقص حصة العامل في التأمينات — ده اللي المادة ١٣ من قانون ٩١ لسنة ٢٠٠٥ بتمشي عليه.
