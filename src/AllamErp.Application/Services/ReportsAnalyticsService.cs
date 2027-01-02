@@ -876,10 +876,16 @@ public sealed class ReportsAnalyticsService
                 issue.Reason ?? "—"));
         }
 
-        var returns = await _db.CreditNotes.AsNoTracking()
-            .Where(n => n.IssueDate >= from && n.IssueDate <= to)
-            .GroupBy(n => n.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+        var returns = await (
+            from n in _db.CreditNotes.AsNoTracking()
+            join i in _db.Invoices.AsNoTracking() on n.InvoiceId equals i.Id
+            where n.IssueDate >= from && n.IssueDate <= to
+            group new { n, i } by n.CustomerId into g
+            select new
+            {
+                CustomerId = g.Key,
+                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
+            })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var invoiced = await _db.Invoices.AsNoTracking()
@@ -1040,7 +1046,8 @@ public sealed class ReportsAnalyticsService
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
                         && i.InvoiceDate <= asOf)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount,
+                i.BaseTotal, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var ids = invoices.Select(i => i.Id).ToList();
@@ -1059,7 +1066,11 @@ public sealed class ReportsAnalyticsService
         {
             var paid = InvoicePaymentLedger.PaidFor(invoice.Id, paidByInvoice);
             var credited = creditedByInvoice.TryGetValue(invoice.Id, out var c) ? c : 0m;
-            var remaining = RoundingPolicy.Money(invoice.Total - paid - credited);
+            // المتبقي بالعملة الأساسية: التحصيل جاي من الدفاتر بالجنيه، والفاتورة والإشعار
+            // ممكن يكونوا بعملة أجنبية — الخلط كان بيطلّع متأخرات غلط.
+            var invoiceBase = CurrencyService.BaseOf(invoice.BaseTotal, invoice.Total, invoice.FxRate);
+            var creditedBase = CurrencyService.ToBase(credited, invoice.FxRate);
+            var remaining = RoundingPolicy.Money(invoiceBase - paid - creditedBase);
             var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays);
             var days = asOf.DayNumber - due.DayNumber;
 
@@ -1073,8 +1084,9 @@ public sealed class ReportsAnalyticsService
                 default: over += remaining; break;
             }
 
-            lines.Add(new CustomerAgingLine(invoice.InvoiceNumber, invoice.InvoiceDate, due, invoice.Total,
-                RoundingPolicy.Money(paid), RoundingPolicy.Money(credited), remaining, bucket));
+            lines.Add(new CustomerAgingLine(invoice.InvoiceNumber, invoice.InvoiceDate, due,
+                RoundingPolicy.Money(invoiceBase), RoundingPolicy.Money(paid), RoundingPolicy.Money(creditedBase),
+                remaining, bucket));
         }
 
         return new CustomerAgingResult(RoundingPolicy.Money(current), RoundingPolicy.Money(d30),
