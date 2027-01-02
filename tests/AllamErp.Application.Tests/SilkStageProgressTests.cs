@@ -133,6 +133,50 @@ public sealed class SilkStageProgressTests : IDisposable
     }
 
     [Fact]
+    public async Task Saved_costing_inputs_come_back_on_edit_and_reproduce_the_saved_cost()
+    {
+        var customer = await CustomerAsync("C-EDIT-COST");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 300) with { SellingPricePerPiece = 9m });
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        // التكلفة اتحسبت بمدخلات معيّنة — لازم المدخلات دي تتسجل مع الأمر.
+        var detail = await silk.GetAsync(job.Id);
+        detail!.Costing.Should().NotBeNull("الأوامر الجديدة بتحفظ مدخلات حاسبتها");
+        detail.Costing!.InkCostPerKg.Should().Be(100m);
+        detail.Costing.InkGramsPerPrint.Should().Be(5m);
+        detail.Costing.FilmCostPerColor.Should().Be(50m);
+        detail.Costing.EmulsionCostPerScreen.Should().Be(40m);
+        detail.Costing.LaborCostPerPiece.Should().Be(1m);
+        detail.Costing.ElectricityCostPerPiece.Should().Be(0.5m);
+        detail.Costing.CleaningSolventsCostTotal.Should().Be(20m);
+
+        // إعادة الحساب من المدخلات المحفوظة لازم تطلع نفس التكلفة المحفوظة بالظبط.
+        var recomputed = SilkScreenCosting.Calculate(detail.Costing with
+        {
+            Quantity = detail.QtyRequired,
+            ColorsCount = detail.ColorsCount,
+            ScreensCount = detail.ScreensCount,
+            SellingPricePerPiece = detail.SellingPricePerPiece
+        });
+        recomputed.TotalUnitCost.Should().Be(detail.CostPerPiece,
+            "المدخلات المحفوظة لازم تعيد إنتاج نفس الرقم — وإلا الرقم بلا مصدر");
+
+        // والأمر المقفول: التعديل ممنوع، بس المدخلات لسه مقروءة (المصدر مش بيتقفل).
+        var closed = await _db.PrintingJobs.FirstAsync(j => j.Id == job.Id);
+        closed.ClosedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync();
+        var afterClose = await silk.GetAsync(job.Id);
+        afterClose!.Limits.CanEdit.Should().BeFalse();
+        afterClose.Costing!.FilmCostPerColor.Should().Be(50m);
+    }
+
+    [Fact]
     public async Task Edit_blocks_qty_after_production_but_allows_price()
     {
         var customer = await CustomerAsync("C-EDIT-PROD");

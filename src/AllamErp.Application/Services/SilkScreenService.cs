@@ -104,7 +104,8 @@ public sealed record SilkJobDetail(int Id, string JobNumber, int? ProductionOrde
     DateOnly OrderDate, string JobTitle, int QtyRequired, int QtyPrinted, int DefectQty,
     int ColorsCount, int ScreensCount, string InkType, string PrintLocation, string MeshCount,
     string DryerTemp, string? DesignImage, bool FilmReady, bool ScreensReady, string? Notes,
-    decimal SellingPricePerPiece, decimal CostPerPiece, string Status, SilkEditLimits Limits);
+    decimal SellingPricePerPiece, decimal CostPerPiece, string Status, SilkEditLimits Limits,
+    SilkScreenCostingParams? Costing = null);
 
 public sealed partial class SilkScreenService
 {
@@ -318,6 +319,10 @@ public sealed partial class SilkScreenService
             CreatedByUserId = _currentUser.UserId
         };
 
+        // نفس المدخلات اللي التكلفة اتحسبت بيها (بعد استكمال افتراضيات القسم) — مش اللي المستخدم
+        // سابها فاضية، عشان «ليه التكلفة كذا؟» يبقى له جواب.
+        ApplyCostingInputs(job, settingsCosting);
+
         _db.PrintingJobs.Add(job);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -356,7 +361,42 @@ public sealed partial class SilkScreenService
             job.MeshCount is int mesh ? mesh.ToString(CultureInfo.InvariantCulture) + "T" : string.Empty,
             job.DryerTemp is int temp ? temp.ToString(CultureInfo.InvariantCulture) + "°C" : string.Empty,
             job.DesignImage, job.FilmReady, job.ScreensReady, job.Notes,
-            job.SalePricePerPiece, job.CostPerPiece, job.Status, await EditLimitsAsync(job, cancellationToken));
+            job.SalePricePerPiece, job.CostPerPiece, job.Status, await EditLimitsAsync(job, cancellationToken),
+            CostingOf(job));
+    }
+
+    /// <summary>مدخلات الحاسبة المحفوظة على الأمر — null لو الأمر قديم واتسجل قبل الأعمدة دي.</summary>
+    private static SilkScreenCostingParams? CostingOf(PrintingJob job)
+    {
+        if (job.CostInkPerKg is null && job.CostInkGramsPerPrint is null && job.CostFilmPerColor is null
+            && job.CostEmulsionPerScreen is null && job.CostLaborPerPiece is null
+            && job.CostElectricityPerPiece is null && job.CostSolventsTotal is null)
+            return null;
+
+        return new SilkScreenCostingParams(
+            Quantity: job.QtyRequired,
+            ColorsCount: job.ColorsCount,
+            ScreensCount: job.ScreensCount,
+            InkCostPerKg: job.CostInkPerKg,
+            InkGramsPerPrint: job.CostInkGramsPerPrint,
+            FilmCostPerColor: job.CostFilmPerColor,
+            EmulsionCostPerScreen: job.CostEmulsionPerScreen,
+            LaborCostPerPiece: job.CostLaborPerPiece,
+            ElectricityCostPerPiece: job.CostElectricityPerPiece,
+            CleaningSolventsCostTotal: job.CostSolventsTotal,
+            SellingPricePerPiece: job.SalePricePerPiece);
+    }
+
+    /// <summary>حفظ مدخلات الحاسبة اللي التكلفة اتحسبت بيها على الأمر.</summary>
+    private static void ApplyCostingInputs(PrintingJob job, SilkScreenCostingParams costing)
+    {
+        job.CostInkPerKg = costing.InkCostPerKg;
+        job.CostInkGramsPerPrint = costing.InkGramsPerPrint;
+        job.CostFilmPerColor = costing.FilmCostPerColor;
+        job.CostEmulsionPerScreen = costing.EmulsionCostPerScreen;
+        job.CostLaborPerPiece = costing.LaborCostPerPiece;
+        job.CostElectricityPerPiece = costing.ElectricityCostPerPiece;
+        job.CostSolventsTotal = costing.CleaningSolventsCostTotal;
     }
 
     /// <summary>إيه اللي مسموح يتعدّل على الأمر دلوقتي — بيتحسب من الإنتاج والدفعات والإغلاق.</summary>
@@ -432,6 +472,7 @@ public sealed partial class SilkScreenService
         job.Notes = request.Notes;
         job.CostPerPiece = cost.TotalUnitCost;
         job.SalePricePerPiece = request.SellingPricePerPiece;
+        ApplyCostingInputs(job, request.Costing);
 
         await _db.SaveChangesAsync(cancellationToken);
 

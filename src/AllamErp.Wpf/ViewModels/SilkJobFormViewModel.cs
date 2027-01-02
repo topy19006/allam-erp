@@ -622,6 +622,17 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
         ScreensReady = detail.ScreensReady;
         Notes = detail.Notes ?? string.Empty;
         SellingPrice = detail.SellingPricePerPiece;
+        if (detail.Costing is { } costing)
+        {
+            // الأمر محفوظ بمدخلاته: الفورم بيفتح بنفس أرقام التكلفة مش بافتراضيات جديدة.
+            if (costing.InkCostPerKg is { } inkKg) InkCostPerKg = inkKg;
+            if (costing.InkGramsPerPrint is { } grams) InkGramsPerPrint = grams;
+            if (costing.FilmCostPerColor is { } film) FilmCostPerColor = film;
+            if (costing.EmulsionCostPerScreen is { } emulsion) EmulsionCostPerScreen = emulsion;
+            if (costing.LaborCostPerPiece is { } labor) LaborCostPerPiece = labor;
+            if (costing.ElectricityCostPerPiece is { } electricity) ElectricityCostPerPiece = electricity;
+            if (costing.CleaningSolventsCostTotal is { } solvents) SolventsCostTotal = solvents;
+        }
         QtyPrinted = detail.QtyPrinted;
         DefectQty = detail.DefectQty;
         Status = SilkStatus.Label(detail.Status);
@@ -637,7 +648,10 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
 
         // مدخلات الحاسبة (سعر الكيلو، الجرامات، الفيلم…) مش محفوظة على الأمر — المحفوظ هو ناتج
         // التكلفة. فبنعرض المحفوظ، والحاسبة تحت بتحسب من المدخلات اللي تتكتب دلوقتي.
-        var savedCost = detail.CostPerPiece > 0m
+        var savedCost = detail.Costing is null
+            ? " الأمر قديم ومدخلات حاسبته مش محفوظة — الحاسبة تحت هتحسب من الأرقام اللي تكتبها."
+            : string.Empty;
+        savedCost += detail.CostPerPiece > 0m
             ? " التكلفة المحفوظة للقطعة: " + detail.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture) + " ج.م."
             : string.Empty;
         Message = (detail.Limits.CanEdit

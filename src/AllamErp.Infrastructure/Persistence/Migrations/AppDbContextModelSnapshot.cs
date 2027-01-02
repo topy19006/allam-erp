@@ -6459,7 +6459,35 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("ColorsCount")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("CostElectricityPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostEmulsionPerScreen")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostFilmPerColor")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostInkGramsPerPrint")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostInkPerKg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostLaborPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("CostPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostSolventsTotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
