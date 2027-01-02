@@ -6,7 +6,11 @@ readyMs · busy · sawBusy · الحالة). الرقم المعتمد لكل ش
 تشغيل واحد مش دليل.
 
 المنهج (لازم يتكتب مع الرقم، وإلا الرقم مش قابل للمقارنة):
-  * الرقم = الوسيط لزمن «الشاشة جاهزة» (readyMs) لكل الدخولات الصالحة لنفس الشاشة ونفس القاعدة.
+  * **الحكم على عدد العناصر (`visuals`) مش على الميلي ثانية.** نفس الكود بيدّي نفس عدد
+    العناصر كل مرة (صفر ضجيج)، والميلي ثانية بتقيس الرَنَر: نفس الشاشة طلعت ٨٧٢ و٣٧٤
+    في رانين على نفس الكود (−٥٧٪). بوابة على رقم بيتحرك ٥٧٪ مش بوابة.
+  * الميلي ثانية تفضل معروضة كـINFO ومش بتفشل. وأرضية الضجيج = الفرق بين `entry` و
+    `entry-2` في نفس الران.
   * الأساس = نفس الشاشة على نفس حجم البيانات (`perf-baseline.json`).
   * الشاشة اللي مالهاش سطر في خط الأساس = «جديد» — بيتسجل، مش بيفشل.
   * الذاكرة: نفس القاعدة على ذروة الـworking set (`peakMb`، العمود ٩ الاختياري) — شاشة
@@ -118,18 +122,22 @@ def load_baseline():
             continue  # ملاحظات الملف (_note) مش شاشات
         key = tuple(k.split("|", 1))
         if isinstance(v, dict):
-            out[key] = (float(v["ms"]), float(v["peakMb"]) if v.get("peakMb") is not None else None)
+            out[key] = (float(v["ms"]),
+                        float(v["peakMb"]) if v.get("peakMb") is not None else None,
+                        float(v["visuals"]) if v.get("visuals") is not None else None)
         else:
-            out[key] = (float(v), None)
+            out[key] = (float(v), None, None)
     return out
 
 
-def write_baseline(med, peak=None):
+def write_baseline(med, peak=None, visuals=None):
     peak = peak or {}
+    visuals = visuals or {}
     payload = {
         f"{db}|{screen}": {
             "ms": round(value, 1),
             "peakMb": round(peak[(db, screen)], 0) if (db, screen) in peak else None,
+            "visuals": round(visuals[(db, screen)], 0) if visuals and (db, screen) in visuals else None,
         }
         for (db, screen), value in sorted(med.items())
     }
@@ -150,14 +158,12 @@ def gate(path: pathlib.Path, confirm=None):
     rows, regressions, broken, not_measured, slow_no_busy = [], [], [], [], []
     for key, value in sorted(med.items()):
         db, screen = key
-        base_ms, base_peak = baseline.get(key, (None, None))
+        base_ms, base_peak, base_visuals = baseline.get(key, (None, None, None))
         if base_ms is None:
             verdict = "جديد"
-        elif value > base_ms * (1 + THRESHOLD):
-            verdict = f"تراجع +{(value / base_ms - 1) * 100:.0f}%"
-            regressions.append((screen, base_ms, value))
         else:
-            verdict = f"تمام ({(value / base_ms - 1) * 100:+.0f}%)"
+            # الزمن INFO: بيتعرض ومش بيفشل. أرضية الضجيج من نفس الران بتتطبع جانبه.
+            verdict = f"زمن {(value / base_ms - 1) * 100:+.0f}% (INFO)"
 
         # الذاكرة: نفس قاعدة الـ٢٠٪. الشاشة اللي بترجع لنفس الزمن وبتضاعف الذاكرة هي تراجع.
         got_peak = peak.get(key)
@@ -190,6 +196,12 @@ def gate(path: pathlib.Path, confirm=None):
         show_ms = statistics.median(parts_split["showMs"]) if parts_split.get("showMs") else None
         frame_ms = statistics.median(parts_split["frameMs"]) if parts_split.get("frameMs") else None
         visuals = statistics.median(parts_split["visuals"]) if parts_split.get("visuals") else None
+        if visuals is not None and base_visuals:
+            if visuals > base_visuals * (1 + THRESHOLD):
+                verdict += f" · **تراجع عناصر +{(visuals / base_visuals - 1) * 100:.0f}%**"
+                regressions.append((screen, base_visuals, visuals))
+            else:
+                verdict += f" · عناصر {(visuals / base_visuals - 1) * 100:+.0f}%"
         if show_ms is not None:
             wait_cell = (f"{wait_cell} · بناء {show_ms:.0f} · إطار {frame_ms:.0f}"
                          + (f" · عناصر {visuals:.0f}" if visuals else ""))
