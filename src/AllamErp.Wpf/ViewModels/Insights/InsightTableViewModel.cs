@@ -219,5 +219,8 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     protected static string Number(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
     protected static string Quantity(decimal value) => QtyFormat.Value(value);
     protected static string Percent(decimal value) => ArFormat.Percent(value, "0.0");
+
+    /// <summary>نسبة ممكن تكون مش معروفة: <c>null</c> بتتعرض «—» مش ٠٪.</summary>
+    protected static string Percent(decimal? value) => ArFormat.Percent(value, "0.0");
     protected static string Day(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }

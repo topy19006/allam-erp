@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -442,8 +443,9 @@ public sealed partial class ProductionService
     {
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= fromDate && o.OrderDate <= toDate)
-            .Select(o => new { o.Id, o.Department, o.Qty, o.DeliveredQty, o.DueDate, o.Status, o.SalePrice,
-                o.EstimatedCost, o.ActualCost })
+            // مفيش EstimatedCost/ActualCost هنا: التكلفة بتتحسب من الصرف والأجور والهالك وأوامر الطباعة،
+            // مش من العمود المخزّن — العمود ده ممكن يكون صفر أو قديم.
+            .Select(o => new { o.Id, o.Department, o.Qty, o.DeliveredQty, o.DueDate, o.Status, o.SalePrice })
             .ToListAsync(cancellationToken);
 
         if (orders.Count == 0) return Array.Empty<DepartmentPerformanceRow>();
@@ -465,10 +467,20 @@ public sealed partial class ProductionService
                                select new { OrderId = g.Key, Cost = g.Sum(x => x.TotalCost) })
             .ToListAsync(cancellationToken);
 
-        var waste = await (from w in _db.WasteLogs.AsNoTracking()
-                           join o in orderScope on w.ProductionOrderId!.Value equals o.Id
-                           group w by w.ProductionOrderId!.Value into g
-                           select new { OrderId = g.Key, Qty = g.Sum(x => x.Qty), Cost = g.Sum(x => x.CostValue) })
+        // الهالك بيتحمّل بالفترة ويتوزّع في الذاكرة: الهالك ممكن يكون على أمر إنتاج أو على أمر طباعة
+        // (PrintingJobId) — الاستعلام القديم كان بياخد ProductionOrderId بس، فهالك الطباعة ماكانش بيتشاف.
+        var waste = await _db.WasteLogs.AsNoTracking()
+            .Where(w => w.WorkDate >= fromDate && w.WorkDate <= toDate)
+            .Select(w => new { w.ProductionOrderId, w.PrintingJobId, w.Qty, w.CostValue })
+            .ToListAsync(cancellationToken);
+
+        // تكلفة أوامر الطباعة (سلك/DTF/سبلميشن) متسجلة على الـPrintingJob مش على أمر الإنتاج.
+        // من غير السطور دي قسم الطباعة بيطلع تكلفة صفر وهامش ١٠٠٪ — رقم كدّاب.
+        var orderIdsInRange = orderScope.Select(o => o.Id);
+        var printingJobs = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted && j.ProductionOrderId != null
+                        && orderIdsInRange.Contains(j.ProductionOrderId.Value))
+            .Select(j => new { j.Id, j.ProductionOrderId, j.ActualCost })
             .ToListAsync(cancellationToken);
 
         var timeEntries = await (from t in _db.StageTimeEntries.AsNoTracking()
@@ -485,10 +497,18 @@ public sealed partial class ProductionService
             var departmentOrders = group.ToList();
             var departmentIds = departmentOrders.Select(o => o.Id).ToHashSet();
 
+            var departmentJobs = printingJobs
+                .Where(j => j.ProductionOrderId is { } linked && departmentIds.Contains(linked)).ToList();
+            var jobIds = departmentJobs.Select(j => j.Id).ToHashSet();
+            var departmentWaste = waste
+                .Where(w => (w.ProductionOrderId is { } id && departmentIds.Contains(id))
+                            || (w.PrintingJobId is { } jobId && jobIds.Contains(jobId)))
+                .ToList();
+
             var materialCost = materials.Where(m => departmentIds.Contains(m.OrderId)).Sum(m => m.Cost);
             var wageCost = wages.Where(w => departmentIds.Contains(w.OrderId)).Sum(w => w.Wage);
-            var wasteQty = waste.Where(w => departmentIds.Contains(w.OrderId)).Sum(w => w.Qty);
-            var wasteCost = waste.Where(w => departmentIds.Contains(w.OrderId)).Sum(w => w.Cost);
+            var jobCost = departmentJobs.Sum(j => j.ActualCost);
+            var wasteQty = departmentWaste.Sum(w => w.Qty);
 
             var minutes = timeEntries.Where(t => departmentIds.Contains(t.ProductionOrderId)).Sum(t => t.Minutes);
             var pieces = timeEntries.Where(t => departmentIds.Contains(t.ProductionOrderId)).Sum(t => t.QtyCompleted ?? 0);
@@ -500,13 +520,21 @@ public sealed partial class ProductionService
             var totalQty = departmentOrders.Sum(o => o.Qty);
             var delivered = departmentOrders.Sum(o => o.DeliveredQty);
             var late = departmentOrders.Count(o => o.DueDate < today && o.Status != "delivered" && o.Status != "cancelled");
-            var totalCost = RoundingPolicy.Money(materialCost + wageCost + wasteCost);
+            // الهالك مابيدخلش التكلفة: الخامة اتصرفت واتحسبت في الصرف أصلاً، وقيمة الهالك مذكرة
+            // للعرض (WastePct) مش تكلفة تانية. نفس قاعدة تقرير الشاشة (DepartmentsAsync).
+            var totalCost = RoundingPolicy.Money(materialCost + wageCost + jobCost);
             var revenue = RoundingPolicy.Money(departmentOrders.Sum(o => o.SalePrice * o.Qty));
+
+            // قاعدة الهامش واحدة في المشروع كله (MarginMath): تكلفة مش مسجّلة أو سعر لسه ما اتحددش
+            // ⇒ «مفيش نسبة» (null ⇒ «—»)، مش ١٠٠٪ ومش ٠٪.
+            var revenueKnown = departmentOrders.Any(o => o.SalePrice > 0m);
+            var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m,
+                revenueKnown: revenueKnown);
 
             rows.Add(new DepartmentPerformanceRow(group.Key, departmentOrders.Count, totalQty, delivered, efficiency,
                 totalQty == 0 ? 0m : RoundingPolicy.Percent(wasteQty * 100m / totalQty), late,
                 totalQty == 0 ? 0m : RoundingPolicy.Money(totalCost / totalQty),
-                revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - totalCost) * 100m / revenue),
+                margin,
                 revenue));
         }
 

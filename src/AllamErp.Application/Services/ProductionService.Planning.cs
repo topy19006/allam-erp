@@ -30,7 +30,9 @@ public sealed record StageEfficiencyRow(int StageId, string StageName, decimal S
 
 /// <summary>مقارنة الأداء بين الأقسام: كفاءة وهالك وتأخير وتكلفة القطعة.</summary>
 public sealed record DepartmentPerformanceRow(string Department, int Orders, int Qty, int DeliveredQty,
-    decimal EfficiencyPct, decimal WastePct, int LateOrders, decimal CostPerPiece, decimal MarginPct,
+    decimal EfficiencyPct, decimal WastePct, int LateOrders, decimal CostPerPiece,
+    /// <summary>هامش على سعر البيع — <c>null</c> لما النسبة مش معروفة (تكلفة مش مسجّلة أو سعر لسه ما اتحددش).</summary>
+    decimal? MarginPct,
     decimal Revenue)
 {
     /// <summary>

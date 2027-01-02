@@ -3130,8 +3130,8 @@ public static class Program
             order.EstimatedCost = costing.TotalCost;
             order.Profit = costing.Profit;
             // العمود المخزّن على الكيان لسه decimal (مش nullable) — بند منفصل محتاج migration.
-            // القرّاء بيستخدموا MarginMath مش العمود ده، فالقيمة دي مش بتوصل لعرض.
-            order.MarginPct = costing.MarginPct ?? 0m;
+            // بنكتبه بس لما النسبة تكون معروفة، بدل ما نحط صفر مكدوب.
+            if (costing.MarginPct is { } snapshotMargin) order.MarginPct = snapshotMargin;
 
             foreach (var line in costing.Lines)
             {
