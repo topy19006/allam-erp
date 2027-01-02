@@ -54,29 +54,44 @@ def known_screens():
 
 
 def parse_tsv(text: str):
-    """(db, screen) → [readyMs…] لكل الدخولات الرقمية، وحالة كل شاشة."""
-    samples, states, peaks = {}, {}, {}
-    for line in text.splitlines():
+    """(db, screen) → [readyMs…] + ذروة الذاكرة + وقت انتظار busy + هل الشاشة أعلنت إنها مشغولة.
+
+    بنقرا الأعمدة بالاسم من الهيدر، مش بالرقم — الأعمدة بتتزوّد، والقراءة بالرقم بتكسر في صمت.
+    """
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
+        return {}, {}, {}, {}
+    header = [cell.strip() for cell in lines[0].split("\t")]
+    idx = {name: i for i, name in enumerate(header)}
+
+    def cell(parts, name):
+        i = idx.get(name)
+        return parts[i].strip() if i is not None and i < len(parts) else ""
+
+    samples, states, peaks, busy = {}, {}, {}, {}
+    for line in lines[1:]:
         parts = line.split("\t")
-        if len(parts) < 5 or parts[0] == "db":
-            continue
-        db, screen, entry, ready = parts[0].strip(), parts[2].strip(), parts[3].strip(), parts[4].strip()
-        state = parts[7].strip() if len(parts) > 7 else ""
+        db, screen = cell(parts, "db"), cell(parts, "screen")
         if not screen:
             continue
         key = (db, screen)
-        peak = parts[8].strip() if len(parts) > 8 else ""
+        ready, entry = cell(parts, "readyMs"), cell(parts, "entry")
+        state = cell(parts, "state")
         if ready.replace(".", "", 1).isdigit() and entry.isdigit():
             samples.setdefault(key, []).append(float(ready))
+            peak = cell(parts, "peakMb")
             if peak.replace(".", "", 1).isdigit():
                 peaks.setdefault(key, []).append(float(peak))
+            wait = cell(parts, "waitMs")
+            if wait.replace(".", "", 1).isdigit():
+                busy.setdefault(key, []).append((float(wait), cell(parts, "sawBusy")))
         elif state.startswith(("PERF-SCREEN|", "PERF-TOTAL|")):
             # سطور ملخّص الأداة بتتحط في نفس الجدول — دي مش حالة شاشة، ومش دليل إن
             # الشاشة مش مقيسة. عدّها كـ«مش مقيس» كان بيفشّل البوابة على كود سليم.
             continue
         elif state and state not in ("ok", "-"):
             states[key] = state
-    return samples, states, peaks
+    return samples, states, peaks, busy
 
 
 def medians(samples):
@@ -118,12 +133,12 @@ def gate(path: pathlib.Path):
     if not path.exists():
         print(f"  [missing-input] مفيش ملف أرقام: {path}")
         return 1
-    samples, states, peaks = parse_tsv(path.read_text(encoding="utf-8", errors="replace"))
+    samples, states, peaks, busy = parse_tsv(path.read_text(encoding="utf-8", errors="replace"))
     med, peak = medians(samples), medians(peaks)
     baseline = load_baseline()
     known = known_screens()
 
-    rows, regressions, broken = [], [], []
+    rows, regressions, broken, not_measured = [], [], [], []
     for key, value in sorted(med.items()):
         db, screen = key
         base_ms, base_peak = baseline.get(key, (None, None))
@@ -150,7 +165,17 @@ def gate(path: pathlib.Path):
             mem_cell = f"{got_peak:.0f} ({(got_peak / base_peak - 1) * 100:+.0f}%)"
             mem_verdict = "تمام"
         verdict = f"{verdict} · {mem_verdict}" if mem_cell != "—" else verdict
-        rows.append((screen, db, value, base_ms, mem_cell, verdict))
+
+        # «الرقم ده مش قياس»: الشاشة مالهاش busy flag، فاللفة قعدت للسقف والرقم مش رقم الشاشة.
+        # الصف ده مايتحسبش نجاح ولا فشل — شاشة من غير قياس مش شاشة سليمة، ومش شاشة فاشلة.
+        waits = busy.get(key, [])
+        wait_ms = max((w for w, _ in waits), default=0.0)
+        never_busy = bool(waits) and all(saw == "no" for _, saw in waits)
+        if never_busy and wait_ms >= 2900 and value >= 2900:
+            not_measured.append((screen, db, value, wait_ms))
+            continue
+        wait_cell = f"{wait_ms:.0f}" + (" (مش بتعلن busy)" if never_busy else "")
+        rows.append((screen, db, value, base_ms, mem_cell, wait_cell, verdict))
 
     for key, state in sorted(states.items()):
         screen = key[1]
@@ -164,11 +189,14 @@ def gate(path: pathlib.Path):
         broken.append((screen, state, where))
 
     print(f"screens: {len(rows)}   baseline: {len(baseline)}   regressions: {len(regressions)}   "
-          f"not-measured: {len(broken)}")
-    print("| الشاشة | القاعدة | الوسيط ms | خط الأساس | الذروة MB | الحكم |")
-    print("|---|---|---|---|---|---|")
-    for screen, db, value, base_ms, mem_cell, verdict in rows:
-        print(f"| {screen} | {db} | {value:.0f} | {base_ms if base_ms is not None else '—'} | {mem_cell} | {verdict} |")
+          f"not-measured: {len(broken)}   not-a-measurement: {len(not_measured)}")
+    print("| الشاشة | القاعدة | الوسيط ms | خط الأساس | الذروة MB | انتظار busy ms | الحكم |")
+    print("|---|---|---|---|---|---|---|")
+    for screen, db, value, base_ms, mem_cell, wait_cell, verdict in rows:
+        print(f"| {screen} | {db} | {value:.0f} | {base_ms if base_ms is not None else '—'} | {mem_cell} | {wait_cell} | {verdict} |")
+    for screen, db, value, wait_ms in not_measured:
+        print(f"| {screen} | {db} | {value:.0f} | — | — | {wait_ms:.0f} | **الرقم ده مش قياس** — "
+              f"الشاشة مش بتعلن إنها مشغولة، فالوقت كله انتظار سقف. لا نجاح ولا فشل |")
     for screen, state, where in broken:
         print(f"| {screen} | — | — | — | — | **مش مقيس: {state}** — {where} |")
     return 1 if (regressions or broken) else 0
@@ -184,6 +212,11 @@ big\tabc\tSilk\t1\t-\t-\t-\tmissing
 big\tabc\tNotAScreen\t1\t-\t-\t-\tINVALID
 """
 
+SELFTEST_NOMES_TSV = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate\tpeakMb\tattachMs\twaitMs
+big\tabc\tNoBusy\t1\t3010\tno\tno\tgate=none\t400\t10\t3000
+big\tabc\tFast\t1\t120\tno\tyes\tgate=none\t400\t20\t0
+"""
+
 SELFTEST_MEM_TSV = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate\tpeakMb
 big\tabc\tReports\t1\t100\tno\tyes\tok\t400
 big\tabc\tReports\t2\t100\tno\tyes\tok\t420
@@ -194,7 +227,7 @@ big\tabc\tReports\t-\t-\t-\t-\tPERF-TOTAL|loads=5|queries=2077\t
 
 def selftest():
     failures = 0
-    samples, states, _peaks = parse_tsv(SELFTEST_TSV)
+    samples, states, _peaks, _busy = parse_tsv(SELFTEST_TSV)
     med = medians(samples)
     # الوسيط مش المتوسط: ١٠٠/١٢٠/١١٠ ← ١١٠
     got = med[("big", "Reports")]
@@ -217,7 +250,7 @@ def selftest():
               f"{'يفشل' if failed else 'يعدّي'} (المتوقع {'يفشل' if should_fail else 'يعدّي'})")
 
     # الذاكرة: نفس الزمن ونفس القاعدة، بس ضعف الذاكرة ← لازم تفشل.
-    _s, _st, pk = parse_tsv(SELFTEST_MEM_TSV)
+    _s, _st, pk, _b = parse_tsv(SELFTEST_MEM_TSV)
     peak = medians(pk)
     ok = peak[("big", "Reports")] == 410
     failures += 0 if ok else 1
@@ -233,6 +266,22 @@ def selftest():
     failures += 0 if ok else 1
     print(f"  [{'ok' if ok else 'FAIL'}] سطر PERF-TOTAL مش بيفشّل الشاشة: {ok}")
 
+    # شاشة مالهاش busy flag: رقمها عند السقف = «مش قياس»، ولا نجاح ولا فشل.
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as handle:
+        handle.write(SELFTEST_NOMES_TSV)
+        tmp = pathlib.Path(handle.name)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = gate(tmp)
+    out = buffer.getvalue()
+    ok = code == 0 and "مش قياس" in out and "not-a-measurement: 1" in out
+    failures += 0 if ok else 1
+    print(f"  [{'ok' if ok else 'FAIL'}] سقف الانتظار مش قياس ولا فشل (exit={code})")
+    tmp.unlink(missing_ok=True)
+
     print(f"selftest: {'passed' if failures == 0 else f'{failures} failed'}")
     return 0 if failures == 0 else 1
 
@@ -242,6 +291,6 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     if "--write-baseline" in sys.argv:
-        samples, _, peaks = parse_tsv(arg_path.read_text(encoding="utf-8", errors="replace"))
+        samples, _, peaks, _b = parse_tsv(arg_path.read_text(encoding="utf-8", errors="replace"))
         sys.exit(write_baseline(medians(samples), medians(peaks)))
     sys.exit(gate(arg_path))

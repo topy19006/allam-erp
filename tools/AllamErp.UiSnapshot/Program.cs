@@ -1123,6 +1123,10 @@ public static class Program
             {
                 var perfWatch = System.Diagnostics.Stopwatch.StartNew();
                 shell.ShowScreen(screen);
+                // لحظة «الشاشة اتوصلت واترسمت»: إطار واحد بعد العرض. ده الرقم اللي بيتقاس
+                // لما الشاشة مالهاش busy flag — السقف مش قياس، السقف غياب قياس.
+                Pump(16);
+                var perfAttachMs = perfWatch.ElapsedMilliseconds;
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
                 var perfSawBusy = false;
@@ -1142,9 +1146,13 @@ public static class Program
                 }
                 perfPeakMb = Math.Max(perfPeakMb, Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0);
                 var perfBusy = IsScreenBusy(shell);
-                var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
+                var perfWaitedMs = Math.Max(0, perfWatch.ElapsedMilliseconds - perfAttachMs);
+                // sawBusy=no معناها إن اللفة قعدت للسقف: الرقم وقتها هو لحظة الرسم، مش السقف.
+                var perfReadyMs = perfSawBusy ? perfWatch.ElapsedMilliseconds : perfAttachMs;
+                var perfLine = $"PERF|{screen}|entry={entry}|ready={perfReadyMs}ms"
                     + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
                     + $"|peakMb={perfPeakMb.ToString("F0", CultureInfo.InvariantCulture)}"
+                    + $"|attach={perfAttachMs}ms|wait={perfWaitedMs}ms"
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);
