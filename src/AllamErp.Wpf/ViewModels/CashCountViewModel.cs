@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record CashBoxOption(int Id, string Name, string BalanceLabel) { public override string ToString() => Name; }
+public sealed record CashBoxOption(int Id, string Name, string BalanceLabel, decimal BalanceRaw, string AccountCode)
+{
+    public override string ToString() => Name;
+}
 
 public sealed class CashCountRowItem
 {
@@ -53,12 +56,16 @@ public sealed partial class CashCountViewModel : ObservableObject, AllamErp.Wpf.
     private readonly CashCountService _service;
     private readonly AppDbContext _db;
     private readonly IClock _clock;
+    private readonly AccountingReconciliationService _reconciliation;
+    private CancellationTokenSource? _ledgerCts;
 
-    public CashCountViewModel(CashCountService service, AppDbContext db, IClock clock)
+    public CashCountViewModel(CashCountService service, AppDbContext db, IClock clock,
+        AccountingReconciliationService reconciliation)
     {
         _service = service;
         _db = db;
         _clock = clock;
+        _reconciliation = reconciliation;
     }
 
     [ObservableProperty] private ObservableCollection<CashBoxOption> boxes = new();
@@ -66,6 +73,10 @@ public sealed partial class CashCountViewModel : ObservableObject, AllamErp.Wpf.
     [ObservableProperty] private string countedAmount = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string bookBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string ledgerBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string boxesTotalLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string ledgerGapMessage = string.Empty;
+    [ObservableProperty] private bool hasLedgerGap;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool hasStatus;
     [ObservableProperty] private bool isBusy;
@@ -105,7 +116,76 @@ public sealed partial class CashCountViewModel : ObservableObject, AllamErp.Wpf.
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
 
-    partial void OnSelectedBoxChanged(CashBoxOption? value) => BookBalance = value?.BalanceLabel ?? AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    partial void OnSelectedBoxChanged(CashBoxOption? value)
+    {
+        BookBalance = value?.BalanceLabel ?? AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+
+        // كل اختيار بيلغي طلب اللي قبله: بدل الخزنة بسرعة كان ممكن نتيجة الخزنة القديمة
+        // توصل بعد الجديدة وتتعرض مكانها.
+        _ledgerCts?.Cancel();
+        _ledgerCts?.Dispose();
+        _ledgerCts = new CancellationTokenSource();
+        _ = RefreshLedgerAsync(value, _ledgerCts.Token);
+    }
+
+    /// <summary>
+    /// الفرق بين خزائن الحساب ودفتره. الشاشة كانت بتعرض رصيد الخزنة المختارة مقابل إجمالي
+    /// حساب النقدية، فأي شركة عندها أكتر من خزنة كانت تشوف فرق على كل خزنة وهي مطابقة.
+    /// المقارنة دلوقتي: <b>إجمالي خزائن الحساب</b> مقابل <b>رصيد الحساب</b>، والحساب بيتحدد
+    /// من كود حساب الخزنة نفسها (خزنة بنك مش داخلة في مطابقة النقدية).
+    /// </summary>
+    private async Task RefreshLedgerAsync(CashBoxOption? box, CancellationToken cancellationToken)
+    {
+        if (box is null)
+        {
+            LedgerBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+            BoxesTotalLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+            LedgerGapMessage = string.Empty;
+            HasLedgerGap = false;
+            return;
+        }
+
+        try
+        {
+            var recon = await _reconciliation.CashAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var group = recon.Accounts.FirstOrDefault(a =>
+                            string.Equals(a.AccountCode, box.AccountCode, StringComparison.OrdinalIgnoreCase))
+                        ?? recon.Accounts.FirstOrDefault();
+
+            if (group is null)
+            {
+                LedgerBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+                BoxesTotalLabel = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+                LedgerGapMessage = "مفيش حساب مربوط بالخزنة — الفرق مش مقاس";
+                HasLedgerGap = false;
+                return;
+            }
+
+            BoxesTotalLabel = MoneyFormat.Amount(group.BoxesTotal);
+
+            if (group.AccountName is null)
+            {
+                // كود حساب مش موجود في الدليل: مش فرق، ده رقم مش مقاس.
+                LedgerBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+                LedgerGapMessage = $"كود الحساب {group.AccountCode} مش موجود في دليل الحسابات — الفرق مش مقاس";
+                HasLedgerGap = false;
+                return;
+            }
+
+            LedgerBalance = MoneyFormat.Amount(group.LedgerValue);
+            HasLedgerGap = !group.IsMatched;
+            LedgerGapMessage = HasLedgerGap
+                ? $"فرق {MoneyFormat.Amount(Math.Abs(group.Difference))} على حساب {group.AccountCode} ({group.AccountName}) — حركة على الحساب مش مربوطة بخزنة، أو خزنة رصيدها مش محدّث"
+                : $"مطابق لرصيد الأستاذ ({group.AccountCode})";
+        }
+        catch (OperationCanceledException)
+        {
+            // اختيار تاني جاي — نتيجة الخزنة القديمة مش هتتعرض.
+            return;
+        }
+    }
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 
@@ -163,7 +243,8 @@ public sealed partial class CashCountViewModel : ObservableObject, AllamErp.Wpf.
             var boxes = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id).ToListAsync();
             Boxes.Clear();
             foreach (var box in boxes)
-                Boxes.Add(new CashBoxOption(box.Id, box.Name, MoneyFormat.Amount(box.Balance)));
+                Boxes.Add(new CashBoxOption(box.Id, box.Name, MoneyFormat.Amount(box.Balance), box.Balance,
+                    box.AccountCode));
             SelectedBox ??= Boxes.FirstOrDefault();
 
             var today = _clock.Today;

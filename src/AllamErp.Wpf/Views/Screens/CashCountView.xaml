@@ -113,8 +113,16 @@
                               DisplayMemberPath="Name" SelectedItem="{Binding SelectedBox}" Margin="0,4,0,10"
                               AutomationProperties.Name="الخزينة" />
 
-                    <TextBlock Text="الرصيد الدفتري" Style="{StaticResource FieldLabel}" />
- <ui:AnimatedNumber Text="{Binding BookBalance}" Margin="0,4,0,10" Style="{StaticResource AnimatedNumberInCard}" />
+                    <TextBlock Text="رصيد الخزنة" Style="{StaticResource FieldLabel}" />
+ <ui:AnimatedNumber Text="{Binding BookBalance}" Margin="0,4,0,4" Style="{StaticResource AnimatedNumberInCard}" />
+
+                    <TextBlock Text="إجمالي خزائن الحساب" Style="{StaticResource FieldLabel}" />
+ <ui:AnimatedNumber Text="{Binding BoxesTotalLabel}" Margin="0,4,0,4" Style="{StaticResource AnimatedNumberInCard}" />
+
+                    <TextBlock Text="رصيد الحساب من الأستاذ" Style="{StaticResource FieldLabel}" />
+ <ui:AnimatedNumber Text="{Binding LedgerBalance}" Margin="0,4,0,4" Style="{StaticResource AnimatedNumberInCard}" />
+                    <TextBlock Text="{Binding LedgerGapMessage}" Style="{StaticResource Caption}"
+                               TextWrapping="Wrap" Margin="0,0,0,10" />
 
                     <TextBlock Text="المبلغ المعدود فعليًا" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"

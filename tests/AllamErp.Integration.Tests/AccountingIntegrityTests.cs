@@ -429,6 +429,103 @@ public sealed class AccountingIntegrityTests : IDisposable
         after.Difference.Should().Be(0m);
     }
 
+    // ===== مطابقة الخزائن مع حساب النقدية =====
+
+    [Fact]
+    public async Task Cash_reconciliation_names_the_gap_between_boxes_and_the_ledger()
+    {
+        await SeedAsync();
+        var db = Service<AppDbContext>();
+        var recon = Service<AccountingReconciliationService>();
+
+        // خزنة برصيد مخزّن ٤٠٠ من غير أي حركة في الأستاذ: الفرق لازم يبان ٤٠٠.
+        db.CashBoxes.Add(new CashBox { Code = "CX-T", Name = "خزنة اختبار", Balance = 400m });
+        await db.SaveChangesAsync();
+
+        var before = await recon.CashAsync();
+        before.BoxesTotal.Should().Be(400m);
+        before.LedgerValue.Should().Be(0m);
+        before.IsMatched.Should().BeFalse("رصيد الخزنة مش في الدفاتر");
+        before.Difference.Should().Be(400m);
+
+        // حركة نقدية في الأستاذ من غير خزنة: نفس الفرق لازم يقلّ بالقيمة دي.
+        var posting = Service<JournalPostingService>();
+        var cashId = await posting.ResolveAccountIdAsync(AccountKeys.Cash);
+        var revenueId = await posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue);
+        await posting.PostAsync(new PostJournalRequest(Today, new[]
+        {
+            new JournalLineRequest(cashId!.Value, 400m, 0m, null, "تحصيل نقدي"),
+            new JournalLineRequest(revenueId!.Value, 0m, 400m, null, "إيراد نقدي")
+        }, "manual", "تحصيل نقدي", null, null, "حركة بلا خزنة"));
+
+        var after = await recon.CashAsync();
+        after.LedgerValue.Should().Be(400m);
+        after.IsMatched.Should().BeTrue("الخزنة والدفاتر اتفقوا");
+    }
+
+    [Fact]
+    public async Task Two_boxes_on_the_same_account_are_compared_as_a_total_not_one_by_one()
+    {
+        await SeedAsync();
+        var db = Service<AppDbContext>();
+        var recon = Service<AccountingReconciliationService>();
+        var posting = Service<JournalPostingService>();
+
+        var cashId = await posting.ResolveAccountIdAsync(AccountKeys.Cash);
+        cashId.Should().NotBeNull("حساب النقدية مربوط في الدليل");
+        var cashCode = await db.Accounts.Where(a => a.Id == cashId!.Value).Select(a => a.Code).FirstAsync();
+
+        // خزنتين على نفس الحساب: كل واحدة لوحدها مش هتساوي رصيد الحساب، ومجموعهم هو اللي بيساويه.
+        db.CashBoxes.Add(new CashBox { Code = "CX-A", Name = "خزنة أ", Balance = 100m, AccountCode = cashCode });
+        db.CashBoxes.Add(new CashBox { Code = "CX-B", Name = "خزنة ب", Balance = 200m, AccountCode = cashCode });
+        await db.SaveChangesAsync();
+
+        var revenueId = await posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue);
+        await posting.PostAsync(new PostJournalRequest(Today, new[]
+        {
+            new JournalLineRequest(cashId!.Value, 300m, 0m, null, "تحصيل نقدي"),
+            new JournalLineRequest(revenueId!.Value, 0m, 300m, null, "إيراد نقدي")
+        }, "manual", "تحصيل نقدي", null, null, "حركة على حساب النقدية"));
+
+        var result = await recon.CashAsync();
+        var cash = result.Accounts.Single(a => a.AccountCode == cashCode);
+
+        cash.Boxes.Select(b => b.Name).Should().Contain(new[] { "خزنة أ", "خزنة ب" });
+        cash.BoxesTotal.Should().Be(300m);
+        cash.LedgerValue.Should().Be(300m);
+        cash.IsMatched.Should().BeTrue("المقارنة بإجمالي خزائن الحساب — كل خزنة لوحدها كانت هتطلع فرق وهمي");
+    }
+
+    [Fact]
+    public async Task A_bank_box_is_reconciled_against_its_own_account_not_the_cash_account()
+    {
+        await SeedAsync();
+        var db = Service<AppDbContext>();
+        var recon = Service<AccountingReconciliationService>();
+        var posting = Service<JournalPostingService>();
+
+        var cashId = await posting.ResolveAccountIdAsync(AccountKeys.Cash);
+        var bankId = await posting.ResolveAccountIdAsync(AccountKeys.Bank);
+        cashId.Should().NotBeNull("حساب النقدية مربوط في الدليل");
+        bankId.Should().NotBeNull("حساب البنك مربوط في الدليل");
+
+        var cashCode = await db.Accounts.Where(a => a.Id == cashId!.Value).Select(a => a.Code).FirstAsync();
+        var bankCode = await db.Accounts.Where(a => a.Id == bankId!.Value).Select(a => a.Code).FirstAsync();
+        bankCode.Should().NotBe(cashCode, "البنك والنقدية حسابين مختلفين");
+
+        db.CashBoxes.Add(new CashBox { Code = "CX-C", Name = "خزنة نقدية", Balance = 50m, AccountCode = cashCode });
+        db.CashBoxes.Add(new CashBox { Code = "BN-1", Name = "حساب بنكي", Balance = 900m, AccountCode = bankCode });
+        await db.SaveChangesAsync();
+
+        var result = await recon.CashAsync();
+        var cash = result.Accounts.Single(a => a.AccountCode == cashCode);
+        var bank = result.Accounts.Single(a => a.AccountCode == bankCode);
+
+        cash.BoxesTotal.Should().Be(50m, "رصيد الخزنة البنكية مش داخل في مطابقة النقدية");
+        bank.BoxesTotal.Should().Be(900m);
+        result.BoxesTotal.Should().Be(950m);
+    }
+
     // ===== ٤٢: مطابقة أرصدة الأطراف =====
 
     [Fact]
