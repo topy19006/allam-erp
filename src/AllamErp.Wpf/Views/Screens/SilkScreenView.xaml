@@ -450,6 +450,13 @@
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogPieceRate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        <TextBlock Text="ملاحظة على الدورة (اختياري)" Style="{StaticResource CardDescription}"
+                                   Margin="0,6,0,0" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
+                                 FontFamily="{StaticResource AppFont}" MaxLength="500"
+                                 Text="{Binding DialogNotes, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="ليه الدورة طلعت كذا: حبر غامق · قماش وحش · الماكينة بتعمل علامات"
+                                   Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,0,0,0" />
                         <TextBlock Text="{Binding ProductionLaborHint}" Style="{StaticResource CardDescription}"
                                    TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>

@@ -96,6 +96,40 @@ public sealed class SilkStageProgressTests : IDisposable
         Setup: null, MinQtyOverrideReason: null);
 
     [Fact]
+    public async Task Stage_log_keeps_the_worker_note_on_the_production_log()
+    {
+        var customer = await CustomerAsync("C-NOTE");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 300));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        // ملاحظة العامل على الدورة: القديم كان بيحفظها مع كل دورة، والجديد كان بيرميها.
+        var logged = await silk.LogStageProductionAsync(job.Id, "طباعة", 100, 100, 0, 0m, null, 0,
+            "الحبر غامق على القماش الغامق");
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        var orderId = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ProductionOrderId;
+        var log = await _db.ProductionLogs.AsNoTracking()
+            .FirstAsync(l => l.ProductionOrderId == orderId!.Value);
+        log.Notes.Should().Be("الحبر غامق على القماش الغامق", "الملاحظة لازم تتسجل على سجل الإنتاج");
+        log.DefectReason.Should().BeNull("الملاحظة مش سبب هالك — تقرير أسباب الهالك بيعمل GroupBy على DefectReason");
+
+        // وملاحظة فاضية تفضل NULL مش سلسلة فاضية.
+        var blank = await silk.LogStageProductionAsync(job.Id, "طباعة", 10, 10, 0, 0m, null, 0, "   ");
+        blank.IsSuccess.Should().BeTrue();
+        var notes = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == orderId!.Value).OrderBy(l => l.Id)
+            .Select(l => l.Notes).ToListAsync();
+        notes.Should().HaveCount(2, "كل دورة بتسجّل سطر: " + string.Join(" | ", notes));
+        notes[1].Should().BeNull("ملاحظة فاضية تتسجل NULL مش سلسلة فاضية");
+    }
+
+    [Fact]
     public async Task Stage_log_records_on_the_production_order_updates_progress_and_is_audited()
     {
         var customer = await CustomerAsync("C-STAGE");

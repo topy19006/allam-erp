@@ -124,6 +124,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     /// أجر/مصنعية القطعة للمرحلة. صفر = مش مسجّل، والربحية بتعلّم الأمر إن العمالة ناقصة.
     [ObservableProperty] private decimal dialogPieceRate;
+    /// <summary>ملاحظة العامل على الدورة (حبر غامق · قماش وحش · الماكينة بتعمل علامات) — بتتحفظ على سجل الإنتاج.</summary>
+    [ObservableProperty] private string dialogNotes = string.Empty;
 
     /// <summary>عامل في مرحلة: اسمه وسعر القطعة بتاعه فيها.</summary>
     public sealed record SilkStageWorker(int Id, string Name, decimal Rate);
@@ -333,6 +335,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogProduced = 0;
         DialogDefects = 0;
         DialogPieceRate = 0m;
+        DialogNotes = string.Empty;
         DialogStage = "طباعة";
         DialogWorker = null;
         _ = LoadDialogWorkersAsync();
@@ -464,7 +467,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
             // التسجيل على المرحلة: الخارج من المرحلة هو اللي بيعدّ، والهالك بيتجمع على الأمر.
             var produced = await _service.LogStageProductionAsync(_activeJobId, DialogStage,
                 DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate,
-                DialogWorker?.Id);
+                DialogWorker?.Id, notes: DialogNotes);
             if (produced.IsFailure)
             {
                 DialogError = produced.Error.Message;
