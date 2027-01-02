@@ -461,7 +461,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
             chipWidth,
             Money(price),
             margin is { } marginValue
-                ? "هامش " + marginValue.ToString("N0", CultureInfo.InvariantCulture) + "٪"
+                ? "هامش " + ArFormat.Isolate(marginValue.ToString("N0", CultureInfo.InvariantCulture) + "٪")
                 : "هامش " + MoneyFormat.Placeholder,
             amber ? "#F6D79A" : "#8FE7C4",
             amber ? "#33E0A02B" : "#2E4FD1A5",
