@@ -781,8 +781,15 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
             return;
         }
 
-        var employeeIds = Lines.Select(line => line.EmployeeId).ToList();
-        var built = await _print.SaveRegisterAsync(runId, employeeIds.Count > 0 ? employeeIds : null);
+        // المسير المجمّع مستند إجمالي: بيطبع المسير كله دايماً. لو طبعنا سطور الفلتر بس،
+        // الورقة بتطلع بمجاميع جزئية وشكلها شكل مسير كامل — والمحاسب بيقيّدها على إنها الكل.
+        if (SelectedDepartmentFilter is { Key.Length: > 0 })
+        {
+            Say("المسير المجمّع بيطبع المسير كله. شيل فلتر القسم الأول — أو اطبع كشوف القسم من «طباعة كل الكشوف».");
+            return;
+        }
+
+        var built = await _print.SaveRegisterAsync(runId);
         if (built.IsFailure)
         {
             Say(built.Error?.Message ?? "تعذّر تجهيز مسير الرواتب.");
