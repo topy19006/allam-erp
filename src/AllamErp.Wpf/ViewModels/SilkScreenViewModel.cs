@@ -48,7 +48,11 @@ public sealed class SilkJobItem
         Remaining = Money(row.Figures.RemainingBalance);
         PaymentStatus = row.Figures.PaymentStatus;
         Specs = ColorsScreens + " · " + InkType + " · " + PrintLocation + " · " + Mesh;
-        Progress = QtyPrinted + " / " + QtyRequired;
+        // زيادة عن كمية الأمر: مسموحة في التشغيل السريع، بس لازم تبان مش تتسجل في السر.
+        var over = row.QtyPrinted - row.QtyRequired;
+        HasOverQty = over > 0;
+        OverQtyText = over > 0 ? "+" + N(over) + " زيادة عن الكمية" : string.Empty;
+        Progress = QtyPrinted + " / " + QtyRequired + (over > 0 ? " (+" + N(over) + ")" : string.Empty);
         DefectText = "هالك " + DefectQty;
         RemainingText = "متبقي " + Remaining;
         PaymentTone = row.Figures.IsFullyPaid
@@ -81,7 +85,10 @@ public sealed class SilkJobItem
     public string PaymentStatus { get; }
     public string PaymentTone { get; }
     public string Specs { get; } = string.Empty;
-    public string Progress { get; } = string.Empty;
+    public string Progress { get; }
+    /// <summary>الكمية المطبوعة أكبر من كمية الأمر — بتتعرض على الكارت مش بتتخفي.</summary>
+    public bool HasOverQty { get; }
+    public string OverQtyText { get; } = string.Empty;
     public string DefectText { get; } = string.Empty;
     public string RemainingText { get; } = string.Empty;
 }

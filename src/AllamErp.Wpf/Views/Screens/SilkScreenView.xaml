@@ -259,6 +259,10 @@
                                                    FontWeight="Normal" />
                                         <TextBlock Text="{Binding Progress}" Style="{StaticResource CellSoft}"
                                                    FlowDirection="LeftToRight" />
+                                        <TextBlock Text="{Binding OverQtyText}" Style="{StaticResource CellSoft}"
+                                                   Foreground="{DynamicResource DangerBrush}"
+                                                   FlowDirection="LeftToRight"
+                                                   Visibility="{Binding HasOverQty, Converter={StaticResource BoolToVis}}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
