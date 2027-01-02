@@ -516,6 +516,23 @@ public sealed partial class SilkScreenService
                           $"order={order.Id};printed={job.QtyPrinted}",
             cancellationToken: cancellationToken);
 
+        // أجر من غير عامل: بيتحسب في تكلفة الأمر ومستحيل يوصل للمسير — مفيش اسم يتربط بيه. السطر ده
+        // بيسجّله في الأودِت عشان يبان مرة، بدل ما يفضل فلوس محسوبة على الأمر ومحدش عارف إنها مش هتوصل
+        // لحد. الأجر بيتقرا من السطر اللي اتسجل فعلًا، مش من إعادة حساب.
+        if (employeeId is null)
+        {
+            var unattributedWage = logs
+                .Where(l => l.EmployeeId is null && l.StageId == stageEntity.Id)
+                .OrderByDescending(l => l.Id)
+                .Select(l => l.Wage)
+                .FirstOrDefault();
+            if (unattributedWage > 0m)
+                await _audit.WriteAsync("silk.stage.wage.unattributed", nameof(PrintingJob), job.Id.ToString(),
+                    newValueJson: $"stage={stage};wage={unattributedWage};rate={effectiveRate};out={qtyOut};" +
+                                  $"order={order.Id};no_employee_will_not_reach_payroll",
+                    cancellationToken: cancellationToken);
+        }
+
         return Result.Success(job);
     }
 
