@@ -10,6 +10,13 @@ namespace Allam.Separation.Tests;
 /// نفس معايير القبول الستة في مواصفة ١ يناير: ألوان مسطّحة بتطلع أحبار، تدرّج مرفوض،
 /// خط ٠٫١ مم مايختفيش، المنحنيات ناعمة، ١٤ لون مرفوضة، والفيلم من المتجه أنضف من PNG.
 /// </summary>
+/// <summary>
+/// الراسم بيدخل على نفس `ProcessSeparator.Separate`، والحالة الثابتة فيه (LastTrap/LastUnderbase/
+/// LastFragments/LastHoles) مشتركة على مستوى العملية — فلازم يبقى في نفس مجموعة التيستات اللي
+/// بتنادي Separate. من غير كده بيشتغل بالتوازي مع UnderbaseTests ويمسح تقريرها في نصها
+/// (فشل عشوائي في CI: `OpaqueDesign_WithTheOpaqueSwitchOff` بـNullReference).
+/// </summary>
+[Collection("ProcessSeparator")]
 public sealed class SvgRasterizerTests
 {
     private const double Dpi = 720;
