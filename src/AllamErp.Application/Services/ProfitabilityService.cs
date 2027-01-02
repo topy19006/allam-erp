@@ -8,7 +8,23 @@ namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
     decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal? MarginPct,
-    string CostBasis = "actual");
+    string CostBasis = "actual",
+    /// <summary>التكلفة المثبتة المخزّنة على الأمر المقفول، أو null لو الأمر مفتوح.</summary>
+    decimal? LockedCost = null,
+    /// <summary>التكلفة اللي الحركات بتقولها دلوقتي، حتى لو الأمر مقفول.</summary>
+    decimal? LiveCost = null)
+{
+    /// <summary>
+    /// الفرق بين اللي الحركات بتقوله والرقم المثبت. بالموجب يعني تكلفة اتسجلت بعد الإغلاق،
+    /// وبالسالب يعني حركة اتلغت أو اتعدّلت بعده.
+    /// </summary>
+    public decimal? CostDrift => LockedCost is { } locked && LiveCost is { } live
+        ? RoundingPolicy.Money(live - locked)
+        : null;
+
+    /// <summary>التكلفة الحقيقية اتحركت بعد الإغلاق ⇒ الأمر لازم يقول كده بدل ما يعرض رقم قديم كأنه نهائي.</summary>
+    public bool HasCostDrift => CostDrift is { } drift && drift != 0m;
+}
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
 
@@ -66,17 +82,68 @@ public sealed class ProfitabilityService
             .SumAsync(d => d.Qty, cancellationToken);
         var billedQty = delivered > 0 ? delivered : order.Qty;
         var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-        // الأمر المقفول تكلفته الفعلية مثبّتة وقت الإغلاق — التقرير مايعيدش حسابها بأثر رجعي.
-        var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-        var totalCost = closed && order.ActualCost > 0m
-            ? order.ActualCost
-            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
+        // مصدر واحد للتكلفة (OrderCostLock): الأمر المقفول بيتقرا بتكلفته المثبتة، وغيره لايف.
+        // الرقمين بنرجّعهم مع بعض عشان الشاشة تقدر تقول إن التكلفة اتحركت بعد الإغلاق.
+        var lockedCost = OrderCostLock.IsLocked(order.Status, order.ActualCost) ? order.ActualCost : (decimal?)null;
+        // المقارنة بتتم بصيغة الإغلاق نفسها (خامات + أجور + هالك + طباعة + مكن + سبليميشن)، مش
+        // بتعريف الربحية اللي مبيشملش المكن والسبليميشن — وإلا كل أمر فيه مكن كان هيطلع «اتغيّر».
+        var atCloseFormula = lockedCost is null
+            ? (decimal?)null
+            : (await ProductionCostFiguresCalculator.ForOrderAsync(_db, order, cancellationToken)).Total;
+        var liveCost = lockedCost is null
+            ? RoundingPolicy.Money(sewingCost + linkedPrintingCost)
+            : atCloseFormula!.Value;
+        var totalCost = lockedCost ?? liveCost;
         var profit = RoundingPolicy.Money(revenue - totalCost);
         // تكلفة مش مسجّلة (صفر) = هامش مش معروف، مش ١٠٠٪.
         var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+        var basis = lockedCost is not null ? "actual" : sewing.Basis;
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
-            totalCost, profit, margin, sewing.Basis);
+            totalCost, profit, margin, basis, lockedCost, liveCost);
+    }
+
+    /// <summary>أمر مقفول اتغيّرت تكلفته الحقيقية بعد الإغلاق: المثبتة، واللي الحركات بتقوله، والفرق.</summary>
+    public sealed record ClosedCostDrift(int OrderId, string OrderNumber, string Customer, DateTime? ClosedAt,
+        decimal LockedCost, decimal LiveCost, decimal Difference)
+    {
+        /// <summary>الفرق بالموجب: تكلفة اتسجلت بعد الإغلاق — يعني الربح المعلن أعلى من الحقيقي.</summary>
+        public bool CostWentUp => Difference > 0m;
+    }
+
+    /// <summary>
+    /// أوامر اتقفلت في الفترة وتكلفتها الحقيقية اتحركت بعد الإغلاق. الرقم المثبت ما بيتغيّرش،
+    /// بس ده مكان بيبان فيه مين اتغيّر وبكام — من غير ما حد يفتح أمر أمر.
+    /// </summary>
+    public async Task<IReadOnlyList<ClosedCostDrift>> ClosedCostDriftsAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var fromUtc = LocalDayRange.StartUtc(fromDate);
+        var toUtc = LocalDayRange.EndUtcInclusive(toDate);
+
+        var closed = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Status == OrderCostLock.ClosedStatus
+                        && o.ClosedAt != null && o.ClosedAt >= fromUtc && o.ClosedAt <= toUtc
+                        && o.ActualCost > 0m)
+            .ToListAsync(cancellationToken);
+        if (closed.Count == 0) return Array.Empty<ClosedCostDrift>();
+
+        var figures = await ProductionCostFiguresCalculator.ForOrdersAsync(_db, closed, cancellationToken);
+        var customerIds = closed.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        return closed
+            .Select(order =>
+            {
+                var live = figures.GetValueOrDefault(order.Id)?.Total ?? order.ActualCost;
+                return new ClosedCostDrift(order.Id, order.OrderNumber,
+                    customers.GetValueOrDefault(order.CustomerId) ?? "—", order.ClosedAt,
+                    order.ActualCost, live, RoundingPolicy.Money(live - order.ActualCost));
+            })
+            .Where(row => row.Difference != 0m)
+            .OrderByDescending(row => Math.Abs(row.Difference))
+            .ToList();
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)
@@ -195,6 +262,9 @@ public sealed class ProfitabilityService
                 ? jc.Labour - jc.LinkedOrderLabour
                 : 0m));
 
+        // صيغة الإغلاق مرة واحدة لكل أوامر الفترة — بيها بنقارن الأوامر المقفولة بصورتها الحقيقية.
+        var closeFormula = await ProductionCostFiguresCalculator.ForOrdersAsync(_db, orders, cancellationToken);
+
         var orderProfits = new List<OrderProfit>(orders.Count);
         foreach (var order in orders)
         {
@@ -212,15 +282,20 @@ public sealed class ProfitabilityService
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             var billedQty = delivered > 0 ? delivered : order.Qty;
             var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-            var totalCost = closed && order.ActualCost > 0m
+            // نفس قاعدة OrderCostLock بالحرف — رقم واحد في الملخص وفي التقرير الفردي.
+            var lockedCost = OrderCostLock.IsLocked(order.Status, order.ActualCost)
                 ? order.ActualCost
-                : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+                : (decimal?)null;
+            var liveCost = lockedCost is null
+                ? RoundingPolicy.Money(orderSewingCost + linkedPrintingCost)
+                : RoundingPolicy.Money(closeFormula.GetValueOrDefault(order.Id)?.Total ?? lockedCost.Value);
+            var totalCost = lockedCost ?? liveCost;
             var orderProfit = RoundingPolicy.Money(revenue - totalCost);
             var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+            if (lockedCost is not null) basis = "actual";
 
             orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
-                linkedPrintingCost, totalCost, orderProfit, margin, basis));
+                linkedPrintingCost, totalCost, orderProfit, margin, basis, lockedCost, liveCost));
         }
 
         // صفوف الشغلانات بتقرا التعريف الواحد (PrintingJobCostService) — نفس اللي التقرير الفردي

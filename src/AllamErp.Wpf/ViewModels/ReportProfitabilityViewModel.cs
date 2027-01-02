@@ -111,7 +111,10 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         : base(new ReportCatalogService(db, clock, user), settings)
     {
         _service = new ReportsAnalyticsService(db, clock);
+        _profitability = new ProfitabilityService(db);
     }
+
+    private readonly ProfitabilityService _profitability;
 
     public override string ReportKey => "profit";
 
@@ -171,8 +174,20 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
     public ObservableCollection<string> CostBasisRows { get; } = new();
 
+    /// <summary>
+    /// أوامر اتقفلت واتسجلت عليها تكلفة بعد الإغلاق (هالك، خامات طباعة، ورقة سبليميشن...).
+    /// الرقم المثبت ما بيتغيّرش — بس مين اتغيّر وبكام لازم يبان من غير ما حد يفتح أمر أمر.
+    /// </summary>
+    [ObservableProperty] private bool hasCostDrift;
+    [ObservableProperty] private string costDriftWarning = string.Empty;
+    [ObservableProperty] private bool isCostDriftOpen;
+    public ObservableCollection<string> CostDriftRows { get; } = new();
+
     [RelayCommand]
     private void ToggleCostBasis() => IsCostBasisOpen = !IsCostBasisOpen;
+
+    [RelayCommand]
+    private void ToggleCostDrift() => IsCostDriftOpen = !IsCostDriftOpen;
 
     public override async Task LoadAsync()
     {
@@ -196,6 +211,23 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
                 ? string.Empty
                 : $"{estimated.Count.ToString("N0", CultureInfo.InvariantCulture)} أوامر اتقفلت بتكلفة تقديرية — الأرقام دي مش نهائية";
             IsCostBasisOpen = false;
+
+            // الانحراف بيتقارن بصيغة الإغلاق نفسها (ProductionCostFiguresCalculator)، مش بتعريف
+            // تقرير الربحية — وإلا كل أمر فيه مكن أو سبليميشن كان هيطلع «اتغيّر» وهو ما اتغيّرش.
+            var drifts = await _profitability.ClosedCostDriftsAsync(From, To);
+            CostDriftRows.Clear();
+            foreach (var drift in drifts)
+                CostDriftRows.Add($"{drift.OrderNumber} · {drift.Customer} · " +
+                                  $"مثبتة {MoneyFormat.Amount(drift.LockedCost)} · " +
+                                  $"حقيقية {MoneyFormat.Amount(drift.LiveCost)} · " +
+                                  $"الفرق {MoneyFormat.Amount(drift.Difference)}");
+            HasCostDrift = drifts.Count > 0;
+            CostDriftWarning = drifts.Count == 0
+                ? string.Empty
+                : $"{drifts.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر مقفول اتغيّرت تكلفته بعد الإغلاق " +
+                  $"— إجمالي الفرق {MoneyFormat.Amount(drifts.Sum(d => d.Difference))}. " +
+                  "الرقم المثبت زي ما هو؛ افتح الأمر وأعد إغلاقه لو عايز تحدّثه.";
+            IsCostDriftOpen = false;
             // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف — بس من الكل مش من المفلتر،
             // عشان البحث على الشاشة ما يغيّرش أرقام التقرير.
             var totalRevenue = _allRows.Sum(r => r.RevenueValue);
