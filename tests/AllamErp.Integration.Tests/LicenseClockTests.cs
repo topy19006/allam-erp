@@ -22,6 +22,7 @@ public sealed class LicenseClockTests : IDisposable
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
     private readonly FixedClock _clock = new(new DateTime(2027, 1, 10, 9, 0, 0, DateTimeKind.Utc));
+    private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     public LicenseClockTests()
     {
@@ -51,6 +52,7 @@ public sealed class LicenseClockTests : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
+        _signer.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
     }
@@ -108,22 +110,33 @@ public sealed class LicenseClockTests : IDisposable
     {
         await Db.Database.EnsureCreatedAsync();
 
+        // مظروف حقيقي موقّع لبصمة الجهاز ده: سجل بتوقيع غلط بقى بيفتح وضع القراءة
+        // (وكان بيسمح بالكتابة)، فاختبار الساعة لازم يشتغل على ترخيص سليم فعلاً.
+        var machineId = MachineFingerprint.Stable();
+        var envelope = LicenseService.SignPayload(new LicensePayload
+        {
+            LicenseKey = "A1B2C3D4E5F60718",
+            CustomerName = "ورشة النور للطباعة",
+            MachineId = machineId,
+            IssuedAt = new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc),
+            ExpiresAt = new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc),
+            Features = "core"
+        }, _signer);
+
         Db.Licenses.Add(new LicenseRecord
         {
             LicenseKey = "A1B2C3D4E5F60718",
             CustomerName = "ورشة النور للطباعة",
-            MachineId = "TANTA-PC-001",
+            MachineId = machineId,
             IssuedAt = new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc),
             ExpiresAt = new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc),
             Features = "core",
             Status = "active",
-            // فحص الساعة مستقل عن صحة التوقيع — بنسجّل مظروف غير صالح عن قصد،
-            // عشان الاختبار يثبت إن كشف الرجوع بيشتغل حتى على سجل متعبث بيه.
-            SignedPayload = "file:{}" 
+            SignedPayload = "file:" + envelope
         });
         await Db.SaveChangesAsync();
 
-        return new LicenseService(Db, _clock);
+        return new LicenseService(Db, _clock) { PublicKeyProvider = () => _signer.ExportSubjectPublicKeyInfoPem() };
     }
 
     [Fact]

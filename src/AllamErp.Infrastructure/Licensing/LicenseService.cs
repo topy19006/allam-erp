@@ -605,16 +605,21 @@ public sealed class LicenseService : ILicenseService
                 return null;
             }
 
-            ApplyTrialState();
+            await ApplyTrialStateAsync(cancellationToken);
             _gate.Set(_trialReason);
             return null;
         }
 
-        if (StoredSignatureProblemForMachines(dbRecord, _clock.UtcNow, TrustedKeys(), MachineCandidates()) is not null)
+        if (StoredSignatureProblemForMachines(dbRecord, _clock.UtcNow, TrustedKeys(), MachineCandidates()) is { } signatureProblem)
         {
+            // صف ترخيص موجود وتوقيعه مش سليم (حمولة فاضية أو متعدّلة أو كود اتصدر لجهاز تاني)
+            // معناه تلاعب، مش «مفيش ترخيص»: قبل كده كان بيرجع null وبيسيب بوابة الكتابة مفتوحة،
+            // فأي حد يعدّل صف الترخيص في القاعدة كان بياخد كتابة كاملة من غير ترخيص ساري.
             _cached = null;
             _expiryReason = null;
-            _gate.Set(null);
+            _cloudReason = "بيانات الترخيص المخزّنة مش سليمة (" + signatureProblem + ") — "
+                + "البرنامج في وضع القراءة فقط والبيانات كلها موجودة. افتح «الترخيص والتفعيل» وأعد التفعيل.";
+            _gate.Set(_cloudReason);
             return null;
         }
 
@@ -1007,6 +1012,40 @@ public sealed class LicenseService : ILicenseService
         }
     }
 
+    /// <summary>كتابة إعداد من مسار التجربة — فشلها مايقفلش البرنامج.</summary>
+    private async Task TryWriteSettingAsync(string key, string value, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await WriteSettingAsync(key, value, cancellationToken);
+        }
+        catch (Exception)
+        {
+            // التجربة حماية إضافية — فشل حفظها مايمنعش التشغيل.
+        }
+    }
+
+    /// <summary>بداية التجربة المحفوظة في القاعدة (مرجع ثاني) — أو null.</summary>
+    private async Task<DateTime?> TrialStartFromDatabaseAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var raw = await _db.AppSettings.AsNoTracking()
+                .Where(s => s.Key == TrialStartKey)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
+                ? parsed
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private async Task WriteSettingAsync(string key, string value, CancellationToken cancellationToken)
     {
         var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
@@ -1042,7 +1081,10 @@ public sealed class LicenseService : ILicenseService
         if (payload.StartsWith("code:", StringComparison.Ordinal))
         {
             var code = payload["code:".Length..];
-            var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
+            // البصمات المقبولة هي بصمات الجهاز اللي شغال دلوقتي بس. قبل كده كان بيضيف
+            // record.MachineId (بصمة الجهاز اللي الترخيص اتصدر عليه)، فنسخة القاعدة المنقولة
+            // لجهاز تاني كانت بتتحقق بكود جهاز تاني وتشتغل.
+            var candidates = MachineFingerprint.Candidates().Distinct().ToList();
             // تاريخ قديم مقصود: إحنا عايزين تاريخ الانتهاء الموقّع نفسه، مش قرار «منتهي ولا لأ».
             var verified = LicenseCode.Verify(code, candidates, DateTime.MinValue, TrustedKeys());
             return verified.IsSuccess ? verified.Value.ExpiresAt : null;
@@ -1057,20 +1099,38 @@ public sealed class LicenseService : ILicenseService
         return null;
     }
 
+    /// <summary>مفتاح بداية التجربة في القاعدة — مرجع ثاني غير ملف التجربة وعلامة الجهاز.</summary>
+    private const string TrialStartKey = "license.trialStartUtc";
+
     /// <summary>
-    /// حالة التجربة: ١٤ يوم من أول تشغيل، وبتتخزن مشفّرة جنب سجل الترخيص.
-    /// خلصت = قراءة فقط زي الترخيص المنتهي.
+    /// حالة التجربة: ١٤ يوم من أول تشغيل، وبتتخزن في مكانين: الملف المشفّر + علامة الجهاز،
+    /// وكمان في القاعدة. السبب: مسح الملف وقيمة الريجستري (HKCU) كان بيرجّع ١٤ يوم جديدة
+    /// كل مرة — والبداية بتتحسب من أقدم تاريخ معروف من التلاتة.
     /// </summary>
-    private void ApplyTrialState()
+    private async Task ApplyTrialStateAsync(CancellationToken cancellationToken)
     {
-        var start = _store.TrialStartUtc();
-        if (start is null)
+        var storedStart = _store.TrialStartUtc();
+        var databaseStart = await TrialStartFromDatabaseAsync(cancellationToken);
+
+        DateTime start;
+        if (storedStart is null && databaseStart is null)
         {
-            _store.StartTrial(_clock.UtcNow);
-            start = _store.TrialStartUtc() ?? _clock.UtcNow;
+            start = _clock.UtcNow;
+            _store.SetTrialStart(start);
+            await TryWriteSettingAsync(TrialStartKey, start.ToString("O", CultureInfo.InvariantCulture),
+                cancellationToken);
+        }
+        else
+        {
+            // أقدم بداية معروفة هي المرجع: المسح مش بيرجّع التجربة من الأول.
+            start = new[] { storedStart, databaseStart }.Where(v => v.HasValue).Select(v => v!.Value).Min();
+            if (storedStart != start) _store.SetTrialStart(start);
+            if (databaseStart != start)
+                await TryWriteSettingAsync(TrialStartKey, start.ToString("O", CultureInfo.InvariantCulture),
+                    cancellationToken);
         }
 
-        var elapsed = (_clock.UtcNow - start.Value).TotalDays;
+        var elapsed = (_clock.UtcNow - start).TotalDays;
         var left = TrialDays - (int)Math.Floor(Math.Max(0, elapsed));
 
         if (left <= 0)
@@ -1133,22 +1193,23 @@ public sealed class LicenseService : ILicenseService
         if (record.SignedPayload.StartsWith("code:", StringComparison.Ordinal))
         {
             var code = record.SignedPayload["code:".Length..];
-            var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
-            var verified = LicenseCode.Verify(code, candidates, now, publicKeyPems);
+            // بصمات الجهاز الحالي بس: البصمة اللي في صف الترخيص مش دليل، لأن الصف بيتنقل
+            // مع القاعدة.
+            var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), now, publicKeyPems);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
         if (record.SignedPayload.StartsWith("file:", StringComparison.Ordinal))
         {
             var envelope = record.SignedPayload["file:".Length..];
-            var verified = VerifyEnvelope(envelope, publicKeyPems, record.MachineId);
+            var verified = VerifyEnvelopeForMachines(envelope, publicKeyPems, MachineFingerprint.Candidates());
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
         if (record.SignedPayload.StartsWith(CloudPrefix, StringComparison.Ordinal))
         {
             var envelope = record.SignedPayload[CloudPrefix.Length..];
-            var verified = VerifyEnvelope(envelope, publicKeyPems, record.MachineId);
+            var verified = VerifyEnvelopeForMachines(envelope, publicKeyPems, MachineFingerprint.Candidates());
             return verified.IsFailure ? verified.Error.Message : null;
         }
 

@@ -393,6 +393,78 @@ public sealed class LicenseScenariosTests : IDisposable
         (await Db.Customers.CountAsync()).Should().Be(1, "الكتابة لازم ترجع بعد إعادة التفعيل");
     }
 
+    // ===== ١٠) صف ترخيص بتوقيع مش سليم: يقفل الكتابة، مش يفتحها =====
+
+    [Fact]
+    public async Task Scenario10_a_licence_row_with_a_broken_signature_locks_writes_instead_of_opening_them()
+    {
+        // عميل عنده ترخيص منتهي/مش ساري، فتح القاعدة ومسح الحمولة الموقّعة من صف الترخيص.
+        // قبل الإصلاح: السجل كان بيترفض ويرجع null وبوابب الكتابة تفضل مفتوحة — يعني كتابة كاملة بلا ترخيص.
+        Db.Licenses.Add(new LicenseRecord
+        {
+            LicenseKey = "ALLAM-BROKEN-0000",
+            MachineId = Service.MachineId,
+            IssuedAt = _clock.UtcNow.AddYears(-1),
+            ExpiresAt = _clock.UtcNow.AddYears(5),
+            Status = "active",
+            SignedPayload = "file:"
+        });
+        await Db.SaveChangesAsync();
+
+        (await Service.GetStoredLicenseAsync()).Should().BeNull();
+        Service.ReadOnlyReason.Should().NotBeNullOrWhiteSpace("لازم رسالة واضحة للعميل");
+        Gate.BlockReason.Should().NotBeNull("سجل مش سليم = تلاعب، والكتابة تتقفل");
+
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
+    // ===== ١١) كود تفعيل جهاز تاني بيتحقق بالبصمة المحفوظة جوه صف الترخيص =====
+
+    [Fact]
+    public async Task Scenario11_a_code_licence_copied_with_the_database_does_not_work_on_another_machine()
+    {
+        // الترخيص الأوفلاين: الكود مربوط ببصمة الجهاز اللي اتصدر له، والصف في القاعدة بيحفظ
+        // نفس البصمة. لما التحقق كان بياخد بصمة الصف كمان، نسخ مجلد البرنامج (القاعدة + صف
+        // الترخيص) على جهاز تاني كان بيتحقق بنجاح — يعني كود واحد على أي عدد أجهزة.
+        const string foreignMachine = "FOREIGN-MACHINE-0001";
+        var code = LicenseCode.Generate(foreignMachine, _clock.UtcNow.AddDays(300), 1, _signer);
+
+        Db.Licenses.Add(new LicenseRecord
+        {
+            LicenseKey = LicenseCode.Normalize(code),
+            MachineId = foreignMachine,
+            IssuedAt = _clock.UtcNow,
+            ExpiresAt = _clock.UtcNow.AddDays(300),
+            Status = "active",
+            SignedPayload = "code:" + code
+        });
+        await Db.SaveChangesAsync();
+
+        (await Service.GetStoredLicenseAsync()).Should().BeNull("الكود لجهاز تاني، مش للجهاز ده");
+        Gate.BlockReason.Should().NotBeNull();
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
+    // ===== ١٢) مسح علامات التجربة المحلية مش بيرجّع ١٤ يوم جديدة =====
+
+    [Fact]
+    public async Task Scenario12_clearing_the_trial_marker_and_file_does_not_restart_the_trial()
+    {
+        (await Service.GetStoredLicenseAsync()).Should().BeNull();
+        Service.TrialDaysLeft.Should().Be(14);
+
+        // مستخدم مسح ملف التجربة وقيمة الريجستري (على ويندوز: HKCU) عشان ياخد تجربة جديدة.
+        File.Delete(Store.TrialPath);
+        _markers.Clear();
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(2);
+        await Service.GetStoredLicenseAsync();
+
+        Service.TrialDaysLeft.Should().Be(12, "بداية التجربة محفوظة في القاعدة كمان، فالمسح مش بيرجّعها من الأول");
+    }
+
     private sealed class FakeCloud : ICloudLicenseClient
     {
         public bool IsConfigured => true;
@@ -437,6 +509,9 @@ public sealed class LicenseScenariosTests : IDisposable
         public string? Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
 
         public void Set(string name, string value) => _values[name] = value;
+
+        /// <summary>مسح كل العلامات — بيحاكي مستخدم مسح قيم الريجستري.</summary>
+        public void Clear() => _values.Clear();
     }
 
     private sealed class FixedClock : IClock
