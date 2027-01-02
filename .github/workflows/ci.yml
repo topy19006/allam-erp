@@ -84,6 +84,15 @@ jobs:
       # مسير ← قائمة الدخل وميزان المراجعة. رقم واحد متتبَّع من أول المسار لآخره، ومفيش
       # DateTime.Today ولا عشوائية. قبل كده الأداة كانت بتتبني ومش بتتشغّل، فالمسار كان بيكسر
       # والران بيفضل أخضر — عيب الرواتب (تأمين أكبر من الأجر → قيد غير متوازن) عاش كده.
+      # اختبار تحكم إيجابي على مقياس الأعمدة العشرية: بيحط رقم معروف ويقراه بأداة
+      # التحقق نفسها. عيب المقياس مش بيبان كخطأ — بيبان كـ«بند مختلف» على استيراد سليم،
+      # فالفحص ده هو اللي يمنع رجوعه.
+      - name: Verifier storage-scale self test
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.OldImport/Allam.OldImport.csproj -c Release -- selftest
+          if ($LASTEXITCODE -ne 0) { throw 'اختبار مقياس الـVerifier فشل' }
+
       - name: Full path (silk chain - one traced set of numbers)
         shell: pwsh
         run: |

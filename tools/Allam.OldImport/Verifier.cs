@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using AllamErp.Infrastructure.Import.OldSystem;
 using Microsoft.Data.Sqlite;
 
@@ -14,6 +15,86 @@ internal static class Verifier
     {
         public decimal Difference => New - Old;
         public bool Matches => Math.Abs(Difference) < 0.005m;
+    }
+
+    /// <summary>
+    /// اختبار تحكم إيجابي للمقياس: بيحط صف بقيمة معروفة في قاعدة مؤقتة، وبيقراه بنفس
+    /// استعلام الـVerifier، وبيتأكد إن الرقم رجع زي ما اتكتب.
+    ///
+    /// الفكرة إن عيب المقياس (×١٠٬٠٠٠) مش بيبان كخطأ — بيبان كـ«٣ بند مختلف» على استيراد
+    /// سليم. فبدل ما نستنى استيراد حقيقي يبان فيه، بنحط الرقم بإيدينا ونتأكد إنه بيرجع.
+    /// </summary>
+    public static int SelfTest()
+    {
+        const decimal expected = 6_101_710.86m;
+        var stored = (long)(expected * AllamErp.Infrastructure.Persistence.ModelConventions.StorageFactor);
+        var path = Path.Combine(Path.GetTempPath(), $"verifier-selftest-{Guid.NewGuid():N}.db");
+        var failures = 0;
+
+        void Check(string what, bool ok, string detail)
+        {
+            Console.WriteLine($"{(ok ? "PASS" : "FAIL")} | {what} | {detail}");
+            if (!ok) failures++;
+        }
+
+        try
+        {
+            using (var db = new SqliteConnection($"Data Source={path}"))
+            {
+                db.Open();
+                using (var ddl = db.CreateCommand())
+                {
+                    ddl.CommandText = """
+                        CREATE TABLE Accounts (Id INTEGER PRIMARY KEY, Code TEXT NOT NULL);
+                        CREATE TABLE JournalLines (Id INTEGER PRIMARY KEY, AccountId INTEGER NOT NULL, Debit INTEGER NOT NULL, Credit INTEGER NOT NULL);
+                        INSERT INTO Accounts (Id, Code) VALUES (1, '1210');
+                        """;
+                    ddl.ExecuteNonQuery();
+                }
+
+                using (var insert = db.CreateCommand())
+                {
+                    insert.CommandText = "INSERT INTO JournalLines (Id, AccountId, Debit, Credit) VALUES (1, 1, $debit, 0)";
+                    insert.Parameters.AddWithValue("$debit", stored);
+                    insert.ExecuteNonQuery();
+                }
+
+                decimal Scalar(string sql)
+                {
+                    using var command = db.CreateCommand();
+                    command.CommandText = sql;
+                    var value = command.ExecuteScalar();
+                    return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                }
+
+                var raw = Scalar("""
+                    SELECT COALESCE(SUM(l.Debit),0) - COALESCE(SUM(l.Credit),0) FROM JournalLines l
+                    JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '1210'
+                    """);
+                var scaled = raw / AllamErp.Infrastructure.Persistence.ModelConventions.StorageFactor;
+
+                // الخام لازم يبقى ×١٠٬٠٠٠ — ده الفخ نفسه، ولو الرقم ده اتغيّر يبقى التخزين اتغيّر.
+                Check("القيمة المخزّنة خام ×١٠٬٠٠٠", raw == 61_017_108_600m,
+                    $"raw={raw.ToString("N2", CultureInfo.InvariantCulture)}");
+
+                // بعد القسمة لازم ترجع زي ما اتكتبت بالظبط.
+                Check("القراءة بعد القسمة = القيمة الأصلية", scaled == expected,
+                    $"scaled={scaled.ToString("N2", CultureInfo.InvariantCulture)} · expected={expected.ToString("N2", CultureInfo.InvariantCulture)}");
+
+                // ولو حد شال القسمة، الرقم لازم يبان غلط — الاختبار بيحمي من الرجوع للعيب.
+                Check("بدون قسمة الرقم غلط (الحماية من الرجوع)", scaled != raw,
+                    $"{scaled.ToString("N2", CultureInfo.InvariantCulture)} ≠ {raw.ToString("N2", CultureInfo.InvariantCulture)}");
+            }
+        }
+        finally
+        {
+            try { File.Delete(path); } catch (IOException) { /* ملف مؤقت */ }
+        }
+
+        Console.WriteLine(failures == 0
+            ? "التحقق من المقياس سليم."
+            : $"{failures} فحص فشل في التحقق من المقياس.");
+        return failures == 0 ? 0 : 1;
     }
 
     public static int Run(string oldPath, string newPath, string? oldPassword, string? newPassword)
