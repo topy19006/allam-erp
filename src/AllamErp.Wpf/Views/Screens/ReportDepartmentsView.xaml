@@ -56,7 +56,7 @@
                     Visibility="{Binding HasTrend, Converter={StaticResource BoolToVis}}">
                 <StackPanel Margin="18,14,18,14">
                     <TextBlock Text="{Binding TrendTitle}" Style="{StaticResource SectionTitle}" />
-                    <ItemsControl ItemsSource="{Binding TrendBars}" Margin="0,10,0,0" Height="150">
+                    <ItemsControl FlowDirection="LeftToRight" ItemsSource="{Binding TrendBars}" Margin="0,10,0,0" Height="150">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
@@ -64,7 +64,8 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Margin="4,0" VerticalAlignment="Bottom">
+                                <!-- العمود نفسه RTL: ترتيب الشهور LTR (الأقدم شمال) والنص العربي جوه سياقه -->
+                                <StackPanel Margin="4,0" VerticalAlignment="Bottom" FlowDirection="RightToLeft">
                                     <Border Height="{Binding Height}" Width="20"
                                             Background="{DynamicResource PrimaryBrush}" CornerRadius="3" />
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"
