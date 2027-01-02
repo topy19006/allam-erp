@@ -28,6 +28,18 @@ public partial class LoginViewModel : ObservableObject
     /// <summary>الرسالة دي خطأ (أحمر) ولا تأكيد نجاح (أخضر).</summary>
     [ObservableProperty] private bool firstRunMessageIsError;
 
+    /// <summary>
+    /// «تذكرني على الجهاز ده»: بيتحفظ **اسم المستخدم** بس، مش كلمة السر.
+    /// الاسم مش سر، وكتابته كل مرة على جهاز المصنع وجع من غير فايدة.
+    /// </summary>
+    [ObservableProperty] private bool rememberMe;
+
+    /// <summary>إصدار البرنامج من الأسمبلي — مش رقم مكتوب في XAML.</summary>
+    public string VersionLabel => AllamErp.Wpf.Services.AppVersion.Label;
+
+    /// <summary>مفتاح الإعداد اللي بيتحفظ فيه اسم المستخدم.</summary>
+    internal const string RememberedUserKey = "login.remembered.user";
+
     /// <summary>بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني.</summary>
     [ObservableProperty] private string? sessionWarning;
     [ObservableProperty] private bool canEndOtherSession;
@@ -54,6 +66,39 @@ public partial class LoginViewModel : ObservableObject
         catch (Exception ex)
         {
             ErrorMessage = $"تعذر قراءة حالة أول تشغيل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
+        }
+
+        await LoadRememberedUserAsync();
+    }
+
+    /// <summary>بيرجّع اسم المستخدم المحفوظ (لو المستخدم طلب يتفكّر) — الاسم بس، مفيش كلمة سر.</summary>
+    private async Task LoadRememberedUserAsync()
+    {
+        try
+        {
+            var remembered = await _settings.GetAsync(RememberedUserKey);
+            if (string.IsNullOrWhiteSpace(remembered)) return;
+
+            UserName = remembered!;
+            RememberMe = true;
+        }
+        catch (Exception ex)
+        {
+            // فشل قراءة الاسم مش سبب يمنع الدخول — بس مايتخفيش.
+            AllamErp.Application.Services.Swallow.Note(ex, "login:read-remembered-user");
+        }
+    }
+
+    /// <summary>بيحفظ الاسم لو المربع متعلّم، وبيمسحه لو اتشال — عشان الاختيار يبقى بمعنى.</summary>
+    private async Task SaveRememberedUserAsync()
+    {
+        try
+        {
+            await _settings.SetAsync(RememberedUserKey, RememberMe ? UserName?.Trim() ?? string.Empty : string.Empty);
+        }
+        catch (Exception ex)
+        {
+            AllamErp.Application.Services.Swallow.Note(ex, "login:save-remembered-user");
         }
     }
 
@@ -109,6 +154,8 @@ public partial class LoginViewModel : ObservableObject
                 ErrorMessage = result.Error.Message;
                 return;
             }
+
+            await SaveRememberedUserAsync();
 
             if (_sessions is not null)
             {

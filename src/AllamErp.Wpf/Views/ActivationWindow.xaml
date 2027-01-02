@@ -2,211 +2,415 @@
         x:Class="AllamErp.Wpf.Views.ActivationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="الترخيص والتفعيل" Width="1120"
-        SizeToContent="Height"
+        Title="الترخيص والتفعيل" Width="1044" Height="720"
         WindowStartupLocation="CenterOwner"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="{DynamicResource BackgroundBrush}">
+        Background="#D5D0C3">
+    <Window.Resources>
+        <!-- نفس هوية صفحة الدخول: ألوان مثبتة قبل أي ثيم. -->
+        <SolidColorBrush x:Key="AuthInk" Color="#241F18" />
+        <SolidColorBrush x:Key="AuthMuted" Color="#7D766A" />
+        <SolidColorBrush x:Key="AuthGold" Color="#C8A24A" />
+        <SolidColorBrush x:Key="AuthGreen" Color="#2F9169" />
+        <SolidColorBrush x:Key="AuthGreenDeep" Color="#237A5A" />
+        <SolidColorBrush x:Key="AuthFieldEdge" Color="#D3CCBE" />
+
+        <DrawingBrush x:Key="AuthDiagonalBrush" TileMode="Tile"
+                      Viewport="0,0,9,9" ViewportUnits="Absolute" Opacity="0.045">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#C8A24A" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <LineGeometry StartPoint="0,9" EndPoint="9,0" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <Style x:Key="AuthField" TargetType="TextBox">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="Foreground" Value="{StaticResource AuthInk}" />
+            <Setter Property="Background" Value="#FBF9F4" />
+            <Setter Property="BorderBrush" Value="{StaticResource AuthFieldEdge}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Shell" CornerRadius="10" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource AuthGreen}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AuthPrimaryButton" TargetType="Button">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" CornerRadius="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="{StaticResource AuthGreen}" Offset="0" />
+                                    <GradientStop Color="{StaticResource AuthGreenDeep}" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Shell" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AuthOutlineButton" TargetType="Button">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Foreground" Value="{StaticResource AuthInk}" />
+            <Setter Property="Background" Value="#FBF9F4" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" CornerRadius="10" Background="{TemplateBinding Background}"
+                                BorderBrush="{StaticResource AuthFieldEdge}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource AuthGreen}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Shell" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AuthLinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource AuthGreenDeep}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="4,2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StepBadge" TargetType="Border">
+            <Setter Property="Width" Value="21" />
+            <Setter Property="Height" Value="21" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="{StaticResource AuthGreen}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AuthInk}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+
+        <Style x:Key="StepHint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AuthMuted}" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,5,0,7" />
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
-            <!-- اللوحة الفنية يمين (العمود ٠ في RTL) والنموذج ٤٠٤ على الشمال — نفس هيكل صفحة الدخول. -->
+            <ColumnDefinition Width="348" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="404" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" CornerRadius="0">
+        <!-- ===== اللوحة الغامقة: حالة الترخيص ===== -->
+        <Border Grid.Column="0">
             <Border.Background>
-                <LinearGradientBrush StartPoint="0.15,0" EndPoint="0.85,1">
-                    <GradientStop Color="{DynamicResource DarkCardStartColor}" Offset="0" />
-                    <GradientStop Color="{DynamicResource DarkBackgroundColor}" Offset="0.55" />
-                    <GradientStop Color="{DynamicResource DarkCardEndColor}" Offset="1" />
-                </LinearGradientBrush>
+                <RadialGradientBrush GradientOrigin="0.85,0.08" Center="0.85,0.08" RadiusX="1.2" RadiusY="0.8">
+                    <GradientStop Color="#241F13" Offset="0" />
+                    <GradientStop Color="#17140C" Offset="0.45" />
+                    <GradientStop Color="#0E0C07" Offset="1" />
+                </RadialGradientBrush>
             </Border.Background>
-            <Grid Margin="40">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <Grid>
+                <Rectangle Fill="{StaticResource AuthDiagonalBrush}" />
 
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimaryBrush}">
-                        <TextBlock Text="ع" FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontSection}"
-                                   FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="علام تكستايل" Foreground="{DynamicResource HeroTextBrush}"
-                                   FontSize="{StaticResource FontSection}" FontWeight="Bold" />
-                        <TextBlock Text="TEXTILE ERP" Foreground="{DynamicResource HeroMutedBrush}"
-                                   FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />
-                    </StackPanel>
-                </StackPanel>
+                <Path HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-46,0,0,-34"
+                      Opacity="0.12" Stroke="{StaticResource AuthGold}" StrokeThickness="1.2" Stretch="None"
+                      Data="M 150,0 L 210,35 L 210,105 L 150,140 L 90,105 L 90,35 Z M 150,0 L 150,70 M 150,70 L 210,35 M 150,70 L 90,35 M 150,70 L 150,140" />
 
-                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="520">
-                    <TextBlock Text="يعمل النسخة" Foreground="{DynamicResource PrimaryBrush}"
-                               FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />
-                    <TextBlock Text="سيريال واحد. كل أجهزة المصنع." Foreground="{DynamicResource HeroTextBrush}"
-                               FontSize="{StaticResource FontDisplay}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,12,0,0" />
-                    <TextBlock Text="الترخيص مربوط بالسيريال ووصلة كل جهاز — تقدر ترفع حد 5 أجهزة على نفس الاشتراك، وكل جهاز بيبصمته."
-                               Foreground="{DynamicResource HeroMutedBrush}" Style="{StaticResource Body}"
-                               TextWrapping="Wrap" Margin="0,14,0,0" />
+                <Path HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14,14,0,0" Opacity="0.42"
+                      Stroke="{StaticResource AuthGold}" StrokeThickness="1" Data="M 0,5 L 10,5 M 5,0 L 5,10" />
+                <Path HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0" Opacity="0.42"
+                      Stroke="{StaticResource AuthGold}" StrokeThickness="1" Data="M 0,5 L 10,5 M 5,0 L 5,10" />
+                <Path HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Opacity="0.42"
+                      Stroke="{StaticResource AuthGold}" StrokeThickness="1" Data="M 0,5 L 10,5 M 5,0 L 5,10" />
+                <Path HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,14" Opacity="0.42"
+                      Stroke="{StaticResource AuthGold}" StrokeThickness="1" Data="M 0,5 L 10,5 M 5,0 L 5,10" />
 
-                    <Border Background="{DynamicResource DarkCardBrush}" CornerRadius="{StaticResource CardRadius}"
-                            BorderBrush="{DynamicResource HeroGridBrush}" BorderThickness="1" Padding="18,14" Margin="0,24,0,0">
-                        <StackPanel>
-                            <TextBlock Text="خطة الترخيص" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
-                            <TextBlock Text="اشتراك سنوي — 5 أجهزة" Foreground="{DynamicResource HeroTextBrush}"
-                                       FontSize="{StaticResource FontSection}" FontWeight="Bold" Margin="0,4,0,0" />
-                            <Border Height="1" Background="{DynamicResource HeroGridBrush}" Margin="0,12" />
-                            <TextBlock Text="4,800 ج.م سنوي" Foreground="{DynamicResource HeroTextBrush}" FontSize="{StaticResource FontH2}" FontWeight="Bold" />
-                            <TextBlock Text="1,500 ج.م لكل جهاز إضافي" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontSmall}" Margin="0,6,0,0" />
-                            <TextBlock Text="600 ج.م تفعيل جهاز واحد" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontSmall}" Margin="0,4,0,0" />
+                <Grid Margin="24,18,24,16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="علام تكستايل" Foreground="#F7F4EA"
+                                       FontSize="{StaticResource FontSection}" FontWeight="Bold" HorizontalAlignment="Right" />
+                            <TextBlock Text="TEXTILE ERP" Foreground="#8F8877" HorizontalAlignment="Right"
+                                       FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />
                         </StackPanel>
-                    </Border>
-                </StackPanel>
+                        <Path Margin="10,0,0,0" Width="42" Height="42" VerticalAlignment="Center"
+                              Stroke="{StaticResource AuthGreen}" StrokeThickness="1.5"
+                              Data="M 21,1 L 39,11.5 L 39,32.5 L 21,43 L 3,32.5 L 3,11.5 Z M 21,1 L 21,22 M 21,22 L 39,11.5 M 21,22 L 3,11.5 M 21,22 L 21,43" />
+                    </StackPanel>
 
-                <Grid Grid.Row="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock FlowDirection="LeftToRight" TextAlignment="Right" Text="98.6%" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
-                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
-                        <TextBlock Text="دقة القيد" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Stretch">
+                        <TextBlock Text="حالة الترخيص" Foreground="#FBF8F0" FontSize="20" FontWeight="Bold"
+                                   HorizontalAlignment="Right" Margin="0,0,0,16" />
+
+                        <!-- كارت الحالة -->
+                        <Border Padding="16,13" CornerRadius="14" Background="#1B1810"
+                                BorderBrush="#332D22" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="النسخة الحالية" Foreground="#8A8373"
+                                           FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding LicenseStateText}" Foreground="#FBF8F0" FontSize="17"
+                                           FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                <!-- شريط التقدّم من أيام الترخيص الحقيقية (DaysLeft / TotalDays)،
+                                     وبيختفي لما مفيش أيام معروفة بدل ما يتقفل على نسبة ثابتة -->
+                                <ProgressBar Height="3" Minimum="0" Maximum="100" Margin="0,14,0,0"
+                                             Value="{Binding ProgressPercent, Mode=OneWay}"
+                                             Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}"
+                                             Background="#3A3428" Foreground="{StaticResource AuthGold}"
+                                             BorderThickness="0" FlowDirection="RightToLeft"
+                                             AutomationProperties.Name="باقي من مدة الترخيص">
+                                    <ProgressBar.Template>
+                                        <ControlTemplate TargetType="ProgressBar">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="2">
+                                                <Border x:Name="PART_Indicator" HorizontalAlignment="Right" CornerRadius="2"
+                                                        Background="{TemplateBinding Foreground}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ProgressBar.Template>
+                                </ProgressBar>
+                                <TextBlock Text="{Binding ExpiryText}" Foreground="{StaticResource AuthGold}"
+                                           FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding LicenseDetail}" Foreground="#8A8373"
+                                           FontSize="{StaticResource FontMicro}" TextWrapping="Wrap"
+                                           HorizontalAlignment="Right" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- الأسعار: نفس النص والأرقام اللي في البرنامج، من غير أي حساب -->
+                        <Border Padding="16,13" CornerRadius="14" Background="#1B1810"
+                                BorderBrush="#332D22" BorderThickness="1" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="خطة الترخيص" Foreground="#8A8373"
+                                           FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" />
+                                <TextBlock Text="4,800 ج.م سنوي" Foreground="{StaticResource AuthGold}" FontSize="19"
+                                           FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0" />
+                                <TextBlock Text="اشتراك سنوي — 5 أجهزة" Foreground="#BDB6A4"
+                                           FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,6,0,0" />
+                                <TextBlock Text="1,500 ج.م لكل جهاز إضافي · 600 ج.م تفعيل جهاز" Foreground="#8A8373"
+                                           FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="بعد انتهاء التجربة البرنامج يفضل يفتح ويطبع، وممنوع من الكتابة لحد التفعيل."
+                                   Foreground="#8A8373" FontSize="{StaticResource FontMicro}" TextWrapping="Wrap"
+                                   HorizontalAlignment="Right" Margin="0,12,0,0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="386" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
-                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
-                        <TextBlock Text="مصنّف أقمشة" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="1,240" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
-                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
-                        <TextBlock Text="أمر تشغيل هذا الشهر" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
-                    </StackPanel>
+
+                    <Grid Grid.Row="2">
+                        <TextBlock Text="علام تكستايل · بلبيس" Foreground="#7C7666"
+                                   FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding VersionLabel}" Foreground="#7C7666"
+                                   FontSize="{StaticResource FontMicro}" HorizontalAlignment="Left" />
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>
 
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20"
-                      Background="{DynamicResource SurfaceBrush}">
-        <StackPanel>
+        <!-- ===== البطاقة: ثلاث خطوات جوه ٧٢٠px من غير سكرول ===== -->
+        <Grid Grid.Column="1">
+            <Grid.Background>
+                <RadialGradientBrush GradientOrigin="0.5,0.42" Center="0.5,0.42" RadiusX="0.9" RadiusY="0.7">
+                    <GradientStop Color="#DAD5C8" Offset="0" />
+                    <GradientStop Color="#D0CBBE" Offset="0.55" />
+                    <GradientStop Color="#C7C1B3" Offset="1" />
+                </RadialGradientBrush>
+            </Grid.Background>
 
-            <!-- الهيدر -->
-            <StackPanel Margin="0,0,0,14">
-                <TextBlock Text="الترخيص والتفعيل" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="حالة الترخيص على الجهاز ده، وكود الجهاز اللي بيتحول لسيريال تفعيل"
-                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            </StackPanel>
+            <Border Width="555" Height="558" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    CornerRadius="18" BorderBrush="#FFFFFF" BorderThickness="1" Padding="28,24">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#F6F3EC" Offset="0" />
+                        <GradientStop Color="#EAE6DD" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="56" ShadowDepth="26" Direction="270" Opacity="0.20" Color="#3A301C" />
+                </Border.Effect>
 
-            <!-- حالة الترخيص -->
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="حالة الترخيص" Style="{StaticResource CardDescription}" />
-                    <TextBlock Text="{Binding LicenseStateText}" Style="{StaticResource CardTitle}" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding ExpiryText}" Style="{StaticResource CardDescription}" Margin="0,2,0,0" />
-                    <TextBlock Text="{Binding LicenseDetail}" Style="{StaticResource CardDescription}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource AuthGreen}" VerticalAlignment="Center" />
+                        <TextBlock Text="ثلاث خطوات" Foreground="{StaticResource AuthGreen}"
+                                   FontSize="{StaticResource FontSmall}" FontWeight="SemiBold" Margin="6,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="تفعيل البرنامج" FontSize="23" FontWeight="Bold"
+                               Foreground="{StaticResource AuthInk}" HorizontalAlignment="Right" />
+                    <TextBlock Text="بياناتك بتفضل زي ما هي، مفيش حاجة بتتمسح" Foreground="{StaticResource AuthMuted}"
+                               FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,7,0,20" />
 
-            <!-- كود الجهاز -->
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="كود الجهاز" Style="{StaticResource Label}" Margin="0,0,0,6" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0" Text="{Binding MachineId, Mode=OneWay}" Style="{StaticResource AppTextBox}"
-                                 IsReadOnly="True" FontFamily="{StaticResource NumFont}" FlowDirection="LeftToRight" TextAlignment="Left"
-                                 AutomationProperties.Name="كود الجهاز" />
-                        <Button Grid.Column="1" Content="نسخ" Style="{StaticResource SecondaryButton}" Width="76"
-                                Margin="8,0,0,0" Command="{Binding CopyMachineIdCommand}" AutomationProperties.Name="نسخ كود الجهاز" />
-                    </Grid>
-                    <TextBlock Text="ابعت الكود ده على واتساب للمالك، وهو بيبعتلك كود التفعيل المقابل له."
-                               Style="{StaticResource Hint}" />
-                </StackPanel>
-            </Border>
-
-            <!-- السيريال السحابي -->
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="السيريال السحابي" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                    <!-- ١) السيريال -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Border Style="{StaticResource StepBadge}">
+                            <TextBlock Text="1" Foreground="#FFFFFF" FontSize="{StaticResource FontMicro}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="السيريال" Style="{StaticResource StepTitle}" />
+                    </StackPanel>
+                    <TextBlock Text="السيريال اللي وصلك من علام تكستايل" Style="{StaticResource StepHint}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0" Text="{Binding Serial, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource AppTextBox}" FontFamily="{StaticResource NumFont}"
+                                 Style="{StaticResource AuthField}" FontFamily="{StaticResource NumFont}"
                                  FlowDirection="LeftToRight" TextAlignment="Left" AutomationProperties.Name="السيريال" />
-                        <Button Grid.Column="1" Content="تفعيل أونلاين" Style="{StaticResource PrimaryButton}" Width="130"
-                                Margin="8,0,0,0" Command="{Binding ActivateSerialCommand}" AutomationProperties.Name="تفعيل أونلاين" />
+                        <Button Grid.Column="1" Content="فعّل بالسيريال" Style="{StaticResource AuthPrimaryButton}"
+                                Width="92" Margin="8,0,0,0" Command="{Binding ActivateSerialCommand}"
+                                AutomationProperties.Name="تفعيل أونلاين" />
                     </Grid>
-                    <TextBlock Text="السيريال بيتبعت لسيرفر التراخيص، والسيرفر بيرد بترخيص موقّع بيتحقق منه البرنامج أوفلاين. بعد التفعيل البرنامج بيشتغل من غير نت لمهلة السماح."
-                               Style="{StaticResource Hint}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Content="فحص السيريال" Width="130" Style="{StaticResource SecondaryButton}"
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+                        <Button Content="فحص السيريال" Style="{StaticResource AuthLinkButton}"
                                 Command="{Binding CheckSerialCommand}" AutomationProperties.Name="فحص السيريال" />
-                        <TextBlock Text="{Binding SerialStateText}" Style="{StaticResource Body}" Margin="10,0,0,0"
-                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SerialStateText}" Foreground="{StaticResource AuthMuted}"
+                                   FontSize="{StaticResource FontMicro}" VerticalAlignment="Center" Margin="2,0,0,0" />
                     </StackPanel>
-                    <TextBlock Text="{Binding SerialDetail}" Style="{StaticResource CardDescription}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+                    <TextBlock Text="{Binding SerialDetail}" Foreground="{StaticResource AuthMuted}"
+                               FontSize="{StaticResource FontMicro}" TextWrapping="Wrap" HorizontalAlignment="Right" />
 
-            <!-- كود التفعيل -->
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="كود التفعيل" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                    <!-- ٢) كود الجهاز -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                        <Border Style="{StaticResource StepBadge}" Background="#8A8373">
+                            <TextBlock Text="2" Foreground="#FFFFFF" FontSize="{StaticResource FontMicro}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="كود الجهاز" Style="{StaticResource StepTitle}" />
+                    </StackPanel>
+                    <TextBlock Text="الكود ده بيخص الجهاز ده لوحده، وبيتبعت مع السيريال" Style="{StaticResource StepHint}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding MachineId, Mode=OneWay}" Style="{StaticResource AuthField}"
+                                 IsReadOnly="True" FontFamily="{StaticResource NumFont}" FlowDirection="LeftToRight"
+                                 TextAlignment="Left" AutomationProperties.Name="كود الجهاز" />
+                        <Button Grid.Column="1" Content="نسخ" Style="{StaticResource AuthOutlineButton}" Width="74"
+                                Margin="8,0,0,0" Command="{Binding CopyMachineIdCommand}"
+                                AutomationProperties.Name="نسخ كود الجهاز" />
+                    </Grid>
+
+                    <!-- ٣) الكود القديم (اختياري) -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                        <Border Style="{StaticResource StepBadge}" Background="#8A8373">
+                            <TextBlock Text="3" Foreground="#FFFFFF" FontSize="{StaticResource FontMicro}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="الكود القديم" Style="{StaticResource StepTitle}" />
+                        <TextBlock Text="(اختياري)" Foreground="{StaticResource AuthMuted}" FontSize="{StaticResource FontMicro}"
+                                   VerticalAlignment="Center" Margin="6,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="لو كنت مفعّل على جهاز تاني وحابب تنقل الترخيص" Style="{StaticResource StepHint}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource AppTextBox}" FontFamily="{StaticResource NumFont}"
+                                 Style="{StaticResource AuthField}" FontFamily="{StaticResource NumFont}"
                                  FlowDirection="LeftToRight" TextAlignment="Left" AutomationProperties.Name="كود التفعيل" />
-                        <Button Grid.Column="1" Content="تفعيل" Style="{StaticResource SecondaryButton}" Width="96"
-                                Margin="8,0,0,0" Command="{Binding ActivateCommand}" AutomationProperties.Name="تفعيل بالكود" />
+                        <!-- الزر ده مش في التصور، بس من غيره مفيش طريقة تفعيل بالكود القديم -->
+                        <Button Grid.Column="1" Content="تفعيل" Style="{StaticResource AuthOutlineButton}" Width="74"
+                                Margin="8,0,0,0" Command="{Binding ActivateCommand}"
+                                AutomationProperties.Name="تفعيل بالكود" />
                     </Grid>
-                    <TextBlock Text="الصق الكود كامل واضغط «تفعيل». لو ظهر «الكود ده لجهاز تاني»، ابعت كود الجهاز تاني."
-                               Style="{StaticResource Hint}" />
-                    <TextBlock Text="الكود ده للتراخيص القديمة اللي من غير نت. لو المالك بعتلك سيريال، استخدم الخانة اللي فوق."
-                               Style="{StaticResource Hint}" />
+
+                    <!-- رسالة الحالة -->
+                    <Border Background="#E4F0EA" CornerRadius="8" Padding="12,6" Margin="0,12,0,0"
+                            Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource AuthGreenDeep}"
+                                   FontSize="{StaticResource FontMicro}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- الدعم: سطر واحد مضغوط، وكل الأرقام والروابط موجودة -->
+                    <Border Height="1" Background="#DCD5C6" Margin="0,14,0,8" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="01012379950 · 01551659399" Foreground="{StaticResource AuthMuted}"
+                                   FontSize="{StaticResource FontMicro}" VerticalAlignment="Center"
+                                   FlowDirection="LeftToRight" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="محتاج مساعدة" Foreground="{StaticResource AuthInk}" FontSize="12"
+                                       FontWeight="Bold" VerticalAlignment="Center" />
+                            <Button Content="كلّم المالك على واتساب" Style="{StaticResource AuthLinkButton}"
+                                    Command="{Binding ContactOwnerCommand}" AutomationProperties.Name="كلّم المالك على واتساب" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left">
+                            <Button Content="الأسعار" Style="{StaticResource AuthLinkButton}"
+                                    Click="OpenPricing" AutomationProperties.Name="الأسعار" />
+                            <Button Content="في مشكلة" Style="{StaticResource AuthLinkButton}"
+                                    Click="OpenSupport" AutomationProperties.Name="في مشكلة" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
-
-            <!-- رسالة الحالة -->
-            <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource InnerRadius}"
-                    Padding="14,10" Margin="0,0,0,14">
-                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />
-            </Border>
-
-            <!-- محتاج مساعدة -->
-            <Border Style="{StaticResource Card}" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="محتاج ترخيص أو مساعدة؟" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
-                    <TextBlock Text="واتساب بيفتح في المتصفح الافتراضي، والرسالة جاهزة وفيها كود الجهاز."
-                               Style="{StaticResource CardDescription}" Margin="0,0,0,12" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="كلّم المالك على واتساب" Width="220" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding ContactOwnerCommand}" AutomationProperties.Name="كلّم المالك على واتساب" />
-                        <Button Content="الأسعار" Width="110" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}"
-                                Click="OpenPricing" AutomationProperties.Name="الأسعار" />
-                        <Button Content="في مشكلة" Width="110" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}"
-                                Click="OpenSupport" AutomationProperties.Name="في مشكلة" />
-                    </StackPanel>
-                    <TextBlock Text="01012379950 · 01551659399" Style="{StaticResource CardDescription}" Margin="0,10,0,0"
-                               FlowDirection="LeftToRight" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </Window>
