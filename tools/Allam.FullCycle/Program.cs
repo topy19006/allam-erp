@@ -337,9 +337,9 @@ try
     Check("٢٢) المدفوع على فاتورة السِلك", 27360m, paidSilk);
 
     // ٢٣) المسير: أجر السِلك يوصل للعامل في مسير الشهر.
-    // الأجر بيتسجل بتاريخ النهاردة (LogStageProductionAsync بياخد _clock.Today) — فالمسير بيتحسب
-    // على شهر النهاردة، مش على شهر الأمر.
-    var wageMonth = clock.Today.ToString("yyyy-MM", inv);
+    // الأجر بيتسجل بتاريخ الأمر (بعد ما اتصلح LogStageProductionAsync) — فالمسير بيتحسب على شهر
+    // الأمر نفسه، مش على شهر النهاردة.
+    var wageMonth = day.ToString("yyyy-MM", inv);
     var wageLog = await db.ProductionLogs.AsNoTracking()
         .Where(l => l.ProductionOrderId == silkOrderId)
         .Select(l => new { l.EmployeeId, l.Wage, l.WorkDate }).FirstOrDefaultAsync();
