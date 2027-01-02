@@ -116,6 +116,11 @@ public sealed partial class SalesService
 
         var leftover = RoundingPolicy.Money(amount - requested);
 
+        if (cashBoxId is int requestedBox
+            && !await _db.CashBoxes.AsNoTracking().AnyAsync(b => b.Id == requestedBox, cancellationToken))
+            return Result.Failure<ManualAllocationResult>(new Error("sales.cashbox",
+                "الخزنة دي مش موجودة، اختار خزنة تانية"));
+
         var cashAccountId = cashBoxId is int boxId
             ? await ResolveCashBoxAccountAsync(boxId, cancellationToken)
             : await _posting.ResolveAccountIdAsync(AccountKeys.Cash, cancellationToken);

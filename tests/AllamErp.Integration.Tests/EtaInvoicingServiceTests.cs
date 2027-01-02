@@ -451,6 +451,37 @@ public sealed class EtaInvoicingServiceTests : IDisposable
     private AppDbContext Db() => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
     [Fact]
+    public async Task An_unset_national_id_threshold_lets_the_invoice_through_and_records_that_the_check_did_not_run()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        // العميل من غير رقم ضريبي ولا قومي — الحالة اللي الفحص بيتكلم عنها.
+        var customer = await db.Customers.SingleAsync(c => c.Id == invoice.CustomerId);
+        customer.TaxRegNo = null;
+        customer.CommRegNo = null;
+        await db.SaveChangesAsync();
+
+        var service = Service(db, new RecordingHandler(_ => Json(HttpStatusCode.OK, "{}")));
+        await SaveSetupAsync(service);
+        // نفس الإعداد بس من غير الحد: الحالة الافتراضية في أي تركيب جديد.
+        await service.SaveSetupAsync((await service.LoadSetupAsync()) with { NationalIdThreshold = null });
+
+        var built = await service.BuildDocumentAsync(invoice.Id);
+
+        built.Should().NotBeNull();
+        built!.Outcome.Ok.Should().BeTrue("البيع مايتقفلش بسبب حد مش متسجل");
+        built.Outcome.Warnings.Should().Contain(w => w.Contains("من غير فحص"),
+            "المستخدم لازم يقرا إن الفحص ماعملش، مش إن الفحص عدّى");
+
+        var audit = await db.AuditLogs.AsNoTracking()
+            .Where(a => a.Reason == "national_id_threshold_not_configured").ToListAsync();
+        audit.Should().HaveCount(1, "الفحص اللي ماعملش بيتسجل مرة، مش يعدّي في صمت");
+        audit[0].Action.Should().Be("eta.document.national_id_threshold_unconfigured");
+        audit[0].EntityId.Should().Be(invoice.Id.ToString());
+        audit[0].NewValueJson.Should().Contain(invoice.InvoiceNumber);
+    }
+
+    [Fact]
     public async Task Prepare_without_a_certificate_saves_a_draft_and_submit_is_refused()
     {
         var db = await SeedAsync();
