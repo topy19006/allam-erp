@@ -497,7 +497,7 @@ public sealed class ReportsAnalyticsService
                 g.Key.StageId,
                 g.Key.DefectReason,
                 Qty = g.Sum(x => x.QtyDefect),
-                Value = g.Sum(x => x.QtyDefect * x.PieceRate)
+                Value = g.Sum(x => x.QtyDefect * x.PieceRate / 1m)
             })
             .ToListAsync(cancellationToken);
 
@@ -730,7 +730,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo
-                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var secondGroups = await (
@@ -738,7 +738,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo
-                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var itemNames = await _db.Items.AsNoTracking()
@@ -885,14 +885,14 @@ public sealed class ReportsAnalyticsService
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
+                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate) / 1m)
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var invoiced = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total * (x.FxRate <= 0m ? 1m : x.FxRate)) })
+            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m) })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var customerRows = rows
