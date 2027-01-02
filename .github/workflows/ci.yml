@@ -156,6 +156,17 @@ jobs:
 
       # catch فاضي = فشل بيتاكل بصمت: الحفظ بيفشل والقراءة بترجع صفر من غير سطر في اللوج.
       # المخزون القديم مسجّل في scripts/empty-catch-baseline.txt؛ أي catch فاضي جديد بيفشل.
+      # رقم واحد في تقرير = حساب واحد. نفس الرقم بيتحسب في أكتر من ملف (أعمار الديون كانت
+      # ٤ تنفيذات) فبيطلع رقمين لنفس السؤال وواحد يتصلح والتاني يفضل. المخزون الحالي (٣٤٥)
+      # مسجّل بسبب مكتوب لكل سطر؛ أي تجميع جديد في مسار تقرير بيفشل لحد ما يتحوّل لدالة مشتركة.
+      - name: Single-source aggregates (a report figure comes from one calculation)
+        shell: pwsh
+        run: |
+          python scripts/single-source-aggregates.py --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/single-source-aggregates.py 2>&1 | Tee-Object -FilePath aggregates.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Empty catch audit (no failure swallowed without a trace)
         shell: pwsh
         run: |
