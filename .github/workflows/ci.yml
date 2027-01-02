@@ -79,6 +79,29 @@ jobs:
           }
           Write-Host 'tools build: clean'
 
+      # المسار الكامل على قاعدة SQLite جديدة: صنف ← أمر شراء ← استلام ← فاتورة ← أمر سِلك ←
+      # صرف/إرجاع خامات ← أجر ← هالك ← إغلاق بالتكلفة الفعلية ← فاتورة من أمر الإنتاج ← تحصيل ←
+      # مسير ← قائمة الدخل وميزان المراجعة. رقم واحد متتبَّع من أول المسار لآخره، ومفيش
+      # DateTime.Today ولا عشوائية. قبل كده الأداة كانت بتتبني ومش بتتشغّل، فالمسار كان بيكسر
+      # والران بيفضل أخضر — عيب الرواتب (تأمين أكبر من الأجر → قيد غير متوازن) عاش كده.
+      - name: Full path (silk chain - one traced set of numbers)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          dotnet run --project tools/Allam.FullCycle/Allam.FullCycle.csproj -c Release --no-build -- "$env:RUNNER_TEMP\fullcycle" 2>&1 | Tee-Object -FilePath fullcycle.log
+          $code = $LASTEXITCODE
+          # الصفوف الفاشلة وأي توقف بيطلعوا في اللوج بالنص — مش رقم في الآخر بس.
+          Get-Content fullcycle.log |
+            Select-String -Pattern '\| FAIL \||توقف عند|^الرسالة|FULLCYCLE-SUMMARY' |
+            ForEach-Object { Write-Host $_.Line }
+          $summary = Select-String -Path fullcycle.log -Pattern 'FULLCYCLE-SUMMARY rows=(\d+) failed=(\d+)'
+          if (-not $summary) { throw "الهارنس ماطلعش FULLCYCLE-SUMMARY — مفيش نتيجة نتحقق منها" }
+          $rows = [int]$summary.Matches[0].Groups[1].Value
+          $failed = [int]$summary.Matches[0].Groups[2].Value
+          Write-Host "المسار الكامل: $rows فحص · $failed فاشل · exit=$code"
+          if ($failed -gt 0) { throw "المسار الكامل فشل: $failed من $rows فحص" }
+          if ($code -ne 0) { throw "الهارنس خرج بكود $code مع إن failed=0" }
+
       - name: XAML style audit (TargetType must match element)
         shell: pwsh
         run: |
