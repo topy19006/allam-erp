@@ -11,6 +11,8 @@ readyMs · busy · sawBusy · الحالة). الرقم المعتمد لكل ش
   * الشاشة اللي مالهاش سطر في خط الأساس = «جديد» — بيتسجل، مش بيفشل.
   * الذاكرة: نفس القاعدة على ذروة الـworking set (`peakMb`، العمود ٩ الاختياري) — شاشة
     بترجع لنفس الزمن وبتضاعف الذاكرة هي تراجع، والبوابة بتفشل عليها.
+  * شاشة أبطأ من ٥٠٠ مللي **ومالهاش إعلان busy** = فشل: شاشة سريعة مش محتاجة مؤشر
+    (المؤشر عليها بيخليها تبان أبطأ)، بس شاشة بطيئة من غير مؤشر بتسيب المستخدم في الفراغ.
   * شاشة حالتها `missing` / `INVALID` = **فشل**: شاشة بتتقاس على قاعدة مش متاحة أو مفيش
     سطور PERF معناها إن رقمها مش موجود — وده بالظبط العطل اللي ضيّع ٦ شاشات قبل كده.
     ورسالة الفشل بتقول **المسار اللي دوّرنا فيه**: لو الاسم مش موجود في
@@ -37,6 +39,7 @@ for _stream in (sys.stdout, sys.stderr):
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "perf-baseline.json"
 THRESHOLD = 0.20  # ٢٠٪
+SLOW_WITHOUT_BUSY_MS = 500  # شاشة أبطأ من كده ومفيش مؤشر تحميل = المستخدم في الفراغ
 REGISTRATIONS = ROOT / "src" / "AllamErp.Wpf" / "Navigation" / "Registrations"
 TSV_PATH = ROOT / "perf" / "entry.tsv"
 
@@ -138,7 +141,7 @@ def gate(path: pathlib.Path):
     baseline = load_baseline()
     known = known_screens()
 
-    rows, regressions, broken, not_measured = [], [], [], []
+    rows, regressions, broken, not_measured, slow_no_busy = [], [], [], [], []
     for key, value in sorted(med.items()):
         db, screen = key
         base_ms, base_peak = baseline.get(key, (None, None))
@@ -174,6 +177,8 @@ def gate(path: pathlib.Path):
         if never_busy and wait_ms >= 2900 and value >= 2900:
             not_measured.append((screen, db, value, wait_ms))
             continue
+        if never_busy and value > SLOW_WITHOUT_BUSY_MS:
+            slow_no_busy.append((screen, db, value))
         wait_cell = f"{wait_ms:.0f}" + (" (مش بتعلن busy)" if never_busy else "")
         rows.append((screen, db, value, base_ms, mem_cell, wait_cell, verdict))
 
@@ -189,7 +194,8 @@ def gate(path: pathlib.Path):
         broken.append((screen, state, where))
 
     print(f"screens: {len(rows)}   baseline: {len(baseline)}   regressions: {len(regressions)}   "
-          f"not-measured: {len(broken)}   not-a-measurement: {len(not_measured)}")
+          f"not-measured: {len(broken)}   not-a-measurement: {len(not_measured)}   "
+          f"slow-without-busy: {len(slow_no_busy)}")
     print("| الشاشة | القاعدة | الوسيط ms | خط الأساس | الذروة MB | انتظار busy ms | الحكم |")
     print("|---|---|---|---|---|---|---|")
     for screen, db, value, base_ms, mem_cell, wait_cell, verdict in rows:
@@ -197,9 +203,12 @@ def gate(path: pathlib.Path):
     for screen, db, value, wait_ms in not_measured:
         print(f"| {screen} | {db} | {value:.0f} | — | — | {wait_ms:.0f} | **الرقم ده مش قياس** — "
               f"الشاشة مش بتعلن إنها مشغولة، فالوقت كله انتظار سقف. لا نجاح ولا فشل |")
+    for screen, db, value in slow_no_busy:
+        print(f"| {screen} | {db} | {value:.0f} | — | — | — | **فشل: أبطأ من {SLOW_WITHOUT_BUSY_MS} مللي "
+              f"ومالهاش مؤشر تحميل** — المستخدم مش شايف إن فيه حاجة بتحصل |")
     for screen, state, where in broken:
         print(f"| {screen} | — | — | — | — | **مش مقيس: {state}** — {where} |")
-    return 1 if (regressions or broken) else 0
+    return 1 if (regressions or broken or slow_no_busy) else 0
 
 
 SELFTEST_TSV = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate
@@ -281,6 +290,23 @@ def selftest():
     failures += 0 if ok else 1
     print(f"  [{'ok' if ok else 'FAIL'}] سقف الانتظار مش قياس ولا فشل (exit={code})")
     tmp.unlink(missing_ok=True)
+
+    # شاشة بطيئة من غير إعلان busy = فشل · شاشة بطيئة بإعلان busy = عادي.
+    slow = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate\tpeakMb\tattachMs\twaitMs
+big\tabc\tSlowNoBusy\t1\t700\tno\tno\tgate=none\t400\t700\t0
+big\tabc\tSlowWithBusy\t1\t700\tno\tyes\tgate=none\t400\t700\t0
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as handle:
+        handle.write(slow)
+        tmp2 = pathlib.Path(handle.name)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = gate(tmp2)
+    out = buffer.getvalue()
+    ok = code == 1 and "مؤشر تحميل" in out and "SlowNoBusy" in out
+    failures += 0 if ok else 1
+    print(f"  [{'ok' if ok else 'FAIL'}] بطيئة بلا مؤشر تفشل والببطيئة بمؤشر تعدّي (exit={code})")
+    tmp2.unlink(missing_ok=True)
 
     print(f"selftest: {'passed' if failures == 0 else f'{failures} failed'}")
     return 0 if failures == 0 else 1
