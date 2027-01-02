@@ -358,6 +358,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         _loadingSettings = true;
         PaperLabel = LabelOf(string.IsNullOrEmpty(settings.LastPaper) ? settings.PrintSize : settings.LastPaper);
         _loadingSettings = false;
+        // قائمة الملفات الأخيرة بتتبني من الإعدادات، فمسحها من التفضيلات لازم يبان في نفس
+        // اللحظة — قبل كده كان لازم يقفل البرنامج ويفتحه عشان القائمة تتمسح.
+        RecentFiles.Clear();
+        foreach (var recent in settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
+        OnPropertyChanged(nameof(HasRecentFiles));
     }
 
     private bool _loadingSettings;

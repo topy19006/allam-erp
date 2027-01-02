@@ -9,6 +9,9 @@ public partial class SeparationPreferencesWindow : Window
 {
     private SeparationSettings _settings;
 
+    /// <summary>«امسح الملفات الأخيرة» مابيمسحش وقت الضغط — بيتسجل هنا وبيتنفذ مع «حفظ».</summary>
+    private bool _clearRecent;
+
     // القيم اللي بتتخزن في الملف إنجليزي (a4 / marker-1 / mm)، واللي بيتعرض للمستخدم عربي.
     private static readonly (string Label, string Value)[] SizeOptions =
     {
@@ -72,16 +75,35 @@ public partial class SeparationPreferencesWindow : Window
     private static double Num(string text, double fallback)
         => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
 
-    private void OnDefaults(object sender, RoutedEventArgs e) => Fill(new SeparationSettings());
+    private void OnDefaults(object sender, RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(
+            "إرجاع كل إعدادات الفصل للافتراضي؟ اللي كتبته في الخانات هيتلغي.",
+            "إرجاع الافتراضي",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        _clearRecent = false;
+        Fill(new SeparationSettings());
+    }
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
 
     private void OnClearRecent(object sender, RoutedEventArgs e)
     {
-        _settings.RecentFiles = new List<string>();
-        _settings.Save();
-        // تأكيد جوه الديالوج بدل MessageBox فوق النافذة
-        PrefsMessage.Text = "قائمة الملفات الأخيرة اتمسحت.";
+        // الإجراء ده مدمّر ومفيش رجعة فيه، وكان قبل كده بيمسح **ويحفظ فورًا** قبل ما المستخدم
+        // يدوس «حفظ» — يعني ضغطة على زر جانبي بتتلف عالـ«إلغاء». بقى بيأكد، وبيتنفذ مع الحفظ بس.
+        var answer = MessageBox.Show(
+            $"مسح {_settings.RecentFiles.Count} ملف من قائمة الملفات الأخيرة؟ مش هيترجع.",
+            "مسح الملفات الأخيرة",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+
+        _clearRecent = true;
+        PrefsMessage.Text = "القائمة هتتمسح لما تدوس «حفظ» — «إلغاء» بيسيبها زي ما هي.";
         PrefsMessage.Visibility = Visibility.Visible;
     }
 
@@ -106,7 +128,9 @@ public partial class SeparationPreferencesWindow : Window
             PrintWidthMm = _settings.PrintWidthMm,
             UiScale = ScaleCombo.SelectedItem as string ?? _settings.UiScale,
             KeepRecentFiles = KeepRecentCheck.IsChecked == true,
-            RecentFiles = KeepRecentCheck.IsChecked == true ? _settings.RecentFiles : new List<string>(),
+            RecentFiles = KeepRecentCheck.IsChecked == true && !_clearRecent
+                ? _settings.RecentFiles
+                : new List<string>(),
         }.Clamped();
 
         s.Save();
