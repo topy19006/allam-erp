@@ -708,14 +708,32 @@ public sealed class PaperDataService
 
         IEnumerable<string[]> CostRows()
         {
-            foreach (var c in costLines)
+            // عمود «للقطعة» لازم يجمّع للرقم الكبير بالظبط: تقريب كل سطر لوحده كان بيخلي
+            // مجموع العمود 4.71 والإجمالي 4.70، والقارئ بيجمع بنفسه ويلاقي فرق.
+            var chosen = costLines.Select(c => c.Actual > 0 ? c.Actual : c.Estimated).ToList();
+            var perPieceEach = chosen
+                .Select(a => Math.Round(a / qty, 2, MidpointRounding.AwayFromZero)).ToList();
+            var target = Math.Round(perPiece, 2, MidpointRounding.AwayFromZero);
+            var drift = target - perPieceEach.Sum();
+            if (perPieceEach.Count > 0 && drift != 0m)
             {
-                var amount = c.Actual > 0 ? c.Actual : c.Estimated;
+                // الفرق كله على أكبر بند: أصغر تأثير نسبي، ومحدش بيقارن قرش في بند كبير.
+                var biggest = 0;
+                for (var i = 1; i < perPieceEach.Count; i++)
+                {
+                    if (perPieceEach[i] > perPieceEach[biggest]) biggest = i;
+                }
+                perPieceEach[biggest] += drift;
+            }
+
+            for (var i = 0; i < costLines.Count; i++)
+            {
+                var c = costLines[i];
                 yield return new[]
                 {
                     string.IsNullOrWhiteSpace(c.Description) ? c.Category : c.Description!,
                     c.Qty > 0 ? "كمية × سعر" : "مبلغ ثابت",
-                    Q(c.Qty), M(c.Estimated), M(c.Actual), M(amount / qty)
+                    Q(c.Qty), M(c.Estimated), M(c.Actual), M(perPieceEach[i])
                 };
             }
 
@@ -890,6 +908,68 @@ public sealed class PaperDataService
             cashBox ?? "—",
             voucher.Notes,
             await _settings.SignaturesAsync("voucher", cancellationToken),
+            await _settings.FooterAsync(cancellationToken));
+    }
+
+    // ===== ٠٧ب — الإشعار الدائن =====
+
+    /// <summary>
+    /// إشعار دائن من البيانات الحقيقية. بيرفض الطباعة لو الإشعار مش صادر (ملغي أو مسودة)،
+    /// ولو مش مربوط بفاتورة أصلية — إشعار من غير فاتورة مش مستند ضريبي سليم.
+    /// </summary>
+    public async Task<CreditNotePaperModel?> CreditNoteAsync(int creditNoteId,
+        CancellationToken cancellationToken = default)
+    {
+        var note = await _db.CreditNotes.AsNoTracking()
+            .Include(n => n.Lines)
+            .FirstOrDefaultAsync(n => n.Id == creditNoteId, cancellationToken);
+        if (note is null) return null;
+
+        if (!string.Equals(note.Status, "issued", StringComparison.OrdinalIgnoreCase))
+            throw new AllamErp.Domain.Common.DomainException(
+                $"الإشعار {note.NoteNumber} حالته «{note.Status}» — الإشعار الملغي أو غير الصادر مايتطبعش");
+
+        if (note.InvoiceId <= 0)
+            throw new AllamErp.Domain.Common.DomainException(
+                $"الإشعار {note.NoteNumber} مش مربوط بفاتورة أصلية — مستند ضريبي ناقص");
+
+        var invoice = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == note.InvoiceId, cancellationToken);
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == note.CustomerId, cancellationToken);
+
+        var rate = note.Subtotal > 0m ? Math.Round(note.VatAmount / note.Subtotal * 100m, 2) : 0m;
+
+        return new CreditNotePaperModel(
+            await _settings.CompanyAsync(cancellationToken),
+            note.NoteNumber,
+            note.IssueDate,
+            customer?.Name ?? "—",
+            customer?.Code,
+            invoice?.InvoiceNumber ?? "—",
+            invoice?.InvoiceDate ?? note.IssueDate,
+            invoice?.Total ?? 0m,
+            note.Total,
+            note.Reason,
+            note.Lines
+                .OrderBy(l => l.Id)
+                .Select(l => new CreditNoteLinePaper(
+                    string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!,
+                    l.Qty,
+                    l.Amount,
+                    l.ReturnAction switch
+                    {
+                        "scrap" => "تالف",
+                        "rework" => "إعادة تشغيل",
+                        _ => "يرجع للمخزن"
+                    }))
+                .ToList(),
+            note.Subtotal,
+            note.VatAmount,
+            rate,
+            note.Total,
+            Tafqeet.Amount(note.Total),
+            await _settings.SignaturesAsync("invoice", cancellationToken),
             await _settings.FooterAsync(cancellationToken));
     }
 
