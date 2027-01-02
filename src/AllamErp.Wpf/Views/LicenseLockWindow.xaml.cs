@@ -105,6 +105,9 @@ public partial class LicenseLockWindow : Window
         }
     }
 
+    /// <summary>وضع اللقطات بس: بيسمح بإغلاق الشاشة بعد التصوير من غير تفعيل.</summary>
+    internal void AllowCloseForCapture() => _allowClose = true;
+
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (!_allowClose) e.Cancel = true;

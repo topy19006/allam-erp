@@ -834,6 +834,36 @@ public static class Program
             return 0;
         }
 
+        // شاشة القفل: مالهاش حالة عادية — بتظهر لما الاشتراك يخلص، فبناخد اللقطة بترخيص منتهي.
+        if (string.Equals(screen, "LicenseLock", StringComparison.OrdinalIgnoreCase))
+        {
+            var lockWindow = new AllamErp.Wpf.Views.LicenseLockWindow(
+                new ExpiredLicenseStub(), host.Services.GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>())
+            {
+                WindowState = WindowState.Normal,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Width = 1440,
+                Height = 900,
+                Left = 0,
+                Top = 0,
+            };
+            lockWindow.Show();
+            lockWindow.Activate();
+            Pump(1500);
+            var lockShot = ScreenCapture.Capture(lockWindow, 0, out var lockPercent, mirrored: false);
+            if (lockPercent < 5)
+            {
+                throw new InvalidOperationException($"blank license-lock render: {lockPercent}%");
+            }
+
+            ScreenCapture.Save(lockShot, outFile);
+            Log($"rendered LicenseLock {lockShot.PixelWidth}x{lockShot.PixelHeight}");
+            lockWindow.AllowCloseForCapture();
+            lockWindow.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
         // شاشة التفعيل نافذة مستقلة مش جوه الشل.
         if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
         {
@@ -4750,4 +4780,49 @@ internal sealed class BindingErrorListener : TraceListener
         if (_messages.Count < 200) _messages.Add(message.Trim());
     }
 
+}
+
+/// <summary>ترخيص منتهي للقطات شاشة القفل: الحالة اللي بتفرق هي إنه مقفول.</summary>
+internal sealed class ExpiredLicenseStub : ILicenseService
+{
+    private const string Serial = "ALLAM-4K7P-9XQ2-6TDM";
+
+    public string MachineId => "A7F3-1C9E-4B62";
+
+    public bool IsReadOnly => true;
+
+    public string? ReadOnlyReason => "الاشتراك خلص";
+
+    public string? ExpiryWarning => null;
+
+    public int? TrialDaysLeft => null;
+
+    public string? TrialNotice => null;
+
+    public CloudLicenseSummary? CloudSummary =>
+        new(Serial, "expired", new DateTime(2026, 12, 31, 8, 0, 0, DateTimeKind.Utc), 7, "الخطة السنوية", "علام تكستايل", 3);
+
+    public Task<Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default)
+        => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+    public Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<LicenseInfo?>(new LicenseInfo(
+            Serial, "علام تكستايل", MachineId,
+            new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc), "core"));
+
+    public Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
+        => Task.FromResult(Result.Success());
+
+    public Task<string?> StoredSerialAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<string?>(Serial);
+
+    public Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
+        => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+    public Task<Result<LicenseInfo>> ActivateSerialAsync(string serial, CancellationToken cancellationToken = default)
+        => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+    public Task<Result> RefreshCloudAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(Result.Success());
 }
