@@ -196,20 +196,27 @@ public static class ProductionPrints
                             text.Span(row.Remaining).DirectionFromRightToLeft());
                     }
 
-                    // صف الإجمالي: الكميات في اللوحة نصوص، فبنجمع اللي بيتقرأ رقم والباقي بيتجاهل
-                    // — الصف ده للمراجعة السريعة، مش بديل عن أرقام الأمر.
-                    static int Sum(IEnumerable<string> values) =>
-                        values.Sum(v => int.TryParse(v, out var n) ? n : 0);
-                    var totalQty = Sum(model.Rows.Select(r => r.Qty));
-                    var totalRemaining = Sum(model.Rows.Select(r => r.Remaining));
-
-                    table.Cell().ColumnSpan(2).Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
-                        .Text(text => text.Span("الإجمالي").DirectionFromRightToLeft().SemiBold());
-                    table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
-                        .Text(text => text.Span(totalQty.ToString(CultureInfo.InvariantCulture)).DirectionFromRightToLeft().SemiBold());
-                    table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
-                        .Text(text => text.Span(totalRemaining.ToString(CultureInfo.InvariantCulture)).DirectionFromRightToLeft().SemiBold());
                 });
+
+                // مش مجموع عمود: المراحل متتالية مش متوازية، فجمع كمياتها بيدي رقم مالوش معنى
+                // (أمر ١٢٠ قطعة كان بيطلع «الإجمالي ٤٦٢»). الرقمين المفيدين: كمية الأمر،
+                // والمتبقي على الأمر عند آخر مرحلة مسجّلة.
+                var orderQty = model.Rows
+                    .Select(r => int.TryParse(r.Qty, out var n) ? n : 0)
+                    .DefaultIfEmpty(0).Max();
+                var lastRemaining = model.Rows.Count == 0
+                    ? 0
+                    : (int.TryParse(model.Rows[^1].Remaining, out var rem) ? rem : 0);
+                if (orderQty > 0 || lastRemaining > 0)
+                {
+                    column.Item().PaddingTop(8).Text(text =>
+                    {
+                        text.Span($"كمية الأمر: {orderQty.ToString(CultureInfo.InvariantCulture)} قطعة").FontSize(10).SemiBold()
+                            .DirectionFromRightToLeft();
+                        text.Span($"   ·   المتبقي على الأمر: {lastRemaining.ToString(CultureInfo.InvariantCulture)} قطعة")
+                            .FontSize(10).SemiBold().DirectionFromRightToLeft();
+                    });
+                }
 
                 // توقيع مشرف الورشة: هو اللي بيحدد مين مسؤول لو الكمية اختلفت.
                 column.Item().PaddingTop(24).Row(row =>
