@@ -268,6 +268,16 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <!-- ترقيم الكروت: ١٢ كارت الأول والباقي بدفعات. الزرار بيقول الرقم الباقي
+                     عشان المستخدم يعرف بيدوس على إيه، وبيختفي لما مفيش باقي. -->
+                <Button Style="{StaticResource GhostButton}"
+                        HorizontalAlignment="Center"
+                        Margin="0,2,0,14"
+                        Content="{Binding MoreCardsLabel}"
+                        Command="{Binding ShowMoreCardsCommand}"
+                        Visibility="{Binding HasMoreCards, Converter={StaticResource BoolToVis}}"
+                        AutomationProperties.Name="{Binding MoreCardsLabel}" />
+
                 <!-- ٤) التقارير المجدولة -->
                 <Border x:Name="SchedulesCard" Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
                     <StackPanel>

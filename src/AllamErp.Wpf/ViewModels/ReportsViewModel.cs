@@ -236,6 +236,24 @@ public sealed partial class ReportsViewModel : ObservableObject
     }
 
     public ObservableCollection<ReportGroupItem> Groups { get; } = new();
+
+    // ترقيم الكروت: الشاشة بتعرض ١٢ كارت الأول والباقي بدفعات. السبب مقاس: ٣٥ كارت
+    // = ١٥٧٧ عنصر مرئي عند أول إطار، وكل كارت ~٤٥ عنصر. الشكل ما بيتغيّرش — اللي
+    // بيتغيّر عدد الكروت اللي بتتبني.
+    public const int PageSize = 12;
+    private int _cardBudget = PageSize;
+
+    /// <summary>كام تقرير لسه متعرضش — بيظهر في نص الزرار عشان المستخدم يعرف بيدوس على إيه.</summary>
+    public int RemainingCards { get; private set; }
+    public bool HasMoreCards => RemainingCards > 0;
+    public string MoreCardsLabel => $"عرض الـ{RemainingCards} الباقيين";
+
+    [RelayCommand]
+    private void ShowMoreCards()
+    {
+        _cardBudget += PageSize;
+        ApplyFilter();
+    }
     public ObservableCollection<ScheduleRowItem> Schedules { get; } = new();
     public ObservableCollection<ReportRunItem> Recent { get; } = new();
 
@@ -365,6 +383,7 @@ public sealed partial class ReportsViewModel : ObservableObject
     {
         Groups.Clear();
         var term = SearchText?.Trim() ?? string.Empty;
+        var filtered = new List<ReportGroupItem>();
         foreach (var group in _allGroups)
         {
             var items = string.IsNullOrWhiteSpace(term)
@@ -372,11 +391,31 @@ public sealed partial class ReportsViewModel : ObservableObject
                 : group.Items.Where(i => i.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
                                          || i.Description.Contains(term, StringComparison.OrdinalIgnoreCase)
                                          || i.Group.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (items.Count > 0) Groups.Add(new ReportGroupItem(group.Name, items));
+            if (items.Count > 0) filtered.Add(new ReportGroupItem(group.Name, items));
         }
+
+        // نفس الترتيب ونفس المجموعات — بس أول (_cardBudget) كارت بس. البحث بيرجّع الميزانية
+        // لأولها عشان نتيجة البحث متبقاش مقصوصة على ترقيم قديم.
+        var budget = _cardBudget;
+        foreach (var group in filtered)
+        {
+            if (budget <= 0) break;
+            var take = Math.Min(budget, group.Items.Count);
+            Groups.Add(new ReportGroupItem(group.Name, group.Items.Take(take).ToList()));
+            budget -= take;
+        }
+
+        RemainingCards = filtered.Sum(g => g.Items.Count) - Groups.Sum(g => g.Items.Count);
+        OnPropertyChanged(nameof(RemainingCards));
+        OnPropertyChanged(nameof(HasMoreCards));
+        OnPropertyChanged(nameof(MoreCardsLabel));
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        _cardBudget = PageSize;
+        ApplyFilter();
+    }
 
     private void SetStatus(string message)
     {
