@@ -1004,6 +1004,10 @@ public sealed class OldSystemImportService
                         PaymentTermsDays = (int)(row.Long("payment_terms_days") ?? 0L),
                         // الطرف المزدوج (عميل ومورد) له رصيد واحد في القديم — بيتنقل على جانب العميل
                         // مرة واحدة، والمورد بيبدأ بصفر بدل ما الرصيد يتكرر في الذمم والدائنين.
+                        // الرصيد الافتتاحي لازم يتنقل مع الرصيد: مطابقة أرصدة الأطراف بتحسب
+                        // «الافتتاحي + المستندات» وتقارنه بالمخزّن — مورد مستورد بافتتاحي صفر
+                        // بيطلع فرق دايم على كل مورد، وزرار الإصلاح بيصفّر الرصيد الحقيقي.
+                        OpeningBalance = role == "both" ? 0m : balance,
                         Balance = role == "both" ? 0m : balance,
                         Category = MapCustomerCategory(row.Text("party_type")),
                         Notes = row.Text("source_notes"),
@@ -1110,12 +1114,16 @@ public sealed class OldSystemImportService
                 continue;
             }
 
+            var legacyBalance = row.Money("balance_int");
             var supplier = new Supplier
             {
                 Code = code,
                 Name = name,
                 Phone = row.Text("phone"),
-                Balance = row.Money("balance_int"),
+                // نفس قاعدة جدول parties: الافتتاحي بيتنقل مع الرصيد، وإلا مطابقة الأطراف
+                // بتقارن «٠ + مستندات» برصيد مستورد ويفضل فرق دايم على المورد.
+                OpeningBalance = legacyBalance,
+                Balance = legacyBalance,
                 CreatedAt = row.Timestamp("created_at") ?? _clock.UtcNow
             };
             _db.Suppliers.Add(supplier);
@@ -1926,6 +1934,10 @@ public sealed class OldSystemImportService
                     CustomerId = customer.Id,
                     DesignName = _designNameByOldOrderId.GetValueOrDefault(row.Id),
                     QtyRequired = qty,
+                    // تاريخ الأمر: تقارير أوامر السلك وربحيتها بتفلتر على OrderDate مش على
+                    // CreatedAt. من غير السطر ده الأمر المستورد بياخد 0001-01-01 فيغيب عن أي
+                    // فترة، وأمر الإنتاج (الخياطة) تحت بياخده — فالطباعة كانت الوحيدة الناقصة.
+                    OrderDate = orderDate,
                     Status = MapSilkStatus(status),
                     SalePricePerPiece = RoundingPolicy.Money(saleTotal / qty),
                     CostPerPiece = RoundingPolicy.Money(actual / qty),

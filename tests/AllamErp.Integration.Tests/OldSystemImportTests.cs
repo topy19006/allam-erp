@@ -714,4 +714,50 @@ public sealed class OldSystemImportTests : IDisposable
         db.Suppliers.Count().Should().Be(0);
         db.Items.Count().Should().Be(0);
     }
+
+    /// <summary>
+    /// العمود اللي بيتاخد عليه قرار لازم يتنقل: الرصيد الافتتاحي للمورد، وتاريخ أمر الطباعة.
+    /// مطابقة أرصدة الأطراف بتحسب «الافتتاحي + المستندات» وتقارنه بالمخزّن، وأوامر السلك
+    /// وربحيتها بتفلتر على OrderDate — العمودين دول كانوا بينزلوا صفر و0001-01-01.
+    /// </summary>
+    [Fact]
+    public void Supplier_opening_balance_and_printing_order_date_survive_the_import()
+    {
+        var (scope, db) = BuildApp("new-columns");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions
+        {
+            OldDatabasePath = oldPath,
+            OpeningDate = new DateOnly(2026, 12, 31)
+        }).GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        // المورد: الرصيد المنقول هو افتتاحيته كمان — من غير كده المطابقة بتقارن «٠ + مستندات» برقمه.
+        var supplier = db.Suppliers.Single(s => s.Code == "SUP-0001");
+        supplier.Balance.Should().Be(3000m);
+        supplier.OpeningBalance.Should().Be(3000m);
+
+        // الطرف المزدوج: رصيده على جانب العميل، فافتتاحية المورد صفر زي رصيده بالظبط.
+        db.Suppliers.Single(s => s.Code == "BTH-0001").OpeningBalance.Should().Be(0m);
+
+        // أمر السلك: تاريخ الأمر من start_date في القديم، مش 0001-01-01.
+        db.PrintingJobs.Single(j => j.JobNumber == "SO-1").OrderDate.Should().Be(new DateOnly(2026, 2, 1));
+
+        // نفس اللي أمر الخياطة بياخده — الاتنين من نفس عمود القديم.
+        db.ProductionOrders.Single(o => o.OrderNumber == "SE-1").OrderDate.Should().Be(new DateOnly(2026, 2, 2));
+
+        // النتيجة اللي بتفرق: مطابقة الأطراف مابقتش بتطلع فرق على المورد المستورد.
+        var reconciliation = scope.ServiceProvider.GetRequiredService<AccountingReconciliationService>();
+        var rows = reconciliation.PartyBalancesAsync().GetAwaiter().GetResult();
+        var supplierRow = rows.Single(r => r.Kind == "supplier" && r.Code == "SUP-0001");
+        supplierRow.ComputedBalance.Should().Be(supplierRow.BookBalance);
+        supplierRow.IsMatched.Should().BeTrue();
+
+        // وتقرير ربحية أوامر السلك بيلاقي الأمر في فترته (الفترة بتتفلتر على OrderDate).
+        var silk = scope.ServiceProvider.GetRequiredService<SilkScreenService>();
+        var profit = silk.ProfitabilityReportAsync(new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28))
+            .GetAwaiter().GetResult();
+        profit.Should().Contain(r => r.JobNumber == "SO-1");
+    }
 }
