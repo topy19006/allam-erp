@@ -23,6 +23,9 @@ internal static class Program
             return RunSample(args.Skip(1).ToArray());
         if (args.Length > 0 && args[0].Equals("verify", StringComparison.OrdinalIgnoreCase))
             return RunVerify(args.Skip(1).ToArray());
+        // اختبار تحكم إيجابي على مقياس الأعمدة العشرية — بيتشغّل في الـCI.
+        if (args.Length > 0 && args[0].Equals("selftest", StringComparison.OrdinalIgnoreCase))
+            return Verifier.SelfTest();
 
         var options = ParseArgs(args);
         if (options.ShowHelp)
