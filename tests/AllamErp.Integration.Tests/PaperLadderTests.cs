@@ -57,3 +57,26 @@ public sealed class PaperLadderTests
             "قبل الضريبة + الضريبة = الإجمالي");
     }
 }
+
+/// <summary>
+/// «٥٪» في نص عربي بتترسم «٪٥»، وعلى ورق بيتسلّم للمخزن «٪٥» بتتقري «٢٥».
+/// الرقم بيتعزل مع علامته قبل الرسم.
+/// </summary>
+public sealed class PercentTextTests
+{
+    [Theory]
+    [InlineData("زيادة 5٪ للهالك", "\u20665٪\u2069")]
+    [InlineData("ضريبة 15٪ على الصافي", "\u206615٪\u2069")]
+    [InlineData("زيادة ٥٪ للهالك", "\u2066٥٪\u2069")]
+    public void النسبة_بتتعزل_مع_علامتها(string input, string expectedRun)
+    {
+        AllamPaperV2.IsolatePercent(input).Should().Contain(expectedRun);
+    }
+
+    [Fact]
+    public void نص_من_غير_نسبة_مايتغيّرش()
+    {
+        AllamPaperV2.IsolatePercent("قماش قطن 180").Should().Be("قماش قطن 180");
+        AllamPaperV2.IsolatePercent("").Should().Be("");
+    }
+}

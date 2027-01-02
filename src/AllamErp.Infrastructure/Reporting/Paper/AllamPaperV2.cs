@@ -405,9 +405,22 @@ public static class AllamPaperV2
         });
     }
 
+    /// <summary>
+    /// «٥٪» في نص عربي بتترسم «٪٥» — علامة النسبة محايدة اتجاهيًا فبتنزل على شمال الرقم.
+    /// على ورق المخزن «٪٥» بتتقري «٢٥» (حصل فعلًا في مراجعة أمر تشغيل)، والعميل بيصرف
+    /// على أساسها قماش. كل رقم بنسبة بيتعزل LTR مع علامته قبل ما يترسم.
+    /// </summary>
+    public static string IsolatePercent(string text)
+    {
+        if (string.IsNullOrEmpty(text) || !text.Contains('٪')) return text;
+        return System.Text.RegularExpressions.Regex.Replace(text,
+            @"(?<![0-9٠-٩])[0-9٠-٩]+(?:\.[0-9٠-٩]+)?\s*٪",
+            match => "\u2066" + match.Value + "\u2069");
+    }
+
     public static void Rtl(IContainer container, string text, float size = 6.6f, bool bold = false)
     {
-        var span = container.Text(text).FontFamily(ArabicFonts.Family).FontSize(size)
+        var span = container.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(size)
             .FontColor(Colors.Black).DirectionFromRightToLeft();
         if (bold) span.SemiBold();
     }
@@ -421,12 +434,12 @@ public static class AllamPaperV2
     public static void Strong(IContainer container, string text, float size, bool rightAligned)
     {
         var target = rightAligned ? container.AlignRight() : container.AlignLeft();
-        target.Text(text).FontFamily(ArabicFonts.Family).FontSize(size).SemiBold().FontColor(Colors.Black);
+        target.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(size).SemiBold().FontColor(Colors.Black);
     }
 
     /// <summary>تسمية صغيرة 4.6pt.</summary>
     public static void Caption(IContainer container, string text) =>
-        container.Text(text).FontFamily(ArabicFonts.Family).FontSize(4.6f).Bold().FontColor(Colors.Black);
+        container.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(4.6f).Bold().FontColor(Colors.Black);
 
     /// <summary>حروف متباعدة للأسطر الإنجليزية (تقليد تباعد التصميم بدون خط تاني).</summary>
     public static string Track(string text, float spacingEm)
