@@ -34,9 +34,16 @@ public sealed partial class InventoryService
         // قبل كده كان بيجيب كل الأصناف النشطة (١٧ صنف) بينما المخزن فيه ٣ — فالكارت بيقول
         // ١٧ والقايمة فيها أصناف مخازن تانية (DTF في مخزن خياطة)، والفروق بتتحسب على أصناف
         // مش موجودة. الصنف اللي ملهوش صف رصيد في المخزن ده مش من شغله أصلًا.
+        // مخزن لسه مالوش أي صف رصيد (مخزن جديد) مفيش حاجة نقيّد بيها الشيت — بنجيب كل الأصناف
+        // النشطة وكل واحد يظهر برصيد صفر، لأن ورقة فاضية مش جرد. التقيد باللي له صف رصيد
+        // بيفضل شغال في أي مخزن فيه أرصدة، وهو اللي بيمنع أصناف مخزن تاني تظهر هنا.
+        var warehouseHasBalances = await _db.StockBalances.AsNoTracking()
+            .AnyAsync(b => b.WarehouseId == warehouseId, cancellationToken);
+
         var items = await _db.Items.AsNoTracking()
             .Where(i => !i.IsDeleted && i.IsActive
-                        && _db.StockBalances.Any(b => b.ItemId == i.Id && b.WarehouseId == warehouseId))
+                        && (!warehouseHasBalances
+                            || _db.StockBalances.Any(b => b.ItemId == i.Id && b.WarehouseId == warehouseId)))
             .OrderBy(i => i.Sku)
             .Select(i => new { i.Id, i.Sku, i.Name, i.BaseUnit, i.AvgCost })
             .ToListAsync(cancellationToken);
