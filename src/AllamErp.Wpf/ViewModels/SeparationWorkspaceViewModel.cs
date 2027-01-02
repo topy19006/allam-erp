@@ -480,6 +480,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
 
         var first = Channels[index];
         var second = Channels[index + 1];
+        SyncFilmSettings();
         var mergedChannel = LayerMerger.Merge(first.Channel, second.Channel);
         var mergedPath = Path.Combine(Path.GetDirectoryName(first.FilmPath) ?? Path.GetTempPath(),
             $"{mergedChannel.Name}-مدموج.png");
@@ -546,6 +547,20 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         Status = $"لون {recolored.Name}: {SelectedSwatch.Name} {recolored.InkHex}";
     }
 
+    /// <summary>
+    /// مزامنة إعدادات الفيلم من الشاشة للمحرك قبل أي إعادة رسم خارج التوليد الكامل.
+    /// من غيرها، الفني اللي يغيّر الورق أو الدقة بعد التوليد ويعمل دمج بياخد فيلم بالمقاس القديم.
+    /// </summary>
+    private void SyncFilmSettings()
+    {
+        Settings.PrintWidthMm = PrintWidthMm;
+        Settings.LinePerInch = Lpi;
+        Settings.Dpi = Dpi;
+        Settings.ApplyTo(_options);
+        _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("45") ? "pair45" : "pair22";
+        _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
+    }
+
     /// <summary>بلاطة بلون حبر تاني وفيلم معاد رسمه — الكوفرج نفسه، الاسم والكود الجديد على الفيلم.</summary>
     private SeparationTile? RecolorTile(SeparationTile tile, Rgb color, string name)
     {
@@ -562,6 +577,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         };
         var dir = Path.GetDirectoryName(tile.FilmPath) ?? Path.GetTempPath();
         var path = Path.Combine(dir, $"{name}-{color.Hex.TrimStart('#')}.png");
+        SyncFilmSettings();
         try
         {
             SeparationPipeline.RenderChannelToPng(channel, _options, path);
@@ -597,12 +613,17 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         PrintChannels([tile]);
     }
 
+    /// <summary>الألواح اللي هتتطبع بالاسم ومسار الفيلم — منطق لوحده عشان يتختبر من غير فتح نافذة.</summary>
+    public static IReadOnlyList<(string Name, string FilmPath)> PrintQueue(IEnumerable<SeparationTile> tiles)
+        => tiles.Select(t => (t.Name, t.FilmPath)).ToList();
+
     /// <summary>حوار الطباعة على الألواح المطلوبة بس — بيستقبل لوح واحد أو كل الشريط.</summary>
     private void PrintChannels(IReadOnlyList<SeparationTile> tiles)
     {
-        if (tiles.Count == 0) return;
+        var queue = PrintQueue(tiles);
+        if (queue.Count == 0) return;
         var window = new AllamErp.Wpf.Views.FilmPrintWindow(
-            tiles.Select(c => (c.Name, c.FilmPath)),
+            queue,
             PaperLabel,
             Settings.SelectedMarkerId != "none")
         {
