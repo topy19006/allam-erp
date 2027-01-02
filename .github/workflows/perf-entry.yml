@@ -173,6 +173,20 @@ jobs:
           Get-Content perf/README.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
           exit 0
 
+      # بوابة الأداء: الوسيط لكل شاشة مقابل خط الأساس، وفشل لو التراجع أكبر من ٢٠٪.
+      # الشاشة اللي مالهاش رقم (missing / INVALID) بتفشل كمان: شاشة بتتقاس على قاعدة
+      # مش متاحة أو مفيش سطور PERF معناها إن رقمها مش موجود — وده اللي ضيّع ٦ شاشات قبل كده.
+      - name: Perf gate — رقم كل شاشة مقابل خط الأساس
+        if: always()
+        shell: pwsh
+        run: |
+          python scripts/perf-gate.py --tsv perf/entry.tsv 2>&1 | Tee-Object -FilePath perf-gate.md
+          $code = $LASTEXITCODE
+          if (Test-Path perf-gate.md) {
+            Get-Content perf-gate.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
+
       - name: Upload the numbers
         if: always()
         uses: actions/upload-artifact@v4
