@@ -77,6 +77,14 @@ export interface WpfPayload {
   counter: number
   /** مهلة الأوفلاين الموقّعة — البرنامج بياخدها من هنا مش من إعدادات محلية. */
   graceDays: number
+  /**
+   * وقت السيرفر **جوّه الحمولة الموقّعة**. البرنامج بياخده كمرجع الوقت (AnchorUtc)
+   * بدل حقل serverTime اللي في الرد، لأن الرد نفسه مش موقّع: قبل كده أي حد بيكسر
+   * الاتصال ويغيّر serverTime كان بيحرّك مرجع الوقت من غير ما يلمس التوقيع.
+   * اختياري لأن المظاريف القديمة (قبل الإضافة) مفيهاش الحقل، والتطبيق بيرجع
+   * لحقل الرد في الحالة دي بس.
+   */
+  serverTime?: string
 }
 
 export interface WpfEnvelope {
@@ -215,7 +223,8 @@ function wpfPayloadFor(
     features: licenseFeatures(license).join(',') || null,
     edition: license.edition || 'standard',
     counter,
-    graceDays: wpfGraceDays(license)
+    graceDays: wpfGraceDays(license),
+    serverTime: now.toISOString()
   }
 }
 
@@ -607,7 +616,8 @@ export async function signingStatus(env: Env): Promise<{
     features: null,
     edition: 'standard',
     counter: 1,
-    graceDays: WPF_DEFAULT_GRACE_DAYS
+    graceDays: WPF_DEFAULT_GRACE_DAYS,
+    serverTime: '2026-01-01T00:00:00.000Z'
   })
   const ok = await verifyWpfEnvelope(probe, publicKey)
   return {

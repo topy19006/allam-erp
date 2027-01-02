@@ -21,6 +21,14 @@ public sealed class LicensePayload
 
     /// <summary>مهلة الأوفلاين الموقّعة من السيرفر — البرنامج بياخدها من هنا مش من إعدادات محلية.</summary>
     [JsonPropertyName("graceDays")] public int GraceDays { get; set; }
+
+    /// <summary>
+    /// وقت السيرفر **جوّه الحمولة الموقّعة** — مرجع الوقت اللي البرنامج بيحسب عليه المهلة.
+    /// قبل كده كان بياخده من حقل serverTime اللي في الرد، والرد نفسه مش موقّع، فأي حد
+    /// بيكسر الاتصال كان بيقدر يحرّك مرجع الوقت من غير ما يلمس التوقيع.
+    /// null في المظاريف القديمة (قبل الإضافة) — وقتها بس بنرجع لحقل الرد.
+    /// </summary>
+    [JsonPropertyName("serverTime")] public DateTime? ServerTimeUtc { get; set; }
 }
 
 public sealed class LicenseEnvelope

@@ -363,7 +363,7 @@ public sealed class LicenseService : ILicenseService
             Serial = string.IsNullOrWhiteSpace(value.Serial) ? info.LicenseKey : value.Serial,
             EnvelopeJson = value.EnvelopeJson,
             Counter = payload?.Counter ?? 0,
-            AnchorUtc = value.ServerTime,
+            AnchorUtc = SignedServerTime(payload, value.ServerTime),
             OfflineSeconds = 0,
             LastLocalSeenUtc = _clock.UtcNow,
             MachineId = info.MachineId,
@@ -460,7 +460,7 @@ public sealed class LicenseService : ILicenseService
 
             record.EnvelopeJson = value.EnvelopeJson;
             record.Counter = counter;
-            record.AnchorUtc = value.ServerTime;
+            record.AnchorUtc = SignedServerTime(payload, value.ServerTime);
             record.OfflineSeconds = 0;
             record.LastLocalSeenUtc = _clock.UtcNow;
             record.Status = "active";
@@ -799,6 +799,17 @@ public sealed class LicenseService : ILicenseService
     }
 
     /// <summary>
+    /// مرجع الوقت اللي المهلة بتتحسب منه: وقت السيرفر اللي **جوّه المظروف الموقّع**،
+    /// ومش بناخد حقل الرد غير لو المظروف قديم ومفيهوش الحقل. حقل الرد غير موقّع،
+    /// فلو اتغيّر في الطريق كان بيحرّك مرجع الوقت من غير ما يكسر أي توقيع.
+    /// </summary>
+    private static DateTime SignedServerTime(LicensePayload? payload, DateTime fromResponse)
+    {
+        if (payload?.ServerTimeUtc is not { } signed) return fromResponse;
+        return signed.Kind == DateTimeKind.Utc ? signed : signed.ToUniversalTime();
+    }
+
+    /// <summary>
     /// مهلة الأوفلاين الفعّالة: اللي جوه الحمولة الموقّعة هي المرجع الأول ومحدش بيوسّعها،
     /// ولو مش موجودة بناخد رد السيرفر، ولو الاتنين ناقصين بناخد ١٠ أيام (اللي محمد طلبها).
     /// </summary>
@@ -902,16 +913,27 @@ public sealed class LicenseService : ILicenseService
         try
         {
             var now = _clock.UtcNow;
-            var raw = await _db.AppSettings.AsNoTracking()
-                .Where(s => s.Key == LastSeenKey)
-                .Select(s => s.Value)
-                .FirstOrDefaultAsync(cancellationToken);
 
-            if (string.IsNullOrWhiteSpace(raw)
-                || !DateTime.TryParse(raw, CultureInfo.InvariantCulture,
-                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var lastSeen))
+            // العلامة بقت مشفّرة (ملف جنب سجل الترخيص) بدل صف نصي في AppSettings: الصف النصي
+            // أي حد يفتح القاعدة كان بيعدّله ويلغي كشف رجوع الساعة. بنقرا الصف القديم مرة
+            // واحدة للترحيل ونمسحه، والفعّال دايمًا الأكبر من الاتنين.
+            var legacy = await ReadLegacyLastSeenAsync(cancellationToken);
+            var stored = _store.ClockMarker();
+
+            if (legacy is { } old && (stored is null || old > stored))
+                _store.SetClockMarker(old);
+
+            if (legacy is not null) await ClearLegacyLastSeenAsync(cancellationToken);
+
+            var lastSeen = new[] { stored, legacy }
+                .Where(v => v.HasValue)
+                .Select(v => v!.Value)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+
+            if (lastSeen == DateTime.MinValue)
             {
-                await WriteLastSeenAsync(now, cancellationToken);
+                _store.SetClockMarker(now);
                 _clockReason = null;
                 return;
             }
@@ -924,12 +946,42 @@ public sealed class LicenseService : ILicenseService
             }
 
             _clockReason = null;
-            if (now - lastSeen > MarkerRefresh) await WriteLastSeenAsync(now, cancellationToken);
+            if (now - lastSeen > MarkerRefresh) _store.SetClockMarker(now);
         }
         catch (Exception)
         {
             // العلامة حماية إضافية مش شرط للعمل — فشل قراءتها أو كتابتها مايقفلش البرنامج.
             _clockReason = null;
+        }
+    }
+
+    /// <summary>الصف النصي القديم (قبل الترحيل) — بيتقرا مرة وبيتمسح.</summary>
+    private async Task<DateTime?> ReadLegacyLastSeenAsync(CancellationToken cancellationToken)
+    {
+        var raw = await _db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == LastSeenKey)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
+            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed
+            : null;
+    }
+
+    /// <summary>مسح الصف النصي بعد الترحيل — عشان ميبقاش فيه مصدر وقت على المكشوف.</summary>
+    private async Task ClearLegacyLastSeenAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE [AppSettings] SET [Value] = {string.Empty} WHERE [Key] = {LastSeenKey}",
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            // فشل المسح مايمنعش الشغل — العلامة المشفّرة هي المرجع على أي حال.
         }
     }
 
@@ -1054,18 +1106,6 @@ public sealed class LicenseService : ILicenseService
 
         await _db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({key}, {value}, {"string"})",
-            cancellationToken);
-    }
-
-    private async Task WriteLastSeenAsync(DateTime now, CancellationToken cancellationToken)
-    {
-        var value = now.ToString("O", CultureInfo.InvariantCulture);
-        var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE [AppSettings] SET [Value] = {value} WHERE [Key] = {LastSeenKey}", cancellationToken);
-        if (updated > 0) return;
-
-        await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({LastSeenKey}, {value}, {"string"})",
             cancellationToken);
     }
 

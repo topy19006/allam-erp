@@ -85,7 +85,7 @@ public sealed class CloudLicenseTests : IDisposable
     private long _counter;
 
     private string Envelope(string licenseKey, string customer, string machineId, DateTime expiresAt,
-        int graceDays = 10)
+        int graceDays = 10, DateTime? serverTime = null)
         => LicenseService.SignPayload(new LicensePayload
         {
             LicenseKey = licenseKey,
@@ -95,7 +95,8 @@ public sealed class CloudLicenseTests : IDisposable
             ExpiresAt = expiresAt,
             Features = "reports_export,cloud_backup",
             Counter = ++_counter,
-            GraceDays = graceDays
+            GraceDays = graceDays,
+            ServerTimeUtc = serverTime
         }, _signer);
 
     private LicenseRecordStore Store => _scope.ServiceProvider.GetRequiredService<LicenseRecordStore>();
@@ -189,6 +190,39 @@ public sealed class CloudLicenseTests : IDisposable
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("license.cloud.signature");
         Db.Licenses.Should().BeEmpty();
+    }
+
+    // ===== مرجع الوقت: من المظروف الموقّع، مش من حقل الرد =====
+
+    [Fact]
+    public async Task The_time_anchor_comes_from_the_signed_payload_not_the_unsigned_response()
+    {
+        var signedNow = _clock.UtcNow;
+        // رد متلعب في حقل serverTime: +٤٠٠ يوم. المظروف الموقّع فيه الوقت الصح.
+        var forgedResponseTime = _clock.UtcNow.AddDays(400);
+
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", 10,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(30),
+                serverTime: signedNow),
+            forgedResponseTime);
+
+        (await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ")).IsSuccess.Should().BeTrue();
+
+        Store.Load()!.AnchorUtc.Should().Be(signedNow,
+            "وقت السيرفر اللي جوّه المظروف الموقّع هو المرجع، مش حقل الرد غير الموقّع");
+    }
+
+    [Fact]
+    public async Task An_old_envelope_without_a_signed_time_falls_back_to_the_response_time()
+    {
+        var responseTime = _clock.UtcNow.AddMinutes(-5);
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", 10,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(30)),
+            responseTime);
+
+        (await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ")).IsSuccess.Should().BeTrue();
+
+        Store.Load()!.AnchorUtc.Should().Be(responseTime, "المظاريف القديمة مفيهاش الحقل، فالرد هو المرجع");
     }
 
     // ===== مهلة الأوفلاين: ١٠ أيام هي الافتراضي، ومفيش مسار بيوسّع اللي في الحمولة =====
