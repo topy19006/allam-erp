@@ -1,0 +1,9 @@
+db	seed_hash	screen	entry	readyMs	busy	sawBusy	state	peakMb	attachMs	showMs	frameMs	visuals	waitMs
+big	6644BE781E6C	Reports	1	1737	no	no	attach=1737ms|show=69ms|frame=1668ms|visuals=834|wait=1347ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	342	1737	69	1668	834	1347
+big	6644BE781E6C	Reports	2	351	no	no	attach=351ms|show=70ms|frame=281ms|visuals=834|wait=2698ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	345	351	70	281	834	2698
+big	6644BE781E6C	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2130.2ms|queries=59						
+big	6644BE781E6C	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2098.9ms|queries=59						
+big	6644BE781E6C	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|210.9ms|queries=26						
+big	6644BE781E6C	Reports	-	-	-	-	PERF-SCREEN|Dashboard|103.6ms|queries=0						
+big	6644BE781E6C	Reports	-	-	-	-	PERF-SCREEN|Reports|30.9ms|queries=0						
+big	6644BE781E6C	Reports	-	-	-	-	PERF-TOTAL|loads=5|queries=372						
