@@ -20,9 +20,6 @@ public sealed record TrialBalanceRow(int AccountId, string Code, string Name, st
     public decimal Closing => RoundingPolicy.Money(Opening + Balance);
 }
 
-public sealed record LedgerRow(DateOnly Date, string EntryNumber, string? Description, decimal Debit,
-    decimal Credit, decimal RunningBalance);
-
 public sealed record StatementRow(string Code, string Name, decimal Amount);
 
 /// <summary>Cash (treasury) section and accrual (earned) section side by side, plus the non-cash stock variance.</summary>
@@ -124,35 +121,6 @@ public sealed class AccountingService
             .CountAsync(e => !e.IsPosted && e.EntryDate >= fromDate && e.EntryDate <= toDate, cancellationToken);
 
         return new AccountingBoard(rows, figures, posted, unposted, rows.Count);
-    }
-
-    public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly fromDate, DateOnly toDate,
-        CancellationToken cancellationToken = default)
-    {
-        var opening = await (
-            from line in _db.JournalLines
-            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate < fromDate
-            select line.Debit - line.Credit).SumAsync(cancellationToken);
-
-        var movements = await (
-            from line in _db.JournalLines
-            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
-            orderby entry.EntryDate, entry.EntryNumber
-            select new { entry.EntryDate, entry.EntryNumber, LineDescription = line.Description, EntryDescription = entry.Description, line.Debit, line.Credit })
-            .ToListAsync(cancellationToken);
-
-        var running = opening;
-        var result = new List<LedgerRow>(movements.Count);
-        foreach (var movement in movements)
-        {
-            running += movement.Debit - movement.Credit;
-            result.Add(new LedgerRow(movement.EntryDate, movement.EntryNumber,
-                movement.LineDescription ?? movement.EntryDescription, movement.Debit, movement.Credit, running));
-        }
-
-        return result;
     }
 
     public async Task<List<StatementRow>> IncomeStatementAsync(DateOnly fromDate, DateOnly toDate,

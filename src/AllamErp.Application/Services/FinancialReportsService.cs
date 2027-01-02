@@ -73,7 +73,9 @@ public sealed class FinancialReportsService
             from line in _db.JournalLines.AsNoTracking()
             join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
             where entry.IsPosted && line.AccountId == accountId && entry.EntryDate <= toDate
-            orderby entry.EntryDate, entry.EntryNumber
+            // الترتيب بـId مش برقم القيد: رقم القيد نص، وترتيبه أبجدي — بعد ٩٩٩٩ قيد
+            // في السنة بيبقى «JE-2027-10000» قبل «JE-2027-9999»، والسطور في نفس اليوم تطلع مقلوبة.
+            orderby entry.EntryDate, entry.Id, line.Id
             select new
             {
                 entry.EntryDate,

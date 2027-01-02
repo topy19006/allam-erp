@@ -301,7 +301,8 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
                             join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
                             where entry.IsPosted && line.AccountId == accountId
                                   && entry.EntryDate >= From && entry.EntryDate <= To
-                            orderby entry.EntryDate, entry.EntryNumber
+                            // ترتيب زمني حقيقي — رقم القيد نص، والترتيب عليه بيقلب بعد ٩٩٩٩ قيد.
+                            orderby entry.EntryDate, entry.Id
                             select new { entry.EntryDate, entry.EntryNumber, line.Description, line.Debit, line.Credit })
                             .Take(500).ToListAsync();
                         foreach (var row in rows)

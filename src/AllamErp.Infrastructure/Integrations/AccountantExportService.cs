@@ -43,7 +43,8 @@ public sealed class AccountantExportService
 
         var entries = await _db.JournalEntries.AsNoTracking()
             .Where(e => e.EntryDate >= from && e.EntryDate <= to)
-            .OrderBy(e => e.EntryDate).ThenBy(e => e.EntryNumber).ToListAsync(cancellationToken);
+            // نفس السبب: رقم القيد نص — الترتيب على الـId ترتيب زمني حقيقي.
+            .OrderBy(e => e.EntryDate).ThenBy(e => e.Id).ToListAsync(cancellationToken);
         var entryIds = entries.Select(e => e.Id).ToList();
         var lines = await _db.JournalLines.AsNoTracking().Where(l => entryIds.Contains(l.JournalEntryId))
             .ToListAsync(cancellationToken);

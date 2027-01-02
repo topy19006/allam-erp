@@ -897,7 +897,8 @@ public sealed partial class ReportBuilder
             from line in _db.JournalLines.AsNoTracking()
             join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
             where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= start && entry.EntryDate <= end
-            orderby entry.EntryDate, entry.EntryNumber
+            // ترتيب زمني حقيقي — رقم القيد نص، والترتيب عليه بيقلب بعد ٩٩٩٩ قيد في السنة.
+            orderby entry.EntryDate, entry.Id, line.Id
             select new
             {
                 entry.EntryDate,
