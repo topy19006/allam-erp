@@ -850,7 +850,9 @@ public static class Program
             activation.Show();
             activation.Activate();
             Pump(2000);
-            var activationShot = ScreenCapture.Capture(activation, 0, out var activationPercent);
+            // نافذة التفعيل WindowStyle=None من غير WindowChrome: PrintWindow مابيعكسهاش،
+            // فقلبها بيعكس الصورة. الدخول عندها WindowChrome فبتفضل معكوسة زي العادي.
+            var activationShot = ScreenCapture.Capture(activation, 0, out var activationPercent, mirrored: false);
             if (activationPercent < 5)
             {
                 throw new InvalidOperationException($"blank activation render: {activationPercent}%");

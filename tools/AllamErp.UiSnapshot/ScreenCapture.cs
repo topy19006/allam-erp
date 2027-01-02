@@ -106,8 +106,15 @@ public static class ScreenCapture
         });
     }
 
-    /// <summary>Captures the window, crops the title bar and returns a BGRA bitmap.</summary>
-    public static BitmapSource Capture(Window window, int cropTop, out int nonBackgroundPercent)
+    /// <summary>
+    /// Captures the window, crops the title bar and returns a BGRA bitmap.
+    ///
+    /// <paramref name="mirrored"/>: PrintWindow بيرجّع التركيب المعكوس لنافذة RTL لما يكون ليها
+    /// إطار (نافذة عادية أو WindowChrome)، فبنقلبه. لكن نافذة <c>WindowStyle="None"</c> من غير
+    /// إطار مابتنعكسش في PrintWindow — وقلبها ساعتها بيعكس الصورة الصح. نافذة التفعيل بالظبط
+    /// كده، فبتبعت <c>false</c>.
+    /// </summary>
+    public static BitmapSource Capture(Window window, int cropTop, out int nonBackgroundPercent, bool mirrored = true)
     {
         var handle = new WindowInteropHelper(window).Handle;
         var width = (int)Math.Round(window.ActualWidth);
@@ -142,10 +149,11 @@ public static class ScreenCapture
             var lines = GetDIBits(memoryDc, bitmap, 0, (uint)height, pixels, ref info, 0);
             if (lines == 0) throw new InvalidOperationException("GetDIBits failed");
 
-            // PrintWindow renders the mirrored composition of an RTL window: the OS applies the
-            // mirror when presenting, not when rendering offscreen. Flip the rows back so the
-            // capture matches what the user sees on screen.
-            FlipHorizontal(pixels, width, height);
+            // PrintWindow renders the mirrored composition of an RTL window that has a frame:
+            // the OS applies the mirror when presenting, not when rendering offscreen. Flip the
+            // rows back so the capture matches what the user sees on screen. A frameless window
+            // (WindowStyle=None without WindowChrome) is not mirrored in the first place.
+            if (mirrored) FlipHorizontal(pixels, width, height);
 
             var full = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
             nonBackgroundPercent = MeasureContent(full, width, height);
