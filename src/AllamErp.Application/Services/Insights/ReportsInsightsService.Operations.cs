@@ -474,6 +474,10 @@ public sealed partial class ReportsInsightsService
             // HashSet مش List: البحث الخطي في قائمة كانت بتخلي الفلترة O(عدد السطور × عدد الأوامر)
             // لكل قسم — ده كان معظم زمن التقرير (٤٠٠ ألف سطر إنتاج × آلاف الأوامر).
             var ids = group.Select(o => o.Id).ToHashSet();
+            // الأوامر المقفولة تكلفتها المثبتة بتحتوي تكلفة شغلانات الطباعة المربوطة بيها،
+            // فجمعها تاني من groupJobs كان بيضيفها مرتين على القسم.
+            var lockedOrderIds = group.Where(o => OrderCostLock.IsLocked(o.Status, o.ActualCost))
+                .Select(o => o.Id).ToHashSet();
             var deptLogs = logs.Where(l => ids.Contains(l.ProductionOrderId)).ToList();
             var groupJobs = jobs.Where(j => j.Department == group.Key
                                             || (j.ProductionOrderId is { } linked && ids.Contains(linked))).ToList();
@@ -486,7 +490,9 @@ public sealed partial class ReportsInsightsService
                          + groupJobs.Where(j => !jobsWithWaste.Contains(j.Id)).Sum(j => j.DefectQty);
             var qty = group.Sum(o => o.Qty);
             var cost = group.Sum(o => o.ActualCost > 0m ? o.ActualCost : o.EstimatedCost)
-                       + groupJobs.Sum(j => j.ActualCost);
+                       + groupJobs
+                           .Where(j => j.ProductionOrderId is not { } linked || !lockedOrderIds.Contains(linked))
+                           .Sum(j => j.ActualCost);
             var revenue = group.Sum(o => o.SalePrice * o.Qty);
             var deptWaste = waste.Where(w => (w.ProductionOrderId is { } id && ids.Contains(id))
                                              || (w.PrintingJobId is { } jid && jobIds.Contains(jid)))

@@ -206,10 +206,9 @@ public sealed class DemoDataService
                 CreatedAt = _clock.UtcNow
             };
 
-            order.Profit = (order.SalePrice - order.ActualCost) * order.Qty;
-            order.MarginPct = order.SalePrice == 0 ? 0 : Math.Round(order.Profit / (order.SalePrice * order.Qty) * 100, 2);
-            order.Variance = order.ActualCost - order.EstimatedCost;
-            order.VariancePct = order.EstimatedCost == 0 ? 0 : Math.Round(order.Variance / order.EstimatedCost * 100, 2);
+            // Profit / MarginPct / Variance / VariancePct مالهاش قارئ في البرنامج، وكانت هنا
+            // بمنطق «الفعلي للقطعة × الكمية» — غير منطق الإغلاق (الفعلي إجمالي الأمر).
+            // قرار ٢ يناير ٢٠٢٧: مش بنكتبها.
 
             foreach (var stageId in stages)
             {
@@ -279,10 +278,7 @@ public sealed class DemoDataService
 
             order.EstimatedCost = order.CostLines.Sum(c => c.Estimated);
             order.ActualCost = order.CostLines.Sum(c => c.Actual);
-            order.Profit = (order.SalePrice - order.ActualCost) * order.Qty;
-            order.MarginPct = order.SalePrice == 0 ? 0 : Math.Round(order.Profit / (order.SalePrice * order.Qty) * 100, 2);
-            order.Variance = order.ActualCost - order.EstimatedCost;
-            order.VariancePct = order.EstimatedCost == 0 ? 0 : Math.Round(order.Variance / order.EstimatedCost * 100, 2);
+            // نفس السبب فوق: الأربعة دول مالهاش قارئ، ومش بنكتبهم.
 
             await _db.SaveChangesAsync(cancellationToken);
             orderCount++;

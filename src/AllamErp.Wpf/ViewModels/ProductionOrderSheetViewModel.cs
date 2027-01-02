@@ -57,6 +57,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject, Al
 
     private readonly IAppDbContext _db;
     private readonly ProductionService _production;
+    private readonly ProfitabilityService _profitability;
     private readonly SettingsService _settings;
     private readonly IClock _clock;
     private bool _loading;
@@ -64,11 +65,12 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject, Al
     /// <summary>اسم الشركة من الإعدادات — بيتقرأ مرة واحدة عند التحميل بدل حجز ثريد الواجهة.</summary>
     private string _companyName = "علام تكستايل";
 
-    public ProductionOrderSheetViewModel(IAppDbContext db, ProductionService production, SettingsService settings,
-        IClock clock)
+    public ProductionOrderSheetViewModel(IAppDbContext db, ProductionService production,
+        ProfitabilityService profitability, SettingsService settings, IClock clock)
     {
         _db = db;
         _production = production;
+        _profitability = profitability;
         _settings = settings;
         _clock = clock;
     }
@@ -94,6 +96,9 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject, Al
     [ObservableProperty] private string varianceLabel = "0.00";
     [ObservableProperty] private string variancePercentLabel = "0٪";
     [ObservableProperty] private string varianceBrush = "#1F1B16";
+    /// <summary>التكلفة الحقيقية اتحركت بعد الإغلاق — بنقول كده بدل ما نعرض رقم قديم كأنه نهائي.</summary>
+    [ObservableProperty] private bool hasCostDrift;
+    [ObservableProperty] private string costDriftLabel = string.Empty;
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string activeStageName = string.Empty;
     [ObservableProperty] private bool isPreviewOpen;
@@ -305,6 +310,15 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject, Al
             VariancePercentLabel = AllamErp.Wpf.Formatting.MoneyFormat.Percent(
                 OrderSheetMath.VariancePercent(actual, estimated));
             VarianceBrush = variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#1F1B16";
+
+            // الأمر المقفول بيتقرا بتكلفته المثبتة. لو الحركات بتقول رقم تاني (هالك أو خامات
+            // اتسجلت بعد الإغلاق) بنقول الفرق ونطلب إعادة الإغلاق — من غير ما نمنع العملية نفسها.
+            var profit = await _profitability.OrderProfitAsync(order.Id);
+            HasCostDrift = profit?.HasCostDrift == true;
+            CostDriftLabel = HasCostDrift
+                ? $"التكلفة الحقيقية اتغيرت بعد الإغلاق بـ {Money(profit!.CostDrift!.Value)} — " +
+                  "افتح الأمر وأعد إغلاقه عشان الرقم المثبت يتحدّث."
+                : string.Empty;
         }
         finally
         {

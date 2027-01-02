@@ -176,6 +176,9 @@
                                Foreground="{Binding VarianceBrush}" />
                     <TextBlock Text="{Binding VariancePercentLabel}" Style="{StaticResource CardDescription}"
                                Foreground="{Binding VarianceBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding CostDriftLabel}" Style="{StaticResource CardDescription}"
+                               Foreground="#B42318" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Visibility="{Binding HasCostDrift, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

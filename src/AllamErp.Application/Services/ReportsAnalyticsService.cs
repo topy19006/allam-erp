@@ -140,7 +140,7 @@ public sealed class ReportsAnalyticsService
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status,
-                o.Department })
+                o.Department, o.ActualCost })
             .ToListAsync(cancellationToken);
 
         // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
@@ -267,7 +267,14 @@ public sealed class ReportsAnalyticsService
                 PrintingJobCostService.OrderShare(jobCosts[j.Id])));
             var incomplete = linkedJobs.Any(j =>
                 !jobCosts[j.Id].MaterialsActual || !jobCosts[j.Id].LaborRecorded);
-            var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
+            // مصدر واحد للتكلفة (OrderCostLock): الأمر المقفول بيتقرا بتكلفته المثبتة زي باقي
+            // التقارير، وغيره لايف من الحركات. قبل كده كان التقرير ده بيعيد الحساب لايف فيدّي
+            // رقم تاني لنفس الأمر المقفول اللي شاشة الربحية بتعرضه بالمخزّن.
+            var liveCost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
+            var lockedCost = OrderCostLock.IsLocked(order.Status, order.ActualCost)
+                ? order.ActualCost
+                : (decimal?)null;
+            var cost = lockedCost ?? liveCost;
             var profit = RoundingPolicy.Money(revenue - cost);
             // تكلفة مش مسجّلة = هامش مش معروف («—»)، مش ١٠٠٪. نفس قاعدة DepartmentOrderSources.
             var margin = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
@@ -276,7 +283,7 @@ public sealed class ReportsAnalyticsService
             // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
             // فالهامش بيطلع ١٠٠٪ والربح = الإيراد. بنعلّم الصف «unrecorded» عشان الشاشة والتصدير
             // ينبّهوا بدل ما يعرضوا رقم نهائي مضلّل (نفس قاعدة التكلفة التقديرية في أوامر الأقسام).
-            var costBasis = revenue > 0m && cost == 0m ? "unrecorded" : "actual";
+            var costBasis = lockedCost is null && revenue > 0m && cost == 0m ? "unrecorded" : "actual";
 
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",

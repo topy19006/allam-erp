@@ -220,13 +220,23 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
         close.IsSuccess.Should().BeTrue(close.IsFailure ? close.Error.Message : string.Empty);
         close.Value.Status.Should().Be(ProductionService.ClosedStatus);
         close.Value.ActualCost.Should().Be(OrderCost, "التكلفة الفعلية = ٤,٠٠٠ خامات + ١,٠٠٠ أجور");
-        close.Value.Profit.Should().Be(OrderProfit, "الربح = ١٢,٠٠٠ − ٥,٠٠٠");
-        close.Value.MarginPct.Should().Be(58.33m);
-        // الفارق = الفعلي − التقديري (التقديري بيتحسب وقت إنشاء الأمر من مدخلاته)
+        // الربح والهامش والفارق مابقوش بيتخزّنوا على الأمر (مالهمش قارئ) — اللقطة في سجل التدقيق.
+        close.Value.Profit.Should().Be(0m, "عمود الربح المخزّن ميّت — مش بنكتبه");
+        close.Value.MarginPct.Should().Be(0m, "عمود الهامش المخزّن ميّت — مش بنكتبه");
+        // ⚠️ ده مش تأكيد على صيغة الفارق — ده تأكيد إن العمود مش بيتكتب. صيغة الحساب نفسها
+        // متغطية في tests/AllamErp.Domain.Tests/OrderSheetMathTests.cs — متشيلهوش من هناك.
+        close.Value.Variance.Should().Be(0m, "عمود الفارق المخزّن ميّت — الشاشة بتحسبه بنفسها");
+        close.Value.VariancePct.Should().Be(0m, "عمود نسبة الفارق المخزّن ميّت كمان");
+        var closeAudit = await Db.AuditLogs.AsNoTracking()
+            .Where(a => a.Action == "production.close" && a.EntityId == orderId.ToString())
+            .OrderByDescending(a => a.Id).FirstAsync();
+        // الفاصلة المنقوطة جزء من التأكيد: «احتواء نص» بيمر لو الرقم اتحوّل لـ7000.00 أو 7E3
+        // أو انضاف رقم تاني في نفس الـJSON. الفاصل هو اللي بيخليه تأكيد على القيمة دي بالذات.
+        closeAudit.NewValueJson.Should().Contain($"profit={OrderProfit};",
+                "اللقطة التاريخية للربح مكانها سجل التدقيق، بالقيمة بالظبط")
+            .And.Contain("margin=58.33;", "والهامش كمان بالقيمة بالظبط، مش احتواء نص حر");
         var firstCloseCost = close.Value.ActualCost;
-        var firstCloseProfit = close.Value.Profit;
-        close.Value.Variance.Should().Be(OrderCost - close.Value.EstimatedCost,
-            $"الفارق = الفعلي {OrderCost} − التقديري {close.Value.EstimatedCost}");
+        const decimal firstCloseProfit = OrderProfit;
 
         // أي حركة جديدة على الأمر المقفول بتترفض
         var issue = await Service<InventoryService>().IssueAsync(warehouseId, Today,
@@ -299,10 +309,12 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
         var secondClose = await production.CloseOrderAsync(orderId, "إغلاق تاني");
         secondClose.IsSuccess.Should().BeTrue(secondClose.IsFailure ? secondClose.Error.Message : string.Empty);
         secondClose.Value.ActualCost.Should().Be(OrderCost + UnitCost, "تكلفة القطعة الإضافية ٤٠");
-        secondClose.Value.Profit.Should().Be(OrderProfit - UnitCost);
+        // الربح بعد الإغلاق التاني بيتقرا من التقرير (المصدر الواحد)، مش من عمود مخزّن.
+        var afterReclose = await Service<ProfitabilityService>().OrderProfitAsync(orderId);
+        afterReclose!.Profit.Should().Be(OrderProfit - UnitCost);
         _output.WriteLine($"إغلاق: تكلفة {firstCloseCost} · ربح {firstCloseProfit} · " +
                           $"بعد إعادة الفتح والإغلاق التاني: تكلفة {secondClose.Value.ActualCost} · " +
-                          $"ربح {secondClose.Value.Profit}");
+                          $"ربح {afterReclose.Profit}");
     }
 
     [Fact]
@@ -352,13 +364,12 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
         var expectedCost = OrderCost + printingCostLines + printingWages;
         close.Value.ActualCost.Should().Be(expectedCost,
             $"التكلفة = خياطة {OrderCost} + طباعة {printingCostLines + printingWages}");
-        close.Value.Profit.Should().Be(OrderRevenue - expectedCost, "الربح = ١٢,٠٠٠ − التكلفة الكاملة");
-        close.Value.Profit.Should().BeNegative("الطباعة المربوطة خلت الأمر خسران");
-
+        // الربح مابقاش بيتخزّن على الأمر (عمود ميّت) — بيتقرا من التقرير اللي بياخد التكلفة المثبتة.
         var profit = await Service<ProfitabilityService>().OrderProfitAsync(orderId);
         profit!.TotalCost.Should().Be(expectedCost, "التقرير بيقرأ التكلفة المثبتة");
-        profit.Profit.Should().Be(close.Value.Profit);
-        _output.WriteLine($"إغلاق مع طباعة: تكلفة {close.Value.ActualCost} · ربح {close.Value.Profit}");
+        profit.Profit.Should().Be(OrderRevenue - expectedCost, "الربح = ١٢,٠٠٠ − التكلفة الكاملة");
+        profit.Profit.Should().BeNegative("الطباعة المربوطة خلت الأمر خسران");
+        _output.WriteLine($"إغلاق مع طباعة: تكلفة {close.Value.ActualCost} · ربح {profit.Profit}");
     }
 
     /// <summary>يبني الأمر كامل (عرض · أمر · صرف · مراحل · تسليم) ويرجّع معرفاته.</summary>
