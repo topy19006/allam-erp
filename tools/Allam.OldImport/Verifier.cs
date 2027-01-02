@@ -51,14 +51,20 @@ internal static class Verifier
         decimal OldScalar(string sql) => old.Scalar(sql);
         decimal NewScalar(string sql) => Scalar(fresh, sql);
 
+        // أعمدة الفلوس والكميات في الجديد decimal متخزنة عدد صحيح بوحدة ١٠^-٤ (نفس محوّل
+        // ModelConventions.DecimalScaleConverter). قراءتها خام كانت بتطلع كل مبلغ ×١٠٬٠٠٠،
+        // فأي verify كان بيقول «٣ بند مختلف» على استيراد سليم — وأداة بتقول كدب أسوأ من مفيش أداة.
+        // الأعداد (أصناف/أوامر) مش متأثرة، عشان كده بتتقري بـNewScalar.
+        decimal NewScaled(string sql) => NewScalar(sql) / AllamErp.Infrastructure.Persistence.ModelConventions.StorageFactor;
+
         var rows = new List<Row>
         {
             new("أرصدة العملاء", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM parties WHERE party_role IN ('customer','both') AND deleted_at IS NULL") / 10000m,
-                NewScalar("SELECT COALESCE(SUM(Balance),0) FROM Customers")),
+                NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Customers")),
             new("أرصدة الموردين", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM parties WHERE party_role = 'supplier' AND deleted_at IS NULL") / 10000m,
-                NewScalar("SELECT COALESCE(SUM(Balance),0) FROM Suppliers")),
+                NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Suppliers")),
             new("كمية المخزون (ملك)", OldScalar("SELECT COALESCE(SUM(qty_int),0) FROM stock_balances WHERE owner_type = 'own'") / 1000m,
-                NewScalar("SELECT COALESCE(SUM(Qty),0) FROM StockBalances")),
+                NewScaled("SELECT COALESCE(SUM(Qty),0) FROM StockBalances")),
             new("عدد الأصناف", OldScalar("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL"),
                 NewScalar("SELECT COUNT(*) FROM Items")),
             new("أوامر السلك سكرين", OldScalar("SELECT COUNT(*) FROM production_orders WHERE department = 'silk_screen' AND deleted_at IS NULL"),
@@ -66,13 +72,13 @@ internal static class Verifier
             new("أوامر الخياطة", OldScalar("SELECT COUNT(*) FROM production_orders WHERE department LIKE 'sewing%' AND deleted_at IS NULL"),
                 NewScalar("SELECT COUNT(*) FROM ProductionOrders")),
             // raw-sql-ok: المقارنة مع صفر — القيمة المخزّنة صفر لو مفيش رصيد، فالمقياس مش بيفرق.
-            new("قيد افتتاحي — مدين", 0m, NewScalar("""
+            new("قيد افتتاحي — مدين", 0m, NewScaled("""
                 SELECT COALESCE(SUM(l.Debit),0) FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 WHERE e.ReferenceType = 'old_system_import'
                 """)),
             // raw-sql-ok: نفس السبب — المقارنة مع صفر.
-            new("قيد افتتاحي — دائن", 0m, NewScalar("""
+            new("قيد افتتاحي — دائن", 0m, NewScaled("""
                 SELECT COALESCE(SUM(l.Credit),0) FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 WHERE e.ReferenceType = 'old_system_import'
