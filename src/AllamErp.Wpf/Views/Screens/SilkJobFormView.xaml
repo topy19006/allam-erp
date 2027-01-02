@@ -182,10 +182,27 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
+                <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="{StaticResource PillRadius}"
+                        Padding="10,4" Margin="0,4,0,0"
+                        Visibility="{Binding HasEditNotice, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding EditNotice}" FontSize="{StaticResource FontMicro}"
+                               TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />
+                </Border>
                 <TextBlock Text="الأقسام · سلك سكرين · أمر طباعة جديد" Style="{StaticResource Caption}"
                            Foreground="{DynamicResource MutedBrush}" />
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                    <TextBlock Text="أمر طباعة سلك سكرين" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                    <TextBlock VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource PageTitle}">
+                                <Setter Property="Text" Value="أمر طباعة سلك سكرين" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                        <Setter Property="Text" Value="تعديل أمر طباعة" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <Border Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource PillRadius}" Padding="10,3"
                             Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding JobNumber}" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontXs}"
@@ -366,6 +383,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
+                                                 IsEnabled="{Binding CanEditQtyField}"
                                                  Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="قطعة" Style="{StaticResource FieldUnitText}" />
@@ -575,6 +593,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
+                                                 IsEnabled="{Binding CanEditPriceField}"
                                                  Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="ج.م" Style="{StaticResource FieldUnitText}" />

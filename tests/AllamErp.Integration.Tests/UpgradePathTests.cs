@@ -98,6 +98,109 @@ public sealed class UpgradePathTests : IDisposable
     }
 
     /// <summary>
+    /// العمود اللي بيتضاف في باتش مخطط لازم يوصل لقاعدة قديمة على SQLite فعلاً — مش بالافتراض.
+    /// التست بياخد قاعدة على مخطط v19 (بعد ما شال الأعمدة الجديدة)، يشغّل الترقية، وبيتحقق
+    /// إن الأعمدة رجعت بالـPRAGMA، وبيكتب فيها قيمة فعلية عشان يمسك أي «no such column».
+    /// </summary>
+    [Fact]
+    public async Task Sqlite_upgrade_adds_the_new_silk_columns_to_an_old_database()
+    {
+        var backupFolder = Path.Combine(_root, "backups");
+        Directory.CreateDirectory(backupFolder);
+
+        await using (var old = NewContext())
+        {
+            await old.Database.EnsureCreatedAsync();
+
+            // قاعدة محمد على v19: الأعمدة الجديدة مش موجودة.
+            foreach (var (table, column) in NewColumns())
+                await old.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" DROP COLUMN \"{column}\"");
+            await old.Database.ExecuteSqlRawAsync("PRAGMA user_version = 19");
+
+            foreach (var (table, column) in NewColumns())
+                (await ColumnExistsAsync(old, table, column)).Should()
+                    .BeFalse($"{table}.{column} لازم تكون مش موجودة قبل الترقية (زي قاعدة العميل)");
+        }
+
+        await using (var upgrade = NewContext())
+        {
+            var result = await new DatabaseUpgradeService(upgrade, new SystemClock()).UpgradeAsync(backupFolder);
+            result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        }
+
+        await using (var after = NewContext())
+        {
+            foreach (var (table, column) in NewColumns())
+                (await ColumnExistsAsync(after, table, column)).Should()
+                    .BeTrue($"{table}.{column} لازم تتضاف بالترقية على SQLite");
+
+            // وكتابة فعلية: ملاحظة دورة على سجل إنتاج + مدخلات حاسبة على أمر طباعة.
+            var customer = new AllamErp.Domain.Entities.Customer
+            {
+                Code = "UPG-1", Name = "عميل ترقية", CreatedAt = DateTime.UtcNow
+            };
+            after.Customers.Add(customer);
+            await after.SaveChangesAsync();
+
+            var order = new AllamErp.Domain.Entities.ProductionOrder
+            {
+                OrderNumber = "UPG-ORD-1", CustomerId = customer.Id, Qty = 10,
+                OrderDate = DateOnly.FromDateTime(DateTime.UtcNow), CreatedAt = DateTime.UtcNow
+            };
+            after.ProductionOrders.Add(order);
+            await after.SaveChangesAsync();
+
+            after.ProductionLogs.Add(new AllamErp.Domain.Entities.ProductionLog
+            {
+                ProductionOrderId = order.Id, WorkDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                QtyGood = 5, Notes = "ملاحظة على قاعدة قديمة", CreatedAt = DateTime.UtcNow
+            });
+            after.PrintingJobs.Add(new AllamErp.Domain.Entities.PrintingJob
+            {
+                JobNumber = "UPG-JOB-1", CustomerId = customer.Id, QtyRequired = 10,
+                OrderDate = DateOnly.FromDateTime(DateTime.UtcNow), CreatedAt = DateTime.UtcNow,
+                CostInkPerKg = 120m, CostFilmPerColor = 55m
+            });
+
+            var write = async () => await after.SaveChangesAsync();
+            await write.Should().NotThrowAsync("العمود الجديد لازم يقبل الكتابة بعد الترقية");
+        }
+
+        await using (var check = NewContext())
+        {
+            (await check.ProductionLogs.CountAsync(l => l.Notes != null)).Should().Be(1);
+            (await check.PrintingJobs.CountAsync(j => j.CostInkPerKg == 120m)).Should().Be(1);
+        }
+    }
+
+    /// <summary>الأعمدة اللي ضافها شغل السلك — لازم تتضاف لقاعدة قديمة بالترقية.</summary>
+    private static IReadOnlyList<(string Table, string Column)> NewColumns() => new[]
+    {
+        ("ProductionLogs", "Notes"),
+        ("PrintingJobs", "CostInkPerKg"),
+        ("PrintingJobs", "CostInkGramsPerPrint"),
+        ("PrintingJobs", "CostFilmPerColor"),
+        ("PrintingJobs", "CostEmulsionPerScreen"),
+        ("PrintingJobs", "CostLaborPerPiece"),
+        ("PrintingJobs", "CostElectricityPerPiece"),
+        ("PrintingJobs", "CostSolventsTotal")
+    };
+
+    private static async Task<bool> ColumnExistsAsync(AppDbContext db, string table, string column)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{table}\")";
+        if (command.Connection!.State != System.Data.ConnectionState.Open) await command.Connection.OpenAsync();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// ترقية مقطوعة في النص: القاعدة تفضل على الإصدار القديم بنفس الجداول (مفيش قاعدة نص-مرقّاة)،
     /// ونسخة الأمان تكون موجودة، وبعدها ترقية كاملة تنجح.
     /// </summary>

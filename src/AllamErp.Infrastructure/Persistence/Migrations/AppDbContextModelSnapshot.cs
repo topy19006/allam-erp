@@ -1184,6 +1184,18 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<decimal>("DefaultDiscountPct")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("DefaultPriceTier")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("DefaultSalesperson")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("DefaultVatTreatment")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -1233,6 +1245,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<DateOnly?>("OpeningBalanceDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("PaymentTermsDays")
                         .HasColumnType("int");
 
@@ -1244,6 +1259,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("PreferredPaymentMethod")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1253,6 +1272,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<string>("TaxRegNo")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("TradeName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
 
@@ -4348,6 +4371,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("InvoiceId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("int");
 
@@ -4368,9 +4395,17 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
@@ -4529,6 +4564,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
+
+                    b.Property<bool>("TrackedByRoll")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -6388,6 +6426,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<bool>("ApprovalLocked")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ArtworkPath")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
@@ -6396,6 +6437,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("ChemCostPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("CloseNotes")
                         .HasMaxLength(250)
@@ -6414,7 +6459,35 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("ColorsCount")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("CostElectricityPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostEmulsionPerScreen")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostFilmPerColor")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostInkGramsPerPrint")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostInkPerKg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostLaborPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("CostPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CostSolventsTotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
@@ -6431,6 +6504,15 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
+
+                    b.Property<int?>("CuringSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CustomerApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("CustomerApprovedAt")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<decimal>("CustomerGoodsPerUnit")
                         .HasPrecision(18, 4)
@@ -6458,6 +6540,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<string>("DesignVersion")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int?>("DryerTemp")
                         .HasColumnType("int");
 
@@ -6465,8 +6551,24 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("FabricType")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<bool>("FilmReady")
                         .HasColumnType("bit");
+
+                    b.Property<decimal?>("FrameSizeFactor")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("InkGramsPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("InkPricePerKg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("InkType")
                         .HasMaxLength(250)
@@ -6514,7 +6616,22 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("OrderDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("PressType")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("PrintCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("PrintLocation")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Priority")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ProductName")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
@@ -6534,6 +6651,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("rowversion");
 
                     b.Property<decimal>("SalePricePerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ScreenSetupPrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
@@ -7004,6 +7125,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("MinutesWorked")
                         .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int?>("PayrollLineId")
                         .HasColumnType("int");

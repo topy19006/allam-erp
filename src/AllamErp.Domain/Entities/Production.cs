@@ -105,6 +105,12 @@ public class ProductionLog
     public int QtyDefect { get; set; }
     public int QtyRework { get; set; }
     public string? DefectReason { get; set; }
+    /// <summary>
+    /// ملاحظة العامل على الدورة نفسها (حبر غامق · قماش وحش · الماكينة بتعمل علامات).
+    /// منفصلة عن DefectReason عن قصد: تقرير أسباب الهالك بيعمل GroupBy على DefectReason،
+    /// فلو الملاحظات دخلت فيه هتظهر كأنها أسباب هالك وتضخّم التقرير.
+    /// </summary>
+    public string? Notes { get; set; }
     public int MinutesWorked { get; set; }
     public decimal PieceRate { get; set; }
     public decimal Wage { get; set; }

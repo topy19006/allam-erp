@@ -15,7 +15,8 @@ public sealed record ProductionOrderRequest(int CustomerId, string Department, s
     decimal CustomerGoodsPerUnit = 0m);
 
 public sealed record ProductionLogRow(int? EmployeeId, int StageId, int QtyGood, int QtyDefect,
-    int QtyRework, int MinutesWorked, decimal? PieceRate = null, string? DefectReason = null);
+    int QtyRework, int MinutesWorked, decimal? PieceRate = null, string? DefectReason = null,
+    string? Notes = null);
 
 public sealed record SkippedRow(int RowIndex, string Reason);
 
@@ -111,7 +112,8 @@ public sealed partial class ProductionService
     /// instead of failing the whole sheet, and capacity is guarded per stage and per order.
     /// </summary>
     public async Task<Result<BatchSheetResult>> LogBatchAsync(int orderId, DateOnly workDate,
-        IReadOnlyList<ProductionLogRow> rows, bool deductDefects = false, CancellationToken cancellationToken = default)
+        IReadOnlyList<ProductionLogRow> rows, bool deductDefects = false, bool enforceCapacity = true,
+        CancellationToken cancellationToken = default)
     {
         var order = await _db.ProductionOrders.Include(o => o.StageProgress)
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
@@ -152,8 +154,10 @@ public sealed partial class ProductionService
                 continue;
             }
 
+            // السقف بيتخطّى بس لما النداء يطلب كده صريحًا (تشغيل سريع في المطابع:
+            // طبع زيادة عن الأمر واقع حقيقي، والسطر لازم يتسجل مش يترمي).
             var stageRemaining = order.Qty - progress.QtyCompleted;
-            if (row.QtyGood > stageRemaining)
+            if (enforceCapacity && row.QtyGood > stageRemaining)
             {
                 skipped.Add(new SkippedRow(i,
                     $"الكمية تتجاوز سعة المرحلة ({stages[row.StageId].Name}): المتبقي {stageRemaining}"));
@@ -173,6 +177,7 @@ public sealed partial class ProductionService
                 QtyDefect = row.QtyDefect,
                 QtyRework = row.QtyRework,
                 DefectReason = row.DefectReason,
+                Notes = string.IsNullOrWhiteSpace(row.Notes) ? null : row.Notes.Trim(),
                 MinutesWorked = row.MinutesWorked,
                 PieceRate = rate,
                 Wage = wage,

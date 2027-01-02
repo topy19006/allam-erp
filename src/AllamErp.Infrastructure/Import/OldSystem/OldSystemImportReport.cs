@@ -117,6 +117,12 @@ public sealed class OldSystemImportReport
     /// <summary>ملخص صاحب المطبعة: بيتحسب من القاعدة الجديدة بعد الترحيل (وفي الوضع التجريبي جوه المعاملة).</summary>
     public OldImportOwnerSummary? OwnerSummary { get; set; }
 
+    /// <summary>
+    /// ملاحظة تعريفية لمحمد (مش تحذير): زي إن أرقام الربح في الجديد بتتحسب على التكلفة الفعلية
+    /// والقديم كان على التقديرية، فالتقارير هتختلف بالفرق ده.
+    /// </summary>
+    public string? OwnerNote { get; set; }
+
     /// <summary>أصناف اتنقلت كميتها من غير تكلفة — قيمة المخزون مش بتتحسب غير لما كلهم يتقيّموا.</summary>
     public List<OldImportUnvaluedItem> UnvaluedItems { get; } = new();
 
@@ -241,6 +247,12 @@ public sealed class OldSystemImportReport
             text.AppendLine();
             text.AppendLine($"- صفوف اتقرأت: **{TotalRead}** · اتستوردت: **{TotalImported}** · " +
                             $"اتعدّت لأنها موجودة: **{TotalSkipped}** · اترفضت: **{TotalRejected}**");
+            if (!string.IsNullOrWhiteSpace(OwnerNote))
+            {
+                text.AppendLine();
+                text.AppendLine($"> {OwnerNote}");
+            }
+
             text.AppendLine();
         }
 

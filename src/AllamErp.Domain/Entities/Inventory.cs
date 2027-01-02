@@ -19,6 +19,8 @@ public class Item
     public decimal SalePrice { get; set; }
     public decimal MinQty { get; set; }
     public decimal AvgCost { get; set; }
+    /// <summary>الصنف بيتتبع بالرول (من النظام القديم).</summary>
+    public bool TrackedByRoll { get; set; }
 
     /// <summary>تصنيف خامات الطباعة: ink / emulsion / film / screen / other. باقي الأصناف فاضية.</summary>
     public string? MaterialKind { get; set; }

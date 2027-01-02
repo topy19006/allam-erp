@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -89,6 +90,23 @@ public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, S
 /// قسم السلك سكرين: أوامر الطباعة، الحاسبة، تسجيل الإنتاج، التحصيل، والحذف الناعم —
 /// منقول من printing/{mutations,queries}.rs في المشروع القديم.
 /// </summary>
+/// <summary>دفعة مسجّلة على أمر طباعة (للعرض في نافذة التحصيل).</summary>
+public sealed record SilkPaymentLine(DateOnly PaymentDate, string Method, decimal Amount, string? Notes);
+
+/// <summary>
+/// حدود تعديل أمر الطباعة بعد ما اتحفظ. القاعدة: المقفول ما يتعدّلش، والكمية بتتقفل أول ما
+/// يبدأ إنتاج (التقدّم والسعة اتحسبوا عليها)، والسعر بيتقفل أول ما يتحصّل منه (المتبقي اتحسب عليه).
+/// </summary>
+public sealed record SilkEditLimits(bool CanEdit, bool CanEditQty, bool CanEditPrice, string? Notice);
+
+/// <summary>بيانات أمر الطباعة لما يتحمّل في فورم التعديل.</summary>
+public sealed record SilkJobDetail(int Id, string JobNumber, int? ProductionOrderId, int CustomerId,
+    DateOnly OrderDate, string JobTitle, int QtyRequired, int QtyPrinted, int DefectQty,
+    int ColorsCount, int ScreensCount, string InkType, string PrintLocation, string MeshCount,
+    string DryerTemp, string? DesignImage, bool FilmReady, bool ScreensReady, string? Notes,
+    decimal SellingPricePerPiece, decimal CostPerPiece, string Status, SilkEditLimits Limits,
+    SilkScreenCostingParams? Costing = null);
+
 public sealed partial class SilkScreenService
 {
     private readonly IAppDbContext _db;
@@ -301,6 +319,10 @@ public sealed partial class SilkScreenService
             CreatedByUserId = _currentUser.UserId
         };
 
+        // نفس المدخلات اللي التكلفة اتحسبت بيها (بعد استكمال افتراضيات القسم) — مش اللي المستخدم
+        // سابها فاضية، عشان «ليه التكلفة كذا؟» يبقى له جواب.
+        ApplyCostingInputs(job, settingsCosting);
+
         _db.PrintingJobs.Add(job);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -326,11 +348,99 @@ public sealed partial class SilkScreenService
         return Result.Success(job);
     }
 
+    /// <summary>أمر الطباعة كامل للتعديل — بيرجع null لو مش موجود.</summary>
+    public async Task<SilkJobDetail?> GetAsync(int jobId, CancellationToken cancellationToken = default)
+    {
+        var job = await _db.PrintingJobs.AsNoTracking()
+            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return null;
+
+        return new SilkJobDetail(job.Id, job.JobNumber, job.ProductionOrderId, job.CustomerId, job.OrderDate,
+            job.DesignName ?? string.Empty, job.QtyRequired, job.QtyPrinted, job.DefectQty,
+            job.ColorsCount, job.ScreensCount, job.InkType ?? string.Empty, job.PrintLocation ?? string.Empty,
+            job.MeshCount is int mesh ? mesh.ToString(CultureInfo.InvariantCulture) + "T" : string.Empty,
+            job.DryerTemp is int temp ? temp.ToString(CultureInfo.InvariantCulture) + "°C" : string.Empty,
+            job.DesignImage, job.FilmReady, job.ScreensReady, job.Notes,
+            job.SalePricePerPiece, job.CostPerPiece, job.Status, await EditLimitsAsync(job, cancellationToken),
+            CostingOf(job));
+    }
+
+    /// <summary>مدخلات الحاسبة المحفوظة على الأمر — null لو الأمر قديم واتسجل قبل الأعمدة دي.</summary>
+    private static SilkScreenCostingParams? CostingOf(PrintingJob job)
+    {
+        if (job.CostInkPerKg is null && job.CostInkGramsPerPrint is null && job.CostFilmPerColor is null
+            && job.CostEmulsionPerScreen is null && job.CostLaborPerPiece is null
+            && job.CostElectricityPerPiece is null && job.CostSolventsTotal is null)
+            return null;
+
+        return new SilkScreenCostingParams(
+            Quantity: job.QtyRequired,
+            ColorsCount: job.ColorsCount,
+            ScreensCount: job.ScreensCount,
+            InkCostPerKg: job.CostInkPerKg,
+            InkGramsPerPrint: job.CostInkGramsPerPrint,
+            FilmCostPerColor: job.CostFilmPerColor,
+            EmulsionCostPerScreen: job.CostEmulsionPerScreen,
+            LaborCostPerPiece: job.CostLaborPerPiece,
+            ElectricityCostPerPiece: job.CostElectricityPerPiece,
+            CleaningSolventsCostTotal: job.CostSolventsTotal,
+            SellingPricePerPiece: job.SalePricePerPiece);
+    }
+
+    /// <summary>حفظ مدخلات الحاسبة اللي التكلفة اتحسبت بيها على الأمر.</summary>
+    private static void ApplyCostingInputs(PrintingJob job, SilkScreenCostingParams costing)
+    {
+        job.CostInkPerKg = costing.InkCostPerKg;
+        job.CostInkGramsPerPrint = costing.InkGramsPerPrint;
+        job.CostFilmPerColor = costing.FilmCostPerColor;
+        job.CostEmulsionPerScreen = costing.EmulsionCostPerScreen;
+        job.CostLaborPerPiece = costing.LaborCostPerPiece;
+        job.CostElectricityPerPiece = costing.ElectricityCostPerPiece;
+        job.CostSolventsTotal = costing.CleaningSolventsCostTotal;
+    }
+
+    /// <summary>إيه اللي مسموح يتعدّل على الأمر دلوقتي — بيتحسب من الإنتاج والدفعات والإغلاق.</summary>
+    public async Task<SilkEditLimits> EditLimitsAsync(PrintingJob job, CancellationToken cancellationToken = default)
+    {
+        if (job.ClosedAt is not null)
+            return new SilkEditLimits(false, false, false, "الأمر اتقفل — مفيش تعديل بعد الإغلاق");
+        if (job.Status is SilkStatus.Cancelled)
+            return new SilkEditLimits(false, false, false, "الأمر ملغي — مفيش تعديل");
+
+        var hasProduction = job.ProductionOrderId is int orderId
+            && await _db.ProductionLogs.AnyAsync(l => l.ProductionOrderId == orderId, cancellationToken);
+        var hasPayments = await _db.PrintingOrderPayments.AnyAsync(p => p.JobId == job.Id, cancellationToken);
+
+        if (hasPayments)
+            return new SilkEditLimits(true, false, false,
+                "فيه دفعات محصّلة من الأمر — الكمية والسعر مقفولين، الباقي مسموح");
+        if (hasProduction)
+            return new SilkEditLimits(true, false, true,
+                "بدأ الإنتاج على الأمر — الكمية مقفولة، السعر والمقاسات والملاحظات مسموحة");
+
+        return new SilkEditLimits(true, true, true, null);
+    }
+
     public async Task<Result<PrintingJob>> UpdateAsync(int jobId, SilkJobRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool allowLockedFields = false)
     {
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        // حدود التعديل: المقفول ممنوع، والكمية/السعر بيتقفلوا حسب الإنتاج والتحصيل.
+        // allowLockedFields للمسار اللي بيمر على موافقة إدارية مسجّلة (UpdateWithApprovalAsync).
+        var limits = await EditLimitsAsync(job, cancellationToken);
+        if (!limits.CanEdit)
+            return Result.Failure<PrintingJob>(new Error("silk.locked", limits.Notice ?? "الأمر مقفول"));
+        if (!allowLockedFields)
+        {
+            if (!limits.CanEditQty && request.QtyRequired != job.QtyRequired)
+                return Result.Failure<PrintingJob>(new Error("silk.lockedQty",
+                    "الكمية مقفولة بعد بدء الإنتاج أو التحصيل — التعديل يحتاج موافقة مسجّلة"));
+            if (!limits.CanEditPrice && request.SellingPricePerPiece != job.SalePricePerPiece)
+                return Result.Failure<PrintingJob>(new Error("silk.lockedPrice",
+                    "سعر البيع مقفول بعد التحصيل — التعديل يحتاج موافقة مسجّلة"));
+        }
 
         var (minimumError, minimum) = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
@@ -362,6 +472,7 @@ public sealed partial class SilkScreenService
         job.Notes = request.Notes;
         job.CostPerPiece = cost.TotalUnitCost;
         job.SalePricePerPiece = request.SellingPricePerPiece;
+        ApplyCostingInputs(job, request.Costing);
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -406,9 +517,25 @@ public sealed partial class SilkScreenService
     /// <summary>
     /// تسجيل إنتاج: يضيف الكمية والهالك، ويحوّل الحالة إلى مكتمل لو المطبوع ≥ المطلوب وإلا قيد الطباعة.
     /// </summary>
+    /// <summary>
+    /// دفعات الأمر السابقة — القديم كان بيعرضها في نافذة التحصيل (تاريخ · طريقة · مبلغ · ملاحظة).
+    /// الأرقام كانت موجودة في القاعدة والقايمة مش موجودة، فالمستخدم ماكانش بيشوف حصّل كام وامتى وبإيه.
+    /// </summary>
+    public async Task<IReadOnlyList<SilkPaymentLine>> PaymentsAsync(int jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.PrintingOrderPayments.AsNoTracking()
+            .Where(p => p.JobId == jobId)
+            .OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.Id)
+            .Select(p => new { p.PaymentDate, p.Method, p.Amount, p.Notes })
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(p => new SilkPaymentLine(p.PaymentDate, p.Method, p.Amount, p.Notes)).ToList();
+    }
+
     public async Task<Result<PrintingJob>> LogProductionAsync(int jobId, int produced, int defects,
         decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
-        CancellationToken cancellationToken = default)
+        string? notes = null, CancellationToken cancellationToken = default)
     {
         if (produced <= 0)
             return Result.Failure<PrintingJob>(new Error("silk.produced", "الكمية المنجزة يجب أن تكون أكبر من صفر"));
@@ -419,10 +546,6 @@ public sealed partial class SilkScreenService
 
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
-
-        job.QtyPrinted += produced;
-        job.DefectQty += defects;
-        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
 
         // الأجر بقى على ProductionLog — نفس مصدر المسير والتكلفة.
         // الجدول القديم (PrintingStageLogs) المسير مابيقراهوش، فأي أجر يتكتب فيه
@@ -442,14 +565,26 @@ public sealed partial class SilkScreenService
             new[]
             {
                 new ProductionLogRow(employeeId, stageEntity.Id, produced, defects, 0, minutesWorked,
-                    rate > 0m ? rate : null)
+                    rate > 0m ? rate : null, Notes: notes)
             },
+            // التشغيل السريع بلا سقف: المطابع بتطبع زيادة عن الأمر عشان الهالك بعدها،
+            // والسطر بيتسجل فعلًا. السقف باقي في التسجيل بالمرحلة (LogStageProductionAsync).
+            enforceCapacity: false,
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
+        if (batch.Value.Skipped.Count > 0)
+            return Result.Failure<PrintingJob>(new Error("silk.capacity",
+                string.Join(" · ", batch.Value.Skipped.Select(s => s.Reason))));
+
+        // العدّاد بالمسجّل فعلًا وبعد ما الدفعة تنجح — مش بالكمية المطلوبة قبلها.
+        // قبل كده كان بيزيد والسطر يتمرمرم، فيبقى رقم «المطبوع» على الأمر أكبر من سجلات الإنتاج.
+        job.QtyPrinted += batch.Value.Accepted.Sum(l => l.QtyGood);
+        job.DefectQty += batch.Value.Accepted.Sum(l => l.QtyDefect);
+        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("silk.production", nameof(PrintingJob), job.Id.ToString(),
-            newValueJson: $"produced={produced};defects={defects};status={job.Status}",
+            newValueJson: $"produced={produced};defects={defects};status={job.Status};notes={notes}",
             cancellationToken: cancellationToken);
 
         return Result.Success(job);
@@ -463,7 +598,7 @@ public sealed partial class SilkScreenService
     /// </summary>
     public async Task<Result<PrintingJob>> LogStageProductionAsync(int jobId, string stage, int qtyIn, int qtyOut,
         int defects, decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
-        CancellationToken cancellationToken = default)
+        string? notes = null, CancellationToken cancellationToken = default)
     {
         if (!SilkProductionOrderLinker.StageNames.Contains(stage))
             return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة غير معروفة"));
@@ -494,9 +629,19 @@ public sealed partial class SilkScreenService
         var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
         var batch = await production.LogBatchAsync(order.Id, WorkDateFor(job),
             new[] { new ProductionLogRow(employeeId, stageEntity.Id, qtyOut, defects, 0, minutesWorked,
-                effectiveRate > 0m ? effectiveRate : null) },
+                effectiveRate > 0m ? effectiveRate : null, Notes: notes) },
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
+
+        // سطر اترمى في دفعة الإنتاج (زيادة عن سعة المرحلة) مش فشل في النتيجة، فالخدمة كانت
+        // بترجّع نجاح والعامل يشوف «تم» والسطر مش موجود — أجر مش محسوب وتكلفة ناقصة بلا أثر.
+        // بنحوّل السبب لرسالة فشل بتقول للعامل يعمل إيه.
+        if (batch.Value.Skipped.Count > 0)
+        {
+            var reason = string.Join(" · ", batch.Value.Skipped.Select(s => s.Reason));
+            return Result.Failure<PrintingJob>(new Error("silk.capacity",
+                reason + " — قلّل الكمية أو راجع كمية الأمر"));
+        }
 
         // الكمية الكلية = مخرج آخر مرحلة، والهالك مجموع المراحل — من نفس سجلات أمر الإنتاج.
         var logs = await _db.ProductionLogs.Where(l => l.ProductionOrderId == order.Id).ToListAsync(cancellationToken);
@@ -513,7 +658,7 @@ public sealed partial class SilkScreenService
 
         await _audit.WriteAsync("silk.stage.production", nameof(PrintingJob), job.Id.ToString(),
             newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={effectiveRate};" +
-                          $"order={order.Id};printed={job.QtyPrinted}",
+                          $"order={order.Id};printed={job.QtyPrinted};notes={notes}",
             cancellationToken: cancellationToken);
 
         // أجر من غير عامل: بيتحسب في تكلفة الأمر ومستحيل يوصل للمسير — مفيش اسم يتربط بيه. السطر ده
@@ -824,7 +969,7 @@ public sealed partial class SilkScreenService
             ["printing"] = mapped.Count(r => r.Status == SilkStatus.Printing),
             ["dryer"] = mapped.Count(r => r.Status == SilkStatus.Dryer),
             ["qc"] = mapped.Count(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed),
-            ["unpaid"] = mapped.Count(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid),
+            ["unpaid"] = mapped.Count(r => !r.Figures.IsFullyPaid),
             ["linked"] = mapped.Count(r => r.OrderNumber is not null)
         };
 
@@ -834,7 +979,7 @@ public sealed partial class SilkScreenService
             "printing" => mapped.Where(r => r.Status == SilkStatus.Printing).ToList(),
             "dryer" => mapped.Where(r => r.Status == SilkStatus.Dryer).ToList(),
             "qc" => mapped.Where(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed).ToList(),
-            "unpaid" => mapped.Where(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid
+            "unpaid" => mapped.Where(r => !r.Figures.IsFullyPaid
                                           && !r.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal)).ToList(),
             "linked" => mapped.Where(r => r.OrderNumber is not null).ToList(),
             _ => mapped

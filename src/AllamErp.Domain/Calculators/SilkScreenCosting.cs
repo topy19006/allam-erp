@@ -138,7 +138,14 @@ public static class SilkScreenCosting
 /// <summary>حسابات الأمر المحفوظ والتحصيل — منقولة من queries.rs.</summary>
 public sealed record SavedPrintingJobFigures(
     int EffectiveQty, decimal TotalCost, decimal TotalDue, decimal GrossProfit, decimal? ProfitMargin,
-    decimal TotalPaid, decimal RemainingBalance, decimal CreditBalance, string PaymentStatus, bool IsSettled);
+    decimal TotalPaid, decimal RemainingBalance, decimal CreditBalance, string PaymentStatus, bool IsSettled)
+{
+    /// <summary>
+    /// مدفوع بالكامل (أو أكتر). المقارنة بالأرقام مش بنص الحالة العربي: النص بيتغيّر مع أي تعديل
+    /// تسمية أو ترجمة، وساعتها الأمر المدفوع بيغيب من متابعة «غير مدفوع» في السكوت.
+    /// </summary>
+    public bool IsFullyPaid => IsSettled;
+}
 
 public static class PrintingJobAccounting
 {
