@@ -578,9 +578,26 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     [RelayCommand]
     private void PrintFilms()
     {
-        if (Channels.Count == 0) return;
+        PrintChannels(Channels);
+    }
+
+    /// <summary>
+    /// طباعة بلاطة واحدة: الزر اللي على البلاطة لازم يطبع اللي هو عليه. قبل كده الزر ده
+    /// كان بينادي طباعة الكل، فالفني اللي عايز لوح واحد كان بيطبع الشغل كله ويحرق ورق وريك.
+    /// </summary>
+    [RelayCommand]
+    private void PrintTile(SeparationTile? tile)
+    {
+        if (tile is null) return;
+        PrintChannels([tile]);
+    }
+
+    /// <summary>حوار الطباعة على الألواح المطلوبة بس — بيستقبل لوح واحد أو كل الشريط.</summary>
+    private void PrintChannels(IReadOnlyList<SeparationTile> tiles)
+    {
+        if (tiles.Count == 0) return;
         var window = new AllamErp.Wpf.Views.FilmPrintWindow(
-            Channels.Select(c => (c.Name, c.FilmPath)),
+            tiles.Select(c => (c.Name, c.FilmPath)),
             PaperLabel,
             Settings.SelectedMarkerId != "none")
         {
