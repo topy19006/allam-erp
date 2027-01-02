@@ -224,11 +224,20 @@ public static class PaperDocuments
         var discounted = model.DiscountWithVat > 0m;
         var rows = new List<(string Label, string Value, bool Bold)>
         {
-            (discounted ? "الصافي بعد الخصم" : "قبل الضريبة", Money(model.Subtotal), false),
-            (discounted ? $"ضريبة {rate}٪ على الصافي بعد الخصم" : $"ضريبة {rate}٪", Money(model.Vat), false),
-            (discounted ? "الإجمالي بعد الخصم" : "الإجمالي", Money(model.Total), true),
-            ("المدفوع", Money(model.Paid), false)
+            (discounted ? "الصافي بعد الخصم" : "قبل الضريبة", Money(model.Subtotal), false)
         };
+        // الإضافات سطر مستقل في السلّم. قاعدة النظام Total = Subtotal + Addition + Vat
+        // (قيد CK_Invoices_Total)، فبدون السطر ده أي فاتورة فيها إضافة بتطبع
+        // «صافي + ضريبة» مايساويش الإجمالي، والعميل مش لاقي فلوس الإضافة فين.
+        if (model.AdditionAmount > 0m)
+        {
+            rows.Add(("إضافات", Money(model.AdditionAmount), false));
+        }
+        // التسمية قصيرة عن قصد: «ضريبة 15٪ على الصافي بعد الخصم» بتتكسّر على سطرين
+        // وسطرها التاني ينزل تحت القيمة. السطر اللي فوقه بيقول «الصافي بعد الخصم» أصلاً.
+        rows.Add(($"ضريبة {rate}٪", Money(model.Vat), false));
+        rows.Add((discounted ? "الإجمالي بعد الخصم" : "الإجمالي", Money(model.Total), true));
+        rows.Add(("المدفوع", Money(model.Paid), false));
         if (model.Credited > 0m)
         {
             rows.Add(("مرتجعات (إشعارات دائنة)", Money(model.Credited), false));
@@ -252,10 +261,16 @@ public static class PaperDocuments
         var netDiscount = model.DiscountWithVat - vatOnDiscount;
         var preNet = model.Subtotal + netDiscount;
         var preVat = model.Vat + vatOnDiscount;
-        var preTotal = preNet + preVat;
+        // الإضافة جزء من الإجمالي قبل الخصم زي ما هي جزء من Total (Total = Subtotal + Addition + Vat).
+        // بدونها بلوك «قبل الخصم» بيرجع مش بيركّب على أي فاتورة فيها إضافة.
+        var preTotal = preNet + preVat + model.AdditionAmount;
 
-        return $"الخصم شامل الضريبة {Money(model.DiscountWithVat)} — الإجمالي قبل الخصم {Money(preTotal)} "
-             + $"(صافي {Money(preNet)} + ضريبة {Money(preVat)})";
+        // الإضافة بتتكتب في التفصيل كمان: القارئ بيجمع اللي بين القوسين ويقارن بالإجمالي،
+        // فلو الإضافة مش مذكورة بيرجع فرق تاني.
+        var parts = model.AdditionAmount > 0m
+            ? $"(صافي {Money(preNet)} + إضافات {Money(model.AdditionAmount)} + ضريبة {Money(preVat)})"
+            : $"(صافي {Money(preNet)} + ضريبة {Money(preVat)})";
+        return $"الخصم شامل الضريبة {Money(model.DiscountWithVat)} — الإجمالي قبل الخصم {Money(preTotal)} {parts}";
     }
 
     private static void TotalsLine(ColumnDescriptor column, string label, string value, bool bold = false)

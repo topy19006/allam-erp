@@ -80,7 +80,7 @@ public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, 
 public sealed record ThermalReceiptData(string CompanyName, string? TaxNumber, string? Phone, string InvoiceNumber,
     DateOnly Date, string CustomerName, IReadOnlyList<InvoiceLineRow> Lines, decimal Total, decimal Paid,
     decimal Remaining, decimal Discount, string? Terms, string? DeliveryAddress,
-    decimal Subtotal = 0m, decimal VatAmount = 0m, decimal VatRatePct = 0m);
+    decimal Subtotal = 0m, decimal VatAmount = 0m, decimal VatRatePct = 0m, decimal AdditionAmount = 0m);
 
 /// <summary>
 /// الجزء الثاني من المبيعات: عروض الأسعار وتحويلها، المرتجعات بالقيد والمخزون، كشف الحساب،
@@ -1151,8 +1151,11 @@ public sealed partial class SalesService
         var total = RoundingPolicy.Money(invoice.Total);
         // خصم الفاتورة شامل الضريبة = الفرق بين الإجمالي قبل الخصم والإجمالي المخزّن،
         // فضمن الورقة إن الطرح يقفل بالقرش مهما كانت طريقة التقريب.
+        // الإضافة جزء من الإجمالي قبل الخصم: total = net + vat + addition − discount،
+        // فبدون ما نضيفها هنا الخصم المطبوع بيطلع ناقص بقيمة الإضافة.
+        var addition = RoundingPolicy.Money(invoice.AdditionAmount);
         var discountWithVat = invoice.DiscountAmount > 0m
-            ? RoundingPolicy.Money(netBefore + vatBefore - total)
+            ? RoundingPolicy.Money(netBefore + vatBefore + addition - total)
             : 0m;
         var rates = lines.Select(l => l.VatRatePct).Distinct().ToList();
         var shownRate = rates.Count == 1 ? rates[0] : 0m;
@@ -1162,7 +1165,7 @@ public sealed partial class SalesService
             RoundingPolicy.Money(invoice.PaidAmount),
             RoundingPolicy.Money(total - invoice.PaidAmount),
             discountWithVat, customer?.PaymentTermsText, customer?.DeliveryAddress,
-            RoundingPolicy.Money(netBefore), RoundingPolicy.Money(vatBefore), shownRate);
+            RoundingPolicy.Money(netBefore), RoundingPolicy.Money(vatBefore), shownRate, addition);
     }
 
     /// <summary>
