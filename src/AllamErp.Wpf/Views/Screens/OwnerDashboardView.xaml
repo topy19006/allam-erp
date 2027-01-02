@@ -5,6 +5,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: العنوان يمين في سطر واحد -->
@@ -165,5 +166,6 @@
                 </StackPanel>
             </Border>
         </Border>
+        </ScrollViewer>
     </Grid>
 </UserControl>
