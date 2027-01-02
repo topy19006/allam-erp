@@ -126,9 +126,15 @@ public static class AllamPaperV2
 
             row.ConstantItem(96, Unit.Millimetre).Row(factsRow =>
             {
-                foreach (var (label, value) in facts)
+                // عرض كل خانة على قد أطول حاجة فيها. قبل كده كانوا متساويين، ورقم كارت طويل
+                // زي «SILK-SC-2026-0204» كان بيتكسر على سطرين في ترويسة مستند رسمي.
+                var weights = facts
+                    .Select(f => (float)Math.Clamp(Math.Max(f.Value?.Length ?? 0, f.Label.Length + 2), 4, 24))
+                    .ToArray();
+                for (var i = 0; i < facts.Length; i++)
                 {
-                    factsRow.RelativeItem().PaddingRight(7f, Unit.Millimetre).Column(col =>
+                    var (label, value) = facts[i];
+                    factsRow.RelativeColumn(weights[i]).PaddingRight(7f, Unit.Millimetre).Column(col =>
                     {
                         col.Item().Element(c => Caption(c, label));
                         col.Item().PaddingTop(0.6f, Unit.Millimetre).Text(text =>
