@@ -360,6 +360,18 @@ public static class AllamPaperV2
     {
         if (table.Rows.Count == 0 || table.Columns.Count == 0) return;
 
+        // صف فيه خانات أكتر من الأعمدة = بيانات بتتبلع في صمت. الورق بيطلع ناقص والمراجع
+        // مش شايف إن فيه رقم ضاع — فبنوقف الطباعة برسالة تقول الصف والأرقام.
+        for (var r = 0; r < table.Rows.Count; r++)
+        {
+            if (table.Rows[r].Count > table.Columns.Count)
+            {
+                throw new AllamErp.Domain.Common.DomainException(
+                    $"جدول الورق: الصف {r + 1} فيه {table.Rows[r].Count} خانة والأعمدة {table.Columns.Count} — "
+                    + "الفرق ده بيانات هتضيع، صلّح الجدول قبل الطباعة");
+            }
+        }
+
         container.Table(grid =>
         {
             grid.ColumnsDefinition(columns =>
