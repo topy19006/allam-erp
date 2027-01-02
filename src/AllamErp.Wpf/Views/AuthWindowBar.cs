@@ -30,6 +30,19 @@ internal static class AuthWindowBar
         }
     }
 
+    /// <summary>
+    /// قرار الضغط على الشريط. <paramref name="clickCount"/> جاي من الحدث، بس القرار نفسه
+    /// هنا عشان ينفع يتختبر من غير ماوس حقيقي.
+    /// </summary>
+    /// <returns>true لو الضغطة اتعاملت كتكبير/ترجيع (دبل-كليك).</returns>
+    public static bool OnTitleBarPressed(Window window, int clickCount, MouseButtonEventArgs? e)
+    {
+        if (clickCount != 2) return false;
+
+        ToggleMaximize(window);
+        return true;
+    }
+
     public static void ToggleMaximize(Window window) =>
         window.WindowState = window.WindowState == WindowState.Maximized
             ? WindowState.Normal

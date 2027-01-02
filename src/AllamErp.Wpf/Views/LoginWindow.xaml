@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterScreen"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="#D5D0C3">
+        Background="#CBC5B8">
     <!--
         WindowStyle="None" لوحده مع ResizeMode="CanResize" بيرجّع شريط ويندوز من تاني
         (ويندوز بيعوّض الـframe عشان التحجيم يشتغل) — ده اتقاس: النافذة طلعت بشريطين.
@@ -35,7 +35,7 @@
 
         <!-- نقش الخطوط القطرية: خط كل ٩px بزاوية ١٣٥° وشفافية ٠٫٠٤٥ -->
         <DrawingBrush x:Key="AuthDiagonalBrush" TileMode="Tile"
-                      Viewport="0,0,9,9" ViewportUnits="Absolute" Opacity="0.045">
+                      Viewport="0,0,9,9" ViewportUnits="Absolute" Opacity="0.075">
             <DrawingBrush.Drawing>
                 <GeometryDrawing>
                     <GeometryDrawing.Pen>
@@ -384,7 +384,7 @@
                     </LinearGradientBrush>
                 </Border.Background>
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="56" ShadowDepth="26" Direction="270" Opacity="0.20" Color="#3A301C" />
+                    <DropShadowEffect BlurRadius="70" ShadowDepth="28" Direction="270" Opacity="0.28" Color="#3A301C" />
                 </Border.Effect>
 
                 <Grid>

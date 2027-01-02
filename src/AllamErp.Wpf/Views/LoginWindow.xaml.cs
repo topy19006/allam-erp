@@ -83,11 +83,7 @@ public partial class LoginWindow : Window
     private void AuthTitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         // دبل-كليك على الشريط بيكبّر/يرجّع زي شريط ويندوز.
-        if (e.ClickCount == 2)
-        {
-            AuthWindowBar.ToggleMaximize(this);
-            return;
-        }
+        if (AuthWindowBar.OnTitleBarPressed(this, e.ClickCount, e)) return;
 
         AuthWindowBar.Drag(this, e);
     }

@@ -53,6 +53,29 @@ public sealed class AuthWindowBarTests
     }
 
     [Fact]
+    public void Double_click_on_the_title_bar_switches_between_normal_and_maximized()
+    {
+        UiTestThread.Run(() =>
+        {
+            var window = OpenTestWindow();
+            try
+            {
+                // ضغطة واحدة: مش دبل-كليك، فمفيش تبديل.
+                AuthWindowBar.OnTitleBarPressed(window, 1, null).Should().BeFalse();
+                window.WindowState.Should().Be(WindowState.Normal);
+
+                // دبل-كليك: تكبير، وبعدها ترجيع.
+                AuthWindowBar.OnTitleBarPressed(window, 2, null).Should().BeTrue();
+                window.WindowState.Should().Be(WindowState.Maximized);
+
+                AuthWindowBar.OnTitleBarPressed(window, 2, null).Should().BeTrue();
+                window.WindowState.Should().Be(WindowState.Normal);
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
     public void Close_actually_closes_the_window()
     {
         UiTestThread.Run(() =>

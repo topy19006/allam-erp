@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="#D5D0C3">
+        Background="#CBC5B8">
     <Window.Resources>
         <!-- نفس هوية صفحة الدخول: ألوان مثبتة قبل أي ثيم. -->
         <SolidColorBrush x:Key="AuthInk" Color="#241F18" />
@@ -21,7 +21,7 @@
         <SolidColorBrush x:Key="AuthFieldEdge" Color="#D3CCBE" />
 
         <DrawingBrush x:Key="AuthDiagonalBrush" TileMode="Tile"
-                      Viewport="0,0,9,9" ViewportUnits="Absolute" Opacity="0.045">
+                      Viewport="0,0,9,9" ViewportUnits="Absolute" Opacity="0.075">
             <DrawingBrush.Drawing>
                 <GeometryDrawing>
                     <GeometryDrawing.Pen>
@@ -353,8 +353,6 @@
                                            FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0" />
                                 <TextBlock Text="اشتراك سنوي — 5 أجهزة" Foreground="#BDB6A4"
                                            FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,6,0,0" />
-                                <TextBlock Text="1,500 ج.م لكل جهاز إضافي · 600 ج.م تفعيل جهاز" Foreground="#8A8373"
-                                           FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
 
@@ -392,7 +390,7 @@
                     </LinearGradientBrush>
                 </Border.Background>
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="56" ShadowDepth="26" Direction="270" Opacity="0.20" Color="#3A301C" />
+                    <DropShadowEffect BlurRadius="70" ShadowDepth="28" Direction="270" Opacity="0.28" Color="#3A301C" />
                 </Border.Effect>
 
                 <StackPanel>
