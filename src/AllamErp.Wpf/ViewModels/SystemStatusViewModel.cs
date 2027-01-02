@@ -250,7 +250,6 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     // مكانش بيشوفه. بيغطي القيود والفاتورة مقابل سطورها والمخزون والعملة المفقودة وغيرهم.
     // بيعرض المشاكل بس (Count > 0) مرتّبة بالأثر، وأول ٣ أمثلة لكل واحدة.
     [ObservableProperty] private string integrityAuditSummary = string.Empty;
-    [ObservableProperty] private bool hasIntegrityFindings;
 
     public ObservableCollection<IntegrityFindingRow> IntegrityFindings { get; } = new();
 
@@ -271,8 +270,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
                 string.Join(Environment.NewLine, finding.Samples.Take(3))));
         }
 
-        HasIntegrityFindings = IntegrityFindings.Count > 0;
-        IntegrityAuditSummary = HasIntegrityFindings
+        IntegrityAuditSummary = IntegrityFindings.Count > 0
             ? report.FailedChecks.ToString("N0", CultureInfo.InvariantCulture) + " فحص فيهم مشاكل من " +
               report.Findings.Count.ToString("N0", CultureInfo.InvariantCulture) + " · " +
               report.TotalCases.ToString("N0", CultureInfo.InvariantCulture) + " حالة محتاجة مراجعة"
