@@ -1,0 +1,67 @@
+# قص معنوي مقبول مؤقتًا — كل سطر: الشاشة|النص|الوحدة
+# البوابة (--gate) بتفشل على أي قص معنوي جديد مش موجود هنا.
+# سطر هنا معناه «عرفناه وقررنا نسيبها» — مش «مش عيب». شيل السطر لما تصلح الشاشة.
+Accounting-CashCount|اختار الخزينة من الفورم اللي على الشمال\u060C اكتب المبلغ المعدود فعليًا\u060C واضغط «ترحيل الجرد».|h
+Accounting-Statements|\u202A12,396,595,509.00\u202C|w
+Accounting-Statements|\u202A12,396,719,961.00\u202C|w
+Accounting-Statements|\u202A12,396,743,509.00\u202C|w
+Accounting-Statements|\u202A12,397,578,211.00\u202C|w
+Employees-Attendance|لو في موظفين مسجلين\u060C امسح بحث الاسم أو غيّر التاريخ \u2014 ولو مفيش حد مسجل\u060C ابدأ من «موظف جديد».|h
+Employees-Attendance|وقت الانصراف|w
+Employees-HrBadgeAttendance|00:00-08:00|w
+Employees-HrBadgeAttendance|08:00-16:00|w
+Employees-HrBadgeAttendance|16:00-00:00|w
+Employees-PayrollRun|بدون خصم (الأيام دي مش غياب)|w
+Employees-PieceRates|اختار العامل والمرحلة\u060C اكتب سعر القطعة وتاريخ السريان\u060C واضغط «حفظ السعر».|h
+Employees-PieceRates|بحث في أسعار القطعة بالعامل أو المرحلة|w
+Items-PriceChange|بنطلون جينز أزرق|w
+Items-PriceChange|تيشيرت قطن \u2014 أبيض|w
+Items-PriceChange|تيشيرت قطن \u2014 أسود|w
+Items-PriceChange|حبر بلاستيسول أبيض|w
+Items-PriceChange|حبر بلاستيسول أسود|w
+Items-PriceChange|خيط تطريز بوليستر|w
+Items-PriceChange|شبلونة حرير 62 شبكة|w
+Items-PriceChange|قماش بوليستر رمادي|w
+Items-PriceChange|قماش سنجل جيرسيه أبيض 180 جم|w
+Items-StockTransfer|اختار الصنف والكمية من فوق واضغط «أضف الصنف».|h
+Items-WarehouseTreeSetup|المخزن المركزي|w
+Parties-PartyProfile-supplier|تليفون جهة الاتصال|w
+Parties-PartyProfile|تليفون جهة الاتصال|w
+Purchases-SupplierReturn|RM-058 \u2014 خيط تطريز بوليستر (متاح \u202A210.833\u202C)|w
+Purchases-SupplierReturn|شركة النصر للأصباغ|w
+Reports-ReportIdleStock|قماش سنجل جيرسيه أبيض 180 جم|w
+Sales-PartyAging|116,208.00|w
+Sales-PartyAging|117,690.00|w
+Sales-PartyAging|118,138.00|w
+Sales-SalesReturnsQuality|غيّر الفترة\u060C أو سجّل مرتجع من شاشة «مرتجعات».|h
+Settings-AuditLog|بحث في السجل بالطرف أو السبب|w
+Settings-Users|أوامر التشغيل والمراحل والتسليم والهالك. مفيش حسابات ولا رواتب.|w
+Settings-Users|القيود والفواتير والسندات والمطابقة البنكية والتقارير المالية. مفيش حذف.|w
+Settings-Users|صاحب الورشة أو المسؤول: كل الصلاحيات على كل الأقسام\u060C وبيشوف التكلفة والأرباح.|w
+Sewing-PieceRates---click-modal|اختار العامل والمرحلة\u060C اكتب سعر القطعة وتاريخ السريان\u060C واضغط «حفظ السعر».|h
+Sewing-PieceRates---click-modal|بحث في أسعار القطعة بالعامل أو المرحلة|w
+Sewing-SewingOrders---click|\u202A(13,798.00)\u202C|w
+Sewing-SewingOrders---click|\u202A(19,131.00)\u202C|w
+Sewing-SewingOrders---click|\u202A(4,690.00)\u202C|w
+Sewing-SewingOrders---click|\u202A(5,360.00)\u202C|w
+Sewing-SewingOrders---click|\u202A(8,352.50)\u202C|w
+Sewing-SewingOrders---click|\u202A-55.8%\u200E\u202C|w
+Sewing-SewingOrders---click|\u202A-66.4%\u200E\u202C|w
+Sewing-SewingOrders---click|\u202A-76.7%\u200E\u202C|w
+Sewing-SewingOrders---click|\u202A-77.3%\u200E\u202C|w
+Sewing-SewingOrders|\u202A(13,798.00)\u202C|w
+Sewing-SewingOrders|\u202A(19,131.00)\u202C|w
+Sewing-SewingOrders|\u202A(4,690.00)\u202C|w
+Sewing-SewingOrders|\u202A(5,360.00)\u202C|w
+Sewing-SewingOrders|\u202A(8,352.50)\u202C|w
+Sewing-SewingOrders|\u202A-55.8%\u200E\u202C|w
+Sewing-SewingOrders|\u202A-66.4%\u200E\u202C|w
+Sewing-SewingOrders|\u202A-76.7%\u200E\u202C|w
+Sewing-SewingOrders|\u202A-77.3%\u200E\u202C|w
+Silk-Printing|غيّر الفترة\u060C أو اعمل أمر طباعة جديد من زرار «+ أمر طباعة»|h
+Silk-SilkOrders|120 (مطلوب 300)|w
+Silk-SilkOrders|860 (مطلوب 1,200)|w
+Sublimation-SublimationBoard|بحث في أوامر السبليميشن بالرقم أو العميل أو التصميم|w
+أساسي-Parties|عليه مستحقات|w
+أساسي-Sales|غيّر الفلتر أو التاريخ\u060C أو ابدأ بفاتورة جديدة من «محرر الفاتورة».|h
+أساسي-Silk|غيّر الفترة من فوق\u060C أو اعمل أمر جديد من زرار «+ أمر جديد»|h
