@@ -78,8 +78,14 @@ public sealed class ProfitabilityService
         // نفس تعريف تقرير الربح بالحرف: الإيراد على المسلّم، والمقفول يقرا ActualCost،
         // والمفتوح يقرا المكوّنات المرحّلة. من غير التوحيد ده كان نفس الأمر المقفول
         // بيطلع رقمين (الكارت ActualCost والتقرير مجموع المكوّنات).
+        // مكوّنات الأمر من المصدر الواحد (خامات + عمالة + هالك + حصة الطباعة) — نفس اللي
+        // الملخص والتقرير بيقروا منه، مش خياطة + طباعة المحليين.
+        var components = await OrderCostComponentsQuery.ComputeAsync(_db, new[] { order.Id }, cancellationToken);
+        var componentsCost = components.TryGetValue(order.Id, out var computed)
+            ? computed.Total
+            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
-            RoundingPolicy.Money(sewingCost + linkedPrintingCost), order.ActualCost, closed);
+            RoundingPolicy.Money(componentsCost), order.ActualCost, closed, order.EstimatedCost);
         var revenue = RoundingPolicy.Money(figure.Revenue);
         var totalCost = RoundingPolicy.Money(figure.Cost);
 
@@ -226,8 +232,11 @@ public sealed class ProfitabilityService
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             // نفس تعريف الكارت والتقرير: الإيراد على المسلّم، والمقفول ActualCost، والأساس مع الرقم.
             var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
+            // المكوّنات الخام (من غير بديل التكلفة التقديرية) — البديل بيتطبق جوه ForOrder
+            // زي الكارت بالحرف، وإلا الملخص بيعتبر التقديرية «مكوّن مسجّل» والكارت لأ.
             var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
-                RoundingPolicy.Money(orderSewingCost + linkedPrintingCost), order.ActualCost, closed);
+                RoundingPolicy.Money(actual + linkedPrintingCost), order.ActualCost, closed,
+                order.EstimatedCost);
             var revenue = RoundingPolicy.Money(figure.Revenue);
             var totalCost = RoundingPolicy.Money(figure.Cost);
 

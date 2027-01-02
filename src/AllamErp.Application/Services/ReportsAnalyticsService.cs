@@ -141,7 +141,7 @@ public sealed class ReportsAnalyticsService
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status,
-                o.Department, o.ActualCost })
+                o.Department, o.ActualCost, o.EstimatedCost })
             .ToListAsync(cancellationToken);
 
         // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
@@ -247,32 +247,26 @@ public sealed class ReportsAnalyticsService
         var coveredDepartments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var order in orders) coveredDepartments.Add(Departments.Normalize(order.Department));
 
+        var orderComponents = await OrderCostComponentsQuery.ComputeAsync(_db, orders.Select(o => o.Id).ToList(),
+            cancellationToken);
         var rows = new List<ProfitRow>(orders.Count);
         foreach (var order in orders)
         {
             var deliveredQty = delivered.TryGetValue(order.Id, out var shipped) ? shipped : 0;
             // الإيراد على المسلّم بس: أمر لسه ما اتسلّمش إيراده صفر، والفرق بيظهر في «لسه ما اتسلّمش».
             var billedQty = deliveredQty;
-            var materialsCost = RoundingPolicy.Money(materials.TryGetValue(order.Id, out var material) ? material : 0m);
-            var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
-            var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
-            var linkedJobs = printingJobs.Where(j => j.ProductionOrderId == order.Id && jobCosts.ContainsKey(j.Id)).ToList();
-            // العمالة اللي اتنسبت لشغلانة طباعة بتتحسب في حصتها (linkedCost تحت) — فبتتشال من
-            // أجر الأمر نفسه عشان مفيش سجل يتعدّد مرتين.
-            var jobLabour = RoundingPolicy.Money(linkedJobs.Sum(j =>
-                jobCosts[j.Id].Labour - jobCosts[j.Id].LinkedOrderLabour));
-            laborCost = Math.Max(0m, laborCost - jobLabour);
-            // حصة الشغلانة المربوطة = التعريف الواحد ناقص أجور مراحل أمر الإنتاج، لأن الأجور دي
-            // داخلة أصلاً في laborCost فوق — جمع الاتنين كان بيضخّم التكلفة ٣٠٠ على كل أمر مربوط.
-            var linkedCost = RoundingPolicy.Money(linkedJobs.Sum(j =>
-                PrintingJobCostService.OrderShare(jobCosts[j.Id])));
-            var incomplete = linkedJobs.Any(j =>
-                !jobCosts[j.Id].MaterialsActual || !jobCosts[j.Id].LaborRecorded);
-            var componentsCost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
+            // مكوّنات الأمر من المصدر الواحد — نفس اللي كارت أمر التشغيل والملخص بيقروا منه.
+            var components = orderComponents.TryGetValue(order.Id, out var computed)
+                ? computed
+                : OrderCostComponents.Empty;
+            var materialsCost = components.Materials;
+            var laborCost = components.Labor;
+            var wasteCost = components.Waste;
+            var componentsCost = RoundingPolicy.Money(components.Total);
             // التعريف الواحد: المقفول يقرا ActualCost، والمفتوح يقرا المكوّنات — نفس اللي الكارت بيقراه.
             var figure = ProfitMath.ForOrder(order.SalePrice, deliveredQty, order.Qty, componentsCost,
                 order.ActualCost, string.Equals(order.Status, ProductionService.ClosedStatus,
-                    StringComparison.OrdinalIgnoreCase));
+                    StringComparison.OrdinalIgnoreCase), order.EstimatedCost);
             var revenue = RoundingPolicy.Money(figure.Revenue);
             var cost = RoundingPolicy.Money(figure.Cost);
             var profit = RoundingPolicy.Money(figure.Profit);
