@@ -387,11 +387,7 @@
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                         <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="0.9*" MinWidth="80" />
-<<<<<<< fix/screens-178-column-clipping
-                        <DataGridTemplateColumn Header="الربح" Width="*" MinWidth="120">
-=======
                         <DataGridTemplateColumn Header="الربح" Width="Auto" MinWidth="130">
->>>>>>> main
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Profit}" Style="{StaticResource ProfitCell}" />
