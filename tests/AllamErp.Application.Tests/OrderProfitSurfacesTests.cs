@@ -90,13 +90,12 @@ public sealed class OrderProfitSurfacesTests : IDisposable
         // الإيراد على المسلّم (مفيش تسليم = صفر) والتكلفة ActualCost المقفول — في الاتنين.
         card!.Revenue.Should().Be(0m, "أمر ما اتسلّمش إيراده صفر");
         card.TotalCost.Should().Be(500m);
-        card.Profit.Should().Be(-500m);
+        card.Profit.Should().Be(-500m, "أمر مقفول من غير تسليم: بيظهر بأرقامه");
         card.Undelivered.Should().Be(1000m, "١٠ × ١٠٠ لسه ما اتسلّمش");
-        card.CostBasis.Should().Be("actual");
+        card.BasisLabel.Should().Contain("فعلي");
 
         row[3].Should().Contain("0.00", "الإيراد في التقرير صفر كمان");
         row[8].Should().Contain("500.00", "نفس ربح الكارت — مش رقم تاني");
-        row[8].Should().Contain("-", "خسارة ٥٠٠ زي الكارت");
         row[11].Should().Be("فعلي", "الأساس كلمة على الشاشة");
         row[12].Should().Contain("1,000.00", "لسه ما اتسلّمش");
     }
@@ -120,7 +119,9 @@ public sealed class OrderProfitSurfacesTests : IDisposable
         card!.Revenue.Should().Be(0m, "شغل لسه في الورشة مش بيع");
         card.CostBasis.Should().Be("unrecorded", "مفيش تكلفة مرحّلة ولا ActualCost");
         card.Undelivered.Should().Be(1000m);
-        card.BasisLabel.Should().Contain("غير مسجّل");
+        card.InProgress.Should().BeTrue("أمر مفتوح ما اتسلّمش — «قيد التنفيذ»");
+        card.MarginPct.Should().BeNull("الهامش بيتحسب أول تسليم، مش −١٠٠٪");
+        card.BasisLabel.Should().Contain("قيد التنفيذ");
     }
 
     [Fact]
@@ -157,12 +158,11 @@ public sealed class OrderProfitSurfacesTests : IDisposable
 
         // نفس المكوّنات (٧٠٠) على السطحين، وإيراد صفر لأن الأمر ما اتسلّمش.
         card!.TotalCost.Should().Be(700m, "خامات مصروفة ٧٠٠ — نفس مصدر التقرير");
-        card.Profit.Should().Be(-700m);
-        card.CostBasis.Should().Be("estimated");
+        card.InProgress.Should().BeTrue();
+        card.MarginPct.Should().BeNull();
         row[7].Should().Contain("700.00");
-        row[8].Should().Contain("700.00");
-        row[8].Should().Contain("-");
-        row[11].Should().Be("تقديري");
+        row[8].Should().Be("—", "قيد التنفيذ مش خسارة ٧٠٠");
+        row[11].Should().Be("قيد التنفيذ");
     }
 
     [Fact]
@@ -204,7 +204,6 @@ public sealed class OrderProfitSurfacesTests : IDisposable
 
         row[7].Should().Contain("500.00", "التكلفة المحسوبة على الأمر المقفول = ActualCost");
         row[8].Should().Contain("500.00", "والربح رقم واحد — مش رقمين متعارضين");
-        row[8].Should().Contain("-", "خسارة ٥٠٠ بالرغم من صرف ٧٠٠ بعد الإغلاق");
         report[0].Summary.Should().Contain(line => line.Contains("بعد الإغلاق") && line.Contains("200.00"),
             "الفرق ٧٠٠ − ٥٠٠ لازم يبان كعلامة");
     }

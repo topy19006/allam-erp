@@ -346,9 +346,11 @@ public sealed partial class ReportBuilder
         {
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Revenue), Money(r.Materials),
             Money(r.Labor), Money(r.Waste),
-            r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost), Money(r.Profit),
-            r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct),
-            Money(r.ProfitPerPiece), BasisWord(r.CostBasis), Money(r.Undelivered)
+            r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost),
+            r.InProgress ? "—" : Money(r.Profit),
+            r.InProgress || r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct),
+            r.InProgress ? "—" : Money(r.ProfitPerPiece),
+            r.InProgress ? "قيد التنفيذ" : BasisWord(r.CostBasis), Money(r.Undelivered)
         }).ToList();
 
         var unrecorded = report.Rows.Count(r => r.CostBasis == "unrecorded");

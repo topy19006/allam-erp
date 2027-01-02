@@ -8,15 +8,17 @@ namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
     decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal? MarginPct,
-    string CostBasis = "actual", decimal Undelivered = 0m, decimal CostAfterClose = 0m)
+    string CostBasis = "actual", decimal Undelivered = 0m, decimal CostAfterClose = 0m, bool InProgress = false)
 {
-    /// <summary>الأساس كلمة تتعرض على الشاشة: «ربح تقديري» / «ربح فعلي» / «غير مسجّل».</summary>
-    public string BasisLabel => CostBasis switch
-    {
-        "unrecorded" => "غير مسجّل",
-        "estimated" => "ربح تقديري — الأمر لسه شغال",
-        _ => "ربح فعلي"
-    };
+    /// <summary>الأساس كلمة تتعرض على الشاشة: «قيد التنفيذ» / «ربح تقديري» / «ربح فعلي» / «غير مسجّل».</summary>
+    public string BasisLabel => InProgress
+        ? "قيد التنفيذ — الأمر لسه ما اتسلّمش"
+        : CostBasis switch
+        {
+            "unrecorded" => "غير مسجّل",
+            "estimated" => "ربح تقديري — الأمر لسه شغال",
+            _ => "ربح فعلي"
+        };
 }
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
@@ -96,7 +98,8 @@ public sealed class ProfitabilityService
                 ProfitBasis.Unrecorded => "unrecorded",
                 ProfitBasis.Estimated => "estimated",
                 _ => "actual"
-            }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose));
+            }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose),
+            figure.InProgress);
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)
@@ -247,7 +250,8 @@ public sealed class ProfitabilityService
                     ProfitBasis.Unrecorded => "unrecorded",
                     ProfitBasis.Estimated => "estimated",
                     _ => basis
-                }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose)));
+                }, RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose),
+                figure.InProgress));
         }
 
         // صفوف الشغلانات بتقرا التعريف الواحد (PrintingJobCostService) — نفس اللي التقرير الفردي

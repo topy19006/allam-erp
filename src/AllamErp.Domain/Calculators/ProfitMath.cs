@@ -21,6 +21,12 @@ public sealed record ProfitFigure(decimal Revenue, decimal Cost, decimal Profit,
     /// <summary>مكوّنات تكلفة اتسجلت بعد إغلاق الأمر — الفرق اللي كان بيطلع رقمين متعارضين.</summary>
     public decimal CostAfterClose { get; init; }
 
+    /// <summary>
+    /// الأمر لسه ما اتسلّمش: الإيراد صفر لأن البيع ما اتحققش بعد، مش لأن الأمر خسران.
+    /// الهامش <c>null</c> (مش −١٠٠٪) والربح بيتعرض «—» لحد أول تسليم.
+    /// </summary>
+    public bool InProgress { get; init; }
+
     public string BasisLabel => Basis switch
     {
         ProfitBasis.Actual => "فعلي",
@@ -55,8 +61,13 @@ public static class ProfitMath
         var basis = !recorded
             ? (estimatedCost > 0m ? ProfitBasis.Estimated : ProfitBasis.Unrecorded)
             : closed ? ProfitBasis.Actual : ProfitBasis.Estimated;
-        return new ProfitFigure(revenue, cost, revenue - cost, MarginMath.MarginPct(revenue, cost, recorded), basis)
+        // «قيد التنفيذ» للأمر **المفتوح** اللي ما اتسلّمش: أمر مقفول من غير تسليم شذوذ،
+        // وبيتعرض بأرقامه عشان يبان إنه اتقفل من غير تسليم.
+        var inProgress = !closed && deliveredQty <= 0m && orderedQty > 0m;
+        return new ProfitFigure(revenue, cost, revenue - cost,
+            inProgress ? null : MarginMath.MarginPct(revenue, cost, recorded), basis)
         {
+            InProgress = inProgress,
             Undelivered = unitPrice * Math.Max(0m, orderedQty - deliveredQty),
             CostAfterClose = closed && actualCost > 0m && componentsCost > actualCost
                 ? componentsCost - actualCost

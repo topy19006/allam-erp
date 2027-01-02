@@ -32,17 +32,20 @@ public sealed class ProfitRowItem
         // صفر تكلفة كان بيطلع هامش ١٠٠٪ وربح = الإيراد على أمر لسه ماتنفذش.
         Cost = CostUnrecorded ? "غير مسجّلة" : MoneyFormat.Amount(row.Cost);
         // تكلفة الأمر مش مسجّلة خالص: الربح المعروض = الإيراد بالحرف، مش ربح ناقص — فبيتشال.
-        Profit = CostUnrecorded ? "—" : MoneyFormat.Amount(row.Profit);
-        Margin = CostUnrecorded ? "—" : ArFormat.Percent(row.MarginPct, "0.0");
-        ProfitPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.ProfitPerPiece);
+        // أمر لسه ما اتسلّمش: مفيش ربح ولا هامش — «قيد التنفيذ»، مش خسارة.
+        Profit = CostUnrecorded || row.InProgress ? "—" : MoneyFormat.Amount(row.Profit);
+        Margin = CostUnrecorded || row.InProgress ? "—" : ArFormat.Percent(row.MarginPct, "0.0");
+        ProfitPerPiece = CostUnrecorded || row.InProgress ? "—" : MoneyFormat.Amount(row.ProfitPerPiece);
         CostPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.CostPerPiece);
         // الأساس كلمة على الشاشة مش في التصدير بس: محمد لازم يعرف الرقم ده تقريب ولا حقيقة.
-        Basis = row.CostBasis switch
-        {
-            "unrecorded" => "غير مسجّل",
-            "estimated" => "تقديري",
-            _ => "فعلي"
-        };
+        Basis = row.InProgress
+            ? "قيد التنفيذ"
+            : row.CostBasis switch
+            {
+                "unrecorded" => "غير مسجّل",
+                "estimated" => "تقديري",
+                _ => "فعلي"
+            };
         Undelivered = MoneyFormat.Amount(row.Undelivered);
         Tone = CostUnrecorded ? "#5B6472" : row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
     }

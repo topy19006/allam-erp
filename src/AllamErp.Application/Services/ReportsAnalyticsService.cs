@@ -12,7 +12,7 @@ namespace AllamErp.Application.Services;
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal? MarginPct,
     decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual",
-    decimal Undelivered = 0m, decimal CostAfterClose = 0m)
+    decimal Undelivered = 0m, decimal CostAfterClose = 0m, bool InProgress = false)
 {
     /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
     public bool CostUnrecorded => CostBasis == "unrecorded";
@@ -293,7 +293,8 @@ public sealed class ReportsAnalyticsService
                 string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
                 billedQty, revenue, materialsCost, laborCost, wasteCost, cost, profit, margin,
                 RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis,
-                RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose)));
+                RoundingPolicy.Money(figure.Undelivered), RoundingPolicy.Money(figure.CostAfterClose),
+                figure.InProgress));
         }
 
         // أوامر DTF: نفس تعريف OrderActualCostAsync — الصرف الفعلي لو موجود وإلا التقديري،
@@ -387,8 +388,11 @@ public sealed class ReportsAnalyticsService
                 !jobCost.MaterialsActual || !jobCost.LaborRecorded ? "estimated" : "actual"));
         }
 
-        var totalRevenue = RoundingPolicy.Money(rows.Sum(r => r.Revenue));
-        var totalCost = RoundingPolicy.Money(rows.Sum(r => r.Cost));
+        // الأوامر اللي لسه ما اتسلّمتش مش بيع ومش خسارة: إيرادها وربحها مابيدخلوش إجمالي
+        // التقرير — مكانها «قيد التنفيذ» وتكلفتها WIP، والهامش بيتحسب أول تسليم.
+        var counted = rows.Where(r => !r.InProgress).ToList();
+        var totalRevenue = RoundingPolicy.Money(counted.Sum(r => r.Revenue));
+        var totalCost = RoundingPolicy.Money(counted.Sum(r => r.Cost));
         var totalProfit = RoundingPolicy.Money(totalRevenue - totalCost);
         foreach (var job in printingJobs) coveredDepartments.Add(Departments.Normalize(job.Department));
 
