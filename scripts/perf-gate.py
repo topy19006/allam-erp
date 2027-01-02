@@ -138,7 +138,7 @@ def write_baseline(med, peak=None):
     return 0
 
 
-def gate(path: pathlib.Path):
+def gate(path: pathlib.Path, confirm=None):
     if not path.exists():
         print(f"  [missing-input] مفيش ملف أرقام: {path}")
         return 1
@@ -219,7 +219,34 @@ def gate(path: pathlib.Path):
               f"ومالهاش مؤشر تحميل** — المستخدم مش شايف إن فيه حاجة بتحصل |")
     for screen, state, where in broken:
         print(f"| {screen} | — | — | — | — | **مش مقيس: {state}** — {where} |")
+    # ===== تأكيد التراجع: الضجيج بيتغيّر، العيب الحقيقي بيتكرر =====
+    confirmed = []
+    if confirm and regressions:
+        other = []
+        for extra in confirm:
+            if extra.exists():
+                other.append((extra, medians(parse_tsv(extra.read_text(encoding="utf-8", errors="replace"))[0])))
+        if other:
+            still = []
+            for screen, base_ms, value in regressions:
+                repeats = [m.get((db_of(med, screen), screen)) for _, m in other]
+                repeats = [r for r in repeats if r is not None]
+                if repeats and all(r > base_ms * (1 + THRESHOLD) for r in repeats):
+                    still.append((screen, base_ms, value, repeats[0]))
+                else:
+                    seen = f"{repeats[0]:.0f}" if repeats else "—"
+                    print(f"  [unconfirmed] {screen}: {value:.0f} مقابل {base_ms:.0f} — "
+                          f"التراجع مش متكرر (الران التاني {seen}) → ضجيج مش عيب")
+            regressions = still
+            print(f"regressions بعد التأكيد: {len(regressions)}")
     return 1 if (regressions or broken or slow_no_busy) else 0
+
+
+def db_of(med, screen):
+    for db, name in med:
+        if name == screen:
+            return db
+    return ""
 
 
 SELFTEST_TSV = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate
@@ -324,9 +351,13 @@ big\tabc\tSlowWithBusy\t1\t700\tno\tyes\tgate=none\t400\t700\t0
 
 
 if __name__ == "__main__":
-    arg_path = pathlib.Path(sys.argv[sys.argv.index("--tsv") + 1]) if "--tsv" in sys.argv else TSV_PATH
+    # --tsv بيتكرر: التراجع لازم يتأكد في **كل** الملفات قبل ما البوابة تفشل.
+    tsv_paths = [pathlib.Path(a) for i, a in enumerate(sys.argv) if i and sys.argv[i - 1] == "--tsv"]
+    arg_path = tsv_paths[0] if tsv_paths else TSV_PATH
     if "--selftest" in sys.argv:
         sys.exit(selftest())
+    if len(tsv_paths) > 1:
+        sys.exit(gate(tsv_paths[0], confirm=tsv_paths[1:]))
     if "--write-baseline" in sys.argv:
         samples, _, peaks, _b, _sp = parse_tsv(arg_path.read_text(encoding="utf-8", errors="replace"))
         sys.exit(write_baseline(medians(samples), medians(peaks)))

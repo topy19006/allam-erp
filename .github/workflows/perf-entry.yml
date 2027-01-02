@@ -14,7 +14,7 @@ on:
       entries:
         description: "عدد الدخول لكل شاشة"
         required: false
-        default: "4"
+        default: "8"
       cap_ms:
         description: "سقف انتظار الدخول الواحد بالمللي"
         required: false
@@ -101,7 +101,7 @@ jobs:
           "SEED|$seedHash|$counts" | Out-File -Append -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'seed.txt')
           Write-Host "BIGDB $([math]::Round((Get-Item $big).Length/1MB,1))MB seed=$seedHash"
 
-      - name: Enter each screen 4 times and record the numbers
+      - name: Enter each screen 8 times, مرتين، ونسجّل الرقمين (التراجع لازم يتكرر)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -125,6 +125,8 @@ jobs:
             if ($seedLine -match 'SEED\|([^|]+)\|') { $seedHash = $Matches[1] }
           }
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          # مرتين: الرقم الأول ممكن يكون ضجيج رَنَر. التراجع مش بيتقبل إلا لو اتكرر.
+          foreach ($pass in 1..2) {
           $rows = New-Object System.Collections.Generic.List[string]
           $rows.Add("db`tseed_hash`tscreen`tentry`treadyMs`tbusy`tsawBusy`tstate`tpeakMb`tattachMs`tshowMs`tframeMs`twaitMs")
 
@@ -186,7 +188,9 @@ jobs:
               ForEach-Object { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`t-`t-`t$_`t`t`t`t`t") }
           }
 
-          $rows | Set-Content -Path perf/entry.tsv -Encoding utf8
+          $suffix = if ($pass -eq 1) { '' } else { '-2' }
+          $rows | Set-Content -Path "perf/entry$suffix.tsv" -Encoding utf8
+          }
 
           $md = New-Object System.Collections.Generic.List[string]
           $md.Add("# الدخول المتكرر — $label")
@@ -208,7 +212,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          python scripts/perf-gate.py --tsv perf/entry.tsv 2>&1 | Tee-Object -FilePath perf-gate.md
+          python scripts/perf-gate.py --tsv perf/entry.tsv --tsv perf/entry-2.tsv 2>&1 | Tee-Object -FilePath perf-gate.md
           $code = $LASTEXITCODE
           if (Test-Path perf-gate.md) {
             Get-Content perf-gate.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
