@@ -136,7 +136,7 @@
                         </Border>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
                             <CheckBox Content="عليه مستحقات" VerticalAlignment="Center"
-                                      IsChecked="{Binding OnlyWithBalance}" />
+                                      IsChecked="{Binding OnlyWithBalance}" AutomationProperties.Name="عليه مستحقات" />
                             <Button Content="تصفية متقدمة" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                                     Command="{Binding ToggleAdvancedCommand}"
                                     AutomationProperties.Name="تصفية متقدمة" />
@@ -163,7 +163,7 @@
                                              AutomationProperties.Name="الرصيد إلى" />
                                 </StackPanel>
                                 <CheckBox Content="من غير تليفون" VerticalAlignment="Bottom" Margin="0,0,12,8"
-                                          IsChecked="{Binding WithoutPhone}" />
+                                          IsChecked="{Binding WithoutPhone}" AutomationProperties.Name="من غير تليفون" />
                                 <Button Content="طبّق" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
                                         Margin="0,0,8,0" Command="{Binding ApplyAdvancedCommand}"
                                         AutomationProperties.Name="تطبيق التصفية المتقدمة" />
