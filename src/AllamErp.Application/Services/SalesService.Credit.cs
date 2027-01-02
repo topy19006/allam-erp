@@ -197,6 +197,19 @@ public sealed partial class SalesService
                 return Result.Failure<int?>(new Error("sales.approval.pending",
                     $"الفاتورة مستنية اعتماد المدير — حالة الطلب «{request.Status}»"));
 
+            // الاعتماد لمبلغ معيّن مايغطّيش مبلغ أكبر: المبلغ بيتقري من الطلب نفسه،
+            // والطلب اللي اتصرف في فاتورة تانية مايتعدّدش (الاعتماد لفاتورة واحدة).
+            var approvedTotal = ReadApprovedTotal(request.PayloadJson);
+            if (approvedTotal is { } approved && approved + 0.01m < total)
+                return Result.Failure<int?>(new Error("sales.approval.amount",
+                    $"الاعتماد ده لمبلغ {(approved).ToString("N2", CultureInfo.InvariantCulture)} والفاتورة " +
+                    $"{(total).ToString("N2", CultureInfo.InvariantCulture)} — محتاج اعتماد للمبلغ الأكبر"));
+
+            if (await _db.Invoices.AsNoTracking()
+                    .AnyAsync(i => i.ApprovalRequestId == requestId, cancellationToken))
+                return Result.Failure<int?>(new Error("sales.approval.used",
+                    "طلب الاعتماد ده اتصرف في فاتورة تانية — سجّل طلب اعتماد جديد للفاتورة دي"));
+
             return Result.Success<int?>(requestId);
         }
 
@@ -223,6 +236,21 @@ public sealed partial class SalesService
 
         return Result.Failure<int?>(new Error("sales.approval",
             $"الفاتورة ({(total).ToString("N2", CultureInfo.InvariantCulture)}) فوق حد الاعتماد ({(threshold).ToString("N2", CultureInfo.InvariantCulture)}) — اتسجل طلب موافقة للمدير، وبعد الاعتماد أعد الترحيل"));
+    }
+
+    /// <summary>قراءة المبلغ المعتمد من حمولة طلب الاعتماد («total=...;customer=...») — null لو مش مكتوب.</summary>
+    private static decimal? ReadApprovedTotal(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload)) return null;
+
+        foreach (var part in payload.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!part.StartsWith("total=", StringComparison.OrdinalIgnoreCase)) continue;
+            var text = part["total=".Length..];
+            if (decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var total)) return total;
+        }
+
+        return null;
     }
 
     /// <summary>الحد الأدنى لقيمة الفاتورة — أقل منه لازم سبب استثناء مسجّل على الفاتورة.</summary>
