@@ -124,6 +124,48 @@ public sealed class OrderProfitSurfacesTests : IDisposable
     }
 
     [Fact]
+    public async Task An_open_order_reads_the_same_components_on_both_surfaces()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = new Customer { Code = "OP-M1", Name = "عميل مكوّنات", CreatedAt = DateTime.UtcNow };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+        var order = Order(customer.Id, "open", 0m);
+        db.ProductionOrders.Add(order);
+        var item = new Item { Sku = "SKU-M", Name = "خامات", AvgCost = 700m, MinQty = 0m };
+        db.Items.Add(item);
+        await db.SaveChangesAsync();
+        var issue = new MaterialIssue
+        {
+            IssueNumber = "MI-M", ProductionOrderId = order.Id, IssueDate = Today.AddDays(-1), Status = "posted"
+        };
+        db.MaterialIssues.Add(issue);
+        await db.SaveChangesAsync();
+        db.MaterialIssueLines.Add(new MaterialIssueLine
+        {
+            IssueId = issue.Id, ItemId = item.Id, Qty = 1m, UnitCost = 700m, TotalCost = 700m
+        });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var card = await scope.ServiceProvider.GetRequiredService<ProfitabilityService>().OrderProfitAsync(order.Id);
+        var builder = new ReportBuilder(db, scope.ServiceProvider.GetRequiredService<IClock>());
+        var report = await builder.BuildAsync("profit", Today.AddDays(-10), Today.AddDays(1));
+        var row = report[0].Rows.Single();
+
+        // نفس المكوّنات (٧٠٠) على السطحين، وإيراد صفر لأن الأمر ما اتسلّمش.
+        card!.TotalCost.Should().Be(700m, "خامات مصروفة ٧٠٠ — نفس مصدر التقرير");
+        card.Profit.Should().Be(-700m);
+        card.CostBasis.Should().Be("estimated");
+        row[7].Should().Contain("700.00");
+        row[8].Should().Contain("700.00");
+        row[8].Should().Contain("-");
+        row[11].Should().Be("تقديري");
+    }
+
+    [Fact]
     public async Task Cost_recorded_after_close_shows_as_a_marker_not_a_second_number()
     {
         using var scope = _provider.CreateScope();

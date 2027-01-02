@@ -78,8 +78,14 @@ public sealed class ProfitabilityService
         // نفس تعريف تقرير الربح بالحرف: الإيراد على المسلّم، والمقفول يقرا ActualCost،
         // والمفتوح يقرا المكوّنات المرحّلة. من غير التوحيد ده كان نفس الأمر المقفول
         // بيطلع رقمين (الكارت ActualCost والتقرير مجموع المكوّنات).
+        // مكوّنات المفتوح من نفس مصدر التقرير (خامات + عمالة + هالك + حصة الطباعة) — مش
+        // خياطة + طباعة، عشان أمر مفتوح واحد مايطلعش رقمين على سطحين.
+        var components = await OrderCostComponentsQuery.ComputeAsync(_db, new[] { order.Id }, cancellationToken);
+        var componentsCost = components.TryGetValue(order.Id, out var computed)
+            ? computed.Total
+            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var figure = ProfitMath.ForOrder(order.SalePrice, delivered, order.Qty,
-            RoundingPolicy.Money(sewingCost + linkedPrintingCost), order.ActualCost, closed);
+            RoundingPolicy.Money(componentsCost), order.ActualCost, closed);
         var revenue = RoundingPolicy.Money(figure.Revenue);
         var totalCost = RoundingPolicy.Money(figure.Cost);
 
