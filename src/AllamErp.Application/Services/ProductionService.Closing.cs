@@ -1,5 +1,6 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -14,8 +15,8 @@ namespace AllamErp.Application.Services;
 /// </summary>
 public sealed partial class ProductionService
 {
-    /// <summary>حالة الأمر بعد الإغلاق.</summary>
-    public const string ClosedStatus = "closed";
+    /// <summary>حالة الأمر بعد الإغلاق — من <see cref="OrderCostLock"/> عشان الحرف ما يتكرّرش.</summary>
+    public const string ClosedStatus = OrderCostLock.ClosedStatus;
 
     public async Task<Result<ProductionOrder>> CloseOrderAsync(int orderId, string? notes = null,
         CancellationToken cancellationToken = default)
@@ -53,13 +54,14 @@ public sealed partial class ProductionService
         var previousStatus = order.Status;
         var previousCost = order.ActualCost;
 
+        // اللقطة التاريخية للربح والهامش والفارق بتتكتب في سجل التدقيق بس.
+        // أعمدة Profit / MarginPct / Variance / VariancePct على الأمر مالهاش أي قارئ في البرنامج
+        // (كل الشاشات والتقارير بتحسب بنفسها)، وكانت بتتكتب هنا بقاعدة غير اللي بيكتبها فورم
+        // الخياطة والسيدر التجريبي — فبقت أرقام ميتة ومتناقضة. قرار ٢ يناير ٢٠٢٧: مش بنكتبها.
+        var profit = RoundingPolicy.Money(revenue - cost);
+        var marginPct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+
         order.ActualCost = cost;
-        order.Variance = RoundingPolicy.Money(cost - order.EstimatedCost);
-        order.VariancePct = order.EstimatedCost > 0m
-            ? RoundingPolicy.Percent(order.Variance / order.EstimatedCost * 100m)
-            : 0m;
-        order.Profit = RoundingPolicy.Money(revenue - cost);
-        order.MarginPct = revenue > 0m ? RoundingPolicy.Percent(order.Profit / revenue * 100m) : 0m;
         order.Status = ClosedStatus;
         order.ClosedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
@@ -67,7 +69,7 @@ public sealed partial class ProductionService
         await _audit.WriteAsync("production.close", nameof(ProductionOrder), order.Id.ToString(),
             oldValueJson: $"status={previousStatus};actualCost={previousCost}",
             newValueJson: $"status={order.Status};actualCost={order.ActualCost};revenue={revenue};" +
-                          $"profit={order.Profit};margin={order.MarginPct};delivered={order.DeliveredQty}/{order.Qty}",
+                          $"profit={profit};margin={marginPct};delivered={order.DeliveredQty}/{order.Qty}",
             reason: string.IsNullOrWhiteSpace(notes) ? "إغلاق أمر التشغيل" : notes,
             cancellationToken: cancellationToken);
 
@@ -93,13 +95,12 @@ public sealed partial class ProductionService
                 $"الأمر {order.OrderNumber} مش مقفول — مفيش إغلاق يتراجع عنه"));
 
         var previousCost = order.ActualCost;
-        var previousProfit = order.Profit;
         order.Status = "in_progress";
         order.ClosedAt = null;
         await _db.SaveChangesAsync(cancellationToken);
 
         await _audit.WriteAsync("production.reopen", nameof(ProductionOrder), order.Id.ToString(),
-            oldValueJson: $"status={ClosedStatus};actualCost={previousCost};profit={previousProfit}",
+            oldValueJson: $"status={ClosedStatus};actualCost={previousCost}",
             newValueJson: $"status={order.Status};by={_currentUser.UserName}",
             reason: reason, cancellationToken: cancellationToken);
 

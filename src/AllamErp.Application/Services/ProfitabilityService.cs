@@ -8,7 +8,23 @@ namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
     decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal? MarginPct,
-    string CostBasis = "actual");
+    string CostBasis = "actual",
+    /// <summary>التكلفة المثبتة المخزّنة على الأمر المقفول، أو null لو الأمر مفتوح.</summary>
+    decimal? LockedCost = null,
+    /// <summary>التكلفة اللي الحركات بتقولها دلوقتي، حتى لو الأمر مقفول.</summary>
+    decimal? LiveCost = null)
+{
+    /// <summary>
+    /// الفرق بين اللي الحركات بتقوله والرقم المثبت. بالموجب يعني تكلفة اتسجلت بعد الإغلاق،
+    /// وبالسالب يعني حركة اتلغت أو اتعدّلت بعده.
+    /// </summary>
+    public decimal? CostDrift => LockedCost is { } locked && LiveCost is { } live
+        ? RoundingPolicy.Money(live - locked)
+        : null;
+
+    /// <summary>التكلفة الحقيقية اتحركت بعد الإغلاق ⇒ الأمر لازم يقول كده بدل ما يعرض رقم قديم كأنه نهائي.</summary>
+    public bool HasCostDrift => CostDrift is { } drift && drift != 0m;
+}
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
 
@@ -66,17 +82,18 @@ public sealed class ProfitabilityService
             .SumAsync(d => d.Qty, cancellationToken);
         var billedQty = delivered > 0 ? delivered : order.Qty;
         var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-        // الأمر المقفول تكلفته الفعلية مثبّتة وقت الإغلاق — التقرير مايعيدش حسابها بأثر رجعي.
-        var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-        var totalCost = closed && order.ActualCost > 0m
-            ? order.ActualCost
-            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
+        // مصدر واحد للتكلفة (OrderCostLock): الأمر المقفول بيتقرا بتكلفته المثبتة، وغيره لايف.
+        // الرقمين بنرجّعهم مع بعض عشان الشاشة تقدر تقول إن التكلفة اتحركت بعد الإغلاق.
+        var liveCost = RoundingPolicy.Money(sewingCost + linkedPrintingCost);
+        var lockedCost = OrderCostLock.IsLocked(order.Status, order.ActualCost) ? order.ActualCost : (decimal?)null;
+        var totalCost = lockedCost ?? liveCost;
         var profit = RoundingPolicy.Money(revenue - totalCost);
         // تكلفة مش مسجّلة (صفر) = هامش مش معروف، مش ١٠٠٪.
         var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+        var basis = lockedCost is not null ? "actual" : sewing.Basis;
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
-            totalCost, profit, margin, sewing.Basis);
+            totalCost, profit, margin, basis, lockedCost, liveCost);
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)
@@ -212,15 +229,18 @@ public sealed class ProfitabilityService
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             var billedQty = delivered > 0 ? delivered : order.Qty;
             var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
-            var totalCost = closed && order.ActualCost > 0m
+            // نفس قاعدة OrderCostLock بالحرف — رقم واحد في الملخص وفي التقرير الفردي.
+            var liveCost = RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+            var lockedCost = OrderCostLock.IsLocked(order.Status, order.ActualCost)
                 ? order.ActualCost
-                : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+                : (decimal?)null;
+            var totalCost = lockedCost ?? liveCost;
             var orderProfit = RoundingPolicy.Money(revenue - totalCost);
             var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
+            if (lockedCost is not null) basis = "actual";
 
             orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
-                linkedPrintingCost, totalCost, orderProfit, margin, basis));
+                linkedPrintingCost, totalCost, orderProfit, margin, basis, lockedCost, liveCost));
         }
 
         // صفوف الشغلانات بتقرا التعريف الواحد (PrintingJobCostService) — نفس اللي التقرير الفردي
