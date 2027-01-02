@@ -62,6 +62,11 @@ public sealed record EtaSetup(
     string DefaultItemCode,
     string DefaultUnitType,
     string ZeroVatSubType,
+    /// <summary>
+    /// محجوز لمسار **الفاتورة المبسطة** — مش مستخدم حاليًا: المستند اللي بيتبني نوعه <c>i</c>
+    /// دايمًا (فاتورة ضريبية)، واللي بيلزم رقم مشتري مهما كان الحد. الإعداد متساب في مكانه
+    /// عن قصد: شيله بيدّي إحساس إن المسألة اتحلّت، ومسار المبسطة لسه مش مبني.
+    /// </summary>
     decimal? NationalIdThreshold,
     string ReceiverGovernate,
     string ReceiverCity,

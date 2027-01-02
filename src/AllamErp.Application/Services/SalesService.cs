@@ -513,6 +513,13 @@ public sealed partial class SalesService
             return Result.Failure<InvoicePayment>(new Error("sales.overpaid",
                 "التحصيل أكبر من المتبقي على الفاتورة، استخدم سند قبض للزيادة"));
 
+        // الخزنة بتتفحص قبل القيد: رقم خزنة قديم (اتشالت من برّه البرنامج) أو جاي من طلب تكامل
+        // كان بيتحفظ كصف بـCashBoxId معلّق، والقاعدة بترفضه بـFK constraint، والرسالة العامة
+        // «الحفظ اترفض من قاعدة البيانات» مش بتقول للمستخدم إن الخزنة هي المشكلة أصلًا.
+        if (cashBoxId is int requestedBox
+            && !await _db.CashBoxes.AsNoTracking().AnyAsync(b => b.Id == requestedBox, cancellationToken))
+            return Result.Failure<InvoicePayment>(new Error("sales.cashbox", "الخزنة دي مش موجودة، اختار خزنة تانية"));
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         var cashAccountId = cashBoxId is int boxId

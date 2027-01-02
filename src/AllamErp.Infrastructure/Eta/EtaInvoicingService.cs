@@ -151,6 +151,26 @@ public sealed partial class EtaInvoicingService
         if (input is null) return null;
 
         var outcome = _builder.Build(input);
+
+        // حد الرقم القومي مش متسجل ⇒ المستند بيطلع (البيع مايتقفلش)، بس الفحص **ماعملش**.
+        // من غير السطر ده «مفيش فحص» بيمشي كأنه «مفيش مشكلة»، والفرق بينهم هو اللي بيمنع
+        // مستند يتقبل عند الإرسال من غير ما حد يعرف إن حد الرقم القومي مش متسجل أصلًا.
+        if (outcome.Warnings.Any(w => w.Contains("من غير فحص")))
+        {
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = _user.UserId,
+                Action = "eta.document.national_id_threshold_unconfigured",
+                EntityName = nameof(Invoice),
+                EntityId = input.Invoice.Id.ToString(),
+                NewValueJson = $"invoice={input.Invoice.InvoiceNumber};total={input.Invoice.Total:0.##}",
+                Reason = "national_id_threshold_not_configured",
+                At = _clock.UtcNow,
+                MachineName = Environment.MachineName
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         var json = outcome.Document is null ? string.Empty : EtaJson.Serialize(outcome.Document, indented: true);
         return new EtaBuiltDocument(outcome, json, setup.IssuerName, input.Invoice.InvoiceNumber);
     }
