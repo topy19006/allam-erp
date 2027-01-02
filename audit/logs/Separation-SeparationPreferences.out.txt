@@ -1,4 +1,4 @@
-15:51:23.252 start
+05:18:28.118 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-15:51:25.451 DB-READY attempt=1 max=6
+05:18:29.919 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -250,10 +250,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
-APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
-APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|keep-dictionary=EmptyCollection
+APPXAML|keep-dictionary=SelectionBoxContent
+APPXAML|keep-dictionary=BoolToVis
 APPXAML|dictionaries=5|resources=11|dark=False
-15:51:28.092 rendered SeparationPreferences 720x640
-15:51:28.123 done 0
-15:51:28.125 process exit
+05:18:32.392 rendered SeparationPreferences 720x640
+05:18:32.417 done 0
+05:18:32.419 process exit
