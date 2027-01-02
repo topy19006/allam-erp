@@ -821,17 +821,13 @@ public sealed partial class SalesService
         // كانت بتتحسب، وفاتورة قديمة لسه متدفعتش كانت بتغيب عن المستحق.
         var collected = await CollectionsInPeriod.ComputeAsync(_db, fromDate, toDate, cancellationToken);
 
-        // المستحق: كل فاتورة **لسه مفتوحة** لحد آخر الفترة، والمتبقي عليها من دفتر الدفعات
-        // (دفعات + سندات + إشعارات دائنة) مش من `Invoice.PaidAmount` المخزّن — العمود ده
-        // بيتحدّث بإيد جنب الصف، وأي انزياح فيه بيبان هنا كرقم غلط.
-        var openQuery = _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.InvoiceDate <= toDate);
-        var (paidAsOf, _) = await InvoicePaymentLedger.ForInvoicesAsync(_db, openQuery, toDate, cancellationToken);
-        var openRows = await openQuery.AsNoTracking()
-            .Select(i => new { i.Id, i.Total })
-            .ToListAsync(cancellationToken);
-        var outstanding = RoundingPolicy.Money(openRows
-            .Sum(r => Math.Max(0m, r.Total - paidAsOf.GetValueOrDefault(r.Id))));
+        // المستحق: **نفس مصدر تقرير المستحقات** (`ReceivablesAsync`) بالحرف — كل فاتورة
+        // لسه مفتوحة لحد آخر الفترة، والمتبقي عليها من دفتر مؤرّخ (دفعات + سندات قبض +
+        // إشعارات دائنة). قبل كده كنت بستخدم `ForInvoicesAsync` وهو **مابيخصمش الإشعارات
+        // الدائنة**، فالمستحق كان بيطلع أعلى بقيمة كل إشعار — ١١٤ في اختبار التسوية.
+        // ومش من `Invoice.PaidAmount` المخزّن: العمود بيتحدّث بإيد جنب الصف.
+        var open = await InvoicePaymentLedger.OpenInvoicesAsync(_db, toDate, cancellationToken);
+        var outstanding = RoundingPolicy.Money(open.Sum(i => i.Remaining));
 
         // الملخص بيتبني من صفوف الفترة، لكن التحصيل والمستحق مش مربوطين بيها: فترة مفيهاش
         // فواتير جديدة ممكن يكون فيها تحصيل، وفواتير قديمة لسه مفتوحة. قبل كده كان
