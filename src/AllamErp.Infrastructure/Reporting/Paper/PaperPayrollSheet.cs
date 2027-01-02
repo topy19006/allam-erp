@@ -62,7 +62,7 @@ public static class PaperPayrollSheet
             {
                 column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
                 column.Item().Element(c => AllamPaperV2.Title(c, "مسير الرواتب", "PAYROLL REGISTER",
-                    ("الشهر", model.Month),
+                    ("الشهر", PaperPayroll.MonthLabel(model.Month)),
                     ("رقم المسير", model.RunNumber),
                     ("تاريخ الإصدار", model.IssuedOn)));
 

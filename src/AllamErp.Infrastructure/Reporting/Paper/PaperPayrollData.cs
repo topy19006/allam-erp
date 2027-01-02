@@ -149,6 +149,73 @@ public sealed class PaperPayrollData
         return Result.Success<IReadOnlyList<PayslipPaperModel>>(models);
     }
 
+    /// <summary>
+    /// مسير الرواتب المجمّع. بيتبني من **نفس** الكشوف الفردية (`RunPayslipsAsync`)، فمجموع
+    /// صافي المسير = مجموع الكشوف بحكم البناء، مش بالاتفاق. ولو المسير المخزّن (TotalNet)
+    /// اختلف عن مجموع السطور، الطباعة بتفشل برسالة فيها الرقمين — الفلوس اتصرفت ومش متسجلة.
+    /// </summary>
+    public async Task<Result<PayrollSheetPaperModel>> RunRegisterAsync(int payrollRunId,
+        IReadOnlyCollection<int>? employeeIds = null, CancellationToken cancellationToken = default)
+    {
+        var slips = await RunPayslipsAsync(payrollRunId, employeeIds, cancellationToken);
+        if (!slips.IsSuccess)
+            return Result.Failure<PayrollSheetPaperModel>(slips.Error!);
+
+        var payslips = slips.Value!;
+        if (payslips.Count == 0)
+            return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.empty",
+                "المسير مفيهوش سطور — احتسب الشهر الأول"));
+
+        var rows = new List<PayrollSheetRow>(payslips.Count);
+        foreach (var slip in payslips)
+        {
+            var a = slip.Amounts;
+            var row = new PayrollSheetRow(
+                slip.EmployeeCode,
+                slip.EmployeeName,
+                slip.Department,
+                a.Base,
+                // الإنتاج + الإضافي في عمود واحد زي الشاشة؛ الأساسي لوحده عشان القارئ يشوف الفرق.
+                a.Piecework + a.Overtime,
+                a.Allowance,
+                a.Bonus,
+                a.Gross,
+                a.Absence + a.Penalty,
+                a.Loan,
+                a.EmployeeInsurance,
+                a.IncomeTax,
+                a.Net);
+
+            // فحص على مستوى الصف: المجموع الكلي ممكن يظبط وصف جواه غلط.
+            var earned = row.Base + row.Piecework + row.Allowance + row.Bonus;
+            if (earned != row.Gross)
+                return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.row",
+                    $"سطر {row.EmployeeCode}: إجمالي الاستحقاق {row.Gross:N2} ≠ مجموع الأعمدة {earned:N2}"));
+            if (row.Gross - row.Deductions != row.Net)
+                return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.row",
+                    $"سطر {row.EmployeeCode}: الصافي {row.Net:N2} ≠ الاستحقاق − الخصم {row.Gross - row.Deductions:N2}"));
+
+            rows.Add(row);
+        }
+
+        var shared = await LoadSharedAsync(payrollRunId, cancellationToken);
+        var net = rows.Sum(r => r.Net);
+        if (shared.Run is { TotalNet: > 0m } run && run.TotalNet != net)
+            return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.total",
+                $"مجموع صافي السطور {net:N2} ≠ صافي المسير المخزّن {run.TotalNet:N2} — "
+                + "راجع المسير قبل الطباعة، الرقمين لازم يتساووا"));
+
+        return Result.Success(new PayrollSheetPaperModel(
+            shared.Company,
+            payslips[0].Month,
+            shared.Run is { } r ? $"PR-{r.Id}" : "—",
+            _clock.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+            rows,
+            payslips.Sum(p => p.Amounts.EmployerInsurance),
+            shared.Signatures,
+            shared.Note));
+    }
+
     /// <summary>حالة المسير بالعربي — نفس اللي بيتطبع على الكشف.</summary>
     public static string StatusLabel(string? status) => status switch
     {
