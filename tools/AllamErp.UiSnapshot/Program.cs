@@ -1123,9 +1123,13 @@ public static class Program
             {
                 var perfWatch = System.Diagnostics.Stopwatch.StartNew();
                 shell.ShowScreen(screen);
-                // لحظة «الشاشة اتوصلت واترسمت»: إطار واحد بعد العرض. ده الرقم اللي بيتقاس
-                // لما الشاشة مالهاش busy flag — السقف مش قياس، السقف غياب قياس.
+                // تقسيم الفتح: `show` = بناء الشاشة وربط الـDataContext وأي تحميل متزامن جواه،
+                // `frame` = أول إطار (Measure/Arrange/Render). الاتنين مش حاجة واحدة:
+                // لو الغالب في show يبقى التحميل بيتنفّذ قبل ما الشاشة ترسم، ولو في frame
+                // يبقى الشاشة نفسها تقيلة. الرقم المجمّع هو اللي بيتقاس كـready.
+                var perfShowMs = perfWatch.ElapsedMilliseconds;
                 Pump(16);
+                var perfFrameMs = perfWatch.ElapsedMilliseconds - perfShowMs;
                 var perfAttachMs = perfWatch.ElapsedMilliseconds;
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
@@ -1152,7 +1156,8 @@ public static class Program
                 var perfLine = $"PERF|{screen}|entry={entry}|ready={perfReadyMs}ms"
                     + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
                     + $"|peakMb={perfPeakMb.ToString("F0", CultureInfo.InvariantCulture)}"
-                    + $"|attach={perfAttachMs}ms|wait={perfWaitedMs}ms"
+                    + $"|attach={perfAttachMs}ms|show={perfShowMs}ms|frame={perfFrameMs}ms"
+                    + $"|wait={perfWaitedMs}ms"
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);

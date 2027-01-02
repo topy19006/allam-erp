@@ -63,7 +63,7 @@ def parse_tsv(text: str):
     """
     lines = [line for line in text.splitlines() if line.strip()]
     if not lines:
-        return {}, {}, {}, {}
+        return {}, {}, {}, {}, {}
     header = [cell.strip() for cell in lines[0].split("\t")]
     idx = {name: i for i, name in enumerate(header)}
 
@@ -71,7 +71,7 @@ def parse_tsv(text: str):
         i = idx.get(name)
         return parts[i].strip() if i is not None and i < len(parts) else ""
 
-    samples, states, peaks, busy = {}, {}, {}, {}
+    samples, states, peaks, busy, split = {}, {}, {}, {}, {}
     for line in lines[1:]:
         parts = line.split("\t")
         db, screen = cell(parts, "db"), cell(parts, "screen")
@@ -86,6 +86,10 @@ def parse_tsv(text: str):
             if peak.replace(".", "", 1).isdigit():
                 peaks.setdefault(key, []).append(float(peak))
             wait = cell(parts, "waitMs")
+            for extra in ("showMs", "frameMs"):
+                value = cell(parts, extra)
+                if value.replace(".", "", 1).isdigit():
+                    split.setdefault(key, {}).setdefault(extra, []).append(float(value))
             if wait.replace(".", "", 1).isdigit():
                 busy.setdefault(key, []).append((float(wait), cell(parts, "sawBusy")))
         elif state.startswith(("PERF-SCREEN|", "PERF-TOTAL|")):
@@ -94,7 +98,7 @@ def parse_tsv(text: str):
             continue
         elif state and state not in ("ok", "-"):
             states[key] = state
-    return samples, states, peaks, busy
+    return samples, states, peaks, busy, split
 
 
 def medians(samples):
@@ -138,7 +142,7 @@ def gate(path: pathlib.Path):
     if not path.exists():
         print(f"  [missing-input] مفيش ملف أرقام: {path}")
         return 1
-    samples, states, peaks, busy = parse_tsv(path.read_text(encoding="utf-8", errors="replace"))
+    samples, states, peaks, busy, split = parse_tsv(path.read_text(encoding="utf-8", errors="replace"))
     med, peak = medians(samples), medians(peaks)
     baseline = load_baseline()
     known = known_screens()
@@ -182,6 +186,11 @@ def gate(path: pathlib.Path):
         if never_busy and value > SLOW_WITHOUT_BUSY_MS:
             slow_no_busy.append((screen, db, value))
         wait_cell = f"{wait_ms:.0f}" + (" (مش بتعلن busy)" if never_busy else "")
+        parts_split = split.get(key, {})
+        show_ms = statistics.median(parts_split["showMs"]) if parts_split.get("showMs") else None
+        frame_ms = statistics.median(parts_split["frameMs"]) if parts_split.get("frameMs") else None
+        if show_ms is not None:
+            wait_cell = f"{wait_cell} · بناء {show_ms:.0f} · إطار {frame_ms:.0f}"
         rows.append((screen, db, value, base_ms, mem_cell, wait_cell, verdict))
 
     for key, state in sorted(states.items()):
@@ -238,7 +247,7 @@ big\tabc\tReports\t-\t-\t-\t-\tPERF-TOTAL|loads=5|queries=2077\t
 
 def selftest():
     failures = 0
-    samples, states, _peaks, _busy = parse_tsv(SELFTEST_TSV)
+    samples, states, _peaks, _busy, _split = parse_tsv(SELFTEST_TSV)
     med = medians(samples)
     # الوسيط مش المتوسط: ١٠٠/١٢٠/١١٠ ← ١١٠
     got = med[("big", "Reports")]
@@ -261,7 +270,7 @@ def selftest():
               f"{'يفشل' if failed else 'يعدّي'} (المتوقع {'يفشل' if should_fail else 'يعدّي'})")
 
     # الذاكرة: نفس الزمن ونفس القاعدة، بس ضعف الذاكرة ← لازم تفشل.
-    _s, _st, pk, _b = parse_tsv(SELFTEST_MEM_TSV)
+    _s, _st, pk, _b, _sp = parse_tsv(SELFTEST_MEM_TSV)
     peak = medians(pk)
     ok = peak[("big", "Reports")] == 410
     failures += 0 if ok else 1
@@ -319,6 +328,6 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     if "--write-baseline" in sys.argv:
-        samples, _, peaks, _b = parse_tsv(arg_path.read_text(encoding="utf-8", errors="replace"))
+        samples, _, peaks, _b, _sp = parse_tsv(arg_path.read_text(encoding="utf-8", errors="replace"))
         sys.exit(write_baseline(medians(samples), medians(peaks)))
     sys.exit(gate(arg_path))
