@@ -182,11 +182,12 @@
                             <TextBlock Text="نزّل القالب، املأه، افحصه، بعدين رحّل." Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" TextWrapping="Wrap" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}"
-                                      SelectedItem="{Binding SelectedKind}" Margin="{StaticResource GapTight}"
+                                      SelectedValuePath="Key" SelectedValue="{Binding SelectedKind}"
+                                      TextSearch.TextPath="Label" Margin="{StaticResource GapTight}"
                                       AutomationProperties.Name="نوع الاستيراد">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+                                        <TextBlock Text="{Binding Label}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -228,7 +229,7 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="130" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
@@ -255,7 +256,7 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="130" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
                                     <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="Auto" MinWidth="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
@@ -353,11 +354,12 @@
                                          AutomationProperties.Name="كود الملصق" />
                                 <StackPanel Orientation="Horizontal" Margin="{StaticResource StackGap}">
                                     <ComboBox Style="{StaticResource AppComboBox}" Width="150" ItemsSource="{Binding LabelKinds}"
-                                              SelectedItem="{Binding LabelKind}" Margin="0,0,8,0"
+                                              SelectedValuePath="Key" SelectedValue="{Binding LabelKind}"
+                                              TextSearch.TextPath="Label" Margin="0,0,8,0"
                                               AutomationProperties.Name="نوع الملصق">
     <ComboBox.ItemTemplate>
         <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+            <TextBlock Text="{Binding Label}" />
         </DataTemplate>
     </ComboBox.ItemTemplate>
 </ComboBox>
