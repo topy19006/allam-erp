@@ -763,6 +763,40 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
     }
 
     /// <summary>
+    /// طباعة مسير الرواتب المجمّع: نفس السطور الظاهرة (قسم مختار أو المسير كله)، في ورقة
+    /// واحدة فيها المجاميع — مش ملف كشوف فردية.
+    /// </summary>
+    [RelayCommand]
+    private async Task PrintRegisterAsync()
+    {
+        if (_runId is not { } runId)
+        {
+            Say("مفيش مسير للطباعة.");
+            return;
+        }
+
+        if (!CanPrint)
+        {
+            Say("طباعة المسير محتاجة صلاحية تصدير على قسم الرواتب.");
+            return;
+        }
+
+        var employeeIds = Lines.Select(line => line.EmployeeId).ToList();
+        var built = await _print.SaveRegisterAsync(runId, employeeIds.Count > 0 ? employeeIds : null);
+        if (built.IsFailure)
+        {
+            Say(built.Error?.Message ?? "تعذّر تجهيز مسير الرواتب.");
+            return;
+        }
+
+        var problem = PrintService.Open(built.Value!);
+        Message = problem is null
+            ? $"مسير الرواتب: {built.Value}"
+            : $"اتحفظ الملف في {built.Value} — تعذّر فتحه: {problem}";
+        HasMessage = true;
+    }
+
+    /// <summary>
     /// حفظ نسب التأمينات من الشاشة: بتتكتب في مفتاحي الإعداد (الرواتب والحسابات) عشان
     /// المسير والشاشات يقراوا نفس الرقم، والمسير الجاي بيمشي عليها.
     /// </summary>

@@ -203,9 +203,16 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="طباعة كل الكشوف (PDF)" Style="{StaticResource SecondaryButton}"
-                        Command="{Binding PrintAllCommand}" IsEnabled="{Binding CanPrint}"
-                        AutomationProperties.Name="طباعة كل كشوف المسير" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button Content="طباعة كل الكشوف (PDF)" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding PrintAllCommand}" IsEnabled="{Binding CanPrint}"
+                            AutomationProperties.Name="طباعة كل كشوف المسير" />
+                    <!-- المسير المجمّع: ورقة واحدة بسطر لكل موظف ومجاميع — اللي المحاسب بيمضي عليها. -->
+                    <Button Content="طباعة المسير المجمّع (PDF)" Style="{StaticResource SecondaryButton}"
+                            Margin="8,0,0,0"
+                            Command="{Binding PrintRegisterCommand}" IsEnabled="{Binding CanPrint}"
+                            AutomationProperties.Name="طباعة مسير الرواتب المجمّع" />
+                </StackPanel>
                 <TextBlock Grid.Column="1" Text="كشف الراتب بيطلع على ورق البرنامج المعتمد — أسود فقط وA4."
                            Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 <TextBlock Grid.Column="2" Text="{Binding Message}" Style="{StaticResource Caption}"

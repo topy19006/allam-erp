@@ -51,6 +51,24 @@ public sealed class PayrollPrintService
         return Generate(() => PaperPayroll.PayslipBatch(models), path);
     }
 
+    /// <summary>
+    /// مسير الرواتب المجمّع: ورقة واحدة فيها سطر لكل موظف والمجاميع — اللي المحاسب بيمضي
+    /// عليها. المجموع جاي من نفس الكشوف اللي بتتطبع فوق، مش من استعلام تاني.
+    /// </summary>
+    public async Task<Result<string>> SaveRegisterAsync(int payrollRunId,
+        IReadOnlyCollection<int>? employeeIds = null, CancellationToken cancellationToken = default)
+    {
+        var built = await _data.RunRegisterAsync(payrollRunId, employeeIds, cancellationToken);
+        if (built.IsFailure)
+            return Result.Failure<string>(built.Error);
+
+        var model = built.Value!;
+        var path = Path.Combine(PrintService.PrintFolder,
+            $"payroll-register-{Safe(model.Month)}-{Stamp()}.pdf");
+
+        return Generate(() => AllamErp.Infrastructure.Reporting.Paper.PaperPayrollSheet.Sheet(model), path);
+    }
+
     private static Result<string> Generate(Func<QuestPDF.Infrastructure.IDocument> build, string path)
     {
         try
