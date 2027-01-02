@@ -14,6 +14,18 @@
                       Width="336" Margin="16,0,0,16"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       AutomationProperties.Name="التنبيهات الحالية">
+          <StackPanel>
+            <!-- العدّاد فوق الكروت جوه نفس الستاك: التنبيهات اللي مش داخلة السقف
+                 بتتقفل مؤقتًا وبتتحسب هنا — مفيش كارت بيتقصّ نصّه. -->
+            <Border x:Name="MoreHint" HorizontalAlignment="Left" Margin="0,0,0,6"
+                    Padding="8,2" CornerRadius="8"
+                    Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                    BorderThickness="1" FlowDirection="RightToLeft"
+                    Visibility="Collapsed" IsHitTestVisible="False"
+                    AutomationProperties.Name="فيه تنبيهات كمان">
+                <TextBlock x:Name="MoreText" Text="" FontSize="{StaticResource FontMicro}"
+                           Foreground="{DynamicResource SecondaryInkBrush}" />
+            </Border>
             <ItemsControl x:Name="ItemsHost" Width="320" HorizontalAlignment="Left"
                           AutomationProperties.Name="قائمة التنبيهات">
         <ItemsControl.ItemsPanel>
@@ -76,17 +88,8 @@
             </DataTemplate>
         </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </StackPanel>
         </ScrollViewer>
 
-        <!-- لما الستاك يتقصّ لازم يبان إن فيه أكتر — تنبيه مخفي بالسكوت أسوأ من تنبيه ظاهر. -->
-        <Border x:Name="MoreHint" VerticalAlignment="Top" HorizontalAlignment="Left"
-                Margin="16,2,0,0" Padding="8,2" CornerRadius="8"
-                Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
-                BorderThickness="1" FlowDirection="RightToLeft"
-                Visibility="Collapsed" IsHitTestVisible="False"
-                AutomationProperties.Name="فيه تنبيهات فوق">
-            <TextBlock Text="&#x25B2; فيه تنبيهات فوق" FontSize="{StaticResource FontMicro}"
-                       Foreground="{DynamicResource SecondaryInkBrush}" />
-        </Border>
     </Grid>
 </UserControl>

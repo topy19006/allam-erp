@@ -32,7 +32,7 @@ public partial class NotificationCenter : UserControl
     {
         InitializeComponent();
         ItemsHost.ItemsSource = _visible;
-        StackScroll.ScrollChanged += (_, _) => UpdateMoreHint();
+        StackScroll.ScrollChanged += (_, _) => Reflow();
         // الشل بيسيب مساحة تحت المحتوى بقدر ارتفاع الستاك عشان مفيش زرار يفضل تحته.
         _visible.CollectionChanged += (_, _) =>
         {
@@ -41,9 +41,10 @@ public partial class NotificationCenter : UserControl
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 StackScroll.ScrollToEnd();
-                UpdateMoreHint();
+                Reflow();
             }), DispatcherPriority.Loaded);
         };
+        ItemsHost.SizeChanged += (_, _) => Reflow();
         _sweep.Tick += (_, _) => Sweep(DateTimeOffset.Now);
         Loaded += (_, _) => SeedDemoIfAsked();
         Unloaded += (_, _) => _sweep.Stop();
@@ -82,14 +83,84 @@ public partial class NotificationCenter : UserControl
         StackScroll.MaxHeight = _maxStackHeight > 0d && !double.IsInfinity(_maxStackHeight)
             ? _maxStackHeight
             : double.PositiveInfinity;
-        UpdateMoreHint();
+        Reflow();
     }
 
-    /// <summary>بيوري «فيه تنبيهات فوق» بس لما الستاك فعلًا أطول من السقف.</summary>
-    private void UpdateMoreHint()
+    /// <summary>مسافة الكارت اللي تحت (Margin="0,0,0,8" في القالب).</summary>
+    private const double CardGap = 8d;
+
+    /// <summary>مساحة العدّاد «+N تنبيه كمان» + المسافة بينه وبين أول كارت.</summary>
+    private const double CounterReserve = 30d;
+
+    private int _hiddenCount;
+    private bool _reflowing;
+
+    /// <summary>
+    /// بيرتّب الستاك جوه السقف اللي الشل حدده: الكروت اللي مش بتدخل بتتقفل مؤقتًا بدل ما
+    /// تتقصّ نصّها، والعدّاد فوق بيقول كام واحد مستخبي.
+    ///
+    /// العيب اللي كان قبل كده: السقف ٢٢٠px و٣ كروت ≈ ٢٨٥px، فالـScrollViewer كان بيسكرول
+    /// لآخر الستاك (ScrollToEnd) عشان الأحدث يفضل باين — والنتيجة إن الأقدم كان بيتقصّ من
+    /// فوقه: من غير عنوان، من غير ✕، من غير ⏱، ويفضل منه زر الإجراء بس. كارت ناقص أسوأ من
+    /// كارت مخفي: المستخدم مش عارف هو بيقفل إيه ولا إيه اللي ناقص.
+    ///
+    /// الأولوية للأحدث، والأقدم هو اللي بيتخبّى، ومفيش سكرول: كل الظاهر كارت كامل.
+    /// </summary>
+    private void Reflow()
     {
-        if (MoreHint is null) return;
-        MoreHint.Visibility = StackScroll.ScrollableHeight > 0.5 ? Visibility.Visible : Visibility.Collapsed;
+        if (MoreHint is null || MoreText is null || _reflowing) return;
+
+        _reflowing = true;
+        try
+        {
+            var cards = new List<(FrameworkElement Card, double Height)>();
+            foreach (var item in _visible)
+            {
+                if (ItemsHost.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement card) continue;
+                if (card.ActualHeight <= 0d) continue;
+                cards.Add((card, card.ActualHeight));
+            }
+
+            var budget = _maxStackHeight;
+            var capped = budget > 0d && !double.IsInfinity(budget);
+
+            var hidden = 0;
+            if (capped && cards.Count > 0)
+            {
+                hidden = CountHidden(cards, budget);
+                // العدّاد نفسه جزء من نفس الستاك: لو هيظهر، مساحته بتتحسب قبل الكروت.
+                if (hidden > 0) hidden = CountHidden(cards, budget - CounterReserve);
+            }
+
+            for (var index = 0; index < cards.Count; index++)
+            {
+                var wanted = index >= hidden ? Visibility.Visible : Visibility.Collapsed;
+                if (cards[index].Card.Visibility != wanted) cards[index].Card.Visibility = wanted;
+            }
+
+            _hiddenCount = hidden;
+            MoreText.Text = hidden > 0 ? $"+{hidden} تنبيه كمان" : string.Empty;
+            MoreHint.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally
+        {
+            _reflowing = false;
+        }
+    }
+
+    /// <summary>كام كارت (من الأحدث لفوق) مش بيدخل في المساحة المتاحة.</summary>
+    private static int CountHidden(List<(FrameworkElement Card, double Height)> cards, double budget)
+    {
+        var used = 0d;
+        var shown = 0;
+        for (var index = cards.Count - 1; index >= 0; index--)
+        {
+            if (used + cards[index].Height > budget) break;
+            used += cards[index].Height + CardGap;
+            shown++;
+        }
+
+        return cards.Count - shown;
     }
 
     private double _lastHeight;
@@ -217,6 +288,14 @@ public partial class NotificationCenter : UserControl
         Dispatcher.BeginInvoke(new Action(() =>
         {
             var height = ItemsHost.ActualHeight;
+
+            // السقف اللي الشل بيديه للستاك محسوب من ارتفاع الستاك نفسه
+            // (LayoutBudget.NotificationReserve). لو بلّغنا الارتفاع المخفَّض بعد ما نخبي
+            // كروت، السقف بيصغر فبيتخبّى كارت كمان... لحد ما الستاك يختفي. فبنبلّغ السقف
+            // نفسه وقت ما فيه كروت مخفية — نقطة ثابتة.
+            if (_hiddenCount > 0 && _maxStackHeight > 0d && !double.IsInfinity(_maxStackHeight))
+                height = Math.Max(height, _maxStackHeight);
+
             if (Math.Abs(height - _lastHeight) < 0.5) return;
             _lastHeight = height;
             StackHeightChanged?.Invoke(this, height);
