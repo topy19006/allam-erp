@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Services;
@@ -979,9 +980,10 @@ public sealed class LicenseService : ILicenseService
                 $"UPDATE [AppSettings] SET [Value] = {string.Empty} WHERE [Key] = {LastSeenKey}",
                 cancellationToken);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // فشل المسح مايمنعش الشغل — العلامة المشفّرة هي المرجع على أي حال.
+            Swallow.Note(ex, "license.clock.legacy.clear");
         }
     }
 
@@ -1071,9 +1073,10 @@ public sealed class LicenseService : ILicenseService
         {
             await WriteSettingAsync(key, value, cancellationToken);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // التجربة حماية إضافية — فشل حفظها مايمنعش التشغيل.
+            // التجربة حماية إضافية — فشل حفظها مايمنعش التشغيل، بس لازم يبان في اللوج.
+            Swallow.Note(ex, "license.trial.start.persist");
         }
     }
 
@@ -1092,8 +1095,9 @@ public sealed class LicenseService : ILicenseService
                 ? parsed
                 : null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Swallow.Note(ex, "license.trial.start.read");
             return null;
         }
     }

@@ -327,9 +327,10 @@ public sealed class LicenseRecordStore
             var state = JsonSerializer.Deserialize<ClockState>(Encoding.UTF8.GetString(plain));
             return state?.LastSeenUtc;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // ملف تالف: مفيش علامة — والتحقق بيرجع للصف القديم لو موجود.
+            // ملف تالف: مفيش علامة — والتحقق بيرجع للصف القديم لو موجود، والفشل بيتسجل.
+            AllamErp.Application.Services.Swallow.Note(ex, "license.clock.marker.read");
             return null;
         }
     }
