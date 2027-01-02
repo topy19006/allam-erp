@@ -220,7 +220,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
         ApplyChosenMargin(value);
 
         ActualMarginLabel = value.ActualMarginPct is { } actual
-            ? $"لو بعت بالمتر بـ {MoneyFormat.Amount(value.SellingPricePerMetre!.Value)} → الهامش الفعلي {actual:0.##}٪"
+            ? $"لو بعت بالمتر بـ {MoneyFormat.Amount(value.SellingPricePerMetre!.Value)} ← الهامش الفعلي {actual:0.##}٪"
             : "اكتب سعر بيع للمتر (اختياري) وشوف الهامش الفعلي.";
 
         Message = $"التكلفة {CostPerMetre} ج.م/متر · {value.Metres:0.###} متر · {(value.Quantity).ToString("N0", CultureInfo.InvariantCulture)} قطعة";

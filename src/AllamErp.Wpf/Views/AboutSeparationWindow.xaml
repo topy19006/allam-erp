@@ -6,7 +6,8 @@
         FontFamily="{StaticResource AppFont}"
         Title="حول قسم فصل التصميمات"
         Width="620" Height="560"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        FocusManager.FocusedElement="{Binding ElementName=CloseButton}">
     <Grid controls:TangibleReveal.Stagger="True" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -112,7 +113,9 @@
             <Button Content="نزّل التحديث" Style="{StaticResource SecondaryButton}" Width="120" Height="32"
                     Margin="8,0,0,0" Command="{Binding DownloadCommand}"
                     Visibility="{Binding ShowOptionalDownload, Converter={StaticResource BoolToVis}}" />
-            <Button Content="قفل" Style="{StaticResource SecondaryButton}" Width="80" Height="32"
+            <!-- التركيز بيبدأ على «قفل» مش على «تحقق من التحديثات»: Enter بعد فتح
+                 النافذة كان بيبعت طلب شبكة بدل ما يقفلها. -->
+            <Button x:Name="CloseButton" Content="قفل" Style="{StaticResource SecondaryButton}" Width="80" Height="32"
                     Margin="8,0,0,0" Click="OnClose" />
         </WrapPanel>
     </Grid>

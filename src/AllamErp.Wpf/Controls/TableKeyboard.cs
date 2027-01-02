@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace AllamErp.Wpf.Controls;
 
@@ -8,6 +9,10 @@ namespace AllamErp.Wpf.Controls;
 /// بند ٣٤: التنقل بالكيبورد في كل الجداول — الأسهم بتنقل (أصلي في DataGrid)،
 /// وHome/End أول وآخر صف، وPgUp/PgDn صفحة، وEnter يبدأ التحرير في الخلية الحالية.
 /// بيتفعّل مرة واحدة من ستايل DataGrid، فكل الجداول بتاخده من غير ما كل شاشة تظبطه.
+///
+/// استثناء واحد: **خلية بتتعدّل**. ساعتها الكيبورد بتاعها هي: Home/End بينقلوا المؤشر
+/// جوه النص، وEnter بيثبّت التعديل. قبل كده كنا بناخد الـEnter بالـHandled، فالتعديل
+/// عمره ما كان بيتثبّت من الكيبورد، والـHome/End بيقفزوا صفوف بدل ما ينقلوا المؤشر.
 /// </summary>
 public static class TableKeyboard
 {
@@ -28,6 +33,9 @@ public static class TableKeyboard
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not DataGrid grid || grid.Items.Count == 0) return;
+
+        // خلية بتتعدّل: نسيب الكيبورد لها (تثبيت التعديل وتنقّل المؤشر جوه النص).
+        if (IsEditingACell()) return;
 
         switch (e.Key)
         {
@@ -62,6 +70,23 @@ public static class TableKeyboard
     }
 
     private static int PageSize(DataGrid grid) => Math.Max(1, (int)(grid.ActualHeight / 34) - 1);
+
+    /// <summary>التركيز جوه خلية في وضع التحرير؟</summary>
+    private static bool IsEditingACell() =>
+        Keyboard.FocusedElement is DependencyObject focused && IsInsideEditingCell(focused);
+
+    private static bool IsInsideEditingCell(DependencyObject element)
+    {
+        for (var current = element; current is not null;)
+        {
+            if (current is DataGridCell cell) return cell.IsEditing;
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+
+        return false;
+    }
 
     private static void MoveTo(DataGrid grid, int index)
     {

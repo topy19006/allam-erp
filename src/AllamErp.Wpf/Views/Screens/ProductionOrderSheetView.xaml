@@ -314,8 +314,11 @@
             </Border>
         </Grid>
 
-        <!-- معاينة A4 قبل الطباعة -->
+        <!-- معاينة A4 قبل الطباعة: Esc بيقفل المعاينة (كان بيطلع من الشاشة كلها،
+             لأن الشل هو اللي بياخد الـEsc)، والتركيز بيدخل اللوحة ويلف جواها. -->
         <Grid Grid.RowSpan="5" Background="{DynamicResource OverlayBrush}"
+              ui:OverlayDialog.IsOpen="{Binding IsPreviewOpen}"
+              ui:OverlayDialog.CancelCommand="{Binding TogglePreviewCommand}"
               Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}">
             <Border Style="{StaticResource Card}" Margin="24" Padding="16">
                 <Grid>

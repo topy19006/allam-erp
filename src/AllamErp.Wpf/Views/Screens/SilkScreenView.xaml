@@ -416,8 +416,12 @@
             </Grid>
         </Border>
 
-        <!-- نافذة الإجراء -->
+        <!-- نافذة الإجراء: كيبوردها كامل — التركيز بيدخل أول حقل، Tab بيلف جواها،
+             Esc بينفّذ إلغاء اللوحة (مايوصلش لـ«رجوع» بتاع الشل)، وEnter = تأكيد. -->
         <Grid Grid.Row="0" Grid.RowSpan="5" Background="{DynamicResource OverlayBrush}"
+              ui:OverlayDialog.IsOpen="{Binding IsDialogOpen}"
+              ui:OverlayDialog.CancelCommand="{Binding CancelDialogCommand}"
+              ui:OverlayDialog.ConfirmCommand="{Binding ConfirmDialogCommand}"
               Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
             <Border Width="430" CornerRadius="16" Background="{DynamicResource CardBrush}" Padding="18,16"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
