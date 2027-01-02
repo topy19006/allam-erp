@@ -328,6 +328,15 @@ public sealed partial class SalesService
                     .AnyAsync(i => i.DiscountApprovalId == discountApproval.Id, cancellationToken))
                 return Result.Failure<Invoice>(new Error("sales.discountApprovalUsed",
                     "رقم موافقة الخصم ده مستخدم في فاتورة تانية — اطلب موافقة جديدة"));
+
+            // الاعتماد اللي فيه مبلغ بيغطي خصم لحد المبلغ ده بس: رقم مكتوب ومش بيتحقق
+            // كان معناه إن اعتماد ١٠٠ يغطي خصم ٥٠٠٠. من غير مبلغ، الاعتماد بيغطي النوع كله زي الأول.
+            if (discountApproval.Amount is { } cap
+                && RoundingPolicy.Money(totals.InvoiceDiscountAmount) > RoundingPolicy.Money(cap))
+                return Result.Failure<Invoice>(new Error("sales.discountApprovalAmount",
+                    $"الاعتماد ده لخصم {(RoundingPolicy.Money(cap)).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    $"والخصم على الفاتورة {(RoundingPolicy.Money(totals.InvoiceDiscountAmount)).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    "— محتاج اعتماد بالمبلغ الأكبر"));
         }
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
