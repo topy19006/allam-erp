@@ -16,7 +16,9 @@ public sealed record DeliveryNotePrintModel(CompanyHeader Company, string Delive
 public sealed record DistributionPrintRow(string Stage, string Worker, string Qty, string Remaining);
 
 public sealed record DistributionPrintModel(CompanyHeader Company, DateOnly Date, string OrderNumber,
-    IReadOnlyList<DistributionPrintRow> Rows);
+    IReadOnlyList<DistributionPrintRow> Rows,
+    // موعد تسليم الأمر — ورقة توزيع من غير موعد محدش يعرف يتأخر ولا لأ.
+    DateOnly? DueDate = null);
 
 /// <summary>سطر في كشف مستحقات العامل.</summary>
 public sealed record DuesPrintRow(string Date, string OrderNumber, string Stage, int QtyGood, decimal Rate,
@@ -153,8 +155,15 @@ public static class ProductionPrints
                     text.Span($"{model.Company.Name} — لوحة توزيع العمل").FontSize(16).SemiBold()
                         .DirectionFromRightToLeft());
                 column.Item().Text(text =>
-                    text.Span($"الأمر: {Iso(model.OrderNumber)} · التاريخ: {Iso(model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}").FontSize(9)
-                        .DirectionFromRightToLeft().FontColor(Colors.Grey.Darken2));
+                {
+                    text.Span($"الأمر: {Iso(model.OrderNumber)} · التاريخ: {Iso(model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}")
+                        .FontSize(9).DirectionFromRightToLeft().FontColor(Colors.Grey.Darken2);
+                    if (model.DueDate is { } due)
+                    {
+                        text.Span($"   ·   التسليم: {Iso(due.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}")
+                            .FontSize(9).DirectionFromRightToLeft().Bold();
+                    }
+                });
 
                 column.Item().PaddingTop(10).Table(table =>
                 {
@@ -186,6 +195,36 @@ public static class ProductionPrints
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6).Text(text =>
                             text.Span(row.Remaining).DirectionFromRightToLeft());
                     }
+
+                    // صف الإجمالي: الكميات في اللوحة نصوص، فبنجمع اللي بيتقرأ رقم والباقي بيتجاهل
+                    // — الصف ده للمراجعة السريعة، مش بديل عن أرقام الأمر.
+                    static int Sum(IEnumerable<string> values) =>
+                        values.Sum(v => int.TryParse(v, out var n) ? n : 0);
+                    var totalQty = Sum(model.Rows.Select(r => r.Qty));
+                    var totalRemaining = Sum(model.Rows.Select(r => r.Remaining));
+
+                    table.Cell().ColumnSpan(2).Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
+                        .Text(text => text.Span("الإجمالي").DirectionFromRightToLeft().SemiBold());
+                    table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
+                        .Text(text => text.Span(totalQty.ToString(CultureInfo.InvariantCulture)).DirectionFromRightToLeft().SemiBold());
+                    table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(6)
+                        .Text(text => text.Span(totalRemaining.ToString(CultureInfo.InvariantCulture)).DirectionFromRightToLeft().SemiBold());
+                });
+
+                // توقيع مشرف الورشة: هو اللي بيحدد مين مسؤول لو الكمية اختلفت.
+                column.Item().PaddingTop(24).Row(row =>
+                {
+                    row.RelativeItem().Column(sign =>
+                    {
+                        sign.Item().Text("توقيع مشرف الورشة").FontSize(9);
+                        sign.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+                    });
+                    row.ConstantItem(40);
+                    row.RelativeItem().Column(sign =>
+                    {
+                        sign.Item().Text("التاريخ والوقت").FontSize(9);
+                        sign.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+                    });
                 });
             });
         });
