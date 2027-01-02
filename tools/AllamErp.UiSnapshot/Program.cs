@@ -3129,7 +3129,9 @@ public static class Program
             order.SalePrice = costing.UnitRevenue;
             order.EstimatedCost = costing.TotalCost;
             order.Profit = costing.Profit;
-            order.MarginPct = costing.MarginPct;
+            // العمود المخزّن على الكيان لسه decimal (مش nullable) — بند منفصل محتاج migration.
+            // القرّاء بيستخدموا MarginMath مش العمود ده، فالقيمة دي مش بتوصل لعرض.
+            order.MarginPct = costing.MarginPct ?? 0m;
 
             foreach (var line in costing.Lines)
             {
