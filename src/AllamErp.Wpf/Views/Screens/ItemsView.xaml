@@ -170,7 +170,7 @@
                                              Text="{Binding MaxQtyText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <CheckBox Content="تحت الحد الأدنى بس" VerticalAlignment="Bottom" Margin="0,0,12,8"
-                                          IsChecked="{Binding BelowMinimumOnly}" />
+                                          IsChecked="{Binding BelowMinimumOnly}" AutomationProperties.Name="تحت الحد الأدنى بس" />
                                 <Button Content="طبّق" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
                                         Margin="0,0,8,0" Command="{Binding ApplyAdvancedCommand}"
                                         AutomationProperties.Name="تطبيق التصفية المتقدمة" />
