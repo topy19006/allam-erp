@@ -47,6 +47,12 @@ public sealed partial class ItemEditorViewModel : ObservableObject, AllamErp.Wpf
     [ObservableProperty] private string changeReason = string.Empty;
     [ObservableProperty] private bool isActive = true;
     [ObservableProperty] private string? message;
+    /// <summary>
+    /// اسم الحقل اللي سبب آخر رسالة خطأ — <see cref="Controls.ErrorFocus"/> بيرجّع التركيز عليه.
+    /// بيتحط عند كل فحص بيخص حقل بعينه، وبيتفضّى مع بداية كل حفظ.
+    /// </summary>
+    public string? ErrorFieldName { get; private set; }
+
     [ObservableProperty] private bool isBusy;
 
     /// <summary>الشاشة بتقفل لما الحفظ ينجح — النافذة بتسمع الحدث ده.</summary>
@@ -89,20 +95,28 @@ public sealed partial class ItemEditorViewModel : ObservableObject, AllamErp.Wpf
         if (IsBusy) return;
         IsBusy = true;
         Message = null;
+        ErrorFieldName = null;
         try
         {
             // السعر والتكلفة مش من عيلة «الفاضي = صفر»: التكلفة صفر بتغذّي تقارير التكلفة بأرقام غلط.
             if (!ArabicInput.TryRequiredNumber(SalePrice, out var sale))
             {
+                ErrorFieldName = "سعر البيع";
                 Message = string.IsNullOrWhiteSpace(SalePrice) ? "اكتب سعر البيع." : "سعر البيع مش رقم صحيح.";
                 return;
             }
 
             // حد الطلب: الفاضي هنا معناه «مفيش حد أدنى»، فصفر مقبول.
-            if (!ArabicInput.TryNumber(MinQty, out var min)) { Message = "حد الطلب مش رقم صحيح."; return; }
+            if (!ArabicInput.TryNumber(MinQty, out var min))
+            {
+                ErrorFieldName = "حد الطلب";
+                Message = "حد الطلب مش رقم صحيح.";
+                return;
+            }
 
             if (!ArabicInput.TryRequiredNumber(AvgCost, out var cost))
             {
+                ErrorFieldName = "متوسط التكلفة";
                 Message = string.IsNullOrWhiteSpace(AvgCost) ? "اكتب متوسط التكلفة." : "متوسط التكلفة مش رقم صحيح.";
                 return;
             }
