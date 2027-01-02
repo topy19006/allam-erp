@@ -44,6 +44,7 @@ internal static class Verifier
                 db.Open();
                 using (var ddl = db.CreateCommand())
                 {
+                    // raw-sql-ok: تعريف جدول مش قراءة — مفيش قسمة تتحط في DDL.
                     ddl.CommandText = """
                         CREATE TABLE Accounts (Id INTEGER PRIMARY KEY, Code TEXT NOT NULL);
                         CREATE TABLE JournalLines (Id INTEGER PRIMARY KEY, AccountId INTEGER NOT NULL, Debit INTEGER NOT NULL, Credit INTEGER NOT NULL);
@@ -67,6 +68,7 @@ internal static class Verifier
                     return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
                 }
 
+                // raw-sql-ok: القسمة على StorageFactor بتحصل في السطر اللي بعدي، بره نص الـSQL.
                 var raw = Scalar("""
                     SELECT COALESCE(SUM(l.Debit),0) - COALESCE(SUM(l.Credit),0) FROM JournalLines l
                     JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '1210'
