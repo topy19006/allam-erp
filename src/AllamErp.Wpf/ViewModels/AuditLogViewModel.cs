@@ -32,23 +32,16 @@ public sealed class AuditItem
         var label = AllamErp.Wpf.Formatting.EntityLabels.Of(row.EntityName);
         if (string.Equals(row.EntityName, "Screen", StringComparison.OrdinalIgnoreCase))
         {
-            // LogScreenAsync بيحفظ عنوان الشاشة العربي في القيمة الجديدة — نستعمله لو موجود
-            var title = (row.NewValue ?? string.Empty).Trim();
-            if (HasArabic(title)) return $"شاشة {title}";
+            // LogScreenAsync بيحفظ عنوان الشاشة العربي في «السبب» (مش في القيمة الجديدة) —
+            // كان بيقرا الحقل الغلط، فالعنوان ما كانش بيوصل والعمود كان بيقع على مفتاح التنقل
+            // الإنجليزي: «شاشة Dashboard» في سجل عربي.
+            var title = AllamErp.Application.Security.AuditActionLabels.CleanTitle(row.Reason);
+            if (title.Length > 0) return $"شاشة {title}";
         }
 
         return $"{label} {row.EntityId}".Trim();
     }
 
-    private static bool HasArabic(string text)
-    {
-        foreach (var c in text)
-        {
-            if (c >= '\u0600' && c <= '\u06FF') return true;
-        }
-
-        return false;
-    }
 
     /// <summary>نوع العملية للون الصف: إضافة / تعديل / حذف / غيرها (بند ١٩٤).</summary>
     public string ActionKind { get; }
