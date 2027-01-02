@@ -984,6 +984,23 @@ public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shel
         if (command?.CanExecute(null) == true) command.Execute(null);
     }
 
+    /// <summary>
+    /// Ctrl+N — «جديد في الشاشة الحالية». زر «+ جديد» في الشريط بيتقفل لما الشاشة مالهاش أمر إضافة
+    /// (وده صح: زر مقفول بيقول «مش هنا»)، لكن لوحة المفاتيح مش بتتقفل — الضغطة كانت بتسكت خالص
+    /// والمستخدم مايعرفش إذا كان البرنامج باظ ولا المفتاح مش شغال. هنا بنرد بتلميح بدل السكوت.
+    /// </summary>
+    [RelayCommand]
+    private void ShortcutAddNew()
+    {
+        if (!CanAddNew())
+        {
+            _ = ShowShortcutUnavailableAsync("الأمر ده مش متاح في الشاشة دي");
+            return;
+        }
+
+        AddNew();
+    }
+
     private bool CanAddNew()
     {
         if (CurrentView is not System.Windows.FrameworkElement element) return false;

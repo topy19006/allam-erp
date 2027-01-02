@@ -4,12 +4,12 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <!-- اختصارات: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+E تصدير PDF -->
+    <!-- اختصارات: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+Shift+E تصدير PDF (Ctrl+E محجوز للشل: مصروف سريع) -->
     <UserControl.InputBindings>
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="G" Modifiers="Control" Command="{Binding GenerateFilmsCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintFilmsCommand}" />
-        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportForPrintCommand}"
+        <KeyBinding Key="E" Modifiers="Control,Shift" Command="{Binding ExportForPrintCommand}"
                     CommandParameter="PDF" />
     </UserControl.InputBindings>
 
@@ -34,15 +34,7 @@
                             <Style TargetType="MenuItem">
                                 <!-- حلقة تركيز: القالب المخصص ده كان بيعتمد على إطار ويندوز المنقّط اللي مش بيتشاف على الغامق -->
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
-                                <Setter Property="Header" Value="{Binding Name}" />
-                                <Setter Property="ToolTip" Value="{Binding Path}" />
-                                <!-- صورة مصغّرة للتصميم جوه القائمة (بند ٤٩) — بتفضل فاضية لو الملف مش صورة -->
-                                <Setter Property="Icon">
-                                    <Setter.Value>
-                                        <Image Source="{Binding ThumbnailImage}" Width="24" Height="24"
-                                               Stretch="UniformToFill" />
-                                    </Setter.Value>
-                                </Setter>
+                                <Setter Property="Header" Value="{Binding}" />
                                 <Setter Property="Command"
                                         Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
                                 <Setter Property="CommandParameter" Value="{Binding}" />
@@ -51,7 +43,7 @@
                     </MenuItem>
                     <Separator />
                     <MenuItem Header="تصدير للطباعة (PDF)" Command="{Binding ExportForPrintCommand}"
-                              CommandParameter="PDF" InputGestureText="Ctrl+E" />
+                              CommandParameter="PDF" InputGestureText="Ctrl+Shift+E" />
                     <MenuItem Header="تصدير PNG" Command="{Binding ExportForPrintCommand}" CommandParameter="PNG" />
                     <MenuItem Header="تصدير TIFF" Command="{Binding ExportForPrintCommand}" CommandParameter="TIFF" />
                     <Separator />
@@ -261,31 +253,6 @@
                         <TextBlock Text="الكانفس هيعرض الفيلم المختار، وشريط الأفلام هيتعبّى بعد التوليد"
                                    Foreground="White" Opacity="0.45" FontSize="{StaticResource FontMd}"
                                    HorizontalAlignment="Center" Margin="0,6,0,0" />
-                        <!-- كروت الملفات الأخيرة بصور مصغّرة (المرجع بيعرض كروت مش سطور) -->
-                        <ItemsControl ItemsSource="{Binding RecentFiles}" Margin="0,12,0,0"
-                                      Visibility="{Binding HasRecentFiles, Converter={StaticResource BoolToVis}}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel HorizontalAlignment="Center" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource SecondaryButton}" Margin="4" Padding="4"
-                                            ToolTip="{Binding Path}"
-                                            Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}">
-                                        <StackPanel Width="96">
-                                            <Image Source="{Binding ThumbnailImage}" Height="64" Stretch="Uniform"
-                                                   Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVis}}" />
-                                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontLabel}"
-                                                       TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"
-                                                       Margin="0,4,0,0" />
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
                     </StackPanel>
                     <!-- اسم الملف موجود أصلاً في FileInfoLine تحت الكانفس — كان هنا سطر تاني
                          بيترسم فوقه بالظبط فالنصين كانوا بيتلخبطوا. -->
@@ -750,10 +717,8 @@
                                 <DockPanel Margin="0,4,0,0">
                                     <Button DockPanel.Dock="Left" Content="طباعة" FontSize="{StaticResource CaptionSize}" Height="20"
                                             Width="44" Padding="0"
-                                            ToolTip="طباعة اللوح ده لوحده — مش كل الأفلام"
                                             Style="{StaticResource SecondaryButton}"
-                                            Command="{Binding DataContext.PrintTileCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                            CommandParameter="{Binding}" />
+                                            Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                                     <TextBlock FontWeight="SemiBold" FontSize="{StaticResource FontBody}" TextTrimming="CharacterEllipsis">
                                         <Run Text="{Binding Name, Mode=OneWay}" />
                                         <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="{DynamicResource InfoBrush}" />

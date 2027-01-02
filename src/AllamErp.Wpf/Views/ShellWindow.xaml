@@ -13,7 +13,7 @@
         Background="{DynamicResource BackgroundBrush}">
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshScreenCommand}" />
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding AddNewCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ShortcutAddNewCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintScreenCommand}" />
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveScreenCommand}" />
         <KeyBinding Key="Escape" Command="{Binding BackCommand}" />
