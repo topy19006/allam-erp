@@ -2,6 +2,7 @@
         x:Class="AllamErp.Wpf.Views.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="علام تكستايل — تسجيل الدخول"
         Height="691" Width="1040"
         WindowStyle="None" ResizeMode="CanResize"
@@ -9,6 +10,17 @@
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
         Background="#D5D0C3">
+    <!--
+        WindowStyle="None" لوحده مع ResizeMode="CanResize" بيرجّع شريط ويندوز من تاني
+        (ويندوز بيعوّض الـframe عشان التحجيم يشتغل) — ده اتقاس: النافذة طلعت بشريطين.
+        WindowChrome هو الطريقة الصح: تحجيم وظل من غير شريط، والسحب عندنا إحنا.
+    -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
     <Window.Resources>
         <!-- ألوان صفحة الدخول: قبل أي ثيم، فمثبتة هنا عشان الشكل مايتغيّرش بين الفاتح والغامق. -->
         <SolidColorBrush x:Key="AuthInk" Color="#241F18" />
