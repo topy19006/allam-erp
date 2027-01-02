@@ -51,9 +51,11 @@ public static class StartupRegistration
                 key.DeleteValue(ValueName, false);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // فشل الكتابة في الريجستري مش سبب يكسر شاشة الإعدادات — الخيار بيرجع لحالته.
+            // مش catch فاضي: الفشل بيتسجّل عشان يبان لو حد شكا إن الخيار مش بيثبت.
+            AllamErp.Application.Services.Swallow.Note(ex, "startup:registry-autostart");
         }
     }
 }
