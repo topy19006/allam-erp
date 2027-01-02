@@ -509,7 +509,6 @@ public sealed partial class ProductionService
             var wageCost = wages.Where(w => departmentIds.Contains(w.OrderId)).Sum(w => w.Wage);
             var jobCost = departmentJobs.Sum(j => j.ActualCost);
             var wasteQty = departmentWaste.Sum(w => w.Qty);
-            var wasteCost = departmentWaste.Sum(w => w.CostValue);
 
             var minutes = timeEntries.Where(t => departmentIds.Contains(t.ProductionOrderId)).Sum(t => t.Minutes);
             var pieces = timeEntries.Where(t => departmentIds.Contains(t.ProductionOrderId)).Sum(t => t.QtyCompleted ?? 0);
@@ -521,7 +520,9 @@ public sealed partial class ProductionService
             var totalQty = departmentOrders.Sum(o => o.Qty);
             var delivered = departmentOrders.Sum(o => o.DeliveredQty);
             var late = departmentOrders.Count(o => o.DueDate < today && o.Status != "delivered" && o.Status != "cancelled");
-            var totalCost = RoundingPolicy.Money(materialCost + wageCost + wasteCost + jobCost);
+            // الهالك مابيدخلش التكلفة: الخامة اتصرفت واتحسبت في الصرف أصلاً، وقيمة الهالك مذكرة
+            // للعرض (WastePct) مش تكلفة تانية. نفس قاعدة تقرير الشاشة (DepartmentsAsync).
+            var totalCost = RoundingPolicy.Money(materialCost + wageCost + jobCost);
             var revenue = RoundingPolicy.Money(departmentOrders.Sum(o => o.SalePrice * o.Qty));
 
             // قاعدة الهامش واحدة في المشروع كله (MarginMath): تكلفة مش مسجّلة أو سعر لسه ما اتحددش
