@@ -115,13 +115,13 @@
 
             <Style x:Key="PromiseTitle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-                <Setter Property="FontSize" Value="16.5" />
+                <Setter Property="FontSize" Value="19" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
             </Style>
             <Style x:Key="PromiseLine" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-                <Setter Property="FontSize" Value="13.5" />
+                <Setter Property="FontSize" Value="15.5" />
                 <Setter Property="Foreground" Value="{StaticResource Faint}" />
                 <Setter Property="Margin" Value="0,5,0,0" />
                 <Setter Property="TextWrapping" Value="Wrap" />
@@ -245,9 +245,9 @@
                         </Border.Effect>
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
-                                <TextBlock Text="السيريال الجديد" FontSize="14" FontWeight="Medium" Foreground="{StaticResource Muted}"
+                                <TextBlock Text="السيريال الجديد" FontSize="16" FontWeight="Medium" Foreground="{StaticResource Muted}"
                                            HorizontalAlignment="Right" />
-                                <TextBlock Text="بتلاقيه في الرسالة اللي وصلك مننا" FontSize="12.5" Foreground="#7E766A"
+                                <TextBlock Text="بتلاقيه في الرسالة اللي وصلك مننا" FontSize="14" Foreground="#7E766A"
                                            HorizontalAlignment="Left" />
                             </Grid>
 
@@ -275,10 +275,10 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="بصمة الجهاز" FontSize="12.5" Foreground="#7E766A"
+                                    <TextBlock Grid.Column="0" Text="بصمة الجهاز" FontSize="15" Foreground="#7E766A"
                                                VerticalAlignment="Center" Margin="0,0,0,0" />
                                     <TextBox x:Name="MachineText" Grid.Column="1" IsReadOnly="True" BorderThickness="0"
-                                             Background="Transparent" Foreground="{StaticResource Ink}" FontSize="14.5"
+                                             Background="Transparent" Foreground="{StaticResource Ink}" FontSize="20"
                                              FontWeight="Medium" Margin="12,0" Padding="0" VerticalContentAlignment="Center"
                                              TextWrapping="Wrap" IsTabStop="True" AutomationProperties.Name="بصمة الجهاز"
                                              Style="{x:Null}" />
@@ -291,7 +291,7 @@
                                 <StackPanel HorizontalAlignment="Right">
                                     <Button x:Name="WhatsAppButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
                                             Content="ابعت بصمة الجهاز على واتساب" Click="OnWhatsAppClick" />
-                                    <TextBlock x:Name="ContactPhoneText" FontSize="12.5" Foreground="#7E766A" Margin="0,4,0,0" />
+                                    <TextBlock x:Name="ContactPhoneText" FontSize="15" Foreground="{StaticResource Muted}" Margin="0,5,0,0" />
                                 </StackPanel>
                                 <TextBlock x:Name="BusyText" Visibility="Collapsed" FontSize="13.5" Foreground="{StaticResource Muted}"
                                            HorizontalAlignment="Left" VerticalAlignment="Center" Text="بيتحقق من السيريال…" />
@@ -311,7 +311,7 @@
                                 Click="OnEmailClick" />
                     </StackPanel>
                     <Button x:Name="DetailsToggle" HorizontalAlignment="Left" VerticalAlignment="Center"
-                            Style="{StaticResource LinkButton}" Foreground="{StaticResource Muted}" FontSize="13.5"
+                            Style="{StaticResource LinkButton}" Foreground="{StaticResource Muted}" FontSize="15.5"
                             FontWeight="Medium" Click="OnToggleDetailsClick" Content="تفاصيل الاشتراك والجهاز  ⌄" />
                 </Grid>
             </Border>

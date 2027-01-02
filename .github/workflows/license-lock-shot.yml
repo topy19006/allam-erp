@@ -29,11 +29,13 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path lock-shot | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
-          & $snap --screen LicenseLock --width 1440 --height 900 --out lock-shot/license-lock.png 2>&1 | Tee-Object -FilePath lock-shot/capture.log | Out-Host
-          if (-not (Test-Path lock-shot/license-lock.png)) { throw 'لقطة شاشة القفل ما اتولدتش' }
+          & $snap --screen LicenseLock --width 1440 --height 900 --out lock-shot/license-lock-1440.png 2>&1 | Tee-Object -FilePath lock-shot/capture.log | Out-Host
+          & $snap --screen LicenseLock --width 1024 --height 768 --out lock-shot/license-lock-1024.png 2>&1 | Tee-Object -FilePath lock-shot/capture.log -Append | Out-Host
+          if (-not (Test-Path lock-shot/license-lock-1440.png)) { throw 'لقطة 1440 ما اتولدتش' }
+          if (-not (Test-Path lock-shot/license-lock-1024.png)) { throw 'لقطة 1024 ما اتولدتش' }
           Add-Type -AssemblyName System.Drawing
-          $img = [System.Drawing.Image]::FromFile((Resolve-Path lock-shot/license-lock.png))
-          Write-Host "captured $($img.Width)x$($img.Height) $((Get-Item lock-shot/license-lock.png).Length) bytes"
+          $img = [System.Drawing.Image]::FromFile((Resolve-Path lock-shot/license-lock-1440.png))
+          Write-Host "captured $($img.Width)x$($img.Height) $((Get-Item lock-shot/license-lock-1440.png).Length) bytes"
           $img.Dispose()
 
       - name: Upload the shot
