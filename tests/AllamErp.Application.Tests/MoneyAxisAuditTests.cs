@@ -142,6 +142,11 @@ public sealed class MoneyAxisAuditTests : IDisposable
         var customer = await SeedCustomerAsync(db, "FX-PB");
         var invoice = UsdInvoice(customer.Id, "INV-USD-PB", 100m, 50m, Today.AddDays(15));
         db.Invoices.Add(invoice);
+
+        // السند بيشاور على خزنة، والخزنة بتشاور على حساب — لازم الاتنين قبل الحفظ (مفاتيح أجنبية).
+        db.Accounts.Add(new Account { Code = "1110", Name = "خزينة", AccountType = "asset", NormalSide = "debit", IsActive = true });
+        var box = new CashBox { Code = "CASH-1", Name = "خزينة رئيسية", AccountCode = "1110" };
+        db.CashBoxes.Add(box);
         await db.SaveChangesAsync();
 
         // سند قبض بالدولار سدّد الفاتورة كلها: ١٠٠ دولار × ٥٠ = ٥٠٠٠ جنيه.
@@ -149,7 +154,7 @@ public sealed class MoneyAxisAuditTests : IDisposable
         {
             VoucherNumber = "RCV-USD-1",
             VoucherType = "receipt",
-            CashBoxId = 1,
+            CashBoxId = box.Id,
             PartyType = "customer",
             PartyId = customer.Id,
             Amount = 100m,
