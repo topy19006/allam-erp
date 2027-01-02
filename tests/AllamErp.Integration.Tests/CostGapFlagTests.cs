@@ -14,6 +14,7 @@ namespace AllamErp.Integration.Tests;
 /// إيراده كله بيتحسب «من غير تكلفة»، وصنف بتكلفة مسجلة مبيتحسبش عليه ولا جنيه.
 /// </summary>
 [Collection("sqlserver")]
+[Trait("db", "sqlserver")]
 public class CostGapFlagTests
 {
     private readonly SqlServerFixture _fixture;
