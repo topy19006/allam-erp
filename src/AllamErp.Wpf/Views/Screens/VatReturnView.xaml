@@ -22,7 +22,7 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="السنة" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <ComboBox Style="{StaticResource AppComboBox}" Width="140"
-                              ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
+                              ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" AutomationProperties.Name="السنة" />
                 </StackPanel>
             </Border>
 
