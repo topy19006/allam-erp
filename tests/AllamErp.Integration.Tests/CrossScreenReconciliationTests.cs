@@ -111,10 +111,19 @@ public class CrossScreenReconciliationTests
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= From && i.InvoiceDate <= To)
             .SumAsync(i => (decimal?)i.Total) ?? 0m;
 
-        screen.Should().Be(report, "شاشة المبيعات والتقرير الشهري لازم يقرأوا نفس المصدر — " +
-                                   Diff("شاشة المبيعات", screen, "التقرير الشهري", report));
-        screen.Should().Be(table, "مجموع الفواتير في الجدول لازم يساوي الإجمالي — " +
+        // الشاشة بتعرض **إجمالي المستندات بالضريبة**، والتقرير بيعرض **الإيراد بدون ضريبة**.
+        // دول تعريفين مختلفين مش رقمين لنفس الحاجة — فمقارنتهم ببعض سؤال مستحيل. كل واحد
+        // بيتقارن بمرجعه المستقل من القاعدة: الشاشة بجدول الفواتير، والتقرير بصافي الفواتير.
+        var netRows = await db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= From && i.InvoiceDate <= To)
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync();
+        var netSales = netRows.Sum(r => (r.Subtotal + r.AdditionAmount) * (r.FxRate <= 0m ? 1m : r.FxRate));
+
+        screen.Should().Be(table, "الشاشة بتعرض إجمالي المستندات بالضريبة — لازم تساوي مجموع Total في الجدول — " +
                                   Diff("شاشة المبيعات", screen, "جدول الفواتير", table));
+        report.Should().Be(netSales, "التقرير بيعرض الإيراد **بدون** ضريبة (Subtotal + AdditionAmount) — " +
+                                     Diff("التقرير الشهري", report, "صافي الفواتير", netSales));
     }
 
     [SkippableFact]
@@ -159,9 +168,23 @@ public class CrossScreenReconciliationTests
                 .Where(p => p.PaymentDate >= From && p.PaymentDate <= To)
                 .SumAsync(p => (decimal?)p.Amount) ?? 0m);
 
-        screen.Should().Be(750m, "التحصيل في الفترة لازم يكون ٥٠٠ + ٢٥٠ بس (الدفعة اللي بره الفترة مش منها)");
+        // المرجع المستقل: التحصيل = نقد دخل الفترة من **كل** مصادره. الأرقام الثابتة (٧٥٠)
+        // كانت من fixture مش معزول — القاعدة مشتركة بين سبع كلاسات، فأي صف من تست تاني
+        // في نفس الفترة بيغيّر المجموع. المرجع بيتحسب من القاعدة نفسها في كل تشغيل.
+        var voucherCollections = await (
+                from allocation in db.VoucherAllocations.AsNoTracking()
+                join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
+                where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
+                      && voucher.VoucherDate >= From && voucher.VoucherDate <= To
+                select new { allocation.Amount, voucher.FxRate })
+            .ToListAsync();
+        var voucherTotal = voucherCollections.Sum(v => v.FxRate <= 0m ? v.Amount : v.Amount * v.FxRate);
+        var independent = table + voucherTotal;
+
         screen.Should().Be(report, Diff("شاشة المبيعات (تحصيل)", screen, "التقرير الشهري (تحصيل)", report));
-        report.Should().Be(table, Diff("التقرير الشهري (تحصيل)", report, "جدول الدفعات", table));
+        screen.Should().Be(independent,
+            "التحصيل لازم يساوي مجموع الدفعات + دفعات الطباعة + سندات القبض في الفترة — " +
+            Diff("شاشة المبيعات (تحصيل)", screen, "المرجع من القاعدة", independent));
     }
 
     [SkippableFact]
