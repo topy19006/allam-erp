@@ -88,13 +88,11 @@ public sealed partial class DataIntegrityService
 
         var samples = new List<string>();
         var count = 0;
-        var impact = 0m;
 
         void Check(string label, string number, string? currency, decimal fxRate, decimal amount)
         {
             if (!AllamErp.Domain.Calculators.MoneySums.IsFxMissing(currency, fxRate)) return;
             count++;
-            impact += Math.Abs(amount);
             if (samples.Count < SampleSize) samples.Add($"{label} {number}: {Money(amount)} {currency} بدون سعر صرف");
         }
 
@@ -102,9 +100,12 @@ public sealed partial class DataIntegrityService
         foreach (var row in vouchers) Check("سند", row.VoucherNumber, row.CurrencyCode, row.FxRate, row.Amount);
         foreach (var row in bills) Check("فاتورة مورد", row.BillNumber, row.CurrencyCode, row.FxRate, row.Total);
 
+        // الأثر المالي صفر عن قصد: المبالغ بعملات مختلفة ومفيش سعر صرف نحول بيه —
+        // جمعها في خانة «ج.م» كان هيبقى نفس الغلط اللي الفحص بيحذر منه.
         return new IntegrityFinding("money.fxMissing", "warn", "مستند بعملة أجنبية بدون سعر صرف",
-            "المبلغ بيظهر ويتجمّع بعملته زي ما هو — الأرقام اللي بتشمله مش محوّلة للجنيه",
-            count, impact, samples);
+            "المبلغ بيتجمّع بعملته زي ما هو (مش بيتصفّر)، لكنه مش محوّل للجنيه — " +
+            "فكل رقم بيشمله في التقارير والأرصدة مش بالجنيه. الأثر المالي مش محسوب لنفس السبب.",
+            count, 0m, samples);
     }
 
     // ١) قيود غير متوازنة — الأثر = مجموع فرق المدين عن الدائن.
