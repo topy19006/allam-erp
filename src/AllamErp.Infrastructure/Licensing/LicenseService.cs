@@ -321,6 +321,7 @@ public sealed class LicenseService : ILicenseService
         TrialDaysLeft = null;
         TrialNotice = null;
         UpdateExpiryWarning(info.ExpiresAt);
+        await MarkTrialConsumedAsync(cancellationToken);
         return Result.Success(info);
     }
 
@@ -388,6 +389,7 @@ public sealed class LicenseService : ILicenseService
         TrialDaysLeft = null;
         TrialNotice = null;
         _gate.Set(null);
+        await MarkTrialConsumedAsync(cancellationToken);
         return Result.Success(info);
     }
 
@@ -522,6 +524,7 @@ public sealed class LicenseService : ILicenseService
         await _db.SaveChangesAsync(cancellationToken);
         _cached = info;
         _expiryReason = null;
+        await MarkTrialConsumedAsync(cancellationToken);
         return Result.Success();
     }
 
@@ -954,6 +957,26 @@ public sealed class LicenseService : ILicenseService
             // العلامة حماية إضافية مش شرط للعمل — فشل قراءتها أو كتابتها مايقفلش البرنامج.
             _clockReason = null;
         }
+    }
+
+    /// <summary>
+    /// بعد أي تفعيل ناجح: التجربة بتتعلّم «مستخدمة» في القاعدة وفي علامة الجهاز.
+    /// من غير كده، عميل مفعّل يمسح ملف الترخيص وقيمة الريجستري كان بيرجع «تثبيت جديد»
+    /// وياخد ١٤ يوم تجربة كاملة على نفس القاعدة.
+    /// </summary>
+    private async Task MarkTrialConsumedAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _store.SetTrialStart(DateTime.MinValue);
+        }
+        catch (Exception ex)
+        {
+            Swallow.Note(ex, "license.trial.mark.consumed");
+        }
+
+        await TryWriteSettingAsync(TrialStartKey,
+            DateTime.MinValue.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
     }
 
     /// <summary>الصف النصي القديم (قبل الترحيل) — بيتقرا مرة وبيتمسح.</summary>

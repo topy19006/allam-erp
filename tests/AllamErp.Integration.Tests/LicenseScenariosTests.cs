@@ -393,6 +393,25 @@ public sealed class LicenseScenariosTests : IDisposable
         (await Db.Customers.CountAsync()).Should().Be(1, "الكتابة لازم ترجع بعد إعادة التفعيل");
     }
 
+    // ===== ١٣) مسح ملفات الترخيص والعلامات بعد التفعيل مش بيرجّع تجربة =====
+
+    [Fact]
+    public async Task Scenario13_deleting_the_licence_files_and_markers_after_activation_does_not_grant_a_trial()
+    {
+        await ActivateAsync();
+
+        // عميل مفعّل مسح ملف الترخيص **وكمان** قيمة الريجستري (مش محتاج أدمن على HKCU).
+        Store.Delete();
+        _markers.Clear();
+
+        (await Service.GetStoredLicenseAsync()).Should().BeNull();
+        Service.TrialDaysLeft.Should().Be(0, "الجهاز اتفعّل قبل كده — مفيش تجربة ١٤ يوم جديدة");
+        Gate.BlockReason.Should().NotBeNull();
+
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
     // ===== ١٠) صف ترخيص بتوقيع مش سليم: يقفل الكتابة، مش يفتحها =====
 
     [Fact]
