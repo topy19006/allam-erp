@@ -145,6 +145,27 @@ public sealed class SettlementNumbersTests : IDisposable
     }
 
     [Fact]
+    public async Task Finalizing_twice_is_refused_and_says_when_the_settlement_was_done()
+    {
+        var (provider, scope, db) = BuildApp("twicefinal");
+        using var _p = provider;
+
+        var employee = Employee("E-21", "موظف مخالصة مكررة", 8000m, new DateOnly(2023, 1, 1));
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        var service = scope.ServiceProvider.GetRequiredService<SettlementService>();
+        var first = await service.FinalizeAsync(employee.Id, new DateOnly(2027, 1, 1), "استقالة");
+        first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
+
+        // زرار التنفيذ موجود في أكتر من شاشة — قيد تاني معناه فلوس متصرفة مرتين.
+        var second = await service.FinalizeAsync(employee.Id, new DateOnly(2027, 1, 2), "استقالة");
+        second.IsFailure.Should().BeTrue("الموظف اتعملت له مخالصة خلاص");
+        second.Error.Message.Should().Contain("01/01/2027",
+            "الرسالة بتقول تاريخ المخالصة القديمة عشان المحاسب يعرف يروح يعكسها");
+    }
+
+    [Fact]
     public async Task A_missing_hire_date_does_not_pay_the_maximum_award()
     {
         var (provider, scope, db) = BuildApp("nohire");

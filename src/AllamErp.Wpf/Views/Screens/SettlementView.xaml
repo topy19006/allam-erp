@@ -16,7 +16,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="تصفية الحساب — تنفيذ المخالصة" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="مستحقات وسلف متبقية وبدل إجازات وخصومات — بسند وتوقيع" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">

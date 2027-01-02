@@ -275,6 +275,14 @@ public sealed class SettlementService
             cancellationToken);
         if (employee is null) return Result.Failure(new Error("hr.employee", "الموظف غير موجود"));
 
+        // حارس التكرار: الموظف اللي اتعملت له مخالصة مابيتعملش له قيد تاني. القيد بيصرّف فلوس،
+        // وفيه زرار تنفيذ في أكتر من شاشة — فالحارس مكانه الخدمة، مش الشاشة. الرسالة بتقول تاريخ
+        // المخالصة القديمة، والتصحيح بيمشي على عكس القيد مش على قيد جديد.
+        if (employee.TerminationDate is DateOnly settledOn)
+            return Result.Failure(new Error("hr.settlement.already",
+                $"الموظف ده اتعملت له مخالصة بتاريخ {settledOn:dd/MM/yyyy} — مينفعش يتعمل قيد مخالصة تاني. " +
+                "لو محتاج تصحيح، اعكس قيد المخالصة الأول."));
+
         var settlement = await CalculateAsync(employeeId, date, cancellationToken);
         if (settlement is null) return Result.Failure(new Error("hr.employee", "الموظف غير موجود"));
 
