@@ -104,8 +104,18 @@ public class LicensePanelTests
             Environment.SetEnvironmentVariable("ALLAM_LICENSE_DEV", "1");
             try
             {
-                var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
+                var resolved = LicenseKeys.ResolvePublicKeyPem(directory);
+                var result = LicenseService.VerifyEnvelope(envelope, resolved, "TANTA-PC-001");
+#if DEBUG
+                LicenseKeys.DevKeyOverrideEnabled.Should().BeTrue("وضع المطوّر موجود في بناء التطوير");
                 result.IsSuccess.Should().BeTrue("وضع المطوّر بيفعّل قراءة مفتاح اللوحة");
+#else
+                // في Release البوابة بتتشال من الكومبايل: مفتاح جنب البرنامج أو في متغير بيئة
+                // مايصحّحش ترخيص — وإلا أي عميل يولّد مفتاحه ويوقّع لنفسه للأبد.
+                LicenseKeys.DevKeyOverrideEnabled.Should().BeFalse("بناء Release مش فيه وضع مطوّر");
+                resolved.Should().Be(LicenseKeys.PublicKeyPem, "Release بيتجاهل أي مفتاح جنب البرنامج");
+                result.IsSuccess.Should().BeFalse("مفتاح العميل مايصحّحش ترخيص في Release");
+#endif
             }
             finally
             {

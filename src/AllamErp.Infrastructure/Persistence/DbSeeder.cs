@@ -113,7 +113,13 @@ public sealed class DbSeeder
     /// </summary>
     private async Task SeedDemoDepartmentOrdersAsync(CancellationToken cancellationToken = default)
     {
+#if DEBUG
+        // بيانات الديمو بتتزرع في بناء التطوير بس. في Release السطر ده بيتشال من الكومبايل،
+        // فحتى لو حد حط ALLAM_DEMO_DATA=1 على جهاز عميل، مفيش أوامر وهمية هتتدخل في أرقامه.
         if (Environment.GetEnvironmentVariable("ALLAM_DEMO_DATA") != "1") return;
+#else
+        return;
+#endif
         if (await _db.Set<DtfOrder>().AnyAsync(cancellationToken)) return;
 
         var today = DateOnly.FromDateTime(_clock.UtcNow);

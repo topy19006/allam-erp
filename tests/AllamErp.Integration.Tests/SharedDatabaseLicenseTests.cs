@@ -15,7 +15,9 @@ namespace AllamErp.Integration.Tests;
 /// الترخيص على الجهاز (ملف مشفّر)، والقاعدة بتتعلّم بصمة أول جهاز فتحها — فجهاز تاني
 /// على نفس القاعدة لازم يبقى قراءة فقط لحد ما يتفعّل، والعدّاد عند السيرفر مايتحركش.
 /// </summary>
+// trait عشان فلتر build-test (db!=sqlserver) يستثنيه، ويتشغّل في job الـSQL Server بس.
 [Collection("sqlserver")]
+[Trait("db", "sqlserver")]
 public sealed class SharedDatabaseLicenseTests : IDisposable
 {
     private readonly SqlServerFixture _fixture;
@@ -23,6 +25,11 @@ public sealed class SharedDatabaseLicenseTests : IDisposable
     private readonly FakeCloud _cloud = new();
     private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private readonly List<string> _recordFiles = new();
+
+    /// <summary>على CI السكيب ممنوع: إما يعدّي أو يفشل.</summary>
+    private static bool IsCi =>
+        Environment.GetEnvironmentVariable("CI") is not null ||
+        Environment.GetEnvironmentVariable("TF_BUILD") is not null;
 
     public SharedDatabaseLicenseTests(SqlServerFixture fixture) => _fixture = fixture;
 
@@ -54,7 +61,14 @@ public sealed class SharedDatabaseLicenseTests : IDisposable
     [SkippableFact]
     public async Task A_second_device_on_the_shared_database_is_read_only_and_the_device_counter_does_not_move()
     {
-        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
+        if (_fixture.UnavailableReason is not null)
+        {
+            // محليًا: يتسكى (مفيش SQL Server على الجهاز). على CI: يفشل.
+            // تست بيتسكى في ران الـCI على طول = تست مش موجود، والـgate بتمسك اللي بيسكبه.
+            Assert.False(IsCi,
+                $"SQL Server مش متاح في CI، والتست ده مش هيتشغل: {_fixture.UnavailableReason}");
+            Skip.If(true, _fixture.UnavailableReason);
+        }
 
         // ===== الجهاز الأول: بيفعّل بسيريال ويكتب =====
         var first = Device();
