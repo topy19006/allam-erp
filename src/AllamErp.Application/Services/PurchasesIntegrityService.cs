@@ -147,9 +147,9 @@ public sealed partial class PurchasesIntegrityService
             }
         }
 
-        return new PurchaseIntegrityReport(orders.Count, ordersMismatched, Math.Round(ordersDifference, 2),
-            bills.Count, billsMismatched, Math.Round(billsDifference, 2),
-            returns.Count, returnsMismatched, Math.Round(returnsExcess, 2), issues);
+        return new PurchaseIntegrityReport(orders.Count, ordersMismatched, RoundingPolicy.Round(ordersDifference, 2),
+            bills.Count, billsMismatched, RoundingPolicy.Round(billsDifference, 2),
+            returns.Count, returnsMismatched, RoundingPolicy.Round(returnsExcess, 2), issues);
     }
 
     /// <summary>

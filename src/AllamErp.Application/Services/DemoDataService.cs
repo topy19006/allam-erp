@@ -202,7 +202,7 @@ public sealed class DemoDataService
                 Qty = qty,
                 SalePrice = salePrice,
                 EstimatedCost = estimated,
-                ActualCost = Math.Round(estimated * (0.9m + (decimal)random.NextDouble() * 0.3m), 2),
+                ActualCost = RoundingPolicy.Round(estimated * (0.9m + (decimal)random.NextDouble() * 0.3m), 2),
                 TargetMarginPct = 20m,
                 CreatedAt = _clock.UtcNow
             };
@@ -262,8 +262,8 @@ public sealed class DemoDataService
 
             // التكلفة من بنودها: خامات + أجور التشغيل من السجلات، والمجاميع بتتجمّع من البنود —
             // نفس اللي بيحصل في ProductionService.cs:240.
-            var materialEstimated = Math.Round(estimated * 0.8m, 2);
-            var materialActual = Math.Round(materialEstimated * (0.95m + (decimal)random.NextDouble() * 0.1m), 2);
+            var materialEstimated = RoundingPolicy.Round(estimated * 0.8m, 2);
+            var materialActual = RoundingPolicy.Round(materialEstimated * (0.95m + (decimal)random.NextDouble() * 0.1m), 2);
             order.CostLines.Add(new OrderCostLine
             {
                 Category = "material", Description = "خامات", Qty = qty,
