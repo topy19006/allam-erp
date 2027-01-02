@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using AllamErp.Domain.Common;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Formatting;
@@ -152,7 +153,7 @@ public sealed partial class PrintingViewModel : ObservableObject
             var actual = actualCosts.TryGetValue(row.Id, out var jobCost) ? jobCost : null;
             var actualPerPiece = actual is null || row.QtyRequired <= 0
                 ? 0m
-                : Math.Round(actual.Total / row.QtyRequired, 2);
+                : RoundingPolicy.Round(actual.Total / row.QtyRequired, 2);
             var hasActual = actual is not null && actualPerPiece > 0m
                             && (actual.MaterialsActual || actual.LaborRecorded);
 
