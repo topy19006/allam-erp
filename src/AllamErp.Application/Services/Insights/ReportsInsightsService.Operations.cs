@@ -110,12 +110,13 @@ public sealed partial class ReportsInsightsService
 
             var total = material + labour + printing + wasteCost;
             var delivered = deliveredByOrder.TryGetValue(order.Id, out var deliveredValue) ? deliveredValue : 0;
-            var denominator = delivered > 0 ? delivered : order.Qty;
-            var perPiece = denominator > 0 ? RoundingPolicy.Money(total / denominator) : 0m;
+            // «فعلي/قطعة» على المسلَّم بس. مفيش تسليم ⇒ مجهول: القسمة على المطلوب كانت بتعرض
+            // تنبؤ («لو سلّمت كله») كأنه تكلفة فعلية، جنب عمود بيقول «المسلّم = 0».
+            decimal? perPiece = delivered > 0 ? RoundingPolicy.Money(total / delivered) : null;
             var estimated = order.Qty > 0 ? RoundingPolicy.Money(order.EstimatedCost / order.Qty) : 0m;
-            var margin = order.SalePrice > 0m
-                ? RoundingPolicy.Percent((order.SalePrice - perPiece) / order.SalePrice * 100m)
-                : 0m;
+            decimal? margin = perPiece is decimal perPieceValue && order.SalePrice > 0m
+                ? RoundingPolicy.Percent((order.SalePrice - perPieceValue) / order.SalePrice * 100m)
+                : null;
 
             var incomplete = orderJobs.Any(j => jobCosts.TryGetValue(j.Id, out var jc)
                                                && (!jc.MaterialsActual || !jc.LaborRecorded));
@@ -165,17 +166,18 @@ public sealed partial class ReportsInsightsService
                 var wasteCost = SumOf(DtfCostCategory.Waste);
 
                 var total = material + labour + directExpenses + wasteCost;
-                var produced = order.QtyProduced > 0 ? order.QtyProduced : order.QtyRequired;
-                var perPiece = produced > 0 ? RoundingPolicy.Money(total / produced) : 0m;
+                // نفس قاعدة أمر الإنتاج: على **المنتَج** بس، ومفيش إنتاج ⇒ مجهول.
+                var produced = order.QtyProduced;
+                decimal? perPiece = produced > 0 ? RoundingPolicy.Money(total / produced) : null;
                 var estimated = order.QtyRequired > 0
                     ? RoundingPolicy.Money(order.EstimatedCostTotal / order.QtyRequired)
                     : 0m;
-                var salePerPiece = produced > 0
+                decimal? salePerPiece = produced > 0
                     ? RoundingPolicy.Money(order.SellingPriceTotal / produced)
-                    : 0m;
-                var margin = salePerPiece > 0m
-                    ? RoundingPolicy.Percent((salePerPiece - perPiece) / salePerPiece * 100m)
-                    : 0m;
+                    : null;
+                decimal? margin = salePerPiece is decimal saleValue and > 0m && perPiece is decimal dtfPerPiece
+                    ? RoundingPolicy.Percent((saleValue - dtfPerPiece) / saleValue * 100m)
+                    : null;
 
                 // من غير سند صرف فعلي، رقم المواد تقديري — والصف لازم يقول كده.
                 var incomplete = actualMaterials == 0m;

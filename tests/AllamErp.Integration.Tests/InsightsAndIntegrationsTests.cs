@@ -277,6 +277,64 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Per_piece_cost_is_unknown_until_something_is_delivered()
+    {
+        var db = await SeedAsync();
+        var customer = new Customer { Code = "C-NODLV", Name = "عميل بلا تسليم" };
+        var item = new Item { Sku = "INK-ND", Name = "حبر بلا تسليم", AvgCost = 1m, BaseUnit = "كجم" };
+        db.Customers.Add(customer);
+        db.Items.Add(item);
+        await db.SaveChangesAsync();
+
+        // نفس حالة الشاشة: تكلفة خامات مسجّلة 33,660 على أمر مطلوبه 4,700 ومفيش تسليم.
+        var order = new ProductionOrder
+        {
+            OrderNumber = "OP-NODLV", CustomerId = customer.Id, OrderDate = _today.AddDays(-2),
+            DueDate = _today.AddDays(5), Qty = 4700, EstimatedCost = 47000m, SalePrice = 10m, Status = "in_progress"
+        };
+        db.ProductionOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        var issue = new MaterialIssue
+        {
+            IssueNumber = "MI-ND", ProductionOrderId = order.Id, IssueDate = _today.AddDays(-2), Status = "posted"
+        };
+        db.MaterialIssues.Add(issue);
+        await db.SaveChangesAsync();
+        db.MaterialIssueLines.Add(new MaterialIssueLine
+        {
+            IssueId = issue.Id, ItemId = item.Id, Qty = 33660m, UnitCost = 1m, TotalCost = 33660m
+        });
+        await db.SaveChangesAsync();
+
+        var report = await Insights().OrderActualCostAsync(_today.AddDays(-10), _today);
+        var row = report.Rows.Single(r => r.OrderNumber == "OP-NODLV");
+
+        // التكلفة نفسها مسجّلة وبتتعرض — اللي مجهول هو حصّة القطعة.
+        row.ActualTotal.Should().Be(33660m);
+        row.DeliveredQty.Should().Be(0);
+
+        row.ActualPerPiece.Should().BeNull(
+            "مفيش قطعة مسلَّمة نتقسم عليها — 33,660 ÷ 4,700 = 7.16 ده تنبؤ مش تكلفة فعلية");
+        row.VariancePct.Should().BeNull("الفرق بين مجهول وتقدير مش نسبة");
+        row.MarginPct.Should().BeNull("هامش على تكلفة مجهولة مش رقم");
+        report.AvgPerPiece.Should().BeNull("الـKPI بنفس القاعدة: Σ التكلفة ÷ Σ المسلَّم");
+
+        // ولما يسلّم، الرقم بيظهر على المسلَّم بالظبط.
+        db.DeliveryNotes.Add(new DeliveryNote
+        {
+            DeliveryNumber = "DN-ND", ProductionOrderId = order.Id, DeliveryDate = _today, Qty = 3366
+        });
+        await db.SaveChangesAsync();
+
+        var after = (await Insights().OrderActualCostAsync(_today.AddDays(-10), _today))
+            .Rows.Single(r => r.OrderNumber == "OP-NODLV");
+        after.ActualPerPiece.Should().Be(10m, "33,660 ÷ 3,366 مسلَّمة");
+        after.VariancePct.Should().Be(0m, "10 مقابل تقدير 10 — الفرق صفر فعلاً مش مجهول");
+        after.MarginPct.Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Order_actual_cost_includes_dtf_orders_from_their_own_cost_lines()
     {
         var db = await SeedAsync();
@@ -337,7 +395,8 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
 
         var estimateRow = report.Rows.Should().ContainSingle(r => r.OrderNumber == "DTF-EST").Subject;
         estimateRow.MaterialCost.Should().Be(500m);
-        estimateRow.ActualPerPiece.Should().Be(10m);
+        // كان 10 (500 ÷ 50 مطلوب) — ده تنبؤ مش تكلفة فعلية: الأمر ده QtyProduced = 0.
+        estimateRow.ActualPerPiece.Should().BeNull("مفيش إنتاج مسجّل، فمفيش قطعة نتقسم عليها");
         estimateRow.CostIncomplete.Should().BeTrue("الخامات تقديرية لأن مفيش سند صرف");
 
         report.Rows.Should().NotContain(r => r.OrderNumber == "DTF-DRAFT");
