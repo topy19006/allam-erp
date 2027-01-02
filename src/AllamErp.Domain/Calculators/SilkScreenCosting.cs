@@ -30,7 +30,7 @@ public sealed record SilkScreenProfitability(
     decimal TotalRevenue,
     decimal NetProfit,
     decimal ProfitPerPiece,
-    decimal ProfitMarginPercent,
+    decimal? ProfitMarginPercent,
     bool IsLoss,
     bool IsLowMargin,
     decimal BreakEvenPrice,
@@ -112,15 +112,12 @@ public static class SilkScreenCosting
         var netProfit = hasPrice ? Round2(revenue - totalJobCost) : 0m;
         var profitPerPiece = hasPrice ? Round2(price - unitCost) : 0m;
 
-        // 9. الهامش
-        var margin = !hasPrice
-            ? 0m
-            : revenue > 0m
-                ? Round2(netProfit / revenue * 100m)
-                : netProfit < 0m ? -100m : 0m;
+        // 9. الهامش — «مفيش سعر بيع» معناها مش متسعّر، مش هامش ٠٪.
+        var margin = MarginMath.MarginPct(revenue, totalJobCost,
+            costRecorded: totalJobCost > 0m, revenueKnown: hasPrice);
 
         var isLoss = hasPrice && netProfit < 0m;
-        var isLowMargin = hasPrice && !isLoss && margin < LowMarginThresholdPct;
+        var isLowMargin = hasPrice && !isLoss && margin is { } marginValue && marginValue < LowMarginThresholdPct;
 
         // 10. نقطة التعادل ومستشار التسعير (٢٠/٣٠/٤٠/٥٠٪)
         var breakEven = unitCost;
@@ -140,7 +137,7 @@ public static class SilkScreenCosting
 
 /// <summary>حسابات الأمر المحفوظ والتحصيل — منقولة من queries.rs.</summary>
 public sealed record SavedPrintingJobFigures(
-    int EffectiveQty, decimal TotalCost, decimal TotalDue, decimal GrossProfit, decimal ProfitMargin,
+    int EffectiveQty, decimal TotalCost, decimal TotalDue, decimal GrossProfit, decimal? ProfitMargin,
     decimal TotalPaid, decimal RemainingBalance, decimal CreditBalance, string PaymentStatus, bool IsSettled);
 
 public static class PrintingJobAccounting
@@ -160,7 +157,7 @@ public static class PrintingJobAccounting
         var totalCost = Round2(costPerPiece * effective);
         var totalDue = Round2(sellingPricePerPiece * effective);
         var grossProfit = Round2(totalDue - totalCost);
-        var margin = totalDue > 0m ? Math.Round(grossProfit / totalDue * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+        var margin = MarginMath.MarginPct(totalDue, totalCost, costRecorded: totalCost > 0m);
 
         var paid = Round2(totalPaid);
         var remaining = Math.Max(0m, Round2(totalDue - paid));

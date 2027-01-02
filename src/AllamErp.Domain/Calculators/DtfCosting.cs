@@ -107,7 +107,7 @@ public sealed record DtfCostResult(
     decimal PressMinutes,
     decimal Revenue,
     decimal Profit,
-    decimal MarginPct,
+    decimal? MarginPct,
     bool IsLoss,
     bool IsLowMargin,
     decimal PricePerTransfer,
@@ -287,10 +287,8 @@ public static class DtfCosting
 
         var revenue = Round(input.SellingPriceTotal);
         var profit = Round(revenue - totalCost);
-        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة (‎-١٠٠٪) زي باقي الأقسام، مش «هامش ٠٪».
-        var marginPct = revenue > 0m
-            ? Round((revenue - totalCost) / revenue * 100m, 2)
-            : totalCost > 0m ? -100m : 0m;
+        // تكلفة مش مسجّلة = هامش مش معروف (null)، مش ١٠٠٪. وإيراد صفر مع تكلفة = خسارة كاملة.
+        var marginPct = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
 
         var pricePerTransfer = Round(revenue / input.TotalTransfers);
         var variablePerTransfer = Round(variableCost / input.TotalTransfers);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -29,7 +30,7 @@ public sealed record LostSalesResult(decimal RejectedValue, decimal CancelledInv
 /// و<see cref="CostIncomplete"/> = بعض السطور بس بتكلفة مسجّلة. الأول بيتعرض «—» والتاني رقم + تحذير.
 /// </summary>
 public sealed record CustomerProfitRow(int CustomerId, string Code, string Name, decimal Revenue, decimal Returns,
-    decimal Cost, decimal Profit, decimal MarginPct, int InvoiceCount,
+    decimal Cost, decimal Profit, decimal? MarginPct, int InvoiceCount,
     bool CostMissing = false, bool CostIncomplete = false);
 
 /// <summary>
@@ -303,7 +304,7 @@ public sealed partial class SalesService
             var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
             var net = RoundingPolicy.Money(customerRevenue - returned);
             var profit = RoundingPolicy.Money(net - cost);
-            var margin = net > 0m ? RoundingPolicy.Percent(profit / net * 100m) : 0m;
+            var margin = MarginMath.MarginPct(net, cost, costRecorded: cost > 0m);
 
             var uncosted = uncostedLines.TryGetValue(group.Key.Id, out var missing) ? missing : 0;
             var costed = costedLines.TryGetValue(group.Key.Id, out var priced) ? priced : 0;

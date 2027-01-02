@@ -212,8 +212,7 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
             rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Mode, OperationModes.TitleAr(order.Mode), order.Qty, order.SalePrice,
-                revenue, cost, profit, !costMissing && revenue > 0m
-                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, MarginMath.MarginPct(revenue, cost, costRecorded: !costMissing),
                 order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
                 materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : basis,
                 QtyBilled: billedQty, CostMissing: costMissing));
@@ -286,8 +285,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
             rows.Add(new DepartmentOrderRow(job.Id, "job", job.JobNumber,
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—",
                 job.Mode, OperationModes.TitleAr(job.Mode), job.QtyRequired, job.SalePricePerPiece,
-                revenue, cost, profit, !costMissing && revenue > 0m
-                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, MarginMath.MarginPct(revenue, cost, costRecorded: !costMissing),
                 job.Status, null, job.MachineOwned, job.WastePercent,
                 materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : "actual",
                 QtyBilled: billedQty, CostMissing: costMissing));
@@ -380,8 +378,7 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Mode, OperationModes.TitleAr(order.Mode), order.QtyRequired,
                 order.QtyRequired > 0 ? RoundingPolicy.Money(revenue / order.QtyRequired) : 0m,
-                revenue, cost, profit, !costMissing && revenue > 0m
-                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, MarginMath.MarginPct(revenue, cost, costRecorded: !costMissing),
                 DtfStatus.Label(order.Status), order.DueDate, order.MachineOwned, order.WastePercent,
                 RoundingPolicy.Money(materials), RoundingPolicy.Money(labour), RoundingPolicy.Money(waste),
                 RoundingPolicy.Money(machine),
@@ -429,7 +426,7 @@ public sealed class SublimationOrderSource : DepartmentOrderSourceBase
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.Mode, o.FabricMetres, o.RollWidthCm,
                 o.FabricIsCustomerOwned, o.SalePricePerMetre, o.Status, o.DueDate, o.MachineOwned,
-                o.WastePercent, o.Revenue, o.TotalCost, o.Profit, o.MarginPct,
+                o.WastePercent, o.Revenue, o.TotalCost, o.Profit,
                 o.MaterialsCost, o.LabourCost, o.WasteCost, o.ExpensesCost
             })
             .ToListAsync(cancellationToken);
@@ -444,9 +441,7 @@ public sealed class SublimationOrderSource : DepartmentOrderSourceBase
             var cost = RoundingPolicy.Money(order.TotalCost);
             var costMissing = revenue > 0m && cost == 0m;
             var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
-            var margin = !costMissing && revenue > 0m
-                ? RoundingPolicy.Percent(profit / revenue * 100m)
-                : 0m;
+            var margin = MarginMath.MarginPct(revenue, cost, costRecorded: !costMissing);
 
             rows.Add(new DepartmentOrderRow(order.Id, "sub", order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",

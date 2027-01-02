@@ -51,7 +51,7 @@ public sealed record DtfOrderRow(
     decimal SellingPriceTotal,
     decimal EstimatedCostTotal,
     decimal CostPerPiece,
-    decimal MarginPct,
+    decimal? MarginPct,
     DateOnly? DueDate,
     bool IsLate,
     string QualityLabel,
@@ -214,7 +214,9 @@ public sealed partial class DtfService
             SellingPriceTotal = preview.Cost.Revenue,
             EstimatedCostTotal = preview.Cost.TotalCost,
             CostPerPiece = preview.Cost.CostPerTransfer,
-            MarginPct = preview.Cost.MarginPct,
+            // العمود المخزّن تاريخي وبيفضل زي ما هو (هامش ١٠٠٪ لما التكلفة مش مسجّلة) —
+            // القراء بيستخدموا MarginMath على التكلفة الفعلية، مش الرقم ده.
+            MarginPct = preview.Cost.MarginPct ?? (preview.Cost.Revenue > 0m ? 100m : 0m),
             FilmLengthM = preview.Nesting.TotalFilmLengthM,
             FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2,
             PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2,
@@ -545,7 +547,8 @@ public sealed partial class DtfService
         order.SellingPriceTotal = preview.Cost.Revenue;
         order.EstimatedCostTotal = preview.Cost.TotalCost;
         order.CostPerPiece = preview.Cost.CostPerTransfer;
-        order.MarginPct = preview.Cost.MarginPct;
+        // العمود المخزّن تاريخي — القراء بيستخدموا MarginMath.
+        order.MarginPct = preview.Cost.MarginPct ?? (preview.Cost.Revenue > 0m ? 100m : 0m);
         order.FilmLengthM = preview.Nesting.TotalFilmLengthM;
         order.FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2;
         order.PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2;
@@ -868,7 +871,9 @@ public sealed partial class DtfService
             OperationModes.TitleAr(order.Mode), order.Stage, DtfStage.Label(order.Stage),
             order.Status, DtfStatus.Label(order.Status), order.QtyRequired, order.QtyProduced,
             order.DefectQty, order.SellingPriceTotal, order.EstimatedCostTotal, order.CostPerPiece,
-            order.MarginPct, order.DueDate, late, DtfQualityMode.Label(order.QualityMode),
+            MarginMath.MarginPct(order.SellingPriceTotal, order.EstimatedCostTotal,
+                costRecorded: order.EstimatedCostTotal > 0m),
+            order.DueDate, late, DtfQualityMode.Label(order.QualityMode),
             order.MachineOwned, order.Designs.Count, order.FilmLengthM);
     }
 }

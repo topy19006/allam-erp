@@ -154,7 +154,7 @@ public sealed class BaselineBuilder
         {
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Revenue), Money(r.Materials),
             Money(r.Labor), Money(r.Waste), Money(r.Cost), Money(r.Profit),
-            r.MarginPct.ToString("0.0", Culture) + "٪", Money(r.ProfitPerPiece)
+            r.MarginPct is { } margin ? margin.ToString("0.0", Culture) + "٪" : "—", Money(r.ProfitPerPiece)
         }).ToList();
 
         return new[]

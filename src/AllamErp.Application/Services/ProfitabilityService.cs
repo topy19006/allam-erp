@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
-    decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal MarginPct,
+    decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal? MarginPct,
     string CostBasis = "actual");
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
@@ -72,7 +72,8 @@ public sealed class ProfitabilityService
             ? order.ActualCost
             : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        // تكلفة مش مسجّلة (صفر) = هامش مش معروف، مش ١٠٠٪.
+        var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
             totalCost, profit, margin, sewing.Basis);
@@ -216,7 +217,7 @@ public sealed class ProfitabilityService
                 ? order.ActualCost
                 : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
             var orderProfit = RoundingPolicy.Money(revenue - totalCost);
-            var margin = revenue > 0m ? RoundingPolicy.Percent(orderProfit / revenue * 100m) : 0m;
+            var margin = MarginMath.MarginPct(revenue, totalCost, costRecorded: totalCost > 0m);
 
             orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
                 linkedPrintingCost, totalCost, orderProfit, margin, basis));
