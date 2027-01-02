@@ -30,8 +30,13 @@ public sealed partial class InventoryService
     public async Task<IReadOnlyList<CountSheetRow>> BuildCountSheetAsync(int warehouseId, bool blind,
         CancellationToken cancellationToken = default)
     {
+        // شيت الجرد بيخص **مخزن واحد**: الأصناف اللي ليها صف رصيد في المخزن ده بس.
+        // قبل كده كان بيجيب كل الأصناف النشطة (١٧ صنف) بينما المخزن فيه ٣ — فالكارت بيقول
+        // ١٧ والقايمة فيها أصناف مخازن تانية (DTF في مخزن خياطة)، والفروق بتتحسب على أصناف
+        // مش موجودة. الصنف اللي ملهوش صف رصيد في المخزن ده مش من شغله أصلًا.
         var items = await _db.Items.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.IsActive)
+            .Where(i => !i.IsDeleted && i.IsActive
+                        && _db.StockBalances.Any(b => b.ItemId == i.Id && b.WarehouseId == warehouseId))
             .OrderBy(i => i.Sku)
             .Select(i => new { i.Id, i.Sku, i.Name, i.BaseUnit, i.AvgCost })
             .ToListAsync(cancellationToken);

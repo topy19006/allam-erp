@@ -169,7 +169,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="السعر الفعلي" Width="Auto" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"
+                                                Binding="{Binding Price, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="رقم الشحنة" Width="Auto" MinWidth="130" IsReadOnly="False"
                                                 Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}" />
