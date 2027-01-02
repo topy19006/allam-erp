@@ -4,6 +4,7 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -361,6 +362,112 @@ try
     Check("٢٤) الإيراد في قائمة الدخل (2,400 + 24,000)", 26400m, inc2.RevenueTotal);
     var tb2 = await accounting.TrialBalanceAsync(yearStart, day);
     Check("٢٤) ميزان المراجعة مدين = دائن", tb2.Sum(r => r.Debit), tb2.Sum(r => r.Credit));
+
+    // ── ٢٥) سلسلة DTF: أمر → استهلاك خامات → تكلفة → مراحل → تسليم → فاتورة → تحصيل → قيد ──
+    var dtf = sp.GetRequiredService<DtfService>();
+    await dtf.EnsureMasterDataAsync();
+    var dtfPrinters = await dtf.ListPrintersAsync();
+    var dtfPresses = await dtf.ListPressProfilesAsync();
+    var dtfOrderId = await dtf.CreateAsync(new DtfOrderRequest(
+        CustomerId: customerId, JobName: "تيشيرتات DTF", ProductionOrderId: null,
+        Mode: OperationModes.DefaultFor(Departments.Dtf), MachineOwned: true, WastePercent: 5m,
+        PrinterId: dtfPrinters.FirstOrDefault()?.Id, PressProfileId: dtfPresses.FirstOrDefault()?.Id,
+        QualityMode: "standard", WhiteInkMode: false, WhiteCoveragePct: null, IncludePressing: true,
+        QtyRequired: 100, SellingPriceTotal: 2500m, DueDate: day.AddDays(7), Notes: null,
+        Designs: new[] { new DtfDesignRequest("شعار صدر", 10m, 10m, 100, false, true) },
+        ApproveImmediately: true, OrderDate: day));
+    Check("٢٥) إنشاء أمر DTF (100 قطعة · 2,500)", ">0", (decimal)dtfOrderId);
+
+    // الصرف بيروح على مخزن قسم DTF — فلازم رصيد فيه، مش في مخزن الطباعة.
+    var dtfWarehouse = await db.Warehouses.FirstOrDefaultAsync(w => !w.IsDeleted && w.Kind == WarehouseKinds.Dtf);
+    if (dtfWarehouse is null) throw new StopCycle("٢٥) مخزن DTF", "مخزن قسم DTF مش موجود");
+    var poDtf = await inventory.CreatePurchaseOrderAsync(supplier.Id, day, day.AddDays(7), null, null, "confirmed",
+        new[] { (itemId, 20m, 80m, 14m) });
+    Guard("٢٥) أمر شراء خام DTF 20 × 80", poDtf.IsSuccess, poDtf.IsSuccess ? null : poDtf.Error.Message);
+    var recDtf = await inventory.ReceiveAgainstPoAsync(poDtf.Value.Id, dtfWarehouse.Id, day, 0m,
+        new[] { new PoReceiptLineRequest(poDtf.Value.Lines.First().Id, 20m, 20m, 0m, 80m) });
+    Guard("٢٥) استلام 20 في مخزن DTF", recDtf.IsSuccess, recDtf.IsSuccess ? null : recDtf.Error.Message);
+
+    var dtfIssue = await dtf.IssueMaterialsAsync(dtfOrderId, new[] { (itemId, 5m) }, day);
+    Guard("٢٥) صرف خامات DTF (5 × 80)", dtfIssue.IsSuccess, dtfIssue.IsSuccess ? null : dtfIssue.Error.Message);
+    Check("٢٥) تكلفة سند صرف DTF (5 × 80)", 400m, dtfIssue.Value);
+
+    foreach (var stage in new[] { DtfStage.FilmPrinted, DtfStage.PowderCured, DtfStage.Pressed })
+    {
+        var moved = await dtf.AdvanceStageAsync(dtfOrderId, 100, 0, employeeId: pieceWorker.Id,
+            pieceRate: 0.5m, minutesWorked: 60);
+        Check("٢٥) مرحلة DTF: " + DtfStage.Label(stage), stage, moved);
+    }
+
+    var dtfOrder = await db.DtfOrders.AsNoTracking().FirstAsync(o => o.Id == dtfOrderId);
+    Check("٢٥) إجمالي بيع أمر DTF", 2500m, dtfOrder.SellingPriceTotal);
+    Check("٢٥) DTF رابح (البيع أكبر من التكلفة التقديرية)", ">0",
+        RoundingPolicy.Money(dtfOrder.SellingPriceTotal - dtfOrder.EstimatedCostTotal));
+    Console.WriteLine("DTF: تكلفة تقديرية=" + dtfOrder.EstimatedCostTotal.ToString("N2", inv)
+        + " · تكلفة القطعة=" + dtfOrder.CostPerPiece.ToString("N2", inv)
+        + " · فيلم=" + dtfOrder.FilmLengthM.ToString("N2", inv) + "م · رص=" + dtfOrder.SheetsCount);
+
+    var dtfDelivered = await dtf.MarkDeliveredAsync(dtfOrderId);
+    Guard("٢٥) تسليم أمر DTF", dtfDelivered.IsSuccess, dtfDelivered.IsSuccess ? null : dtfDelivered.Error.Message);
+
+    var dtfEntriesBefore = await db.JournalEntries.CountAsync();
+    var dtfInvoice = await sales.CreateInvoiceFromDtfAsync(dtfOrderId, day);
+    Guard("٢٦) فاتورة DTF", dtfInvoice.IsSuccess, dtfInvoice.IsSuccess ? null : dtfInvoice.Error.Message);
+    Check("٢٦) إجمالي فاتورة DTF (2,500 + 14%)", 2850m, dtfInvoice.Value.Total);
+    Check("٢٦) الفاتورة مربوطة بأمر DTF", dtfOrderId, dtfInvoice.Value.DtfOrderId ?? -1);
+    Check("٢٦) قيد فاتورة DTF اتسجل", "أكبر من قبلها",
+        (await db.JournalEntries.CountAsync()) > dtfEntriesBefore ? "أكبر من قبلها" : "زيها");
+    var dtfDup = await sales.CreateInvoiceFromDtfAsync(dtfOrderId, day);
+    Check("٢٦) فاتورة DTF تانية", "مرفوضة", dtfDup.IsFailure ? "مرفوضة" : "اتقبلت");
+    var dtfPay = await sales.AddPaymentAsync(dtfInvoice.Value.Id, 2850m, day, "cash", null);
+    Guard("٢٦) تحصيل 2,850", dtfPay.IsSuccess, dtfPay.IsSuccess ? null : dtfPay.Error.Message);
+    Check("٢٦) المدفوع على فاتورة DTF", 2850m,
+        await db.Invoices.AsNoTracking().Where(i => i.Id == dtfInvoice.Value.Id).Select(i => i.PaidAmount).FirstAsync());
+
+    // ── ٢٧) سلسلة السبليميشن: أمر → تكلفة → مراحل → فاتورة → تحصيل → قيد ──
+    var sub = sp.GetRequiredService<SublimationService>();
+    var subRes = await sub.CreateAsync(new SublimationOrderRequest(
+        CustomerId: customerId, FabricMetres: 100m, RollWidthCm: 150m, SalePricePerMetre: 100m,
+        OrderDate: day, DueDate: day.AddDays(7), DesignName: "تصميم سبليميشن"));
+    Guard("٢٧) إنشاء أمر سبليميشن (100 متر × 100)", subRes.IsSuccess, subRes.IsSuccess ? null : subRes.Error.Message);
+    var subOrderId = subRes.Value.Id;
+
+    var subCost = await sub.SaveCostAsync(subOrderId, new SublimationCostRequest(
+        PaperPricePerSqm: 25m, PaperWidthCm: 160m, InkMlPerSqm: 12m, InkPricePerLitre: 900m,
+        ProtectivePaperPricePerSqm: 4m, ElectricityCostPerMetre: 3m, LabourCostPerMetre: 6m,
+        CuttingPrepCostPerMetre: 1m, MaintenanceCostPerMetre: 0.5m, RentCostPerMetre: 1m,
+        DepreciationCostPerMetre: 0.5m, OutsourceCostPerMetre: 0m));
+    Guard("٢٧) تكلفة السبليميشن", subCost.IsSuccess, subCost.IsSuccess ? null : subCost.Error.Message);
+
+    var subOrder = await db.SublimationOrders.AsNoTracking().FirstAsync(o => o.Id == subOrderId);
+    Check("٢٧) إيراد أمر السبليميشن (100 × 100)", 10000m, subOrder.Revenue);
+    Check("٢٧) السبليميشن رابح (الإيراد أكبر من التكلفة)", ">0", RoundingPolicy.Money(subOrder.Revenue - subOrder.TotalCost));
+    Console.WriteLine("سبليميشن: تكلفة كلية=" + subOrder.TotalCost.ToString("N2", inv)
+        + " · تكلفة المتر=" + subOrder.CostPerMetre.ToString("N2", inv));
+
+    foreach (var stage in new[] { SublimationStatus.Printing, SublimationStatus.Pressing, SublimationStatus.Finishing, SublimationStatus.Completed })
+    {
+        var moved = await sub.MoveStageAsync(subOrderId, stage, 100m, 0m, pieceWorker.Id, 60m, 0m);
+        Guard("٢٧) مرحلة سبليميشن: " + stage, moved.IsSuccess, moved.IsSuccess ? null : moved.Error.Message);
+    }
+
+    var subEntriesBefore = await db.JournalEntries.CountAsync();
+    var subInvoice = await sales.CreateInvoiceFromSublimationAsync(subOrderId, day);
+    Guard("٢٨) فاتورة السبليميشن", subInvoice.IsSuccess, subInvoice.IsSuccess ? null : subInvoice.Error.Message);
+    Check("٢٨) إجمالي فاتورة السبليميشن (10,000 + 14%)", 11400m, subInvoice.Value.Total);
+    Check("٢٨) الفاتورة مربوطة بأمر السبليميشن", subOrderId, subInvoice.Value.SublimationOrderId ?? -1);
+    Check("٢٨) قيد فاتورة السبليميشن اتسجل", "أكبر من قبلها",
+        (await db.JournalEntries.CountAsync()) > subEntriesBefore ? "أكبر من قبلها" : "زيها");
+    var subDup = await sales.CreateInvoiceFromSublimationAsync(subOrderId, day);
+    Check("٢٨) فاتورة سبليميشن تانية", "مرفوضة", subDup.IsFailure ? "مرفوضة" : "اتقبلت");
+    var subPay = await sales.AddPaymentAsync(subInvoice.Value.Id, 11400m, day, "cash", null);
+    Guard("٢٨) تحصيل 11,400", subPay.IsSuccess, subPay.IsSuccess ? null : subPay.Error.Message);
+
+    // ٢٩) التقارير بعد السلسلتين: الإيراد = 2,400 + 24,000 + 2,500 + 10,000 = 38,900.
+    var inc3 = await reports.IncomeStatementAsync(yearStart, day);
+    Check("٢٩) الإيراد بعد الأقسام الأربعة", 38900m, inc3.RevenueTotal);
+    var tb3 = await accounting.TrialBalanceAsync(yearStart, day);
+    Check("٢٩) ميزان المراجعة مدين = دائن", tb3.Sum(r => r.Debit), tb3.Sum(r => r.Credit));
 }
 catch (StopCycle stop)
 {
