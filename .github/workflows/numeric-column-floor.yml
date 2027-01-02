@@ -7,8 +7,11 @@ name: numeric-column-floor
 # تدريجية عن قصد:
 #  · على الـPR بتفحص الملفات اللي اتغيّرت في الـPR بس — PR مش لامس شاشة ناقصة بيعدّي،
 #    وPR بيلمس شاشة فيها عمود ناقص (أو بيضيف واحد) بيفشل. مفيش انحدار جديد بيدخل.
-#  · على main بتفحص الشجرة كلها، عشان المخزون القديم (٣٠٢ عمود) يفضل ظاهر لحد ما يتصلح.
-# مفيش baseline: العمود المخالف بيفشل على طول، مش «مسموح مؤقتًا».
+#  · على main بتفحص الشجرة كلها.
+# المخزون القديم (٣٠٢ عمود) خلص: الشجرة كلها صفر مخالفة من `6cc90a9b` (Auto + MinWidth على
+# ٦٠ شاشة) و`f7a5cb3f` (كل ColumnFloor.Ignore بقى له سبب مكتوب والبوابة بترفض الاستثناء بلا سبب).
+# مفيش baseline: العمود المخالف بيفشل على طول، مش «مسموح مؤقتًا» — والرقم بيتكتب في ملخص
+# التشغيل عشان يفضل ظاهر ومحدش يحتاج يفتح لوج.
 on:
   # مسارات مضيّقة: البوابة بتقرا ملفات XAML وسكربت الفحص بس. تعديل C# أو خدمة أو وركفلو
   # تاني مش بيقدر يزوّد أو يشيل عمود، فمش لازم ياخد رانر. قبل كده كانت بتشتغل على كل PR
@@ -26,6 +29,10 @@ on:
       - "scripts/numeric-column-floor-audit.py"
       - ".github/workflows/numeric-column-floor.yml"
   workflow_dispatch:
+  # ليلة كل يوم: الرقم بيتقاس ويكتب في الملخص حتى لو مفيش تغيير في XAML — عشان المخزون
+  # مايرجعش بصمت من مسار تاني، والشجرة كلها تفضل مقاسة مش بس الملفات المتغيّرة.
+  schedule:
+    - cron: "0 1 * * *"
 
 permissions:
   contents: read
@@ -51,9 +58,18 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/numeric-column-floor-audit.py --changed
 
-      - name: main — الشجرة كلها
+      - name: main — الشجرة كلها (والرقم في الملخص)
         if: github.event_name != 'pull_request'
-        run: python3 scripts/numeric-column-floor-audit.py
+        run: |
+          set +e
+          python3 scripts/numeric-column-floor-audit.py | tee floor.log
+          code=${PIPESTATUS[0]}
+          count=$(grep -oE 'bad width: [0-9]+' floor.log | grep -oE '[0-9]+' | head -1)
+          echo "## أعمدة رقمية بعرض ناقص: ${count:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${count:-unknown}" != "0" ]; then
+            echo "::warning::مخزون أعمدة ناقصة: ${count:-unknown} — الرقم المفروض يفضل صفر"
+          fi
+          exit $code
 
 concurrency:
   group: numeric-column-floor-${{ github.ref }}
