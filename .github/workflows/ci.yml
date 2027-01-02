@@ -50,6 +50,10 @@ jobs:
           dotnet build AllamErp.sln -c Release --no-restore 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: tools using guard (سريع — قبل الكومپايل)
+        shell: pwsh
+        run: python scripts/tools-using-guard.py
+
       - name: Build every tools project (they are outside the solution)
         shell: pwsh
         run: |
