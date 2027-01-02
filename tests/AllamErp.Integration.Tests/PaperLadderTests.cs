@@ -143,3 +143,38 @@ public sealed class InvoiceLineColumnTests
         }
     }
 }
+
+/// <summary>
+/// أساس «قبل الخصم / بعد الخصم» بيتعرف من الأرقام — فلازم يتأكد إن الأرقام متسقة الأول.
+/// مستند غير متسق كان بيطلع «صافي قبل الخصم» مخترع (فاتورة صافيها ١٠٠٠ طلعت ٨٥٠)،
+/// وده رقم على مستند ضريبي محدش حسبه. دلوقتي بيرفض يطبع.
+/// </summary>
+public sealed class PaperMoneyBasisTests
+{
+    [Theory]
+    // غير متسق: ١٠٠٠ + ١٥٠ ≠ ٩٠٠ (بخصم ومن غير خصم)
+    [InlineData(1000, 150, 0, 900, 0)]
+    [InlineData(1000, 150, 0, 900, 100)]
+    // غير متسق بفرق كبير مع إضافة
+    [InlineData(500, 75, 200, 900, 0)]
+    public void مستند_أرقامه_مش_مطابقة_بيرفض_الطباعة(int subtotal, int vat, int addition, int total, int discount) =>
+        FluentActions.Invoking(() => PaperMoney.Breakdown(subtotal, vat, addition, total, discount, 15m))
+            .Should().Throw<AllamErp.Domain.Common.DomainException>()
+            .WithMessage("*مش مطابقة*");
+
+    [Theory]
+    // صافي = إجمالي بالصدفة (ضريبة صفر)
+    [InlineData(1000, 0, 0, 1000, 0)]
+    // خصم صفر ومتسق
+    [InlineData(1000, 150, 0, 1150, 0)]
+    // متسق بخصم على قاعدة البيانات
+    [InlineData(1000, 150, 0, 1150, 115)]
+    public void المستند_المتسق_بيتصنّف_صح(int subtotal, int vat, int addition, int total, int discount)
+    {
+        var b = PaperMoney.Breakdown(subtotal, vat, addition, total, discount, 15m);
+
+        b.PreTotal.Should().BeGreaterThanOrEqualTo(total, "الإجمالي قبل الخصم مابيقلّش عن الإجمالي");
+        (b.PreTotal - discount).Should().Be(total, "والسلّم لازم يقفل على الإجمالي");
+        b.PreNet.Should().BeGreaterThanOrEqualTo(subtotal, "الصافي قبل الخصم مابيقلّش عن الصافي المخزّن");
+    }
+}
