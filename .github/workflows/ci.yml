@@ -59,9 +59,10 @@ jobs:
           python scripts/displayed-parse-audit.py --selftest
           if ($LASTEXITCODE -ne 0) { throw 'selftest البوابة فشل — البوابة مش بتفحص حاجة' }
 
-      - name: displayed-parse audit (INFO)
+      # الرقم الحقيقي في main = ٠ عيب (١٥٥ `?? 0m` كلهم على أرقام nullable).
+      # بوابة بتعدّي على حاجة مش موجودة مالهاش لازمة — فهي ERROR من الأول.
+      - name: displayed-parse audit
         shell: pwsh
-        continue-on-error: true
         run: python scripts/displayed-parse-audit.py
 
       - name: tools using guard (سريع — قبل الكومپايل)
