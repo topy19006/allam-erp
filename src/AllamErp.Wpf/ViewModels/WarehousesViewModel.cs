@@ -555,7 +555,7 @@ public sealed partial class WarehousesViewModel : ObservableObject, AllamErp.Wpf
             new[] { new DepartmentTransferLine(SelectedTransferItem.Id, qty) }, TransferReason));
 
         Message = result.IsSuccess
-            ? $"اتعمل تحويل {result.Value.TransferNumber}: {result.Value.FromDepartment} → {result.Value.ToDepartment} " +
+            ? $"اتعمل تحويل {result.Value.TransferNumber}: {result.Value.FromDepartment} ← {result.Value.ToDepartment} " +
               $"بقيمة {ArFormat.Number((result.Value.Value), "N2")} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
             : result.Error.Message;
         HasMessage = true;
