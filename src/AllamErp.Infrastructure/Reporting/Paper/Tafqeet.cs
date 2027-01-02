@@ -42,9 +42,15 @@ public static class Tafqeet
     /// <summary>«فقط ألف ومئتان وخمسة وثلاثون جنيهاً مصرياً وخمسة وسبعون قرشاً لا غير».</summary>
     public static string Amount(decimal value)
     {
-        if (value < 0m) return "فقط سالب " + AmountBody(Math.Abs(value)) + " لا غير";
-        return "فقط " + AmountBody(value) + " لا غير";
+        if (value < 0m) return Typographic("فقط سالب " + AmountBody(Math.Abs(value)) + " لا غير");
+        return Typographic("فقط " + AmountBody(value) + " لا غير");
     }
+
+    /// <summary>
+    /// التنوين المطبوعي: «جنيهاً» (ألف بعدها تنوين) بتتكتب في السندات «جنيهًا» (التنوين قبل الألف).
+    /// محمد بيبص على الحروف قبل الأرقام، والفرق باين على الورق.
+    /// </summary>
+    private static string Typographic(string text) => text.Replace("\u0627\u064B", "\u064B\u0627");
 
     private static string AmountBody(decimal value)
     {
@@ -56,10 +62,11 @@ public static class Tafqeet
         var piastres = (int)Math.Round((rounded - pounds) * 100m, 0, MidpointRounding.AwayFromZero);
         if (piastres == 100) { pounds++; piastres = 0; }
 
-        var parts = new List<string>(2);
-        if (pounds > 0 || piastres == 0) parts.Add(WithUnit(pounds, true));
+        // «صفر جنيه» بتتكتب حتى لو المبلغ كله كسور: سند بقرش واحد لازم يقول
+        // «صفر جنيه وقرش واحد»، مش «قرش واحد» بس — السند بيتقدم لجهة، مش ورقة داخلية.
+        var parts = new List<string>(2) { WithUnit(pounds, true) };
         if (piastres > 0) parts.Add(WithUnit(piastres, false));
-        return string.Join(" و", parts);
+        return Typographic(string.Join(" و", parts));
     }
 
     /// <summary>

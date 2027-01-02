@@ -63,7 +63,15 @@ public static class AdminPdfDocuments
         return builder.ToString();
     }
 
-    public static IDocument Voucher(VoucherPrintModel model) => Document.Create(container =>
+    public static IDocument Voucher(VoucherPrintModel model)
+    {
+        // سند بصفر جنيه في دفتر محاسب أو مراجع بيبقى سؤال مالوش إجابة. ارفضه قبل الطباعة.
+        if (model.Amount == 0m)
+            throw new AllamErp.Domain.Common.DomainException("سند بمبلغ صفر مايتطبعش — راجع المبلغ الأول");
+        return VoucherDocument(model);
+    }
+
+    private static IDocument VoucherDocument(VoucherPrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
         {
