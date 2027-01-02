@@ -21,6 +21,12 @@ from __future__ import annotations
 
 import re
 import sys
+
+# ويندوز بيشغّل بايثون بمخرَج cp1252 افتراضيًا، والرسايل هنا عربية — من غير السطرين دول
+# السكربت بيموت بـUnicodeEncodeError ويرجع 1، يعني البوابة بتفشل على سكربت سليم.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
