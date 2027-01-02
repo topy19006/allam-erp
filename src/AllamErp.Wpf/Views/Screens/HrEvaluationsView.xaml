@@ -34,10 +34,10 @@
                 <TextBlock Text="حد المكافأة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                            Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="32" Margin="0,0,8,0"
-                         Text="{Binding BonusThreshold, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                         Text="{Binding BonusThreshold, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" AutomationProperties.Name="حد المكافأة" />
                 <TextBlock Text="قيمتها" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32" Margin="0,0,8,0"
-                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" AutomationProperties.Name="قيمتها" />
                 <Button Content="اقترح مكافآت" Style="{StaticResource PrimaryButton}"
                         Command="{Binding SuggestBonusesCommand}" />
             </StackPanel>

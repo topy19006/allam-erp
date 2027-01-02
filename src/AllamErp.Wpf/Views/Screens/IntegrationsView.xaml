@@ -152,7 +152,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="واتساب أعمال" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding WhatsAppEnabled}" Margin="{StaticResource GapInline}"
-                                          VerticalAlignment="Center" />
+                                          VerticalAlignment="Center" AutomationProperties.Name="مفعّل — واتساب أعمال" />
                             </StackPanel>
                             <TextBlock Text="واجهة واتساب بزنس" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
@@ -173,7 +173,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="الإيميل (SMTP)" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding EmailEnabled}" Margin="{StaticResource GapInline}"
-                                          VerticalAlignment="Center" />
+                                          VerticalAlignment="Center" AutomationProperties.Name="مفعّل — الإيميل (SMTP)" />
                             </StackPanel>
                             <TextBlock Text="سيرفر الإرسال وبيانات الحساب" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
@@ -184,22 +184,22 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                     <TextBlock Text="السيرفر" Style="{StaticResource FieldLabelTop}" />
-                                    <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailHost}" FlowDirection="LeftToRight" />
+                                    <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailHost}" FlowDirection="LeftToRight" AutomationProperties.Name="السيرفر" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Text="المنفذ" Style="{StaticResource FieldLabelTop}" />
                                     <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailPort}"
                                              FlowDirection="LeftToRight" FontFamily="{StaticResource NumFont}"
-                                             ui:Input.NumericOnly="True" />
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="المنفذ" />
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="المستخدم" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailUser}" FlowDirection="LeftToRight" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailUser}" FlowDirection="LeftToRight" AutomationProperties.Name="المستخدم" />
                             <TextBlock Text="كلمة المرور" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailPassword}" FlowDirection="LeftToRight" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailPassword}" FlowDirection="LeftToRight" AutomationProperties.Name="كلمة المرور" />
                             <TextBlock Text="إيميل المرسل" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding EmailFrom}" FlowDirection="LeftToRight"
-                                     Margin="0,0,0,0" />
+                                     Margin="0,0,0,0" AutomationProperties.Name="إيميل المرسل" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -215,16 +215,16 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="رسائل SMS" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding SmsEnabled}" Margin="{StaticResource GapInline}"
-                                          VerticalAlignment="Center" />
+                                          VerticalAlignment="Center" AutomationProperties.Name="مفعّل — رسائل SMS" />
                             </StackPanel>
                             <TextBlock Text="بوابة الرسائل والمفتاح واسم المرسل" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
                             <TextBlock Text="عنوان البوابة" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsEndpoint}" FlowDirection="LeftToRight" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsEndpoint}" FlowDirection="LeftToRight" AutomationProperties.Name="عنوان البوابة" />
                             <TextBlock Text="المفتاح" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsApiKey}" FlowDirection="LeftToRight" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsApiKey}" FlowDirection="LeftToRight" AutomationProperties.Name="المفتاح" />
                             <TextBlock Text="اسم المرسل" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsSender}" Margin="0,0,0,0" />
+                            <TextBox Style="{StaticResource FieldBox}" Text="{Binding SmsSender}" Margin="0,0,0,0" AutomationProperties.Name="اسم المرسل" />
                         </StackPanel>
                     </Border>
 
@@ -233,7 +233,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="الواجهة البرمجية المحلية" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل على 127.0.0.1" IsChecked="{Binding ApiEnabled}"
-                                          Margin="{StaticResource GapInline}" VerticalAlignment="Center" />
+                                          Margin="{StaticResource GapInline}" VerticalAlignment="Center" AutomationProperties.Name="مفعّل — الواجهة البرمجية المحلية" />
                             </StackPanel>
                             <TextBlock Text="API محلي للربط مع أجهزة أو برامج على نفس الجهاز"
                                        Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
@@ -398,7 +398,7 @@
                                             <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource TableCellStrong}"
                                                        VerticalAlignment="Center" />
                                             <CheckBox Grid.Column="1" Content="مفعّل" IsChecked="{Binding Enabled}"
-                                                      VerticalAlignment="Center" Margin="{StaticResource GapInline}" />
+                                                      VerticalAlignment="Center" Margin="{StaticResource GapInline}" AutomationProperties.Name="مفعّل — العنصر في القائمة" />
                                             <ComboBox Grid.Column="2" Height="{StaticResource ControlHeight}"
                                                       Style="{StaticResource AppComboBox}" Margin="{StaticResource GapInline}"
                                                       ItemsSource="{Binding DataContext.ChannelOptions,

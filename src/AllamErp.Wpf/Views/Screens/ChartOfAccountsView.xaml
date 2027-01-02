@@ -47,7 +47,7 @@
                                 Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث دليل الحسابات" />
                         <CheckBox Content="إظهار الحسابات الموقوفة" IsChecked="{Binding ShowInactive}"
                                   VerticalAlignment="Center" Margin="8,0,0,0"
-                                  Command="{Binding RefreshCommand}" />
+                                  Command="{Binding RefreshCommand}" AutomationProperties.Name="إظهار الحسابات الموقوفة" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
                         <TextBlock Text="دليل الحسابات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
@@ -112,23 +112,23 @@
                             <TextBlock Text="كود الحساب" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
                                      Text="{Binding EditCode, UpdateSourceTrigger=PropertyChanged}"
-                                     controls:Input.NumericOnly="True" FlowDirection="LeftToRight" />
+                                     controls:Input.NumericOnly="True" FlowDirection="LeftToRight" AutomationProperties.Name="كود الحساب" />
 
                             <TextBlock Text="اسم الحساب" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
-                                     Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="اسم الحساب" />
 
                             <TextBlock Text="النوع" Style="{StaticResource FieldLabel}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,8"
                                       ItemsSource="{Binding Types}" DisplayMemberPath="Label"
-                                      SelectedItem="{Binding SelectedType}" />
+                                      SelectedItem="{Binding SelectedType}" AutomationProperties.Name="النوع" />
 
                             <TextBlock Text="{Binding ParentLabel}" Style="{StaticResource Caption}" Margin="0,0,0,8"
                                        TextWrapping="Wrap" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <CheckBox Content="حساب رئيسي (له فروع)" IsChecked="{Binding EditIsHeader}" />
-                                <CheckBox Content="مفتوح" IsChecked="{Binding EditIsActive}" Margin="16,0,0,0" />
+                                <CheckBox Content="حساب رئيسي (له فروع)" IsChecked="{Binding EditIsHeader}" AutomationProperties.Name="حساب رئيسي (له فروع)" />
+                                <CheckBox Content="مفتوح" IsChecked="{Binding EditIsActive}" Margin="16,0,0,0" AutomationProperties.Name="مفتوح" />
                             </StackPanel>
 
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,10">
@@ -176,7 +176,7 @@
                                                    VerticalAlignment="Center" />
                                         <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}"
                                                  Text="{Binding AccountCode, UpdateSourceTrigger=PropertyChanged}"
-                                                 FlowDirection="LeftToRight" Margin="0,0,6,0" controls:Input.NumericOnly="True" />
+                                                 FlowDirection="LeftToRight" Margin="0,0,6,0" controls:Input.NumericOnly="True" AutomationProperties.Name="كود الحساب — الصف" />
                                         <TextBlock Grid.Column="3" Text="{Binding StatusLabel}"
                                                    Style="{StaticResource Caption}" VerticalAlignment="Center"
                                                    HorizontalAlignment="Center" />

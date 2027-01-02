@@ -40,26 +40,26 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="الكود" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الكود" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="اسم الأصل" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="اسم الأصل" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
                             <TextBlock Text="التكلفة" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding CostText, UpdateSourceTrigger=PropertyChanged}"
-                                     TextAlignment="Right" ui:Input.NumericOnly="True" />
+                                     TextAlignment="Right" ui:Input.NumericOnly="True" AutomationProperties.Name="التكلفة" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="قيمة تخريدية" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ResidualText, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right" />
+                                     FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="قيمة تخريدية" />
                         </StackPanel>
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="العمر (شهر)" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding LifeMonths, UpdateSourceTrigger=PropertyChanged}"
-                                     TextAlignment="Right" />
+                                     TextAlignment="Right" AutomationProperties.Name="العمر (شهر)" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,10,0,0">
@@ -72,12 +72,12 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="تاريخ الشراء" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PurchaseDate, UpdateSourceTrigger=PropertyChanged}"
-                                     TextAlignment="Right" />
+                                     TextAlignment="Right" AutomationProperties.Name="تاريخ الشراء" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="شهر الإهلاك" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                                     TextAlignment="Right" />
+                                     TextAlignment="Right" AutomationProperties.Name="شهر الإهلاك" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Bottom">
                             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />

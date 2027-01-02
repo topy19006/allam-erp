@@ -276,10 +276,10 @@
                                    Style="{StaticResource Caption}" Margin="0,3,0,10" />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <ComboBox ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding SelectedScheduleKey}"
-                                      Width="200" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
+                                      Width="200" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" AutomationProperties.Name="التقرير المجدول" />
                             <ComboBox ItemsSource="{Binding Frequencies}" SelectedValue="{Binding SelectedFrequency}"
                                       SelectedValuePath="Key" DisplayMemberPath="Label"
-                                      Width="140" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
+                                      Width="140" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" AutomationProperties.Name="تكرار الجدولة" />
                             <Button Content="أضف للجدولة" Style="{StaticResource PrimaryButton}"
                                     Command="{Binding AddScheduleCommand}" />
                         </StackPanel>

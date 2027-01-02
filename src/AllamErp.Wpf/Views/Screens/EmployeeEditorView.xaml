@@ -72,39 +72,39 @@
 
                 <UniformGrid Grid.Row="1" Columns="4" Margin="20,0,20,20">
                     <ui:FormField Label="كود الموظف" Margin="0,0,16,14" IsRequired="True" Hint="كود فريد لكل موظف">
-                        <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="كود الموظف" />
                     </ui:FormField>
                     <ui:FormField Label="الاسم الكامل" Margin="0,0,16,14" IsRequired="True">
-                        <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الاسم الكامل" />
                     </ui:FormField>
                     <ui:FormField Label="القسم" Margin="0,0,16,14">
                         <ComboBox IsEditable="True" ItemsSource="{Binding Departments}"
-                                  Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
+                                  Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="القسم" />
                     </ui:FormField>
                     <ui:FormField Label="المسمى الوظيفي" Margin="0,0,0,14" Hint="زي ما يطلع في قسيمة الراتب">
-                        <TextBox Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="المسمى الوظيفي" />
                     </ui:FormField>
                     <ui:FormField Label="نوع الأجر" Margin="0,0,16,14" IsRequired="True">
                         <ComboBox ItemsSource="{Binding PayTypes}" DisplayMemberPath="Title"
-                                  SelectedValuePath="Value" SelectedValue="{Binding PayType}" />
+                                  SelectedValuePath="Value" SelectedValue="{Binding PayType}" AutomationProperties.Name="نوع الأجر" />
                     </ui:FormField>
                     <ui:FormField Label="الراتب / سعر القطعة" Margin="0,0,16,14" IsRequired="True" Hint="مش بالسالب">
                         <TextBox Text="{Binding SalaryText, UpdateSourceTrigger=PropertyChanged}"
-                                 ui:Input.NumericOnly="True" />
+                                 ui:Input.NumericOnly="True" AutomationProperties.Name="الراتب / سعر القطعة" />
                     </ui:FormField>
                     <ui:FormField Label="بدل ثابت" Margin="0,0,16,14">
                         <TextBox Text="{Binding AllowanceText, UpdateSourceTrigger=PropertyChanged}"
-                                 ui:Input.NumericOnly="True" />
+                                 ui:Input.NumericOnly="True" AutomationProperties.Name="بدل ثابت" />
                     </ui:FormField>
                     <ui:FormField Label="تاريخ التعيين" Margin="0,0,0,14" IsRequired="True" Hint="مش تاريخ مستقبلي">
-                        <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding HireDate}" />
+                        <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding HireDate}" AutomationProperties.Name="تاريخ التعيين" />
                     </ui:FormField>
                     <ui:FormField Label="كارت البصمة" Margin="0,0,16,0" Hint="كارت واحد لكل موظف">
-                        <TextBox Text="{Binding BadgeCode, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding BadgeCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="كارت البصمة" />
                     </ui:FormField>
                     <ui:FormField Label="التليفون" Margin="0,0,16,0">
                         <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
-                                 ui:Input.NumericOnly="True" />
+                                 ui:Input.NumericOnly="True" AutomationProperties.Name="التليفون" />
                     </ui:FormField>
                 </UniformGrid>
             </Grid>

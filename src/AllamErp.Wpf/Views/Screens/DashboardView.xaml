@@ -921,11 +921,11 @@
                                 <TextBlock Text="هدف المبيعات" Style="{StaticResource Body}" VerticalAlignment="Center"
                                            Margin="0,0,4,0" />
                                 <TextBox Text="{Binding GoalSalesTarget, UpdateSourceTrigger=PropertyChanged}" Width="130"
-                                         Style="{StaticResource AppTextBox}" Margin="0,0,16,0" />
+                                         Style="{StaticResource AppTextBox}" Margin="0,0,16,0" AutomationProperties.Name="هدف المبيعات" />
                                 <TextBlock Text="هدف الإنتاج" Style="{StaticResource Body}" VerticalAlignment="Center"
                                            Margin="0,0,4,0" />
                                 <TextBox Text="{Binding GoalProductionTarget, UpdateSourceTrigger=PropertyChanged}" Width="130"
-                                         Style="{StaticResource AppTextBox}" Margin="0,0,8,0" />
+                                         Style="{StaticResource AppTextBox}" Margin="0,0,8,0" AutomationProperties.Name="هدف الإنتاج" />
                                 <Button Content="حفظ الهدف" Style="{StaticResource PrimaryButton}"
                                         Command="{Binding SaveGoalCommand}" />
                             </StackPanel>

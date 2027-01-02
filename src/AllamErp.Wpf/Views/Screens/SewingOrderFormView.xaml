@@ -155,31 +155,31 @@
                                 Padding="8" Margin="0,0,0,8">
                             <StackPanel>
                                 <CheckBox Content="{Binding StageName}" IsChecked="{Binding IsIncluded}"
-                                          FontWeight="SemiBold" FontSize="{StaticResource FontSmall}" />
+                                          FontWeight="SemiBold" FontSize="{StaticResource FontSmall}" AutomationProperties.Name="تضمين المرحلة" />
                                 <UniformGrid Columns="4" Margin="0,8,0,0">
                                     <StackPanel Margin="0,0,4,0">
                                         <TextBlock Text="كمية" Style="{StaticResource MiniLabel}" />
                                         <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True" />
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="كمية" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,4,0">
                                         <TextBlock Text="مصنعية" Style="{StaticResource MiniLabel}" />
                                         <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding FeePerPiece, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True" />
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="مصنعية" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,4,0">
                                         <TextBlock Text="أجر" Style="{StaticResource MiniLabel}" />
                                         <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding WagePerPiece, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True" />
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="أجر" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,0,0">
                                         <TextBlock Text="دقايق" Style="{StaticResource MiniLabel}" />
                                         <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding MinutesPerPiece, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True" />
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="دقايق" />
                                     </StackPanel>
                                 </UniformGrid>
                             </StackPanel>

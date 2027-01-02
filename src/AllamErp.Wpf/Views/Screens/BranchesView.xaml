@@ -99,15 +99,15 @@
                             <TextBlock Text="*" FontSize="{StaticResource FontBase}" FontWeight="Bold" Margin="3,0,0,0"
                                        Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="اسم الفرع" />
                     </StackPanel>
                     <StackPanel Width="220" Margin="0,0,10,8">
                         <TextBlock Text="العنوان" Style="{StaticResource FieldLabel}" Margin="{StaticResource GapLabel}" />
-                        <TextBox Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="العنوان" />
                     </StackPanel>
                     <StackPanel Width="160" Margin="0,0,10,8">
                         <TextBlock Text="التليفون" Style="{StaticResource FieldLabel}" Margin="{StaticResource GapLabel}" />
-                        <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" AutomationProperties.Name="التليفون" />
                         <TextBlock Text="أرقام فقط" Style="{StaticResource FieldHint}" />
                     </StackPanel>
                     <Button Content="أضف الفرع" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0"

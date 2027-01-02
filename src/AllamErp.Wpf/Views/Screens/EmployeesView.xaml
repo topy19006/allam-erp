@@ -132,7 +132,7 @@
                                     <TextBox BorderThickness="0" Background="Transparent" Height="32"
                                              VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                              FontSize="{StaticResource FontBase}"
-                                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="بحث الموظفين" />
                                     <TextBlock Text="ابحث بالكود أو الاسم أو الهاتف..." FontSize="{StaticResource FontBase}"
                                                Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
                                                IsHitTestVisible="False"

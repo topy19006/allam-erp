@@ -587,12 +587,12 @@
                                 <TextBlock Text="المتر الخارج (فاضي = طول القماش)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding AdvanceMetres, UpdateSourceTrigger=PropertyChanged}"
-                                         ui:Input.NumericOnly="True" />
+                                         ui:Input.NumericOnly="True" AutomationProperties.Name="المتر الخارج (فاضي = طول القماش)" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="الهالك (متر)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
-                                         Text="{Binding AdvanceWaste, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding AdvanceWaste, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="الهالك (متر)" />
                             </StackPanel>
                         </Grid>
 

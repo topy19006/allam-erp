@@ -59,7 +59,7 @@
                         <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}"
                                 CornerRadius="{StaticResource ControlRadius}" Padding="{StaticResource ChipPadding}"
                                 VerticalAlignment="Bottom" Margin="{StaticResource GapInline}">
-                            <CheckBox Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}" />
+                            <CheckBox Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}" AutomationProperties.Name="الدور ده يشوف التكلفة والربح" />
                         </Border>
                         <TextBlock Grid.Column="2" Text="{Binding FilterSummary}" Style="{StaticResource CardDescription}"
                                    VerticalAlignment="Bottom" Margin="0,0,0,10" TextWrapping="Wrap" />
@@ -103,7 +103,7 @@
                         </Grid>
                     </Border>
                     <CheckBox Grid.Column="1" Content="اللي عنده وصول بس" Margin="12,0,0,0" VerticalAlignment="Center"
-                              IsChecked="{Binding OnlyGranted}" />
+                              IsChecked="{Binding OnlyGranted}" AutomationProperties.Name="اللي عنده وصول بس" />
                 </Grid>
 
                 <!-- ٤) مصفوفة الصلاحيات -->
@@ -156,7 +156,7 @@
                                         <DataGridTemplateColumn.Header>
                                             <CheckBox Content="عرض" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                       IsChecked="{Binding DataContext.AllView, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
-                                                      ToolTip="تحديد كل الصفوف في عمود العرض" />
+                                                      ToolTip="تحديد كل الصفوف في عمود العرض" AutomationProperties.Name="صلاحية عرض" />
                                         </DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -171,7 +171,7 @@
                                         <DataGridTemplateColumn.Header>
                                             <CheckBox Content="إضافة" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                       IsChecked="{Binding DataContext.AllCreate, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
-                                                      ToolTip="تحديد كل الصفوف في عمود الإضافة" />
+                                                      ToolTip="تحديد كل الصفوف في عمود الإضافة" AutomationProperties.Name="صلاحية إضافة" />
                                         </DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -186,7 +186,7 @@
                                         <DataGridTemplateColumn.Header>
                                             <CheckBox Content="تعديل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                       IsChecked="{Binding DataContext.AllEdit, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
-                                                      ToolTip="تحديد كل الصفوف في عمود التعديل" />
+                                                      ToolTip="تحديد كل الصفوف في عمود التعديل" AutomationProperties.Name="صلاحية تعديل" />
                                         </DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -201,7 +201,7 @@
                                         <DataGridTemplateColumn.Header>
                                             <CheckBox Content="حذف" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                       IsChecked="{Binding DataContext.AllDelete, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
-                                                      ToolTip="تحديد كل الصفوف في عمود الحذف" />
+                                                      ToolTip="تحديد كل الصفوف في عمود الحذف" AutomationProperties.Name="صلاحية حذف" />
                                         </DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>

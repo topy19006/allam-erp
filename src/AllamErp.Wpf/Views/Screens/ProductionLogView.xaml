@@ -261,7 +261,7 @@
                                     <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4"
                                               ItemsSource="{Binding DataContext.Employees, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
-                                              SelectedValue="{Binding EmployeeId, UpdateSourceTrigger=PropertyChanged}" />
+                                              SelectedValue="{Binding EmployeeId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="العامل — الصف" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -271,7 +271,7 @@
                                     <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4"
                                               ItemsSource="{Binding DataContext.Stages, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
-                                              SelectedValue="{Binding StageId, UpdateSourceTrigger=PropertyChanged}" />
+                                              SelectedValue="{Binding StageId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="المرحلة" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
