@@ -1,0 +1,22 @@
+﻿# window: علام تكستايل — تسجيل الدخول 1040x660
+# notrendered: 0
+# zeroheight: 0
+854,24	97.9	97.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	علام تكستايل	onscreen	18.3
+817,42	61.3	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10	TEXTILE ERP	onscreen	12.1
+995,220	36.6	36.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	30	مصنع ملابس كامل	offscreen	36.6
+967,259	36.6	36.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	30	وكل مطابعه جواه	offscreen	36.6
+972,313	63	43.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	محاسبة ومخزن أساسي على مستوى المصنع\u060C وكل قسم مركز ربح لوحده. رقم واحد في كل شاشة\u060C مش عشرة أرقام في عشرة ملفات.	offscreen	63
+973,400	28.2	28.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	خياطة	onscreen	12.2
+911,400	53.5	53.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	سلك سكرين	onscreen	12.2
+825,400	19.2	19.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	DTF	onscreen	12.2
+773,400	48.8	48.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	سبليميشن	onscreen	12.2
+973,431	35.3	35.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	محاسبة	onscreen	12.2
+904,431	58.4	58.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مخزن أساسي	onscreen	12.2
+799,593	95	95	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	علام تكستايل · بلبيس	onscreen	12.2
+1000,593	54.7	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الإصدار 2.0.1	onscreen	12.2
+228,160	58.1	58.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أول تشغيل	onscreen	13.4
+389,184	219.2	219.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	23	عيّن كلمة سر المدير	onscreen	28
+502,222	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	البرنامج بيتسلّم من غير كلمة سر معروفة. اكتب كلمة سر قوية للمدير\u060C وهي اللي هتدخل بيها من دلوقتي.	onscreen	26.8
+263,271	93.2	93.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كلمة السر الجديدة	onscreen	13.4
+250,343	79.6	79.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تأكيد كلمة السر	onscreen	13.4
+367,434	53.3	53.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	حفظ وابدأ	onscreen	13.4

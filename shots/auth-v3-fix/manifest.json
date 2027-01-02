@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Login",
+    "Theme": "light",
+    "File": "shots\\auth-v3-fix\\Login-light-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  },
+  {
+    "Screen": "Activation",
+    "Theme": "light",
+    "File": "shots\\auth-v3-fix\\Activation-light-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  }
+]
