@@ -53,6 +53,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # قياس على ملفات مش نسخة الـcommit = رقم كاذب بثقة عالية — أسوأ من مفيش قياس.
+      # حصل فعلًا: `git checkout` اتقطع في النص وساب worktree فيه ملفات ناقصة/معدّلة.
+      - name: الشجرة نضيفة ومطابقة للـcommit (قبل أي قياس)
+        shell: pwsh
+        run: |
+          $dirty = @(git status --porcelain)
+          if ($dirty.Count -gt 0) {
+            $dirty | ForEach-Object { Write-Host "  $_" }
+            throw "الشجرة مش نضيفة ($($dirty.Count) ملف) — الأرقام دي مش أرقام الـcommit"
+          }
+          $head = (git rev-parse HEAD).Trim()
+          $want = "${{ github.sha }}".Trim()
+          if ($head -ne $want) {
+            throw "HEAD ($head) مش الـcommit المطلوب ($want) — القياس مرفوض"
+          }
+          Write-Host "worktree clean · HEAD=$head"
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
