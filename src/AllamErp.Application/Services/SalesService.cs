@@ -809,9 +809,15 @@ public sealed partial class SalesService
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Total = g.Sum(x => x.Invoice.Total),
-                Net = g.Sum(x => x.Invoice.Subtotal + x.Invoice.AdditionAmount),
-                Tax = g.Sum(x => x.Invoice.VatAmount),
+                // بالعملة الأساسية: فاتورة بعملة أجنبية بتتحوّل بسعرها قبل الجمع، وإلا
+                // الملخص بيجمع جنيه ودولار كأنهم حاجة واحدة. التعبير مكتوب بعمليات
+                // بسيطة عشان يترجم لـSQL — نداء دالة في تجميع مش بيترجم.
+                Total = g.Sum(x => x.Invoice.BaseTotal > 0m
+                    ? x.Invoice.BaseTotal
+                    : x.Invoice.Total * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
+                Net = g.Sum(x => (x.Invoice.Subtotal + x.Invoice.AdditionAmount) *
+                                 (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
+                Tax = g.Sum(x => x.Invoice.VatAmount * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
                 Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
                 Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),

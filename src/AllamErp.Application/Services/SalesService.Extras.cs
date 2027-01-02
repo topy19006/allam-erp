@@ -1034,7 +1034,7 @@ public sealed partial class SalesService
             select new
             {
                 customer.Id, customer.Code, customer.Name, customer.Category,
-                InvoiceId = invoice.Id, invoice.Total, invoice.PaidAmount
+                InvoiceId = invoice.Id, invoice.Total, invoice.BaseTotal, invoice.FxRate, invoice.PaidAmount
             }).ToListAsync(cancellationToken);
 
         // يسار مش داخلي: السطر اللي صنفه مش موجود تكلفته صفر، ولازم إيراده يتحسب «من غير تكلفة»
@@ -1072,7 +1072,9 @@ public sealed partial class SalesService
         var rows = new List<SalesCustomerRow>();
         foreach (var group in invoices.GroupBy(i => new { i.Id, i.Code, i.Name, i.Category }))
         {
-            var revenue = RoundingPolicy.Money(group.Sum(i => i.Total));
+            // بالعملة الأساسية — تجميع بعملة المستند بيخلط عملات.
+            var revenue = RoundingPolicy.Money(group
+                .Sum(i => CurrencyService.BaseOf(i.BaseTotal, i.Total, i.FxRate)));
             var collected = RoundingPolicy.Money(group.Sum(i => i.PaidAmount));
             var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
             var profit = RoundingPolicy.Money(revenue - cost);
@@ -1099,10 +1101,11 @@ public sealed partial class SalesService
         var withoutCost = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && !i.CogsPosted
                         && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate && i.Total > 0m)
-            .Select(i => new { i.Id, i.Total })
+            .Select(i => new { i.Id, i.Total, i.BaseTotal, i.FxRate })
             .ToListAsync(cancellationToken);
 
-        return (withoutCost.Count, RoundingPolicy.Money(withoutCost.Sum(i => i.Total)));
+        return (withoutCost.Count, RoundingPolicy.Money(withoutCost
+            .Sum(i => CurrencyService.BaseOf(i.BaseTotal, i.Total, i.FxRate))));
     }
 
     internal static string CategoryLabel(string? category) => category switch
