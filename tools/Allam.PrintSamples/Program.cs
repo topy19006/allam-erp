@@ -136,4 +136,47 @@ Save("10-كشف-راتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayr
         },
         "كشف راتب — يُحفظ مع مسير الشهر.", PrintedBy: "محمد")));
 
+// ١١) مسير الرواتب المجمّع — سطر لكل موظف، وفحص على مستوى الصف مش على المجموع بس:
+// المجموع الكلي ممكن يظبط وصف غلط جواه (خصم في العمود الغلط، أو نوع خصم مش معروض).
+var registerRows = new[]
+{
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-001", "فيصل عبد الرحمن", "الخياطة",
+        6000m, 1850.50m, 400m, 250m, 8500.50m, 250m, 500m, 484m, 145.25m, 7121.25m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-002", "هدى مصطفى", "التشطيب",
+        5200m, 640m, 300m, 0m, 6140m, 0m, 0m, 420m, 84.50m, 5635.50m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-003", "سمير فؤاد", "الطباعة",
+        7500m, 2100.75m, 500m, 500m, 10600.75m, 400m, 1000m, 604m, 220.75m, 8376.00m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-004", "محمد سعيد", "القص",
+        4800m, 0m, 250m, 0m, 5050m, 168m, 0m, 388m, 45.00m, 4449.00m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-005", "عبد الله رمضان", "المخازن",
+        5600m, 320m, 300m, 0m, 6220m, 0m, 300m, 452m, 92.00m, 5376.00m)
+};
+
+foreach (var row in registerRows)
+{
+    var earned = row.Base + row.Piecework + row.Allowance + row.Bonus;
+    if (earned != row.Gross)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الاستحقاق {row.Gross:N2} ≠ مجموع أعمدة الاستحقاق {earned:N2}");
+    var taken = row.AbsenceAndPenalty + row.Loan + row.EmployeeInsurance + row.IncomeTax;
+    if (taken != row.Deductions)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الخصم {row.Deductions:N2} ≠ مجموع أعمدة الخصم {taken:N2}");
+    if (row.Gross - row.Deductions != row.Net)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: الصافي {row.Net:N2} ≠ الاستحقاق − الخصم {row.Gross - row.Deductions:N2}");
+}
+
+Save("11-مسير-رواتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayrollSheet.Sheet(
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetPaperModel(
+        payrollCompany, "ديسمبر 2026", "PR-2026-012", "31/12/2026", registerRows,
+        EmployerInsurance: 2898m,
+        new[]
+        {
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المحاسب"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المدير"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("أمين الصندوق")
+        },
+        "مسير معتمد — يُحفظ مع قيود الشهر.", PrintedBy: "محمد")));
+
 Console.WriteLine("done");
