@@ -251,7 +251,7 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
 
     // فكّ ربط جهاز من اللوحة → الجهاز الرابع بيدخل عادي.
     const detail = await adminLicenseDetail(env, license.id)
-    const firstDevice = (detail.body as { devices: { id: string; fingerprint: string }[] }).devices[0]
+    const firstDevice = (detail.body as unknown as { devices: { id: string; fingerprint: string }[] }).devices[0]
     expect((await adminDeactivateDevice(env, { deviceId: firstDevice.id }, meta)).status).toBe(200)
     expect((await wpfActivate(env, { code: license.code, fingerprint: extra }, meta)).status).toBe(200)
   })
@@ -263,7 +263,7 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
     expect((await wpfActivate(env, { code: roomy.code, fingerprint: MACHINE_B }, meta)).status).toBe(200)
 
     const attention = await adminAttention(env)
-    const capped = (attention.body as { deviceLimit: { code: string; maxDevices: number; devicesUsed: number }[] })
+    const capped = (attention.body as unknown as { deviceLimit: { code: string; maxDevices: number; devicesUsed: number }[] })
       .deviceLimit
     expect(capped.map((row) => row.code)).toContain(full.code)
     expect(capped.map((row) => row.code)).not.toContain(roomy.code)

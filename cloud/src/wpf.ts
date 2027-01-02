@@ -428,7 +428,6 @@ export async function wpfActivate(
     await insertDevice(env.DB, {
       id: crypto.randomUUID(),
       license_id: license.id,
-      serial: license.code,
       fingerprint,
       machine_name: machineName,
       app_version: appVersion,

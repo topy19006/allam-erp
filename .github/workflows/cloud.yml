@@ -1,0 +1,46 @@
+name: cloud-license-worker
+
+# الوركر ده بيمسك ترخيص كل عملاء البرنامج: بيوقّع المظاريف وبيعدّ الأجهزة.
+# قبل كده مكانش عليه ولا بوابة — أي غلط في التوقيع أو في شكل الرد بيوصل لكل
+# العملاء مرة واحدة لحظة النشر. البوابة دي بتشتغل على أي تغيير في `cloud/`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+  pull_request:
+    paths:
+      - "cloud/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # الاختبارات بتشغّل نفس الـhandlers على node:sqlite (بديل D1) — محتاجة Node 22+.
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: Worker tests (handlers + D1 + signing)
+        run: npm test
