@@ -43,12 +43,18 @@ public static class ProfitMath
     /// بعد الإغلاق بيطلع في <see cref="ProfitFigure.CostAfterClose"/> مش في رقم تاني.
     /// </summary>
     public static ProfitFigure ForOrder(decimal unitPrice, decimal deliveredQty, decimal orderedQty,
-        decimal componentsCost, decimal actualCost, bool closed)
+        decimal componentsCost, decimal actualCost, bool closed, decimal estimatedCost = 0m)
     {
         var revenue = unitPrice * deliveredQty;
-        var cost = closed && actualCost > 0m ? actualCost : componentsCost;
-        var recorded = cost > 0m;
-        var basis = !recorded ? ProfitBasis.Unrecorded : closed ? ProfitBasis.Actual : ProfitBasis.Estimated;
+        var recorded = componentsCost > 0m || (closed && actualCost > 0m);
+        // مفيش مكوّنات مرحّلة: التكلفة التقديرية المحفوظة على الأمر هي البديل — وبتتعرض
+        // «تقديري» مش «فعلي»، ومن غيرها كان الأمر بيطلع تكلفة صفر (الفرق ١٢٣ جنيه اللي طلع).
+        var cost = closed && actualCost > 0m
+            ? actualCost
+            : recorded ? componentsCost : Math.Max(0m, estimatedCost);
+        var basis = !recorded
+            ? (estimatedCost > 0m ? ProfitBasis.Estimated : ProfitBasis.Unrecorded)
+            : closed ? ProfitBasis.Actual : ProfitBasis.Estimated;
         return new ProfitFigure(revenue, cost, revenue - cost, MarginMath.MarginPct(revenue, cost, recorded), basis)
         {
             Undelivered = unitPrice * Math.Max(0m, orderedQty - deliveredQty),
