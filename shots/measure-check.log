@@ -1,0 +1,11 @@
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=240|ink=أحمر|expected=240.03x426.55|fileDpi=300.0|source=PNG IHDR/pHYs|actual=240.03x426.55|errMm=0.000/+0.001|sheetErrMm=0.024|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=240|ink=أسود|expected=240.03x426.55|fileDpi=300.0|source=PNG IHDR/pHYs|actual=240.03x426.55|errMm=0.000/+0.001|sheetErrMm=0.024|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=240|films=2|maxErrMm=0.001|outOfTolerance=0
+MEASURE-CHECK|silenced.jpg|dpi=720|printMm=240|ink=أحمر|expected=239.99x426.51|fileDpi=720.0|source=PNG IHDR/pHYs|actual=240.00x426.52|errMm=+0.004/+0.007|sheetErrMm=0.006|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=720|printMm=240|ink=أسود|expected=239.99x426.51|fileDpi=720.0|source=PNG IHDR/pHYs|actual=240.00x426.52|errMm=+0.004/+0.007|sheetErrMm=0.006|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=720|printMm=240|films=2|maxErrMm=0.007|outOfTolerance=0
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=120|ink=أحمر|expected=119.97x213.19|fileDpi=300.0|source=PNG IHDR/pHYs|actual=119.97x213.19|errMm=0.000/0.000|sheetErrMm=0.032|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=120|ink=أسود|expected=119.97x213.19|fileDpi=300.0|source=PNG IHDR/pHYs|actual=119.97x213.19|errMm=0.000/0.000|sheetErrMm=0.032|measured=yes|within=yes
+MEASURE-CHECK|silenced.jpg|dpi=300|printMm=120|films=2|maxErrMm=0.000|outOfTolerance=0
+MEASURE-NEGATIVE|fileDpi=96|errMm=906.074|measured=yes|within=no
+MEASURE-NEGATIVE|fileDpi=150|errMm=426.395|measured=yes|within=no

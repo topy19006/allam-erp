@@ -1,0 +1,8 @@
+LAYERS-CHECK|allam-layers-demo.psd|layers=3
+LAYERS-CHECK|allam-layers-demo.psd|layer=1|name=أحمر|size=120x120|at=10,10|inkPct=100.0
+LAYERS-CHECK|allam-layers-demo.psd|layer=2|name=أزرق|size=120x120|at=110,110|inkPct=100.0
+LAYERS-CHECK|allam-layers-demo.psd|layer=3|name=أبيض|size=120x120|at=60,20|inkPct=100.0
+LAYERS-CHECK|allam-layers-demo.psd|channels=3
+LAYERS-CHECK|allam-layers-demo.psd|ink=أحمر|colour=#84141A|coveragePct=25.0|flat=yes
+LAYERS-CHECK|allam-layers-demo.psd|ink=أزرق|colour=#0D1A57|coveragePct=25.0|flat=yes
+LAYERS-CHECK|allam-layers-demo.psd|ink=أبيض|colour=#282828|coveragePct=25.0|flat=yes
