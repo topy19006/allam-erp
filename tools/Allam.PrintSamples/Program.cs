@@ -157,14 +157,14 @@ foreach (var row in registerRows)
     var earned = row.Base + row.Piecework + row.Allowance + row.Bonus;
     if (earned != row.Gross)
         throw new InvalidOperationException(
-            $"مسير الرواتب {row.EmployeeCode}: إجمالي الاستحقاق {row.Gross:N2} ≠ مجموع أعمدة الاستحقاق {earned:N2}");
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الاستحقاق {Money(row.Gross)} ≠ مجموع أعمدة الاستحقاق {Money(earned)}");
     var taken = row.AbsenceAndPenalty + row.Loan + row.EmployeeInsurance + row.IncomeTax;
     if (taken != row.Deductions)
         throw new InvalidOperationException(
-            $"مسير الرواتب {row.EmployeeCode}: إجمالي الخصم {row.Deductions:N2} ≠ مجموع أعمدة الخصم {taken:N2}");
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الخصم {Money(row.Deductions)} ≠ مجموع أعمدة الخصم {Money(taken)}");
     if (row.Gross - row.Deductions != row.Net)
         throw new InvalidOperationException(
-            $"مسير الرواتب {row.EmployeeCode}: الصافي {row.Net:N2} ≠ الاستحقاق − الخصم {row.Gross - row.Deductions:N2}");
+            $"مسير الرواتب {row.EmployeeCode}: الصافي {Money(row.Net)} ≠ الاستحقاق − الخصم {Money(row.Gross - row.Deductions)}");
 }
 
 Save("11-مسير-رواتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayrollSheet.Sheet(
@@ -180,3 +180,6 @@ Save("11-مسير-رواتب.pdf", AllamErp.Infrastructure.Reporting.Paper.Paper
         "مسير معتمد — يُحفظ مع قيود الشهر.", PrintedBy: "محمد")));
 
 Console.WriteLine("done");
+
+// نفس تنسيق المبالغ في المستندات: من غير كسور ثقافة الجهاز.
+static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);

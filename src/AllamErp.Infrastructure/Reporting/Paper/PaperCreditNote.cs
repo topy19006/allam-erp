@@ -68,10 +68,10 @@ public static class PaperCreditNote
         var linesTotal = model.Lines.Sum(l => l.Amount);
         if (linesTotal != model.Subtotal)
             throw new AllamErp.Domain.Common.DomainException(
-                $"الإشعار {model.Number}: مجموع السطور {linesTotal:N2} ≠ الصافي {model.Subtotal:N2}");
+                $"الإشعار {model.Number}: مجموع السطور {Money(linesTotal)} ≠ الصافي {Money(model.Subtotal)}");
         if (model.Subtotal + model.VatAmount != model.Total)
             throw new AllamErp.Domain.Common.DomainException(
-                $"الإشعار {model.Number}: الصافي + الضريبة {model.Subtotal + model.VatAmount:N2} ≠ الإجمالي {model.Total:N2}");
+                $"الإشعار {model.Number}: الصافي + الضريبة {Money(model.Subtotal + model.VatAmount)} ≠ الإجمالي {Money(model.Total)}");
 
         ArabicFonts.Prepare();
         return QuestPDF.Fluent.Document.Create(container => container.Page(page =>

@@ -14,6 +14,9 @@ namespace AllamErp.Infrastructure.Reporting.Paper;
 /// </summary>
 public sealed class PaperPayrollData
 {
+    /// <summary>مبلغ بنفس تنسيق باقي المستندات: من غير كسور ثقافة الجهاز.</summary>
+    private static string M(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+
     private readonly IAppDbContext _db;
     private readonly PaperSettings _settings;
     private readonly PayslipService _payslips;
@@ -190,10 +193,10 @@ public sealed class PaperPayrollData
             var earned = row.Base + row.Piecework + row.Allowance + row.Bonus;
             if (earned != row.Gross)
                 return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.row",
-                    $"سطر {row.EmployeeCode}: إجمالي الاستحقاق {row.Gross:N2} ≠ مجموع الأعمدة {earned:N2}"));
+                    $"سطر {row.EmployeeCode}: إجمالي الاستحقاق {M(row.Gross)} ≠ مجموع الأعمدة {M(earned)}"));
             if (row.Gross - row.Deductions != row.Net)
                 return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.row",
-                    $"سطر {row.EmployeeCode}: الصافي {row.Net:N2} ≠ الاستحقاق − الخصم {row.Gross - row.Deductions:N2}"));
+                    $"سطر {row.EmployeeCode}: الصافي {M(row.Net)} ≠ الاستحقاق − الخصم {M(row.Gross - row.Deductions)}"));
 
             rows.Add(row);
         }
@@ -202,7 +205,7 @@ public sealed class PaperPayrollData
         var net = rows.Sum(r => r.Net);
         if (shared.Run is { TotalNet: > 0m } run && run.TotalNet != net)
             return Result.Failure<PayrollSheetPaperModel>(new Error("payroll.total",
-                $"مجموع صافي السطور {net:N2} ≠ صافي المسير المخزّن {run.TotalNet:N2} — "
+                $"مجموع صافي السطور {M(net)} ≠ صافي المسير المخزّن {M(run.TotalNet)} — "
                 + "راجع المسير قبل الطباعة، الرقمين لازم يتساووا"));
 
         return Result.Success(new PayrollSheetPaperModel(

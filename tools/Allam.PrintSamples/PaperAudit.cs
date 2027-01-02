@@ -317,7 +317,7 @@ public static class PaperAudit
             if (actual != expected)
             {
                 throw new InvalidOperationException(
-                    $"عيّنة {document}: {label} = {actual:N2} بس المفروض {expected:N2} — "
+                    $"عيّنة {document}: {label} = {Money(actual)} بس المفروض {Money(expected)} — "
                     + "الورقة دي مستحيل تتحفظ في قاعدة البيانات، فمراجعتها مالهاش معنى.");
             }
         }
