@@ -44,10 +44,37 @@ public static class ProcessSeparator
     /// <summary>تقييم جودة القنوات آخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
     public static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
 
+    /// <summary>
+    /// تقارير التشغيل الواحد: الترابينج والأرضية والشظايا والفتحات وجودة القنوات.
+    ///
+    /// الحقول الـstatic في النوع ده (`LastTrap` …) حالة مشتركة على مستوى العملية — أي فصلين
+    /// بيتشغّلوا في نفس الوقت بيكتبوا فوق بعض. النسخة دي بترجّع التقارير مع نتيجة نفس التشغيل،
+    /// فأي مستهلك (زي `SeparationPipeline`) مابيقراش من الحالة المشتركة خالص.
+    /// </summary>
+    public sealed record SeparationResult(
+        IReadOnlyList<SeparationChannel> Channels,
+        TrapReport? Trap,
+        UnderbaseBuilder.UnderbaseReport? Underbase,
+        FragmentCleaner.FragmentReport? Fragments,
+        Masks.HoleFillTotals? Holes,
+        Quality.ChannelQualityReport? ChannelQuality);
+
+    /// <summary>نفس الفصل، بس التقارير بترجع مع النتيجة بدل ما تتقرا من حقول static.</summary>
+    public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality? quality, out SeparationResult reports,
+        Action<string>? trace = null)
+        => SeparateCore(image, options, out notes, out quality, out reports, trace);
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality, Action<string>? trace = null)
+        => SeparateCore(image, options, out notes, out quality, out _, trace);
+
+    private static IReadOnlyList<SeparationChannel> SeparateCore(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality? quality, out SeparationResult reports,
+        Action<string>? trace)
     {
         quality = null;
+        reports = new SeparationResult(Array.Empty<SeparationChannel>(), null, null, null, null, null);
         LastTrap = null;
         LastUnderbase = null;
         LastFragments = null;
@@ -362,6 +389,8 @@ public static class ProcessSeparator
         }
 
         notes = log;
+        // التقارير بتتقري هنا مرة واحدة وبترجع مع النتيجة — من غير ما حد يقراها بعد كده من static.
+        reports = new SeparationResult(kept, LastTrap, LastUnderbase, LastFragments, LastHoles, LastChannelQuality);
         return kept;
     }
 

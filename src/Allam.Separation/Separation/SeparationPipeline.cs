@@ -80,15 +80,16 @@ public sealed class SeparationPipeline
         BlockedLayouts.Clear();
         Notes.AddRange(HalftoneWarnings(options));
         trace?.Invoke("قبل الفصل (الصورة محمّلة)");
-        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, trace);
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, out var reports, trace);
         // بعد الفصل مفيش حاجة للصورة: كل قناة ماسكة قناعها. تحريرها بيوفر ٢٧٠ ميجا على ٢٨٠ مم.
         if (releaseImage) image.Release();
         Quality = quality;
-        Trap = ProcessSeparator.LastTrap;
-        Underbase = ProcessSeparator.LastUnderbase;
-        Fragments = ProcessSeparator.LastFragments;
-        Holes = ProcessSeparator.LastHoles;
-        ChannelQuality = ProcessSeparator.LastChannelQuality;
+        // تقارير التشغيل ده نفسه — مش من الحالة المشتركة في ProcessSeparator.
+        Trap = reports.Trap;
+        Underbase = reports.Underbase;
+        Fragments = reports.Fragments;
+        Holes = reports.Holes;
+        ChannelQuality = reports.ChannelQuality;
         var files = new List<FilmFile>();
         var measurements = new List<FilmMeasure.FilmMeasurement>();
 
@@ -369,7 +370,14 @@ public sealed class SeparationPipeline
     {
         Notes.Clear();
         Notes.AddRange(HalftoneWarnings(options));
-        var channels = ProcessSeparator.Separate(image, options, out notes);
+        // نفس `RunToFiles`: التقارير بترجع مع التشغيل ده، مش بتتقرا من الحالة المشتركة.
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, out var reports);
+        Quality = quality;
+        Trap = reports.Trap;
+        Underbase = reports.Underbase;
+        Fragments = reports.Fragments;
+        Holes = reports.Holes;
+        ChannelQuality = reports.ChannelQuality;
         var films = new List<ChannelFilm>();
         var renderer = new FilmRenderer(options);
 
