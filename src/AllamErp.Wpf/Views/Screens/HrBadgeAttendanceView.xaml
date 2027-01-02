@@ -171,7 +171,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوردية" Binding="{Binding Name}" Width="1.4*" MinWidth="100" />
                                 <!-- وقت س:د — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="الوقت" Binding="{Binding Window}" Width="Auto" MinWidth="95" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="الوقت" Binding="{Binding Window}" Width="Auto" MinWidth="130" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- ساعات — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="عادي" Binding="{Binding Normal}" Width="Auto" MinWidth="65" controls:ColumnFloor.Ignore="True"
