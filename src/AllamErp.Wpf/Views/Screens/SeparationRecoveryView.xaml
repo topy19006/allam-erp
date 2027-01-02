@@ -94,7 +94,7 @@
                     </ListBox.ItemContainerStyle>
                 </ListBox>
 
-                <ui:EmptyState VerticalAlignment="Center" Margin="16,16,16,16"
+                <ui:EmptyState VerticalAlignment="Center" Margin="16,16,16,16" Padding="24,8"
                                Title="مفيش نسخ استرداد"
                                Hint="{Binding EmptyMessage}"
                                Visibility="{Binding HasSnapshots, Converter={StaticResource InverseBoolToVisibility}}" />
