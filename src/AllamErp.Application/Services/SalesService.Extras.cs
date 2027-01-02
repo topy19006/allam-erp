@@ -942,13 +942,30 @@ public sealed partial class SalesService
         return new DiscountLimit(fallback, roleName, true);
     }
 
+    /// <summary>
+    /// الموافقة مش حقل بيتكتب فيه اسم: اللي بيعتمد لازم يكون مدير فعلًا.
+    /// المدير هنا = صاحب صلاحية تعديل الإعدادات (نفس تعريف «آخر مدير نشط» في إدارة المستخدمين)،
+    /// والاسم اللي بيتسجل هو اسم المستخدم اللي داخل دلوقتي — مش أي اسم يتكتب في الخانة.
+    /// من غير جلسة (سياق نظام: ترحيل، اختبارات) مفيش مستخدم يتفحص زي باقي الحراس.
+    /// </summary>
+    private bool IsApprover() =>
+        _currentUser.UserId is null || _currentUser.HasPermission(Modules.Settings, PermissionAction.Edit);
+
     /// <summary>تسجيل موافقة مدير على خصم أو تجاوز حد ائتمان — بترجع رقم الموافقة اللي بيتحفظ على الفاتورة.</summary>
     public async Task<Result<ApprovalRecord>> ApproveAsync(string scope, string kind, string entityType, int entityId,
         decimal? amount, decimal? pct, string approvedByName, string? reason,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(approvedByName))
+        if (!IsApprover())
+            return Result.Failure<ApprovalRecord>(new Error("approval.permission",
+                "اعتماد خصم أو تجاوز حد ائتمان صلاحية مدير — الطلب بيتسجل والمدير بيعتمده من شاشة الاعتمادات"));
+
+        if (string.IsNullOrWhiteSpace(approvedByName) && string.IsNullOrWhiteSpace(_currentUser.FullName))
             return Result.Failure<ApprovalRecord>(new Error("approval.name", "اسم المعتمد مطلوب"));
+
+        var approverName = string.IsNullOrWhiteSpace(_currentUser.FullName)
+            ? approvedByName!.Trim()
+            : _currentUser.FullName!;
 
         var approval = new ApprovalRecord
         {
@@ -961,7 +978,8 @@ public sealed partial class SalesService
             Reason = reason,
             RequestedByUserId = _currentUser.UserId,
             RequestedByName = _currentUser.FullName ?? _currentUser.UserName,
-            ApprovedByName = approvedByName.Trim(),
+            ApprovedByName = approverName,
+            ApprovedByUserId = _currentUser.UserId,
             ApprovedAt = _clock.UtcNow
         };
 
