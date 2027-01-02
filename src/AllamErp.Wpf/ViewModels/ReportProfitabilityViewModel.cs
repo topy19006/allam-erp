@@ -36,11 +36,25 @@ public sealed class ProfitRowItem
         Margin = CostUnrecorded ? "—" : ArFormat.Percent(row.MarginPct, "0.0");
         ProfitPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.ProfitPerPiece);
         CostPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.CostPerPiece);
+        // الأساس كلمة على الشاشة مش في التصدير بس: محمد لازم يعرف الرقم ده تقريب ولا حقيقة.
+        Basis = row.CostBasis switch
+        {
+            "unrecorded" => "غير مسجّل",
+            "estimated" => "تقديري",
+            _ => "فعلي"
+        };
+        Undelivered = MoneyFormat.Amount(row.Undelivered);
         Tone = CostUnrecorded ? "#5B6472" : row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
     }
 
     /// <summary>التكلفة الفعلية مش مسجّلة (مفيش صرف ولا أجور ولا هالك) — الأرقام المعروضة مش نهائية.</summary>
     public bool CostUnrecorded { get; }
+
+    /// <summary>أساس الرقم: فعلي (مقفول) / تقديري (أمر شغال) / غير مسجّل (مفيش تكلفة).</summary>
+    public string Basis { get; }
+
+    /// <summary>اللي لسه ما اتسلّمش — إيراد متوقع مش بيع.</summary>
+    public string Undelivered { get; }
 
     public string OrderNumber { get; }
     public string Customer { get; }
@@ -264,7 +278,8 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             new("الأمر", 1.2f), new("العميل", 1.6f), new("الكمية", 0.8f, true),
             new("الإيراد", 1f, true), new("خامات", 1f, true), new("عمالة", 1f, true), new("هالك", 0.9f, true),
             new("التكلفة", 1f, true), new("الربح", 1f, true), new("النسبة", 0.8f, true),
-            new("ربح القطعة", 1f, true), new("تكلفة القطعة", 1f, true)
+            new("ربح القطعة", 1f, true), new("تكلفة القطعة", 1f, true),
+            new("الأساس", 1.1f), new("لسه ما اتسلّمش", 1.1f, true)
         };
 
         var rows = _report.Rows.Select(r => (IReadOnlyList<string>)new[]
@@ -276,7 +291,9 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             r.Profit.ToString("N2", CultureInfo.InvariantCulture),
             r.CostBasis == "unrecorded" ? "—" : ArFormat.Percent(r.MarginPct, "0.0"),
             r.ProfitPerPiece.ToString("N2", CultureInfo.InvariantCulture),
-            r.CostBasis == "unrecorded" ? "—" : r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture)
+            r.CostBasis == "unrecorded" ? "—" : r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture),
+            r.CostBasis switch { "unrecorded" => "غير مسجّل", "estimated" => "تقديري", _ => "فعلي" },
+            r.Undelivered.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
 
         var groupColumns = new List<ExportColumn>

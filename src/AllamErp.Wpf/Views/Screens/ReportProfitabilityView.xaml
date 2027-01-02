@@ -150,6 +150,8 @@
                             <DataGridTextColumn Header="تكلفة القطعة" Binding="{Binding CostPerPiece}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="Auto" MinWidth="96" />
+                            <DataGridTextColumn Header="لسه ما اتسلّمش" Binding="{Binding Undelivered}" Width="Auto" MinWidth="128" />
                         </DataGrid.Columns>
                     </DataGrid>
 
