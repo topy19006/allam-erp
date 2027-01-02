@@ -154,7 +154,10 @@ jobs:
               $rows.Add("$dbKind`t$seedHash`t$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state")
             }
             if ($perfLines.Count -eq 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)") }
-            @(Get-Content $log | Where-Object { $_ -match '^PERF-SCREEN\|' -or $_ -match '^PERF-TOTAL\|' }) |
+            # PERF-SETTLE هو القياس الحقيقي (وقت الاستقرار + عدد الصفوف). ready بيبقى
+            # أرضية ٣ ثواني على أي شاشة مابتعلنش «مشغولة»، فمن غير السطر ده الجدول بيبقى
+            # فيه الأرضية بس ومحدش شايف إن فيه أرضية أصلًا.
+            @(Get-Content $log | Where-Object { $_ -match '^PERF-SCREEN\|' -or $_ -match '^PERF-TOTAL\|' -or $_ -match '^PERF-SETTLE\|' }) |
               ForEach-Object { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`t-`t-`t$_") }
           }
 
