@@ -506,7 +506,7 @@ public sealed partial class PayrollViewModel : ObservableObject, AllamErp.Wpf.Sh
             return;
         }
 
-        Message = $"اتحسب مسير {Month} لـ{result.Value!.Employees} موظف بصافي {Money(result.Value.TotalNet)}.";
+        Message = $"اتحسب مسير {ArFormat.Isolate(Month)} لـ{result.Value!.Employees} موظف بصافي {Money(result.Value.TotalNet)}.";
         HasMessage = true;
         await LoadAsync();
     }
@@ -556,7 +556,7 @@ public sealed partial class PayrollViewModel : ObservableObject, AllamErp.Wpf.Sh
         }
 
         var confirmed = await Views.ConfirmDialog.AskAsync(null, "قفل شهر المسير",
-            $"{Month} هيرجع مسودة وتقدر تعدّله — السبب: {UnlockReasonText.Trim()}", "افتح الشهر");
+            $"{ArFormat.Isolate(Month)} هيرجع مسودة وتقدر تعدّله — السبب: {UnlockReasonText.Trim()}", "افتح الشهر");
         if (!confirmed) return;
 
         var run = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Id == _runId);
@@ -568,7 +568,7 @@ public sealed partial class PayrollViewModel : ObservableObject, AllamErp.Wpf.Sh
         await _audit.WriteAsync("payroll.unlock", "PayrollRun", run.Id.ToString(CultureInfo.InvariantCulture),
             "locked", "draft", UnlockReasonText.Trim());
 
-        Message = $"اتفتح شهر {Month} — السبب: {UnlockReasonText.Trim()}.";
+        Message = $"اتفتح شهر {ArFormat.Isolate(Month)} — السبب: {UnlockReasonText.Trim()}.";
         HasMessage = true;
         UnlockReasonText = string.Empty;
         await LoadAsync();

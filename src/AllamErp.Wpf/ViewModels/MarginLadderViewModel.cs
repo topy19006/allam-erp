@@ -25,8 +25,8 @@ public sealed class MarginLadderRowItem
         IsLimit = isLimit;
         Tone = row.IsTheoreticalLimit ? "warning" : "normal";
         Tooltip = row.IsTheoreticalLimit
-            ? $"100٪ حد أقصى نظري — السعر بيقرب من المالانهاية، فالحساب بيقف عند {row.MarginPct:0.#}٪"
-            : $"{row.MarginPct:0.#}٪ هامش على سعر {unitTitle}";
+            ? $"100٪ حد أقصى نظري — السعر بيقرب من المالانهاية، فالحساب بيقف عند {ArFormat.Isolate(row.MarginPct.ToString("0.#") + "٪")}"
+            : $"{ArFormat.Isolate(row.MarginPct.ToString("0.#") + "٪")} هامش على سعر {unitTitle}";
     }
 
     public string MarginLabel { get; }

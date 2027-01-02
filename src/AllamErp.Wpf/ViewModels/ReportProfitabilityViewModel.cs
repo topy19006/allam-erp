@@ -291,7 +291,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         var unrecorded = _report.Rows.Count(r => r.CostBasis == "unrecorded");
         var marginFooter = unrecorded > 0
             ? $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
-            : $"النسبة {_report.MarginPct:0.0}٪";
+            : $"النسبة {ArFormat.Isolate(_report.MarginPct.ToString("0.0") + "٪")}";
 
         return new[]
         {

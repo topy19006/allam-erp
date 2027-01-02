@@ -556,7 +556,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
         if (HasRun && IsDraft)
         {
             var replace = await Views.ConfirmDialog.AskAsync(null, "إعادة الاحتساب",
-                $"فيه مسودة لشهر {Month} — هتتبدل بأرقام النهاردة (الحضور والسلف والمكافآت المعتمدة).",
+                $"فيه مسودة لشهر {ArFormat.Isolate(Month)} — هتتبدل بأرقام النهاردة (الحضور والسلف والمكافآت المعتمدة).",
                 "أعد الاحتساب");
             if (!replace) return;
         }
@@ -572,7 +572,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
                 return;
             }
 
-            var summary = $"اتحسبت مسودة {Month} لـ{result.Value!.Employees} موظف بصافي " +
+            var summary = $"اتحسبت مسودة {ArFormat.Isolate(Month)} لـ{result.Value!.Employees} موظف بصافي " +
                           $"{Money(result.Value.TotalNet)} — راجعها قبل الاعتماد.";
 
             // تحذيرات المسير: موظف براتب صفر اتخطى، وأيام من غير سجل حضور.
@@ -603,7 +603,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
         }
 
         var confirmed = await Views.ConfirmDialog.AskAsync(null, "اعتماد مسير الشهر",
-            $"اعتماد {RunMonthLabel}: صافي {TotalNet} لـ{EmployeesLabel}. الاعتماد بيرحّل القيد ويقفل الشهر، ومفيش تعديل بعدها غير بفتح الشهر.",
+            $"اعتماد {ArFormat.Isolate(RunMonthLabel)}: صافي {TotalNet} لـ{EmployeesLabel}. الاعتماد بيرحّل القيد ويقفل الشهر، ومفيش تعديل بعدها غير بفتح الشهر.",
             "اعتمد واقفل الشهر");
         if (!confirmed) return;
 
@@ -618,7 +618,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
             }
 
             await LoadAsync();
-            Message = $"اتعتمد مسير {RunMonthLabel} واتقفل — القيد رقم {result.Value!.Run.JournalEntryId}.";
+            Message = $"اتعتمد مسير {ArFormat.Isolate(RunMonthLabel)} واتقفل — القيد رقم {result.Value!.Run.JournalEntryId}.";
             HasMessage = true;
         }
         finally
@@ -648,7 +648,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
         }
 
         await LoadAsync();
-        Message = $"اتحذفت مسودة {RunMonthLabel}.";
+        Message = $"اتحذفت مسودة {ArFormat.Isolate(RunMonthLabel)}.";
         HasMessage = true;
     }
 
@@ -669,7 +669,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
         }
 
         var confirmed = await Views.ConfirmDialog.AskAsync(null, "فتح شهر مقفول",
-            $"{RunMonthLabel} هيرجع مسودة — السبب: {UnlockReasonText.Trim()}", "افتح الشهر");
+            $"{ArFormat.Isolate(RunMonthLabel)} هيرجع مسودة — السبب: {UnlockReasonText.Trim()}", "افتح الشهر");
         if (!confirmed) return;
 
         var result = await _payroll.UnlockAsync(runId, UnlockReasonText);
@@ -681,7 +681,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
 
         UnlockReasonText = string.Empty;
         await LoadAsync();
-        Message = $"اتفتح شهر {RunMonthLabel} — التعديل متاح تاني.";
+        Message = $"اتفتح شهر {ArFormat.Isolate(RunMonthLabel)} — التعديل متاح تاني.";
         HasMessage = true;
     }
 

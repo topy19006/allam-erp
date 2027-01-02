@@ -236,7 +236,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
 
             Message = changed == 0
                 ? "مفيش تغيير — الأصناف المختارة بنفس القيمة بعد النسبة."
-                : $"اتغير {changed} صنف ({KindLabel}) بنسبة {percent.ToString("0.##", CultureInfo.InvariantCulture)}٪.";
+                : $"اتغير {changed} صنف ({KindLabel}) بنسبة {ArFormat.Isolate(percent.ToString("0.##", CultureInfo.InvariantCulture) + "٪")}.";
         }
         else
         {

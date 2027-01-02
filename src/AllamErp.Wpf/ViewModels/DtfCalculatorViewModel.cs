@@ -210,7 +210,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
         Ladder.Clear();
         foreach (var row in value.Ladder)
         {
-            Ladder.Add(new DtfLadderRowVm(row.MarginPct, row.MarginPct >= 100 ? "100٪ (نظري)" : $"{row.MarginPct}٪",
+            Ladder.Add(new DtfLadderRowVm(row.MarginPct, row.MarginPct >= 100 ? "100٪ (نظري)" : $"{ArFormat.Isolate(row.MarginPct.ToString() + "٪")}",
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit),
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalRevenue),
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalProfit),
@@ -240,7 +240,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     {
         var margin = (int)Math.Round(MarginSlider, 0);
         var row = value.Ladder.FirstOrDefault(r => r.MarginPct == margin) ?? value.Ladder.First();
-        ChosenMarginLabel = row.MarginPct >= 100 ? "100٪ (نظري — السعر بلا نهاية)" : $"{row.MarginPct}٪";
+        ChosenMarginLabel = row.MarginPct >= 100 ? "100٪ (نظري — السعر بلا نهاية)" : $"{ArFormat.Isolate(row.MarginPct.ToString() + "٪")}";
         ChosenPricePerMetre = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit);
         ChosenTotalRevenue = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalRevenue);
         ChosenProfit = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalProfit);
@@ -307,7 +307,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
             QtyRequired: qty,
             SellingPriceTotal: RoundMoney(ChosenPriceValue * MetresValue),
             DueDate: null,
-            Notes: $"من حاسبة الربحية — هامش {ChosenMargin}٪ على {MetresValue:0.###} متر",
+            Notes: $"من حاسبة الربحية — هامش {ArFormat.Isolate(ChosenMargin.ToString() + "٪")} على {MetresValue:0.###} متر",
             Designs: new[]
             {
                 new DtfDesignRequest("تصميم الحاسبة", Parse(DesignWidth), Parse(DesignHeight), qty, true, false)
