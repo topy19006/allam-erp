@@ -417,7 +417,7 @@
                         <Grid>
                             <PasswordBox x:Name="FirstRunPasswordInput" Style="{StaticResource AuthPasswordBox}"
                                          AutomationProperties.AutomationId="FirstRunPasswordInput"
-                                         PasswordChanged="OnFirstRunPasswordChanged" />
+                                         PasswordChanged="OnFirstRunPasswordChanged"  AutomationProperties.Name="كلمة السر الجديدة — أول تشغيل"/>
                             <Path HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
                                   IsHitTestVisible="False" Stroke="{StaticResource AuthMuted}" StrokeThickness="1.2"
                                   Data="M 4,7 L 12,7 L 12,14 L 4,14 Z M 6,7 L 6,5 A 2,2 0 0 1 10,5 L 10,7" />
@@ -427,7 +427,7 @@
                         <Grid>
                             <PasswordBox x:Name="FirstRunConfirmInput" Style="{StaticResource AuthPasswordBox}"
                                          AutomationProperties.AutomationId="FirstRunConfirmInput"
-                                         PasswordChanged="OnFirstRunConfirmChanged" />
+                                         PasswordChanged="OnFirstRunConfirmChanged"  AutomationProperties.Name="تأكيد كلمة السر — أول تشغيل"/>
                             <Path HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
                                   IsHitTestVisible="False" Stroke="{StaticResource AuthMuted}" StrokeThickness="1.2"
                                   Data="M 4,7 L 12,7 L 12,14 L 4,14 Z M 6,7 L 6,5 A 2,2 0 0 1 10,5 L 10,7" />
@@ -460,9 +460,12 @@
                             </TextBlock>
                         </Border>
 
+                        <!-- «الافتراضي» واحد في النافذة: ده بيبقى هو الافتراضي في وضع أول تشغيل بس.
+                             قبل كده كان فيه اتنين IsDefault في نفس النافذة (ده و«دخول»)، والاتنين
+                             بيسجلوا Enter عند نفس الـAccessKeyManager — فـEnter ممكن ينفّذ التاني وهو مخفي. -->
                         <Button x:Name="FirstRunSaveButton" Content="حفظ وابدأ" Style="{StaticResource AuthPrimaryButton}"
                                 Margin="0,20,0,0" AutomationProperties.AutomationId="FirstRunSaveButton"
-                                Command="{Binding CompleteFirstRunCommand}" IsDefault="True" />
+                                Command="{Binding CompleteFirstRunCommand}" IsDefault="{Binding IsFirstRun}" />
                     </StackPanel>
 
                     <!-- الدخول العادي -->
@@ -481,7 +484,7 @@
                         <Grid>
                             <TextBox x:Name="UserNameInput" AutomationProperties.AutomationId="UserNameInput"
                                      Style="{StaticResource AuthField}"
-                                     Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="اسم المستخدم"/>
                             <Path HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
                                   IsHitTestVisible="False" Stroke="{StaticResource AuthMuted}" StrokeThickness="1.2"
                                   Data="M 8,7 A 3,3 0 1 0 8,1 A 3,3 0 1 0 8,7 M 2,14 C 2,11 5,9.5 8,9.5 C 11,9.5 14,11 14,14" />
@@ -490,7 +493,7 @@
                         <TextBlock Text="كلمة المرور" Style="{StaticResource AuthFieldLabel}" Margin="0,14,0,7" />
                         <Grid>
                             <PasswordBox x:Name="PasswordInput" AutomationProperties.AutomationId="LoginPasswordInput"
-                                         Style="{StaticResource AuthPasswordBox}" PasswordChanged="OnPasswordChanged" />
+                                         Style="{StaticResource AuthPasswordBox}" PasswordChanged="OnPasswordChanged"  AutomationProperties.Name="كلمة المرور — تسجيل الدخول"/>
                             <Path HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
                                   IsHitTestVisible="False" Stroke="{StaticResource AuthMuted}" StrokeThickness="1.2"
                                   Data="M 4,7 L 12,7 L 12,14 L 4,14 Z M 6,7 L 6,5 A 2,2 0 0 1 10,5 L 10,7" />
@@ -500,7 +503,7 @@
                         <CheckBox Content="تذكرني على الجهاز ده" IsChecked="{Binding RememberMe}"
                                   Foreground="{StaticResource AuthInk}" FontSize="{StaticResource FontSmall}"
                                   HorizontalAlignment="Right" Margin="0,12,0,0"
-                                  AutomationProperties.AutomationId="RememberMeCheck" />
+                                  AutomationProperties.AutomationId="RememberMeCheck"  AutomationProperties.Name="تذكرني على الجهاز ده"/>
 
                         <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,12,0,0"
                                 Visibility="{Binding ErrorMessage, Converter={StaticResource EmptyToCollapsed}}">
@@ -520,8 +523,20 @@
                         </Border>
 
                         <Button x:Name="LoginButton" Content="دخول" AutomationProperties.AutomationId="LoginButton"
-                                Style="{StaticResource AuthPrimaryButton}" Margin="0,20,0,0"
-                                Command="{Binding LoginCommand}" IsDefault="True" />
+                                Margin="0,20,0,0" Command="{Binding LoginCommand}">
+                            <!-- نفس الشكل بالظبط، والفرق بس إن «دخول» بيبقى الافتراضي لما مانكونش
+                                 في وضع أول تشغيل — عشان Enter مايبقاش عند زرين في نفس الوقت. -->
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource AuthPrimaryButton}">
+                                    <Setter Property="IsDefault" Value="True" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFirstRun}" Value="True">
+                                            <Setter Property="IsDefault" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
 
                         <Button Content="تفعيل البرنامج" AutomationProperties.AutomationId="ActivationButton"
                                 Style="{StaticResource AuthLinkButton}" HorizontalAlignment="Center"
