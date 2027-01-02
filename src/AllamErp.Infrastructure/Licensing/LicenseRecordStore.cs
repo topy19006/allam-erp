@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
 namespace AllamErp.Infrastructure.Licensing;
@@ -206,8 +207,13 @@ public interface ILicenseMarkerStore
 public sealed class DeviceMarkerStore : ILicenseMarkerStore
 {
     private readonly string _filePrefix;
+    private readonly ILogger<DeviceMarkerStore>? _logger;
 
-    public DeviceMarkerStore(string filePrefix) => _filePrefix = filePrefix;
+    public DeviceMarkerStore(string filePrefix, ILogger<DeviceMarkerStore>? logger = null)
+    {
+        _filePrefix = filePrefix;
+        _logger = logger;
+    }
 
     public string? Get(string name)
     {
@@ -227,8 +233,11 @@ public sealed class DeviceMarkerStore : ILicenseMarkerStore
             var path = PathFor(name);
             return File.Exists(path) ? File.ReadAllText(path) : null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // فشل قراءة علامة الجهاز مش زي «مفيش علامة»: التانية معناها جهاز جديد، والأولى
+            // عطل قراءة (صلاحية ريجستري/ملف مقفول). الاستثناء بيتسجل عشان يتفرقوا.
+            _logger?.LogWarning(ex, "license.marker_unreadable name={Name}", name);
             return null;
         }
     }

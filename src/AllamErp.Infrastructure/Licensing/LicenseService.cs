@@ -8,6 +8,7 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AllamErp.Infrastructure.Licensing;
 
@@ -66,6 +67,7 @@ public sealed class LicenseService : ILicenseService
     private LicenseActivationRecord? _record;
     private long? _lastTicks;
     private readonly LicenseRecordStore _store;
+    private readonly Microsoft.Extensions.Logging.ILogger<LicenseService>? _logger;
 
     /// <summary>الاختبارات وأدوات المفاتيح بيدّوا مفتاحهم بدل المفتاح المدمج.</summary>
     public Func<string> PublicKeyProvider { get; set; } = () => LicenseKeys.ResolvePublicKeyPem();
@@ -93,13 +95,14 @@ public sealed class LicenseService : ILicenseService
     }
 
     public LicenseService(AppDbContext db, IClock clock, ICloudLicenseClient cloud, LicenseWriteGate gate,
-        LicenseRecordStore store)
+        LicenseRecordStore store, Microsoft.Extensions.Logging.ILogger<LicenseService>? logger = null)
     {
         _db = db;
         _clock = clock;
         _cloud = cloud;
         _gate = gate;
         _store = store;
+        _logger = logger;
         MachineId = MachineFingerprint.Stable();
     }
 
@@ -820,7 +823,7 @@ public sealed class LicenseService : ILicenseService
     /// <summary>أقصى مهلة نقبلها من أي مصدر.</summary>
     public const int MaxGraceDays = 90;
 
-    private static LicensePayload? ReadPayload(string envelopeJson)
+    private LicensePayload? ReadPayload(string envelopeJson)
     {
         try
         {
@@ -828,8 +831,12 @@ public sealed class LicenseService : ILicenseService
             if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload)) return null;
             return JsonSerializer.Deserialize<LicensePayload>(Convert.FromBase64String(envelope.Payload));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // المظروف موجود بس مش مقروء: القراءة الآمنة بترجّع null (واللي بيقراها بيعتبرها
+            // عدّاد صفر ⇒ إعادة تفعيل)، والاستثناء بيتسجل عشان يتعرف التالف من المتلاعب بيه.
+            _logger?.LogWarning(ex, "license.payload_unreadable length={Length}",
+                envelopeJson?.Length ?? 0);
             return null;
         }
     }
@@ -959,8 +966,10 @@ public sealed class LicenseService : ILicenseService
                 .FirstOrDefaultAsync(cancellationToken);
             return string.IsNullOrWhiteSpace(stored) ? null : stored;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // خانة السيريال في شاشة التفعيل بتفضل فاضية — السبب لازم يبان في السجل.
+            _logger?.LogWarning(ex, "license.stored_serial_unreadable");
             return null;
         }
     }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace AllamErp.Infrastructure.Drafts;
 
@@ -12,12 +13,20 @@ public sealed class FileDraftStore : IDraftStore
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
     private readonly string _root;
+    private readonly ILogger<FileDraftStore>? _logger;
 
     public FileDraftStore() : this(DefaultRoot()) { }
 
-    public FileDraftStore(string root)
+    public FileDraftStore(string root) : this(root, null) { }
+
+    /// <summary>
+    /// اللوجر اختياري عشان الاختبارات والأدوات تنشئ المخزن بمسار بس. في البرنامج بيتحقن
+    /// من الـDI، وأي فشل قراءة بيتسجل بالاستثناء نفسه — مسودة بتختفي من غير أثر أسوأ من رسالة.
+    /// </summary>
+    public FileDraftStore(string root, ILogger<FileDraftStore>? logger)
     {
         _root = root;
+        _logger = logger;
         Directory.CreateDirectory(_root);
     }
 
@@ -49,6 +58,9 @@ public sealed class FileDraftStore : IDraftStore
         }
         catch (Exception ex) when (ex is IOException or JsonException)
         {
+            // المسودة موجودة على القرص بس مش مقروءة. قبل كده كانت بتترجع null في صمت،
+            // والمستخدم يشوف «مفيش مسودة» ويبدأ من الأول. الملف مابيتحذفش، والسبب بيتسجل.
+            _logger?.LogWarning(ex, "draft.read_failed key={Key} path={Path}", key, path);
             return null;
         }
     }
