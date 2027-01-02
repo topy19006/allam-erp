@@ -57,9 +57,12 @@ public static class PartyAging
             else over += remaining;
         }
 
-        // الباقي من الرصيد المخزّن (مش مغطّى بمستند مفتوح) مستحق دلوقتي: «حالي». سالب يعني
-        // دفعة مقدمة/رصيد دائن — بيتعرض بالسالب بدل ما يختفي.
-        current += storedBalance - explained;
+        // المستندات هي الحقيقة. الرصيد المخزّن بيزوّد **بس** الجزء اللي مش مغطّى بمستند مفتوح
+        // (رصيد افتتاحي). الطرح المطلق كان بيخصم المستندات من نفسها: عميل رصيده المخزّن صفر
+        // وعليه فاتورة ١٠٠٠ كان بيطلع صفر ويختفي صفه من التقرير.
+        // استثناء واحد: مفيش مستندات خالص والرصيد سالب (دفعة مقدمة) — بيتعرض بالسالب.
+        var uncovered = storedBalance - explained;
+        if (explained == 0m || uncovered > 0m) current += uncovered;
 
         return new AgingBuckets(Round(current), Round(d30), Round(d60), Round(d90), Round(over));
     }

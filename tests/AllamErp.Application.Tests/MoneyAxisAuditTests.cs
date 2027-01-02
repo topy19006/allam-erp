@@ -470,6 +470,81 @@ public sealed class MoneyAxisAuditTests : IDisposable
         row.OpeningOnly.Should().Be(49000m);
     }
 
+    /// <summary>
+    /// رصيد مخزّن صفر + فاتورة مفتوحة ١٠٠٠ من غير تاريخ استحقاق: الصف لازم يظهر في «حالي» ١٠٠٠.
+    /// قبل الإصلاح كان الطرح المطلق بيسقّط الصف كله (صفر إيراد وخانات صفر) والتقرير يطلع فاضي
+    /// للعميل ده — نفس اللي الكارت شايفه ١٠٠٠ متأخر.
+    /// </summary>
+    [Fact]
+    public async Task Aging_screen_keeps_a_customer_with_a_zero_stored_balance()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "ZERO1");
+        var invoice = EgpInvoice(customer.Id, "EGP-NODUE-1", 1000m, Today.AddDays(-5));
+        invoice.DueDate = Today.AddDays(30); // لسه ما استحقتش: مكانها «حالي»
+        invoice.InvoiceDate = Today.AddDays(-5);
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(1000m, "المستند هو الحقيقة والرصيد المخزّن صفر مايلغيهوش");
+        row.Buckets.Total.Should().Be(1000m);
+    }
+
+    /// <summary>رصيد مخزّن ١٥٠٠ + مستندات ١٠٠٠ ⇒ «حالي» ١٥٠٠ (الجزء غير المغطّى ٥٠٠ + المستند)، مش ٢٥٠٠.</summary>
+    [Fact]
+    public async Task Aging_screen_adds_only_the_uncovered_part_of_the_stored_balance()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "COVER1");
+        customer.Balance = 1500m;
+        var invoice = EgpInvoice(customer.Id, "EGP-COVER-1", 1000m, Today.AddDays(-5));
+        invoice.DueDate = Today.AddDays(30); // لسه ما استحقتش: مكانها «حالي»
+        invoice.InvoiceDate = Today.AddDays(-5);
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(1500m, "٥٠٠ غير مغطّى + ١٠٠٠ مستند — مش ٢٥٠٠");
+        row.Buckets.Total.Should().Be(1500m);
+    }
+
+    /// <summary>رصيد مخزّن ٥٠٠ + مستندات ١٠٠٠ ⇒ «حالي» ١٠٠٠: المستند هو الحقيقة والناقص مش بيتشال.</summary>
+    [Fact]
+    public async Task Aging_screen_keeps_the_document_when_it_exceeds_the_stored_balance()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "LESS1");
+        customer.Balance = 500m;
+        var invoice = EgpInvoice(customer.Id, "EGP-LESS-1", 1000m, Today.AddDays(-5));
+        invoice.DueDate = Today.AddDays(30); // لسه ما استحقتش: مكانها «حالي»
+        invoice.InvoiceDate = Today.AddDays(-5);
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(1000m, "المستند ١٠٠٠ — الرصيد المخزّن ٥٠٠ مايقللوش");
+        row.Buckets.Total.Should().Be(1000m);
+    }
+
     /// <summary>دفعة مقدمة (رصيد سالب) بتقع في «حالي» بالسالب — بتتعرض، مش بتختفي.</summary>
     [Fact]
     public async Task Aging_screen_shows_an_advance_payment_as_negative_current()
