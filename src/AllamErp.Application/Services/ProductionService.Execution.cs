@@ -171,6 +171,17 @@ public sealed partial class ProductionService
         var stage = await _db.ProductionStages.AsNoTracking().FirstOrDefaultAsync(s => s.Id == stageId, cancellationToken);
         if (stage is null) return Result.Failure<StageTimeEntry>(new Error("timer.stage", "المرحلة غير موجودة"));
 
+        // الإغلاق بيثبّت التكلفة الفعلية: بعد كده مفيش تسجيل مرحلة جديدة على الأمر (نفس قاعدة الصرف).
+        var orderStatus = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => o.Id == orderId && !o.IsDeleted)
+            .Select(o => o.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (orderStatus is null)
+            return Result.Failure<StageTimeEntry>(new Error("timer.order", "أمر التشغيل غير موجود"));
+        if (ProductionLate.ClosedStatuses.Contains(orderStatus))
+            return Result.Failure<StageTimeEntry>(new Error("timer.orderClosed",
+                "الأمر مقفول — مفيش تسجيل مراحل بعد الإغلاق؛ افتحه الأول لو محتاج تسجّل شغل"));
+
         var running = await _db.StageTimeEntries
             .FirstOrDefaultAsync(t => t.ProductionOrderId == orderId && t.StageId == stageId && t.IsRunning,
                 cancellationToken);
@@ -255,6 +266,21 @@ public sealed partial class ProductionService
         if (qty <= 0) return Result.Failure<WasteLog>(new Error("waste.qty", "كمية الهالك لازم تكون أكبر من صفر"));
         if (!WasteReason.All.Contains(reasonCode))
             return Result.Failure<WasteLog>(new Error("waste.reason", "سبب الهالك لازم يكون من القائمة المعتمدة"));
+
+        // الهالك بيدخل التكلفة الفعلية للأمر: تسجيله بعد الإغلاق بيغيّر تكلفة أمر اتقفل واتثبتت،
+        // فالرقم المخزّن على الأمر والتقرير اللي بيحسب من الهالك بيبقوا رقمين لنفس الأمر.
+        if (orderId is int wasteOrderId)
+        {
+            var wasteOrderStatus = await _db.ProductionOrders.AsNoTracking()
+                .Where(o => o.Id == wasteOrderId && !o.IsDeleted)
+                .Select(o => o.Status)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (wasteOrderStatus is null)
+                return Result.Failure<WasteLog>(new Error("waste.order", "أمر التشغيل غير موجود"));
+            if (ProductionLate.ClosedStatuses.Contains(wasteOrderStatus))
+                return Result.Failure<WasteLog>(new Error("waste.orderClosed",
+                    "الأمر مقفول — الهالك بيتسجل قبل الإغلاق؛ افتح الأمر الأول لو محتاج تسجّله"));
+        }
 
         string? responsibleName = null;
         if (responsibleEmployeeId is { } employeeId)
@@ -375,6 +401,12 @@ public sealed partial class ProductionService
         var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null)
             return Result.Failure<IReadOnlyList<OrderComponent>>(new Error("component.order", "أمر التشغيل غير موجود"));
+
+        // المكونات بتغيّر التكلفة المقدرة للأمر، والإغلاق بيثبّت الفعلي مقابلها — فتعديلها بعد الإغلاق
+        // بيخلّي انحراف التكلفة المخزّن على أمر مقفول يتغيّر من ورا المستخدم.
+        if (ProductionLate.ClosedStatuses.Contains(order.Status))
+            return Result.Failure<IReadOnlyList<OrderComponent>>(new Error("component.orderClosed",
+                "الأمر مقفول — مكونات الأمر بتتعدل قبل الإغلاق؛ افتحه الأول لو محتاج تعدّلها"));
 
         var existing = await _db.OrderComponents.Where(c => c.ProductionOrderId == orderId).ToListAsync(cancellationToken);
         _db.OrderComponents.RemoveRange(existing);
@@ -519,7 +551,7 @@ public sealed partial class ProductionService
 
             var totalQty = departmentOrders.Sum(o => o.Qty);
             var delivered = departmentOrders.Sum(o => o.DeliveredQty);
-            var late = departmentOrders.Count(o => o.DueDate < today && o.Status != "delivered" && o.Status != "cancelled");
+            var late = departmentOrders.Count(o => o.DueDate < today && !ProductionLate.IsProductionDone(o.Status));
             // الهالك مابيدخلش التكلفة: الخامة اتصرفت واتحسبت في الصرف أصلاً، وقيمة الهالك مذكرة
             // للعرض (WastePct) مش تكلفة تانية. نفس قاعدة تقرير الشاشة (DepartmentsAsync).
             var totalCost = RoundingPolicy.Money(materialCost + wageCost + jobCost);
