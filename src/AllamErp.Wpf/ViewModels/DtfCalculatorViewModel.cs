@@ -171,7 +171,17 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
 
     private async Task RecalculateCoreAsync(int token)
     {
-        var result = await _calculator.CalculateAsync(BuildInput());
+        var input = BuildInput();
+        if (input is null)
+        {
+            // الرسالة اتظبطت في BuildInput — بس النتيجة القديمة لازم تختفي،
+            // عشان المستخدم مايفضلش شايف أرقام مبنية على قيمة قديمة.
+            HasResult = false;
+            Ladder.Clear();
+            return;
+        }
+
+        var result = await _calculator.CalculateAsync(input);
         if (token != _recalcToken) return;
 
         if (result.IsFailure)
@@ -255,11 +265,37 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     public decimal ChosenTotalValue { get; private set; }
     public decimal MetresValue { get; private set; }
 
-    private DtfCalculatorInput BuildInput() => new(
-        Parse(DesignWidth), Parse(DesignHeight), (int)Parse(Quantity), Parse(WhiteCoverage),
-        SelectedQuality?.Id switch { 0 => DtfQualityMode.Draft, 2 => DtfQualityMode.High, _ => DtfQualityMode.Normal },
-        WhiteInkMode, SelectedFilm?.Id, MachineOwned, Parse(WastePercent), BlanksAreOurs, Parse(BlankUnitCost),
-        string.IsNullOrWhiteSpace(SellingPricePerMetre) ? null : Parse(SellingPricePerMetre));
+    /// <summary>رسالة موحّدة: بتسمّي الحقل والقيمة اللي اتكتبت.</summary>
+    private void FailNumber(string field, string? text)
+    {
+        Message = $"{field} «{text}» مش رقم — صحّحه قبل الحساب.";
+        MessageTone = "danger";
+    }
+
+    /// <summary>
+    /// مدخلات الحاسبة أو null لو فيه حقل مش رقم. قبل كده النص الغلط كان بيتحوّل صفر
+    /// والحاسبة تطلع تكلفة وسلّم ربحية مبنيين على صفر — رقم يبان حقيقي وهو مش كذلك.
+    /// </summary>
+    private DtfCalculatorInput? BuildInput()
+    {
+        if (!DtfInput.TryParse(DesignWidth, out var width)) { FailNumber("عرض التصميم", DesignWidth); return null; }
+        if (!DtfInput.TryParse(DesignHeight, out var height)) { FailNumber("ارتفاع التصميم", DesignHeight); return null; }
+        if (!DtfInput.TryParse(Quantity, out var quantity)) { FailNumber("الكمية", Quantity); return null; }
+        if (!DtfInput.TryParse(WhiteCoverage, out var coverage)) { FailNumber("تغطية الأبيض", WhiteCoverage); return null; }
+        if (!DtfInput.TryParse(WastePercent, out var waste)) { FailNumber("نسبة الهالك", WastePercent); return null; }
+        if (!DtfInput.TryParse(BlankUnitCost, out var blankCost)) { FailNumber("تكلفة البلانكة", BlankUnitCost); return null; }
+        decimal? pricePerMetre = null;
+        if (!string.IsNullOrWhiteSpace(SellingPricePerMetre))
+        {
+            if (!DtfInput.TryParse(SellingPricePerMetre, out var parsedPrice)) { FailNumber("سعر البيع للمتر", SellingPricePerMetre); return null; }
+            pricePerMetre = parsedPrice;
+        }
+
+        return new DtfCalculatorInput(
+            width, height, (int)quantity, coverage,
+            SelectedQuality?.Id switch { 0 => DtfQualityMode.Draft, 2 => DtfQualityMode.High, _ => DtfQualityMode.Normal },
+            WhiteInkMode, SelectedFilm?.Id, MachineOwned, waste, BlanksAreOurs, blankCost, pricePerMetre);
+    }
 
     partial void OnDesignWidthChanged(string value) => _ = RecalculateAsync();
     partial void OnDesignHeightChanged(string value) => _ = RecalculateAsync();
@@ -287,14 +323,17 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
             return;
         }
 
-        var qty = (int)Parse(Quantity);
+        var input = BuildInput();
+        if (input is null) return;
+
+        var qty = input.Quantity;
         var request = new DtfOrderRequest(
             CustomerId: 0,
             JobName: "أمر من الحاسبة",
             ProductionOrderId: null,
             Mode: OperationMode.PrintForOthers,
             MachineOwned: MachineOwned,
-            WastePercent: Parse(WastePercent),
+            WastePercent: input.WastePercent,
             PrinterId: null,
             PressProfileId: null,
             QualityMode: SelectedQuality?.Id switch
@@ -302,7 +341,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
                 0 => DtfQualityMode.Draft, 2 => DtfQualityMode.High, _ => DtfQualityMode.Normal
             },
             WhiteInkMode: WhiteInkMode,
-            WhiteCoveragePct: Parse(WhiteCoverage),
+            WhiteCoveragePct: input.WhiteCoveragePct,
             IncludePressing: true,
             QtyRequired: qty,
             SellingPriceTotal: RoundMoney(ChosenPriceValue * MetresValue),
@@ -310,10 +349,10 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
             Notes: $"من حاسبة الربحية — هامش {ArFormat.Isolate(ChosenMargin.ToString() + "٪")} على {MetresValue:0.###} متر",
             Designs: new[]
             {
-                new DtfDesignRequest("تصميم الحاسبة", Parse(DesignWidth), Parse(DesignHeight), qty, true, false)
+                new DtfDesignRequest("تصميم الحاسبة", input.DesignWidthCm, input.DesignHeightCm, qty, true, false)
             },
             BlanksAreOurs: BlanksAreOurs,
-            BlankUnitCost: Parse(BlankUnitCost),
+            BlankUnitCost: input.BlankUnitCost,
             FilmConsumableId: SelectedFilm?.Id);
 
         DtfCalculatorHandoff.Set(request);
@@ -325,5 +364,4 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
 
     private static decimal RoundMoney(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
-    private static decimal Parse(string? text) => DtfInput.Parse(text);
 }

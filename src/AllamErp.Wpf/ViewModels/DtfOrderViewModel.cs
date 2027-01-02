@@ -32,14 +32,14 @@ public sealed partial class DtfDesignRowVm : ObservableObject
     [ObservableProperty] private bool customerApproved;
     [ObservableProperty] private string imagePath = string.Empty;
 
-    public decimal WidthValue => Parse(widthCm);
-    public decimal HeightValue => Parse(heightCm);
-    public int QtyValue => (int)Parse(qty);
+    // عرض فقط: الحفظ بيرفض النص اللي مش رقم في BuildRequest قبل ما يتبني الطلب.
+    public decimal WidthValue => DtfInput.TryParse(widthCm, out var width) ? width : 0m;
+    public decimal HeightValue => DtfInput.TryParse(heightCm, out var height) ? height : 0m;
+    public int QtyValue => DtfInput.TryParse(qty, out var quantity) ? (int)quantity : 0;
 
     public DtfDesignRequest ToRequest() => new(Name, WidthValue, HeightValue, QtyValue, AllowRotationValue,
         CustomerApproved, string.IsNullOrWhiteSpace(ImagePath) ? null : ImagePath);
 
-    private static decimal Parse(string? text) => DtfInput.Parse(text);
 }
 
 public sealed record DtfCostLineRow(string Label, string Basis, string AmountText);
@@ -362,6 +362,13 @@ public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.S
         if (!DtfInput.TryParse(QtyRequired, out var qty)) { FailNumber("الكمية المطلوبة", QtyRequired); return null; }
         if (!DtfInput.TryParse(SellingPriceTotal, out var sellingPrice)) { FailNumber("سعر البيع الإجمالي", SellingPriceTotal); return null; }
         if (!DtfInput.TryParse(BlankUnitCost, out var blankUnitCost)) { FailNumber("تكلفة البلانكة للقطعة", BlankUnitCost); return null; }
+        foreach (var design in Designs)
+        {
+            if (!DtfInput.TryParse(design.WidthCm, out _)) { FailNumber($"عرض تصميم «{design.Name}»", design.WidthCm); return null; }
+            if (!DtfInput.TryParse(design.HeightCm, out _)) { FailNumber($"ارتفاع تصميم «{design.Name}»", design.HeightCm); return null; }
+            if (!DtfInput.TryParse(design.Qty, out _)) { FailNumber($"كمية تصميم «{design.Name}»", design.Qty); return null; }
+        }
+
         decimal? whiteCoverage = null;
         if (!string.IsNullOrWhiteSpace(WhiteCoverage))
         {

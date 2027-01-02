@@ -12,8 +12,6 @@ internal static class DtfInput
         NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint |
         NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
 
-    public static decimal Parse(string? text) => TryParse(text, out var value) ? value : 0m;
-
     public static bool TryParse(string? text, out decimal value)
     {
         value = 0m;

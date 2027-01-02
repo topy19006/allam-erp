@@ -1,13 +1,15 @@
 # دَين مفتوح لبوابة displayed-parse (القاعدة D).
 # الصيغة: المسار:السطر | السبب. السطر اللي سببه مش معروف = يفشل.
 # الصح: هدف nullable ⇒ null · غير nullable ⇒ رفض الحفظ برسالة على الحقل.
-# الدفعات المصلوحة بتتشال من هنا (DtfOrder · DtfSheets اتعملوا).
+# اتعمل: DtfOrder · DtfSheets · DtfCalculator (كل حقولها بترفض النص اللي مش رقم).
 
 src/AllamErp.Wpf/ViewModels/AttendanceViewModel.cs:685 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs:258 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/CreditNotesViewModel.cs:231 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs:657 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
-src/AllamErp.Wpf/ViewModels/DtfInput.cs:15 | مساعد Parse مشترك — إصلاحه بيغطي كل مناديه
+src/AllamErp.Wpf/ViewModels/DtfOrderViewModel.cs:36 | عرض فقط — الحفظ بيرفض النص اللي مش رقم قبل بناء الطلب
+src/AllamErp.Wpf/ViewModels/DtfOrderViewModel.cs:37 | عرض فقط — الحفظ بيرفض النص اللي مش رقم قبل بناء الطلب
+src/AllamErp.Wpf/ViewModels/DtfOrderViewModel.cs:38 | عرض فقط — الحفظ بيرفض النص اللي مش رقم قبل بناء الطلب
 src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs:87 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs:689 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs:871 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
