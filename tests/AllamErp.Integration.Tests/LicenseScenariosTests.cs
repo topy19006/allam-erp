@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
@@ -408,6 +409,28 @@ public sealed class LicenseScenariosTests : IDisposable
         Service.TrialDaysLeft.Should().Be(0, "الجهاز اتفعّل قبل كده — مفيش تجربة ١٤ يوم جديدة");
         Gate.BlockReason.Should().NotBeNull();
 
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
+    // ===== ١٤) بداية تجربة متزوّرة في المستقبل مش بتفتح تجربة أبدية =====
+
+    [Fact]
+    public async Task Scenario14_a_trial_start_dated_in_the_future_does_not_create_an_endless_trial()
+    {
+        (await Service.GetStoredLicenseAsync()).Should().BeNull();
+
+        // عميل عدّل بداية التجربة في القاعدة (أو في الريجستري) لتاريخ بعيد.
+        var farFuture = _clock.UtcNow.AddYears(20).ToString("O", CultureInfo.InvariantCulture);
+        await Db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [AppSettings] SET [Value] = {farFuture} WHERE [Key] = {"license.trialStartUtc"}");
+
+        await Service.GetStoredLicenseAsync();
+        Service.TrialDaysLeft.Should().Be(14, "البداية المستقبلية بتتقصّر على النهاردة، مش بتفتح تجربة أبدية");
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(15);
+        await Service.GetStoredLicenseAsync();
+        Service.TrialDaysLeft.Should().Be(0);
         var write = async () => await SeedCustomerAsync();
         await write.Should().ThrowAsync<LicenseWriteBlockedException>();
     }

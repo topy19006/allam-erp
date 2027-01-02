@@ -1197,6 +1197,10 @@ public sealed class LicenseService : ILicenseService
                     cancellationToken);
         }
 
+        // بداية في المستقبل = محاولة تمديد: لو اتقبلت زي ما هي، العدّاد يفضل عند ١٤ يوم
+        // لحد ما الساعة توصل للتاريخ ده. بنقصّها على «دلوقتي» بدل ما نصدّقها.
+        if (start > _clock.UtcNow) start = _clock.UtcNow;
+
         var elapsed = (_clock.UtcNow - start).TotalDays;
         var left = TrialDays - (int)Math.Floor(Math.Max(0, elapsed));
 
