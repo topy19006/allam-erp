@@ -14,6 +14,9 @@
         <SolidColorBrush x:Key="AuthGold" Color="#C8A24A" />
         <SolidColorBrush x:Key="AuthGreen" Color="#2F9169" />
         <SolidColorBrush x:Key="AuthGreenDeep" Color="#237A5A" />
+        <!-- اللونين كـColor كمان: GradientStop.Color عايز Color مش Brush. -->
+        <Color x:Key="AuthGreenColor">#2F9169</Color>
+        <Color x:Key="AuthGreenDeepColor">#237A5A</Color>
         <SolidColorBrush x:Key="AuthFieldEdge" Color="#D3CCBE" />
 
         <DrawingBrush x:Key="AuthDiagonalBrush" TileMode="Tile"
@@ -69,8 +72,8 @@
                         <Border x:Name="Shell" CornerRadius="10">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="{StaticResource AuthGreen}" Offset="0" />
-                                    <GradientStop Color="{StaticResource AuthGreenDeep}" Offset="1" />
+                                    <GradientStop Color="{StaticResource AuthGreenColor}" Offset="0" />
+                                    <GradientStop Color="{StaticResource AuthGreenDeepColor}" Offset="1" />
                                 </LinearGradientBrush>
                             </Border.Background>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
