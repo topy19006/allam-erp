@@ -1125,15 +1125,25 @@ public static class Program
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
                 var perfSawBusy = false;
+                // ذروة الذاكرة أثناء الدخول: الزمن لوحده مش مقياس — شاشة بترجع لنفس الزمن
+                // وبتضاعف الذاكرة هي تراجع. بناخد أعلى working set في اللفة.
+                var perfPeakMb = Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0;
                 while (perfWatch.ElapsedMilliseconds < 3000)
                 {
+                    perfPeakMb = Math.Max(perfPeakMb, Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0);
                     if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
                     Pump(50);
                 }
-                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
+                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell))
+                {
+                    perfPeakMb = Math.Max(perfPeakMb, Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0);
+                    Pump(100);
+                }
+                perfPeakMb = Math.Max(perfPeakMb, Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0);
                 var perfBusy = IsScreenBusy(shell);
                 var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
                     + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
+                    + $"|peakMb={perfPeakMb.ToString("F0", CultureInfo.InvariantCulture)}"
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);

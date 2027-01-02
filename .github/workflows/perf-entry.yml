@@ -109,7 +109,7 @@ jobs:
           }
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
           $rows = New-Object System.Collections.Generic.List[string]
-          $rows.Add("db`tseed_hash`tscreen`tentry`treadyMs`tbusy`tsawBusy`tstate")
+          $rows.Add("db`tseed_hash`tscreen`tentry`treadyMs`tbusy`tsawBusy`tstate`tpeakMb")
 
           foreach ($screen in ($screens -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
             $log = "perf/$screen.log"
@@ -140,7 +140,7 @@ jobs:
             $dbErrors = @(Get-Content $log -ErrorAction SilentlyContinue |
               Where-Object { $_ -match 'Cannot open database|SqlException|A second operation was started' })
             Write-Host "$screen exit=$code total=$([int]$sw.Elapsed.TotalSeconds)s dbErrors=$($dbErrors.Count)"
-            if ($dbErrors.Count -gt 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال") }
+            if ($dbErrors.Count -gt 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال`t") }
 
             $perfLines = @(Get-Content $log | Where-Object { $_ -match '^PERF\|' })
             foreach ($line in $perfLines) {
@@ -150,12 +150,15 @@ jobs:
               $ready = ($parts[3] -replace 'ready=', '') -replace 'ms', ''
               $busy = ($parts[4] -replace 'busy=', '')
               $sawBusy = ($parts[5] -replace 'sawBusy=', '')
+              # ذروة الذاكرة: الزمن لوحده مش مقياس — شاشة بترجع لنفس الزمن وبتضاعف الذاكرة تراجع.
+              $peak = ''
+              if ($line -match '\|peakMb=([0-9]+)') { $peak = $Matches[1] }
               $state = ($parts[7..($parts.Count - 1)] -join '|')
-              $rows.Add("$dbKind`t$seedHash`t$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state")
+              $rows.Add("$dbKind`t$seedHash`t$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state`t$peak")
             }
-            if ($perfLines.Count -eq 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)") }
+            if ($perfLines.Count -eq 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)`t") }
             @(Get-Content $log | Where-Object { $_ -match '^PERF-SCREEN\|' -or $_ -match '^PERF-TOTAL\|' }) |
-              ForEach-Object { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`t-`t-`t$_") }
+              ForEach-Object { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`t-`t-`t$_`t") }
           }
 
           $rows | Set-Content -Path perf/entry.tsv -Encoding utf8
