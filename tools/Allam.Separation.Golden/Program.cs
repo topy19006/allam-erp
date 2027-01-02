@@ -18,9 +18,13 @@ var writeBaseline = args.Contains("--write");
     {
         foreach (var line in File.ReadAllLines(goldenPath))
         {
+            // المفتاح = كل الحقول ما عدا آخر اتنين (البصمة والشبكة). القراءة القديمة كانت
+            // بتاخد أول حقلين بس، فمفاتيح `cmyk|تصميم|حبر` كانت كلها بتتكدس على `cmyk|تصميم`
+            // (آخر حبر بس اللي بيفضل)، والفحص كان بيقول فشل على بصمة كتبها هو نفسه.
             var parts = line.Split('|');
             if (parts.Length < 4) continue;
-            baseline[$"{parts[0]}|{parts[1]}"] = (parts[2], parts[3]);
+            var key = string.Join('|', parts[..^2]);
+            baseline[key] = (parts[^2], parts[^1]);
         }
     }
 
