@@ -66,6 +66,9 @@ public partial class App : System.Windows.Application
         // من غير ما أي شاشة تتعدّل ومن غير ستايل ضمني يطير ستايلات Controls.xaml.
         Theme.ImplicitMotion.Install();
 
+        // Enter على كومبو مقفول بيفتح القايمة (بدل ما يطلع للزر الافتراضي ويحفظ الفورم).
+        Controls.ComboKeys.Install();
+
         // وضع لقطات الشاشات: بيرسم الشاشات على طول من غير قاعدة بيانات ولا تسجيل دخول.
         if (ScreenshotMode.TryRun(e.Args))
         {
