@@ -1,0 +1,43 @@
+db	seed_hash	screen	entry	readyMs	busy	sawBusy	state	peakMb	attachMs	showMs	frameMs	visuals	waitMs
+demo	demo	GeneralLedger	1	323	no	no	attach=323ms|show=47ms|frame=276ms|visuals=432|wait=2731ms|gate=none|dc=GeneralLedgerViewModel view=GeneralLedgerView ShowSkeleton=False ShowRefreshing=False IsLoading=False	333	323	47	276	432	2731
+demo	demo	GeneralLedger	2	120	no	no	attach=120ms|show=54ms|frame=66ms|visuals=432|wait=2884ms|gate=none|dc=GeneralLedgerViewModel view=GeneralLedgerView ShowSkeleton=False ShowRefreshing=False IsLoading=False	358	120	54	66	432	2884
+demo	demo	GeneralLedger	3	85	no	no	attach=85ms|show=25ms|frame=60ms|visuals=432|wait=2939ms|gate=none|dc=GeneralLedgerViewModel view=GeneralLedgerView ShowSkeleton=False ShowRefreshing=False IsLoading=False	374	85	25	60	432	2939
+demo	demo	GeneralLedger	4	68	no	no	attach=68ms|show=17ms|frame=51ms|visuals=432|wait=2949ms|gate=none|dc=GeneralLedgerViewModel view=GeneralLedgerView ShowSkeleton=False ShowRefreshing=False IsLoading=False	394	68	17	51	432	2949
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|Dashboard|63.2ms|queries=0						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|60.6ms|queries=54						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|GeneralLedger (إعادة تحميل)|60.3ms|queries=3						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|58.4ms|queries=54						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|GeneralLedger|31.2ms|queries=0						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|29.3ms|queries=54						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|GeneralLedger (إعادة تحميل)|27.7ms|queries=3						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|24.1ms|queries=54						
+demo	demo	GeneralLedger	-	-	-	-	PERF-SCREEN|GeneralLedger (إعادة تحميل)|18.9ms|queries=3						
+demo	demo	GeneralLedger	-	-	-	-	PERF-TOTAL|loads=9|queries=2190						
+demo	demo	Reports	1	366	no	no	attach=366ms|show=35ms|frame=331ms|visuals=834|wait=2689ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	339	366	35	331	834	2689
+demo	demo	Reports	2	174	no	no	attach=174ms|show=60ms|frame=114ms|visuals=834|wait=2837ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	360	174	60	114	834	2837
+demo	demo	Reports	3	101	no	no	attach=101ms|show=25ms|frame=76ms|visuals=834|wait=2901ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	373	101	25	76	834	2901
+demo	demo	Reports	4	83	no	no	attach=83ms|show=20ms|frame=63ms|visuals=834|wait=2933ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	389	83	20	63	834	2933
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|100ms|queries=54						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|72.3ms|queries=26						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Dashboard|45.3ms|queries=0						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|41ms|queries=54						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|36ms|queries=54						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|30ms|queries=26						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|28.2ms|queries=54						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|24.2ms|queries=26						
+demo	demo	Reports	-	-	-	-	PERF-SCREEN|Reports|15.2ms|queries=0						
+demo	demo	Reports	-	-	-	-	PERF-TOTAL|loads=9|queries=2312						
+demo	demo	VatReturn	1	252	no	no	attach=252ms|show=50ms|frame=202ms|visuals=743|wait=2792ms|gate=none|dc=VatReturnViewModel view=VatReturnView ShowSkeleton=False ShowRefreshing=False IsLoading=False	341	252	50	202	743	2792
+demo	demo	VatReturn	2	161	no	no	attach=161ms|show=33ms|frame=128ms|visuals=743|wait=2850ms|gate=none|dc=VatReturnViewModel view=VatReturnView ShowSkeleton=False ShowRefreshing=False IsLoading=False	364	161	33	128	743	2850
+demo	demo	VatReturn	3	122	no	no	attach=122ms|show=20ms|frame=102ms|visuals=743|wait=2897ms|gate=none|dc=VatReturnViewModel view=VatReturnView ShowSkeleton=False ShowRefreshing=False IsLoading=False	376	122	20	102	743	2897
+demo	demo	VatReturn	4	105	no	no	attach=105ms|show=17ms|frame=88ms|visuals=743|wait=2950ms|gate=none|dc=VatReturnViewModel view=VatReturnView ShowSkeleton=False ShowRefreshing=False IsLoading=False	386	105	17	88	743	2950
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|102.2ms|queries=54						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|VatReturn (إعادة تحميل)|49.5ms|queries=7						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|Dashboard|40.2ms|queries=0						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|37.3ms|queries=54						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|27.8ms|queries=54						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|26.6ms|queries=54						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|VatReturn (إعادة تحميل)|23.8ms|queries=7						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|VatReturn (إعادة تحميل)|20.9ms|queries=7						
+demo	demo	VatReturn	-	-	-	-	PERF-SCREEN|VatReturn|16.7ms|queries=0						
+demo	demo	VatReturn	-	-	-	-	PERF-TOTAL|loads=9|queries=2213						
