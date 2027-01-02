@@ -43,7 +43,9 @@ public static class LicenseLockWatcher
             _showing = true;
             try
             {
-                var owner = Application.Current?.MainWindow;
+                // System.Windows.Application بالكامل: الملف فيه using لـAllamErp.Application فـApplication
+                // بيتحلّ على الـnamespace بتاعنا مش على WPF.
+                var owner = System.Windows.Application.Current?.MainWindow;
                 var window = new LicenseLockWindow(license, scopes);
                 if (owner is not null && owner.IsLoaded && !ReferenceEquals(owner, window)) window.Owner = owner;
                 window.ShowDialog();
