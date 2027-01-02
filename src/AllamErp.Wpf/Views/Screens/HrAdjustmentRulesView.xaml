@@ -131,7 +131,7 @@
                                  Text="{Binding RuleName, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="اسم القاعدة" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,8"
-                                  SelectedValue="{Binding TriggerKind}" SelectedValuePath="Tag">
+                                  SelectedValue="{Binding TriggerKind}" SelectedValuePath="Tag" AutomationProperties.Name="نوع القاعدة">
                             <ComboBoxItem Content="عدد التأخيرات" Tag="late_count" />
                             <ComboBoxItem Content="غياب بدون إذن" Tag="absence_count" />
                         </ComboBox>
@@ -142,7 +142,7 @@
                                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="قيمة الجزاء" ui:Input.NumericOnly="True" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,8"
-                                  SelectedValue="{Binding Unit}" SelectedValuePath="Tag">
+                                  SelectedValue="{Binding Unit}" SelectedValuePath="Tag" AutomationProperties.Name="وحدة الجزاء">
                             <ComboBoxItem Content="مبلغ ثابت" Tag="amount" />
                             <ComboBoxItem Content="أيام أجر" Tag="day" />
                         </ComboBox>
