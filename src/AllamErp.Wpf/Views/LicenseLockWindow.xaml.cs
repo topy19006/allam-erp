@@ -47,6 +47,7 @@ public partial class LicenseLockWindow : Window
         Loaded += OnLoaded;
 
         ContactPhoneText.Text = ContactPhone;
+        MachineText.Text = _license.MachineId;
         EmailButton.Content = ContactEmail;
         DeviceChipText.Text = Environment.MachineName;
         SerialBox.Focus();
@@ -174,7 +175,35 @@ public partial class LicenseLockWindow : Window
     }
 
     // ===== التواصل =====
-    private void OnWhatsAppClick(object sender, RoutedEventArgs e) => OpenLink(ContactWhatsApp, "LicenseLockWindow.WhatsApp");
+    /// <summary>واتساب ورسالة فيها البصمة جاهزة — العميل مش بيكتب حاجة، بيدوس ويبعت.</summary>
+    private void OnWhatsAppClick(object sender, RoutedEventArgs e)
+    {
+        var text = $"علام تكستايل — محتاج سيريال. بصمة الجهاز: {_license.MachineId}";
+        OpenLink($"{ContactWhatsApp}?text={Uri.EscapeDataString(text)}", "LicenseLockWindow.WhatsApp");
+    }
+
+    /// <summary>نسخ البصمة كنص كامل — نفس النص الظاهر بالحرف، من غير أي قص.</summary>
+    private void OnCopyMachineClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(_license.MachineId);
+            CopyMachineButton.Content = "اتنسخت";
+            var restore = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            restore.Tick += (_, _) =>
+            {
+                restore.Stop();
+                CopyMachineButton.Content = "انسخ البصمة";
+            };
+            restore.Start();
+        }
+        catch (Exception ex)
+        {
+            // الحافظة ممكن تكون مشغولة ببرنامج تاني: البصمة ظاهرة على الشاشة وممكن تختارها بإيدك.
+            Swallow.Note(ex, "LicenseLockWindow.CopyMachine");
+            ShowError("مقدرتش أنسخ. البصمة مكتوبة فوق، تقدر تحددها وتنسخها.");
+        }
+    }
 
     private void OnEmailClick(object sender, RoutedEventArgs e) => OpenLink($"mailto:{ContactEmail}", "LicenseLockWindow.Email");
 

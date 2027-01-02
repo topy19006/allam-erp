@@ -263,15 +263,35 @@
                             <TextBlock x:Name="ErrorText" Visibility="Collapsed" FontSize="13.5" Foreground="#E08A63"
                                        Margin="0,10,0,0" TextWrapping="Wrap" />
 
-                            <Grid Margin="0,16,0,0">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button x:Name="WhatsAppButton" Style="{StaticResource LinkButton}"
-                                            Content="مش عندك سيريال؟ كلمنا على واتساب" Click="OnWhatsAppClick" />
-                                    <Border Width="1" Height="14" Background="#1AFFFFFF" Margin="12,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="ContactPhoneText" FontSize="14" Foreground="{StaticResource Muted}" />
+                            <!-- بصمة الجهاز ظاهرة هنا عن قصد: العميل بيبعتها لمحمد عشان يعمله سيريال.
+                                 النص كامل ومتاح للنسخ زي ما هو (مش مقصوص بـ«...») — بصمة ناقصة = سيريال غلط. -->
+                            <Border Margin="0,16,0,0" CornerRadius="9" Background="#0DFFFFFF" Padding="14,10,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="بصمة الجهاز" FontSize="12.5" Foreground="#7E766A"
+                                               VerticalAlignment="Center" Margin="0,0,0,0" />
+                                    <TextBox x:Name="MachineText" Grid.Column="1" IsReadOnly="True" BorderThickness="0"
+                                             Background="Transparent" Foreground="{StaticResource Ink}" FontSize="14.5"
+                                             FontWeight="Medium" Margin="12,0" Padding="0" VerticalContentAlignment="Center"
+                                             TextWrapping="Wrap" IsTabStop="True" AutomationProperties.Name="بصمة الجهاز"
+                                             Style="{x:Null}" />
+                                    <Button x:Name="CopyMachineButton" Grid.Column="2" Style="{StaticResource LinkButton}"
+                                            Content="انسخ البصمة" Click="OnCopyMachineClick" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Grid Margin="0,14,0,0">
+                                <StackPanel HorizontalAlignment="Right">
+                                    <Button x:Name="WhatsAppButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
+                                            Content="ابعت بصمة الجهاز على واتساب" Click="OnWhatsAppClick" />
+                                    <TextBlock x:Name="ContactPhoneText" FontSize="12.5" Foreground="#7E766A" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <TextBlock x:Name="BusyText" Visibility="Collapsed" FontSize="13.5" Foreground="{StaticResource Muted}"
-                                           HorizontalAlignment="Left" Text="بيتحقق من السيريال…" />
+                                           HorizontalAlignment="Left" VerticalAlignment="Center" Text="بيتحقق من السيريال…" />
                             </Grid>
                         </StackPanel>
                     </Border>
