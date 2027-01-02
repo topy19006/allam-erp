@@ -104,7 +104,7 @@ public sealed partial class PartiesQueryService
             .Where(j => j.CustomerId == partyId && !j.IsDeleted)
             .OrderByDescending(j => j.Id).Take(10)
             .Select(j => new PartyDocumentRow(j.CreatedAt == default ? today : DateOnly.FromDateTime(j.CreatedAt),
-                j.JobNumber, "أمر طباعة", j.SalePricePerPiece * (j.QtyPrinted > 0 ? j.QtyPrinted : j.QtyRequired),
+                j.JobNumber, "أمر طباعة", j.SalePricePerPiece * (j.QtyPrinted > 0 ? j.QtyPrinted : j.QtyRequired) / 1m,
                 j.Status))
             .ToListAsync(cancellationToken);
 

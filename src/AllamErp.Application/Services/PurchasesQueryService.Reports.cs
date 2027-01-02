@@ -319,7 +319,7 @@ public sealed partial class PurchasesQueryService
         {
             x.MinQty,
             Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m,
-            Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost
+            Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost / 1m
         });
 
         var low = await rows.CountAsync(x => x.MinQty - x.Qty >= 0m && x.MinQty > 0m, cancellationToken);
