@@ -247,6 +247,120 @@ try
         Check("١٤) تقييم المخزون للصنف (50×80 + 50×120)", 10000m,
             (b1?.Qty ?? 0m) * (b1?.AvgCost ?? 0m) + (b2?.Qty ?? 0m) * (b2?.AvgCost ?? 0m));
     }
+
+    // ── ١٥) سلسلة السِلك: نفس العميل ونفس الصنف ونفس المخزن — أرقام متتبَّعة من أول المسار ──
+    // خام كفاية للأمر: استلام ٢٠٠ × ٨٠ في نفس المخزن (المتوسط يفضل ٨٠).
+    var poSilk = await inventory.CreatePurchaseOrderAsync(supplier.Id, day, day.AddDays(7), null, null, "confirmed",
+        new[] { (itemId, 200m, 80m, 14m) });
+    Guard("١٥) أمر شراء خام السِلك 200 × 80", poSilk.IsSuccess, poSilk.IsSuccess ? null : poSilk.Error.Message);
+    var recSilk = await inventory.ReceiveAgainstPoAsync(poSilk.Value.Id, warehouse.Id, day, 0m,
+        new[] { new PoReceiptLineRequest(poSilk.Value.Lines.First().Id, 200m, 200m, 0m, 80m) });
+    Guard("١٥) استلام 200 للخام", recSilk.IsSuccess, recSilk.IsSuccess ? null : recSilk.Error.Message);
+
+    var silk = sp.GetRequiredService<SilkScreenService>();
+    var pieceWorker = new Employee
+    {
+        Code = "E-SILK", FullName = "عامل سلك", Department = "سلك سكرين", JobTitle = "عامل طباعة",
+        PayType = "piece", BaseSalaryOrRate = 0m, HireDate = day.AddYears(-1), Status = "active",
+        CreatedAt = clock.UtcNow
+    };
+    db.Employees.Add(pieceWorker);
+    await db.SaveChangesAsync();
+
+    var jobRes = await silk.CreateAsync(new SilkJobRequest(
+        ProductionOrderId: null, CustomerId: customerId, JobTitle: "شعار أمامي — لونين",
+        QtyRequired: 200, ColorsCount: 2, ScreensCount: 2, InkType: "بلاستيزول", PrintLocation: "صدر",
+        MeshCount: "77T", DryerTemp: "160°C", DesignImage: null, FilmReady: true, ScreensReady: true,
+        Notes: null, SellingPricePerPiece: 120m,
+        Costing: new SilkScreenCostingParams(InkCostPerKg: 350m, InkGramsPerPrint: 8m, FilmCostPerColor: 50m,
+            EmulsionCostPerScreen: 70m, LaborCostPerPiece: 3.5m, ElectricityCostPerPiece: 0.5m,
+            CleaningSolventsCostTotal: 150m), OrderDate: day));
+    Guard("١٥) إنشاء أمر سِلك 200 × 120", jobRes.IsSuccess, jobRes.IsSuccess ? null : jobRes.Error.Message);
+    var silkJobId = jobRes.Value.Id;
+    var silkOrderId = await db.PrintingJobs.AsNoTracking().Where(j => j.Id == silkJobId)
+        .Select(j => j.ProductionOrderId).FirstAsync();
+    Check("١٥) أمر إنتاج للسِلك", "موجود", silkOrderId is null ? "مش موجود" : "موجود");
+
+    // ١٦) صرف وإرجاع خامات: 200 × 80 = 16,000 صرف، وإرجاع 10 × 80 = 800.
+    var issue = await silk.IssueMaterialsAsync(silkJobId, warehouse.Id, day, new[] { (itemId, 200m) });
+    Guard("١٦) صرف 200 خام", issue.IsSuccess, issue.IsSuccess ? null : issue.Error.Message);
+    Check("١٦) تكلفة سند الصرف (200 × 80)", 16000m, issue.Value.TotalCost);
+    var ret = await silk.ReturnMaterialsAsync(silkJobId, warehouse.Id, day, new[] { (itemId, 10m) });
+    Guard("١٦) إرجاع 10 خام", ret.IsSuccess, ret.IsSuccess ? null : ret.Error.Message);
+    Check("١٦) تكلفة سند الإرجاع (10 × 80)", 800m, ret.Value.TotalCost);
+
+    // ١٧) أجر الطباعة: 200 × ١٫٥٠ = ٣٠٠ على العامل.
+    var logged = await silk.LogStageProductionAsync(silkJobId, "طباعة", 200, 200, 0,
+        pieceRate: 1.5m, employeeId: pieceWorker.Id, minutesWorked: 240);
+    Guard("١٧) تسجيل إنتاج الطباعة 200 × 1.50", logged.IsSuccess, logged.IsSuccess ? null : logged.Error.Message);
+    var wage = await db.ProductionLogs.AsNoTracking()
+        .Where(l => l.ProductionOrderId == silkOrderId).SumAsync(l => (decimal?)l.Wage) ?? 0m;
+    Check("١٧) أجر مرحلة الطباعة", 300m, wage);
+
+    // ١٨) هالك جودة: 100 + 50 = 150.
+    var q = await silk.RecordQualityIssueAsync(silkJobId, day, "bleeding", 6, 3, 100m, 50m, "نزيف حبر", "تنظيف");
+    Guard("١٨) مشكلة جودة (100 + 50)", q.IsSuccess, q.IsSuccess ? null : q.Error.Message);
+
+    // ١٩) تكلفة الإغلاق: خامات 15,200 + عمالة 300 + هالك 150 = 15,650.
+    var jc = await silk.JobCostAsync(silkJobId);
+    if (jc is null) throw new StopCycle("١٩) تكلفة الإغلاق", "JobCostAsync رجع null");
+    Check("١٩) خامات الأمر الفعلية (16,000 − 800)", 15200m, jc!.Materials);
+    Check("١٩) عمالة الأمر", 300m, jc.Labour);
+    Check("١٩) هالك الأمر", 150m, jc.Quality);
+    Check("١٩) التكلفة الفعلية (15,200 + 300 + 150)", 15650m, jc.Actual);
+    Check("١٩) سطور الإغلاق تجمع على الإجمالي", jc.Actual, jc.Materials + jc.Labour + jc.Quality + jc.Machine);
+    Console.WriteLine("سطر المقدر: " + jc.Estimated.ToString("N2", inv) + " · الفرق: " + jc.Variance.ToString("N2", inv));
+
+    // ٢٠) الإغلاق بالتكلفة الفعلية + رفض الإغلاق التاني.
+    var closed = await silk.CloseWithActualCostAsync(silkJobId, "إغلاق المسار الكامل");
+    Guard("٢٠) إغلاق الأمر بالتكلفة الفعلية", closed.IsSuccess, closed.IsSuccess ? null : closed.Error.Message);
+    Check("٢٠) التكلفة الفعلية المحفوظة", 15650m, closed.Value.ActualCost);
+    var again = await silk.CloseWithActualCostAsync(silkJobId, "محاولة تانية");
+    Check("٢٠) الإغلاق التاني مرفوض", "مرفوض", again.IsFailure ? "مرفوض" : "اتقبل");
+
+    // ٢١) فاتورة من أمر الإنتاج: 200 × 120 = 24,000 + 14% = 27,360.
+    var entriesBefore = await db.JournalEntries.CountAsync();
+    var silkInvoice = await sales.CreateInvoiceFromProductionOrderAsync(silkOrderId!.Value, day);
+    Guard("٢١) فاتورة من أمر الإنتاج", silkInvoice.IsSuccess, silkInvoice.IsSuccess ? null : silkInvoice.Error.Message);
+    Check("٢١) إجمالي فاتورة السِلك (24,000 + 14%)", 27360m, silkInvoice.Value.Total);
+    Check("٢١) الفاتورة مربوطة بأمر الإنتاج", silkOrderId, silkInvoice.Value.ProductionOrderId);
+    var entriesAfter = await db.JournalEntries.CountAsync();
+    Check("٢١) القيد المحاسبي اتسجل", "أكبر من قبلها", entriesAfter > entriesBefore ? "أكبر من قبلها" : "زيها");
+    var dup = await sales.CreateInvoiceFromProductionOrderAsync(silkOrderId.Value, day);
+    Check("٢١) فاتورة تانية لنفس الأمر", "مرفوضة", dup.IsFailure ? "مرفوضة" : "اتقبلت");
+
+    // ٢٢) التحصيل: الفاتورة تتقفل بالكامل.
+    var paySilk = await sales.AddPaymentAsync(silkInvoice.Value.Id, 27360m, day, "cash", null);
+    Guard("٢٢) تحصيل 27,360", paySilk.IsSuccess, paySilk.IsSuccess ? null : paySilk.Error.Message);
+    var paidSilk = await db.Invoices.AsNoTracking().Where(i => i.Id == silkInvoice.Value.Id)
+        .Select(i => i.PaidAmount).FirstAsync();
+    Check("٢٢) المدفوع على فاتورة السِلك", 27360m, paidSilk);
+
+    // ٢٣) المسير: أجر السِلك يوصل للعامل في مسير الشهر.
+    // الأجر بيتسجل بتاريخ النهاردة (LogStageProductionAsync بياخد _clock.Today) — فالمسير بيتحسب
+    // على شهر النهاردة، مش على شهر الأمر.
+    var wageMonth = clock.Today.ToString("yyyy-MM", inv);
+    var wageLog = await db.ProductionLogs.AsNoTracking()
+        .Where(l => l.ProductionOrderId == silkOrderId)
+        .Select(l => new { l.EmployeeId, l.Wage, l.WorkDate }).FirstOrDefaultAsync();
+    Check("٢٣) الأجر مسجّل على العامل", pieceWorker.Id, wageLog?.EmployeeId ?? -1);
+    Console.WriteLine("تشخيص مسير: شهر المسير=" + wageMonth + " · تاريخ سجل الأجر=" + (wageLog?.WorkDate.ToString("yyyy-MM-dd", inv) ?? "—")
+        + " · أجر=" + (wageLog?.Wage ?? 0m).ToString("N2", inv));
+    var payroll = sp.GetRequiredService<PayrollService>();
+    var run = await payroll.ComputeAsync(wageMonth);
+    Guard("٢٣) احتساب مسير الشهر", run.IsSuccess, run.IsSuccess ? null : run.Error.Message);
+    var payLine = await db.PayrollLines.AsNoTracking()
+        .FirstOrDefaultAsync(l => l.PayrollRunId == run.Value.Run.Id && l.EmployeeId == pieceWorker.Id);
+    Check("٢٣) سطر العامل في المسير", "موجود", payLine is null ? "مش موجود" : "موجود");
+    Check("٢٣) أجر القطعة في المسير", 300m, payLine?.PieceworkAmount ?? -1m);
+    Console.WriteLine("المسير: موظفين=" + run.Value.Employees + " · سجلات إنتاج مربوطة=" + run.Value.ProductionLogsLinked
+        + " · صافي=" + run.Value.TotalNet.ToString("N2", inv));
+
+    // ٢٤) التقارير: الإيراد = 2,400 (فاتورة أولى) + 24,000 (سِلك) = 26,400.
+    var inc2 = await reports.IncomeStatementAsync(yearStart, day);
+    Check("٢٤) الإيراد في قائمة الدخل (2,400 + 24,000)", 26400m, inc2.RevenueTotal);
+    var tb2 = await accounting.TrialBalanceAsync(yearStart, day);
+    Check("٢٤) ميزان المراجعة مدين = دائن", tb2.Sum(r => r.Debit), tb2.Sum(r => r.Credit));
 }
 catch (StopCycle stop)
 {
