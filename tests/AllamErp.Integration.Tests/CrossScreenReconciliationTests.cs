@@ -22,6 +22,7 @@ namespace AllamErp.Integration.Tests;
 /// بيحسب نفس الرقم بطريقة مختلفة (فلتر زيادة، تقريب تاني، أو لقطة قديمة).
 /// </summary>
 [Collection("sqlserver")]
+[Trait("db", "sqlserver")]
 public class CrossScreenReconciliationTests
 {
     private readonly SqlServerFixture _fixture;

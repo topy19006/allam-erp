@@ -12,6 +12,7 @@ using Xunit;
 namespace AllamErp.Integration.Tests;
 
 [Collection("sqlserver")]
+[Trait("db", "sqlserver")]
 public class ProfitabilityTests
 {
     private readonly SqlServerFixture _fixture;

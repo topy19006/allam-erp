@@ -9,6 +9,7 @@ using Xunit;
 namespace AllamErp.Integration.Tests;
 
 [Collection("sqlserver")]
+[Trait("db", "sqlserver")]
 public class JournalPostingTests
 {
     private readonly SqlServerFixture _fixture;

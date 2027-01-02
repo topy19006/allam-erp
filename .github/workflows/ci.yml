@@ -164,12 +164,9 @@ jobs:
           python scripts/empty-catch-audit.py 2>&1 | Tee-Object -FilePath empty-catch.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: SQL Server LocalDB availability (probe only, never blocks)
-        shell: pwsh
-        run: |
-          sqllocaldb info 2>&1 | Tee-Object -FilePath localdb.log
-          Get-Content localdb.log
-          exit 0
+      # فحص LocalDB اللي كان هنا اتشال: كان بيطبع حالة السيرفر و`exit 0` في كل الحالات،
+      # فاختبارات SQL Server (٢٩) كانت بتتخطى والران يبان أخضر. الاختبارات دي بقت ملك
+      # جوب `integration-sqlserver` اللي بيشغّلها على سيرفر حقيقي ويفشل لو مش موجود.
 
       # على الـPR: مشاريع الوحدات بس (Domain · Application · Wpf · Separation).
       # Integration.Tests (734 تست) هي أغلب الـ16 دقيقة، وبتفضل بوابة main:
@@ -204,11 +201,13 @@ jobs:
             -c Release --no-build --filter "FullyQualifiedName~Schema_fingerprint"
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Tests (main - full solution)
+      # اختبارات SQL Server (trait db=sqlserver) مستثناة هنا عن قصد: على الـrunner ده مفيش سيرفر
+      # مضمون، فكانت بتتخطى. بتشتغل كلها في جوب integration-sqlserver على سيرفر حقيقي.
+      - name: Tests (main - full solution, SQL Server tests excluded)
         if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
-          dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
+          dotnet test AllamErp.sln -c Release --no-build --filter "db!=sqlserver" --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # بوابة واحدة للاختبارات: قراءة واحدة لملفات trx، وقرار واحد.
@@ -353,3 +352,58 @@ jobs:
             Start-Sleep -Seconds 3
           }
           exit 0
+
+  # ===== SQL Server على سيرفر حقيقي =====
+  # المسار ده كان موجود في الكود وعمره ما اتجرب: LocalDB مش مضمون على windows-latest،
+  # والـfixture كان بيسجّل سبب ويتخطى، والفحص القديم كان بيعدّي على أي حال — يعني ٢٩ تست
+  # (JournalPosting · Sales · Payroll · Accounting · CrossScreenReconciliation · CostGapFlag ·
+  # Profitability) من غير دليل واحد إنها بتشتغل على SQL Server.
+  # الحل: سيرفر حقيقي في container + ALLAM_ERP_REQUIRE_SQLSERVER=1 — لو السيرفر مش موجود
+  # الـfixture بيرمي استثناء والجوب بيفشل، مش يتخطى. والبوابة بتتأكد كمان إن التستات اتنفذت.
+  integration-sqlserver:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "AllamErp!SqlTest2027"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'AllamErp!SqlTest2027' -C -Q 'SELECT 1' || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'AllamErp!SqlTest2027' -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 18
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj
+
+      - name: Build
+        run: dotnet build tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj -c Release --no-restore
+
+      # كل مشروع التكامل بيشتغل هنا (٧٥٩): الـ٢٩ على SQL Server الحقيقي، والباقي على SQLite.
+      # المتغيرين دول هما اللي بيحوّلوا «السيرفر مش متاح» من تخطي إلى فشل.
+      - name: Integration tests on SQL Server
+        env:
+          ALLAM_ERP_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=AllamErp!SqlTest2027;TrustServerCertificate=True;Encrypt=False"
+          ALLAM_ERP_REQUIRE_SQLSERVER: "1"
+        run: dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj -c Release --no-build --logger "trx;LogFileName=integration-sqlserver.trx"
+
+      - name: Gate - SQL Server tests actually executed (no silent skips)
+        if: always()
+        run: python3 scripts/sqlserver-gate.py
+
+      - name: Upload SQL Server test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-sqlserver-trx
+          path: "**/*.trx"
+          if-no-files-found: warn
