@@ -154,7 +154,7 @@ public static class PaperAudit
             new PaperStrip(new[]
             {
                 ("الكمية", "1,200 قطعة"),
-                ("الخامة", "قطن 180"),
+                ("الخامة", "قطن ١٨٠ جم/م²"),
                 ("اللون", "أسود / رمادي"),
                 ("المرحلة", "خياطة")
             }),
@@ -191,14 +191,59 @@ public static class PaperAudit
                 },
                 new[]
                 {
-                    new[] { "قماش قطن 180 — زيادة ٥٪ للهالك", "1,260", "متر" },
+                    new[] { "قماش قطن ١٨٠ جم/م² — زيادة ٥٪ للهالك", "1,260", "متر" },
                     new[] { "خيط بوليستر", "12", "بكرة" }
                 }),
             "الصرف من مخزن الخامات بإذن صرف مرتبط بالأمر.",
             Signatures,
             Footer,
             Qty: 1200m,
-            UnitPrice: 7_250.00m)));
+            // سعر القطعة زي ما البرنامج بياخده من الأمر (order.SalePrice) — رقم واقعي،
+            // الرقم القديم (٧٬٢٥٠) كان بيطلع إجمالي ٨٫٧ مليون لأمر ١٢٠٠ قطعة.
+            UnitPrice: 250.00m)));
+
+        // ٣ب) أمر شغل بسعر بكسر: الكسر لازم يبان في الإجمالي على الورق (١٢٠٠ × ٢٧٥٫٥٠ = ٣٣٠٬٦٠٠٫٠٠)
+        Save("03b-work-order-fractional.pdf", PaperCards.WorkOrder(new WorkOrderPaperModel(
+            Company,
+            "WO-1461",
+            Day,
+            Day.AddDays(10),
+            "شركة النور للملابس",
+            "SO-9999",
+            new PaperStrip(new[]
+            {
+                ("الكمية", "1,200 قطعة"),
+                ("الخامة", "قطن ١٨٠ جم/م²"),
+                ("اللون", "أبيض"),
+                ("المرحلة", "خياطة")
+            }),
+            new PaperTable(
+                new[] { new PaperColumn("البند", 200), new PaperColumn("التفاصيل", 300) },
+                new[]
+                {
+                    new[] { "الموديل", "تيشيرت كلاسيك — TS-1001" },
+                    new[] { "طريقة الطباعة", "سلك سكرين — شبلونة واحدة" }
+                }),
+            new PaperTable(
+                new[]
+                {
+                    new PaperColumn("م", 30, true), new PaperColumn("العملية", 150),
+                    new PaperColumn("المسؤول", 120), new PaperColumn("الكمية", 70, true),
+                    new PaperColumn("سليم", 70, true), new PaperColumn("تالف", 60, true)
+                },
+                new[] { new[] { "1", "خياطة", "قسم الخياطة", "1200", "1200", "0" } }),
+            new PaperTable(
+                new[]
+                {
+                    new PaperColumn("الخامة", 280), new PaperColumn("المطلوب", 120, true),
+                    new PaperColumn("الوحدة", 120)
+                },
+                new[] { new[] { "قماش قطن ١٨٠ جم/م² — زيادة ٥٪ للهالك", "1,260", "متر" } }),
+            "الصرف من مخزن الخامات بإذن صرف مرتبط بالأمر.",
+            Signatures,
+            Footer,
+            Qty: 1200m,
+            UnitPrice: 275.50m)));
 
         // ٤) أمر شراء — ٣ بنود بضريبة ١٥٪
         const decimal poSubtotal = 72_350.00m;
