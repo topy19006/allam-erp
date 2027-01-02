@@ -1,4 +1,9 @@
 using System.Linq;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -126,6 +131,50 @@ public sealed class AuthWindowBarTests
         windowType.GetMethod(dragHandler.Groups[1].Value, BindingFlags.Instance | BindingFlags.NonPublic)
             .Should().NotBeNull();
     }
+
+    /// <summary>
+    /// الضغط الفعلي على الزرار — مش بس إن الـhandler موجودة. بنفتح نافذة الدخول الحقيقية من
+    /// حاوية DI، وبناخد زرار التصغير بالاسم، وبنضغطه عن طريق <c>InvokePattern</c> زي ما قارئ
+    /// الشاشة بيعمل بالظبط. لو الـClick مش موصّلة بالـhandler، الاختبار ده بيسقط.
+    /// </summary>
+    [Fact]
+    public void Pressing_the_minimize_button_through_automation_minimizes_the_real_window()
+    {
+        using var host = new ScreenHost();
+
+        UiTestThread.Run(() =>
+        {
+            using var scope = host.CreateScope();
+            var window = scope.ServiceProvider.GetRequiredService<LoginWindow>();
+            window.Show();
+            try
+            {
+                // لفة واحدة عشان Loaded والـlayout يخلصوا قبل ما نضغط.
+                Flush(window.Dispatcher);
+
+                var button = window.FindName("CaptionMinimize") as Button;
+                button.Should().NotBeNull("زرار التصغير لازم يكون موجود في شجرة النافذة");
+
+                var peer = new ButtonAutomationPeer(button!);
+                var invoke = peer.GetPattern(PatternInterface.Invoke) as IInvokeProvider;
+                invoke.Should().NotBeNull("زرار لازم يدعم InvokePattern");
+
+                invoke!.Invoke();
+                Flush(window.Dispatcher);
+
+                window.WindowState.Should().Be(WindowState.Minimized);
+            }
+            finally
+            {
+                window.WindowState = WindowState.Normal;
+                window.Close();
+            }
+        });
+    }
+
+    /// <summary>بتلف رسايل الـDispatcher لحد ما اللي في الطابور يخلص.</summary>
+    private static void Flush(Dispatcher dispatcher) =>
+        dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
     /// <summary>
     /// النافذة مش بتعكس نفسها بنفسها: مفيش <c>ScaleX=-1</c> ولا <c>LayoutTransform</c>.
