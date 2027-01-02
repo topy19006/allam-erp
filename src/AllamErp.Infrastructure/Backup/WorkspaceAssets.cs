@@ -75,14 +75,22 @@ public static class WorkspaceAssets
         var root = targetRoot ?? Root;
         Directory.CreateDirectory(root);
 
+        // المقارنة بتتم على المسار الكامل + فاصل المجلد: المقارنة بـStartsWith على المسار
+        // من غير الفاصل كانت بتقبل «‎...\AllamERP2\ملف» كإنه جوه «‎...\AllamERP»، فأي أرشيف
+        // فيه مسار زي ده بيكتب ملفات بره مجلد الملفات (المسار ده المفروض يترفض).
+        var rootFull = Path.GetFullPath(root);
+        var rootPrefix = rootFull.EndsWith(Path.DirectorySeparatorChar)
+            ? rootFull
+            : rootFull + Path.DirectorySeparatorChar;
+
         var restored = 0;
         using var archive = ZipFile.OpenRead(zipPath);
         foreach (var entry in archive.Entries)
         {
             if (string.IsNullOrWhiteSpace(entry.Name)) continue;
 
-            var target = Path.GetFullPath(Path.Combine(root, entry.FullName));
-            if (!target.StartsWith(Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase))
+            var target = Path.GetFullPath(Path.Combine(rootFull, entry.FullName));
+            if (!target.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"مسار غير آمن في النسخة: {entry.FullName}");
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);

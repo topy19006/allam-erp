@@ -337,11 +337,16 @@ public sealed class BackupService
 
         try
         {
-            Directory.CreateDirectory(folder);
-            var destination = Path.Combine(folder, Path.GetFileName(path));
-            File.Copy(path, destination, overwrite: true);
+            var copied = await MirrorSetAsync(path, folder, cancellationToken);
+            var destination = copied.FirstOrDefault(c =>
+                                    string.Equals(Path.GetFileName(c), Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
+                                ?? Path.Combine(folder, Path.GetFileName(path));
 
+            var source = new FileInfo(path);
             var copy = new FileInfo(destination);
+            if (!copy.Exists || copy.Length != source.Length)
+                throw new IOException("حجم النسخة الخارجية مش مطابق للأصل");
+
             _db.BackupLogs.Add(new BackupLog
             {
                 FilePath = destination,
@@ -349,7 +354,7 @@ public sealed class BackupService
                 TriggerType = "mirror",
                 At = _clock.UtcNow,
                 IntegrityOk = true,
-                Note = "off-machine"
+                Note = $"off-machine ({copied.Count} ملف)"
             });
             await _db.SaveChangesAsync(cancellationToken);
         }
@@ -377,6 +382,39 @@ public sealed class BackupService
                 AllamErp.Application.Services.Swallow.Note(logError, "BackupService.Mirror.log");
             }
         }
+    }
+
+    /// <summary>
+    /// النسخة الكاملة = قاعدة + بيانها + أرشيف ملفاتها. النسخة الخارجية كانت بتنسخ ملف
+    /// القاعدة لوحده، فالفولدر الخارجي (فلاشة/مجلد شبكة) بياخد قاعدة من غير بيان ومن غير
+    /// رسمات ومرفقات: الاستعادة منه بترجّع الصفوف وتضيّع ملفاتها، والبيان الغايب بيمنع أي
+    /// تحقق من البصمة. الميثود دي بتنسخ الثلاثة وترجّع المسارات المنسوخة.
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> MirrorSetAsync(string backupPath, string folder,
+        CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(folder);
+        var copied = new List<string>();
+
+        void CopyOne(string path)
+        {
+            if (!File.Exists(path)) return;
+            var destination = Path.Combine(folder, Path.GetFileName(path));
+            File.Copy(path, destination, overwrite: true);
+            copied.Add(destination);
+        }
+
+        CopyOne(backupPath);
+        CopyOne(BackupManifest.PathFor(backupPath));
+
+        var manifest = await BackupManifest.TryReadAsync(backupPath, cancellationToken);
+        if (manifest?.Assets is not null)
+        {
+            var sourceFolder = Path.GetDirectoryName(Path.GetFullPath(backupPath)) ?? ".";
+            CopyOne(Path.Combine(sourceFolder, manifest.Assets.FileName));
+        }
+
+        return copied;
     }
 
     public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>
