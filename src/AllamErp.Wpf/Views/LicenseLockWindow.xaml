@@ -128,6 +128,11 @@
             </Style>
         </Grid.Resources>
 
+        <!-- مساحة تصميم ثابتة 1440×900 بتتدرّج مع حجم الشاشة: الشكل بيفضل زي ما اتصمم
+             على أي مقاس، ومفيش زر بيتقص ولا نص بيطلع بره مكانه. -->
+        <Viewbox Stretch="Uniform">
+        <Grid Width="1440" Height="900">
+
         <!-- الوهج: عمق من الضوء مش من الحدود -->
         <Ellipse Width="1100" Height="1100" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-520,-260,0" IsHitTestVisible="False">
             <Ellipse.Fill>
@@ -200,8 +205,7 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,26,0,26">
-                                <Path Data="M6.6,11.3 L9.6,14.3 L15.5,8.2" Stroke="{StaticResource Accent}" StrokeThickness="1.7"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Top" Margin="0,4,14,0" />
+                                <TextBlock Text="✓" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Accent}" VerticalAlignment="Top" Margin="0,2,14,0" />
                                 <StackPanel>
                                     <TextBlock Text="بياناتك كلها موجودة" Style="{StaticResource PromiseTitle}" />
                                     <TextBlock Text="فواتيرك وعملائك وحساباتك زي ما هي." Style="{StaticResource PromiseLine}" />
@@ -210,8 +214,7 @@
 
                             <Border Grid.Column="1" BorderBrush="{StaticResource Hairline}" BorderThickness="1,0,1,0">
                                 <StackPanel Orientation="Horizontal" Margin="34,26,34,26">
-                                    <Path Data="M6.6,11.3 L9.6,14.3 L15.5,8.2" Stroke="{StaticResource Accent}" StrokeThickness="1.7"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Top" Margin="0,4,14,0" />
+                                    <TextBlock Text="✓" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Accent}" VerticalAlignment="Top" Margin="0,2,14,0" />
                                     <StackPanel>
                                         <TextBlock Text="ترجع في ثواني" Style="{StaticResource PromiseTitle}" />
                                         <TextBlock Text="حط السيريال اللي وصلك والبرنامج يفتح." Style="{StaticResource PromiseLine}" />
@@ -220,8 +223,7 @@
                             </Border>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="34,26,0,26">
-                                <Path Data="M6.6,11.3 L9.6,14.3 L15.5,8.2" Stroke="{StaticResource Accent}" StrokeThickness="1.7"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Top" Margin="0,4,14,0" />
+                                <TextBlock Text="✓" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Accent}" VerticalAlignment="Top" Margin="0,2,14,0" />
                                 <StackPanel>
                                     <TextBlock Text="مفيش حاجة بتتمسح" Style="{StaticResource PromiseTitle}" />
                                     <TextBlock Text="التجديد مش بيغيّر أي فاتورة قديمة." Style="{StaticResource PromiseLine}" />
@@ -257,7 +259,8 @@
                                 <TextBox x:Name="SerialBox" Grid.Column="0" Style="{StaticResource FieldBox}"
                                          AutomationProperties.Name="السيريال الجديد" />
                                 <Button x:Name="ActivateButton" Grid.Column="1" Content="جدّد الاشتراك"
-                                        Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Click="OnActivateClick" />
+                                        Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Click="OnActivateClick"
+                                        MinWidth="196" />
                             </Grid>
 
                             <TextBlock x:Name="ErrorText" Visibility="Collapsed" FontSize="13.5" Foreground="#E08A63"
@@ -342,5 +345,8 @@
                 </Grid>
             </Border>
         </Grid>
+
+        </Grid>
+        </Viewbox>
     </Grid>
 </Window>
