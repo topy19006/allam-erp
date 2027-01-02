@@ -54,6 +54,44 @@ NUMERIC_HINT = re.compile(
     r"Profit|Margin|Discount|Value|Paid|Due|Net|Gross|Weight|Meters|Rate|Percent|Pct)", re.I)
 DATE_HINT = re.compile(r"(Date|Day|Due|Expiry|Deadline)", re.I)
 
+
+# ---------------------------------------------------------------------------
+# نوع الخاصية من الـViewModel: عمود مربوط على string معناه إن الرقم/التاريخ
+# متنسّق قبل العرض (AppDate.DisplayFormat)، فملاحظة date-format عليه بتصرخ على السليم.
+# بنقرا تعريفات الخصائص (والـrecord positional parameters) مرة واحدة.
+# ---------------------------------------------------------------------------
+PROPERTY_DECL = re.compile(
+    r"\bpublic\s+(?:static\s+|readonly\s+|required\s+)*([\w\.<>\?\[\], ]+?)\s+(\w+)\s*(?:\{|=>|;|\()")
+RECORD_DECL = re.compile(r"\brecord\s+\w+\s*\(([^)]*)\)", re.S)
+
+
+def property_types():
+    types = {}
+    for cs in sorted(root.rglob("*.cs")):
+        text = cs.read_text(encoding="utf-8", errors="replace")
+        for match in PROPERTY_DECL.finditer(text):
+            name, kind = match.group(2), match.group(1).strip()
+            types.setdefault(name, set()).add(kind)
+        for match in RECORD_DECL.finditer(text):
+            for part in match.group(1).split(","):
+                bits = part.split()
+                if len(bits) >= 2:
+                    types.setdefault(bits[-1].strip("?>"), set()).add(bits[-2])
+    return types
+
+
+PROPERTY_TYPES = property_types()
+
+
+def only_string(name):
+    """
+    فيه تعريف string للخاصية = فيه ViewModel بينسّقها قبل العرض (AppDate.DisplayFormat)،
+    والأداة مش بتعرف تربط ملف الشاشة بالـViewModel بتاعه من الـXAML لوحده — فبتسكت
+    بدل ما تصرخ على السليم. العمود اللي خاصيته DateTime/DateOnly في كل تعريف بيفضل متبلّغ عنه.
+    """
+    kinds = PROPERTY_TYPES.get(name)
+    return bool(kinds) and any(kind in ("string", "string?") for kind in kinds)
+
 LITERAL_ATTR = re.compile(r'\b(Text|Header|Content|ToolTip|PlaceholderText)="([^"{][^"]*)"')
 NO_WRAP = re.compile(r'TextWrapping="NoWrap"')
 FIXED_WIDTH = re.compile(r'\bWidth="(\d+(?:\.\d+)?)"')
@@ -104,7 +142,8 @@ for path in sorted(root.rglob("*.xaml")):
         if NUMERIC_HINT.search(prop) and "NumericColumn" not in attrs and "ElementStyle" not in attrs:
             note(rel, line, "number-align", f"column '{label}' ({prop}) without the numeric style")
         if DATE_HINT.search(prop) and "StringFormat" not in attrs and "AppDate" not in attrs \
-                and "Converter" not in attrs and "NumericColumn" not in attrs:
+                and "Converter" not in attrs and "NumericColumn" not in attrs \
+                and not only_string(prop):
             note(rel, line, "date-format", f"column '{label}' ({prop}) without a dd/MM/yyyy format")
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: العنوان يمين في سطر واحد -->
@@ -144,6 +145,7 @@
                 </Grid>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
