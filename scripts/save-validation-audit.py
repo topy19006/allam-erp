@@ -108,6 +108,36 @@ def load_baseline():
     return rows
 
 
+def ignored_try_findings(text, rel):
+    """TryNumber(x, out var y) كسطر مستقل ونتيجته متجاهلة — النص الغلط بيرجع صفر بصمت.
+
+    القاعدة دي مش مربوطة بدالة تحويل بصفر-بديل في نفس الملف (PARSE_DEF)، وكانت متحجّبة
+    ورا `if not helpers: continue` — يعني أي ملف بيحفظ بخانة رقمية من غير الدالة دي كان
+    بيتخطّى بالكامل، والقاعدة معاه. حفظ بيسجّل صفر على نص غلط كان بيعدّي من البوابة.
+    """
+    spans = [(start, end) for _, start, end, _ in save_method_bodies(text)]
+    for _, start, end, _ in save_method_bodies(text):
+        for name in re.findall(r'\b(\w+)\s*\(', text[start:end]):
+            for m2 in re.finditer(r'(?:private|public|internal)\s+[\w<>\?\[\], ]+\s+' + re.escape(name) + r'\s*\([^)]*\)\s*\{', text):
+                b = text.find('{', m2.end() - 1)
+                depth = 0
+                for j in range(b, len(text)):
+                    if text[j] == '{':
+                        depth += 1
+                    elif text[j] == '}':
+                        depth -= 1
+                        if depth == 0:
+                            spans.append((b + 1, j))
+                            break
+    out = []
+    for m in IGNORED_TRY.finditer(text):
+        if not any(s <= m.start() < e for s, e in spans):
+            continue
+        line = text[:m.start()].count('\n') + 1
+        out.append((rel, line, f'TryNumber({m.group(1)}) بلا فحص', m.group(1).split('.')[-1]))
+    return out
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -122,6 +152,9 @@ def main():
         if 'Calculator' in cs.name or 'Calc' in cs.name:
             continue  # شاشة حاسبة بتعيد الحساب لحظيًا — مش مسار حفظ
         text = cs.read_text(encoding='utf-8')
+        rel = str(cs.relative_to(ROOT)).replace(chr(92), '/')
+        # قاعدة «التحقق المتجاهل» بتشتغل على كل ملف قبل بوابة الـhelpers (شوف الدالة فوق).
+        findings.extend(ignored_try_findings(text, rel))
         helpers = {m.group(1) for m in PARSE_DEF.finditer(text)}
         if not helpers:
             continue
@@ -163,12 +196,6 @@ def main():
                                 break
         def in_save_span(pos):
             return any(s <= pos < e for s, e in spans)
-
-        for m in IGNORED_TRY.finditer(text):
-            if not in_save_span(m.start()):
-                continue
-            line = text[:m.start()].count('\n') + 1
-            findings.append((rel, line, f'TryNumber({m.group(1)}) بلا فحص', m.group(1).split('.')[-1]))
 
         for fm in FILTER_METHOD.finditer(text):
             b = text.find('{', fm.end() - 1)
