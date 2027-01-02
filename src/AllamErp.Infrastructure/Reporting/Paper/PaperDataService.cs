@@ -132,7 +132,13 @@ public sealed class PaperDataService
 
         // خصم الفاتورة شامل الضريبة: بنسبة الضريبة الفعلية على الفاتورة (ضريبة ÷ صافي)،
         // فبيشتغل مع بنود بنسب مختلفة، وبيطلع صفر لفاتورة من غير خصم.
-        var invoiceVatRate = invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
+        // نسبة الضريبة على الفاتورة: النسبة المخزّنة أولًا. الحساب القديم (ضريبة ÷ صافي)
+        // كان بيخلط ضريبة الإضافات في النسبة، فخصم فاتورة على فاتورة فيها إضافة كان
+        // بيتحوّل لمبلغ شامل ضريبة أكبر من حقيقته، و«قبل الخصم» على الورق بيطلع
+        // صافي مش مطابق لمجموع البنود بفارق قروش.
+        var invoiceVatRate = invoice.VatRatePct > 0m
+            ? invoice.VatRatePct / 100m
+            : invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
         var discountWithVat = invoice.DiscountAmount > 0m
             ? RoundingPolicy.Money(invoice.DiscountAmount * (1m + invoiceVatRate))
             : 0m;

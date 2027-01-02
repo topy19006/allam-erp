@@ -193,7 +193,11 @@ public static class SalesDocuments
                 // سلّم الحساب: مجموع البنود + الضريبة = الإجمالي قبل الخصم، وناقص الخصم
                 // (شامل ضريبته) = الإجمالي بعد الخصم. كل رقم هنا جاي من الفاتورة نفسها
                 // أو فرق بين رقمين مطبوعين، فالعميل يقدر يطرح بالآلة ويطلع على اللي تحته.
-                var beforeDiscount = model.Subtotal + model.AdditionAmount + model.VatAmount;
+                // نفس حساب الفاتورة A4 بالحرف — من نفس المساعد، عشان الورقتين ما يختلفوش
+                // على رقم واحد لنفس الفاتورة.
+                var beforeDiscount = AllamErp.Infrastructure.Reporting.Paper.PaperMoney
+                    .Breakdown(model.Subtotal, model.VatAmount, model.AdditionAmount, model.Total,
+                        model.Discount, model.VatRatePct).PreTotal;
                 if (model.VatAmount > 0m)
                 {
                     TotalLine("المجموع قبل الضريبة", Money(model.Subtotal), 7);
@@ -233,9 +237,10 @@ public static class SalesDocuments
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(label).FontFamily(ArabicFont).FontSize(size);
-                        // 66 مش 58: «9,999,999.99 ج.م» عند 9pt ≈ 64pt — على 58 الـ«ج.م»
-                        // كانت بتنزل سطر لوحدها وتاكل ورق في إيصال ٨٠مم.
-                        row.ConstantItem(66).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
+                        // ٨٤ مش ٦٦: «10,033,750.05 ج.م» (١٢ خانة + العملة) عند 9pt بخط عريض
+                        // ≈ ٨٠pt — على ٦٦ كانت العملة بتنزل سطر لوحدها تحت الإجمالي، فالورقة
+                        // تطبع رقم كبير وتحته «ج.م» في سطر تاني.
+                        row.ConstantItem(84).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
                     });
                 }
             });
