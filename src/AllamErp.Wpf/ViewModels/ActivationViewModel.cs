@@ -47,7 +47,7 @@ public partial class ActivationViewModel : ObservableObject
         => _license.CloudSummary?.Plan switch
         {
             "daily" => "يومي",
-            "monthly" => "٣٠ يوم",
+            "monthly" => "30 يوم",
             "quarterly" => "ربع سنوي",
             "annual" => "سنوي",
             "perpetual" => "دائم — من غير تجديد",

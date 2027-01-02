@@ -87,6 +87,16 @@ public sealed partial class SettingsViewModel : ObservableObject, AllamErp.Wpf.S
     private readonly ILicenseService _license;
     private readonly IAppDbContext _db;
 
+    /// <summary>
+    /// مكان قاعدة البيانات اللي البرنامج شغال عليها فعلاً (ملف محلي أو SQL Server).
+    /// بيانات الورشة كلها هنا — والعميل لازم يعرف مكانها، خصوصًا لو الجهاز عليه أكتر من
+    /// حساب ويندوز (قبل كده كل حساب كان بيشوف قاعدة فاضية في مجلده).
+    /// </summary>
+    public string DatabasePathText => AllamErp.Infrastructure.Security.DatabaseLocation.Describe();
+
+    /// <summary>البيانات على SQL Server مش ملف محلي؟</summary>
+    public bool IsServerDatabase => AllamErp.Infrastructure.Security.DatabaseLocation.IsServerDatabase;
+
     /// <summary>المجلد الافتراضي اللي خدمة النسخ بتستخدمه فعلًا — بيتقرأ منها عند التحميل.</summary>
     private string defaultBackupFolder = string.Empty;
 
