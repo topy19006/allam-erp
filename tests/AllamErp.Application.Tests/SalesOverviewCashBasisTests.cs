@@ -127,10 +127,21 @@ public sealed class SalesOverviewCashBasisTests : IDisposable
             InvoiceId = invoice.Id, PaymentDate = MonthStart.AddDays(3), Amount = 300m, BaseAmount = 300m,
             Method = "cash"
         });
+        // CashBoxId مطلوب وله مفتاح خارجي: على SQL Server صفر بيرمي FK violation،
+        // وعلى SQLite القيود مش مفعّلة افتراضيًا فالتست كان بيعدّي محليًا وبيفشل في الـCI.
+        var cashBox = await db.CashBoxes.FirstOrDefaultAsync();
+        if (cashBox is null)
+        {
+            cashBox = new CashBox { Code = "MAIN", Name = "الخزينة الرئيسية", BoxType = "cash", Balance = 0m };
+            db.CashBoxes.Add(cashBox);
+            await db.SaveChangesAsync();
+        }
+
         var voucher = new Voucher
         {
-            VoucherNumber = "RV-CASH-1", VoucherType = "receipt", PartyType = "customer",
-            PartyId = invoice.CustomerId, Amount = 200m, CurrencyCode = CurrencyCodes.Base, FxRate = 1m,
+            VoucherNumber = $"RV-{Guid.NewGuid():N}"[..18], VoucherType = "receipt", CashBoxId = cashBox.Id,
+            PartyType = "customer", PartyId = invoice.CustomerId, Amount = 200m,
+            CurrencyCode = CurrencyCodes.Base, FxRate = 1m,
             BaseAmount = 200m, PaymentMethod = "cash", VoucherDate = MonthStart.AddDays(4), Status = "posted",
             CreatedAt = DateTime.UtcNow
         };
