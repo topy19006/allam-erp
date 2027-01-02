@@ -56,7 +56,9 @@ public sealed class InvoiceRoundingParityTests
             var text = File.ReadAllText(path);
 
             // Math.Round مسموح بس لما يحدد MidpointRounding صريح (يعني قرار واعي).
-            var bare = Regex.Matches(text, @"Math\.Round\([^;]*?\)")
+            // سطور التعليق بتتشال: تعليق بيشرح العطل القديم مش كود.
+            var code = string.Join("\n", text.Split('\n').Where(line => !line.TrimStart().StartsWith("//")));
+            var bare = Regex.Matches(code, @"Math\.Round\([^;]*?\)")
                 .Select(m => m.Value)
                 .Where(call => !call.Contains("MidpointRounding", StringComparison.Ordinal))
                 .ToList();

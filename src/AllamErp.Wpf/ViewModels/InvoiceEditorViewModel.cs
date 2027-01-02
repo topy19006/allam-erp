@@ -222,8 +222,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             var qty = ParseDecimal(line.Qty);
             var price = ParseDecimal(line.UnitPrice);
             // نفس حساب InvoiceCalculator بالظبط: RoundingPolicy.Money (٤ منازل، بعيد عن الصفر).
-            // قبل كده كان Math.Round(...) الافتراضي (ToEven، منزلتين) — على نص قرش الشاشة كانت
-            // تقول ٠٫١٢ والبرنامج يحفظ ٠٫١٣. العرض على الشاشة لسه منزلتين (TotalLabel).
+            // قبل كده كان التقريب الافتراضي بتاع اللغة (ToEven، منزلتين) — على نص قرش الشاشة
+            // كانت تقول ٠٫١٢ والبرنامج يحفظ ٠٫١٣. العرض على الشاشة لسه منزلتين (TotalLabel).
             var lineTotal = RoundingPolicy.Money(qty * price);
             var lineVat = RoundingPolicy.Money(lineTotal * ParseDecimal(line.VatPct) / 100m);
             subtotal += lineTotal;
