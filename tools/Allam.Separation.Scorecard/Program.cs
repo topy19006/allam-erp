@@ -178,7 +178,7 @@ internal static class Program
         {
             var o = Opt(6, garment: garment);
             o.Underbase.AutoFromTransparency = true;
-            var ch = ProcessSeparator.Separate(img, o, out var notes, out _);
+            var ch = ProcessSeparator.Separate(img, o, out var notes, out _, out var reports);
             var ub = ch.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
             var inks = ch.Where(c => c.Kind != ChannelKind.Underbase).ToList();
             M($"underbase.{name}.applied", ub is not null ? "yes" : "no");
@@ -201,7 +201,7 @@ internal static class Program
             var chokeMm = (cMax - uMax) / img.Dpi * 25.4;
             M($"underbase.{name}.chokeMm", $"{chokeMm:0.00}");
             M($"underbase.{name}.wantedMm", $"{o.Underbase.AutoShrinkMm:0.00}");
-            M($"underbase.{name}.report", ProcessSeparator.LastUnderbase?.Reason ?? "null");
+            M($"underbase.{name}.report", reports.Underbase?.Reason ?? "null");
         }
 
         Case("circle_dark", Circle(600, 200, Rgb.FromHex("#B0202E")), "#1B1B2F", true);
@@ -510,8 +510,8 @@ internal static class Program
         {
             var o = Opt(8);
             o.ComputeChannelQuality = true;
-            ProcessSeparator.Separate(build(), o, out _, out _);
-            var report = ProcessSeparator.LastChannelQuality;
+            ProcessSeparator.Separate(build(), o, out _, out _, out var reports);
+            var report = reports.ChannelQuality;
             M($"quality.{name}.overall", report is null ? "none" : $"{report.OverallScore:0.0}");
             M($"quality.{name}.summary", report?.Summary ?? "none");
             M($"quality.{name}.findings", report is null ? "none" : string.Join(" | ", report.Findings));
@@ -542,9 +542,9 @@ internal static class Program
             o.Trap.Enabled = true;
             o.Trap.Mm = 0.3;
             o.Trap.UnderDarkOnly = directional;
-            var ch = ProcessSeparator.Separate(img, o, out _, out var quality);
+            var ch = ProcessSeparator.Separate(img, o, out _, out var quality, out var reports);
             var tag = directional ? "directional" : "symmetric";
-            var report = ProcessSeparator.LastTrap;
+            var report = reports.Trap;
             M($"trap.{tag}.channels", string.Join(">", ch.Select(c => $"{c.Name}{c.InkColor.Hex}")));
             M($"trap.{tag}.report", report?.Summary ?? "none");
             if (report is null) continue;
@@ -656,13 +656,13 @@ internal static class Program
         {
             var o = Opt(4);
             o.Cleanup.FillSmallHolesMm = threshold;
-            var ch = ProcessSeparator.Separate(img, o, out var notes, out _);
+            var ch = ProcessSeparator.Separate(img, o, out var notes, out _, out var reports);
             var ink = ch.FirstOrDefault();
             var tag = $"mm{threshold:0.0#}";
             if (ink is null) { M($"holes.{tag}.ink", "none"); continue; }
             M($"holes.{tag}.enclosedPixels", CountHoles(ink.Coverage));
             M($"holes.{tag}.letterCounter", ink.Coverage[570, 230] == 0 ? "open" : "filled");
-            M($"holes.{tag}.report", ProcessSeparator.LastHoles?.Summary ?? "none");
+            M($"holes.{tag}.report", reports.Holes?.Summary ?? "none");
             M($"holes.{tag}.warning", notes.Any(n => n.Contains("بطن الحروف")) ? "yes" : "no");
         }
     }

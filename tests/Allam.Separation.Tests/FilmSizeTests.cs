@@ -146,4 +146,50 @@ public sealed class FilmSizeTests
         Assert.True(layout.Warning!.Contains("425.4", StringComparison.Ordinal), layout.Warning);
         Assert.Contains("مفيش قص", layout.Warning!);
     }
+
+    /// <summary>
+    /// إعادة رسم لوحة واحدة (بعد دمج أو تبديل لون) لازم تطلع على **ورق الإعدادات الحالية**.
+    /// العيب اللي الاختبار ده بيقفله: الدمج كان بيرسم الفيلم بإعدادات آخر توليد، فالفني يغيّر
+    /// الورق من A4 لـA3 بعد ما ولّد، يعمل دمج، وياخد فيلم A4 للمطبعة.
+    /// </summary>
+    [Theory]
+    [InlineData(FilmSize.A4, 210, 297)]
+    [InlineData(FilmSize.A3, 297, 420)]
+    [InlineData(FilmSize.A3Plus, 329, 483)]
+    public void RenderChannelToPng_FollowsTheFilmSizeOfTheOptions(FilmSize size, double widthMm, double heightMm)
+    {
+        var channel = new SeparationChannel
+        {
+            Name = "أحمر",
+            InkColor = Rgb.FromHex("#C8102E"),
+            Coverage = new Mask(120, 80, Filled(120, 80)),
+            IsFlat = true,
+        };
+        var options = new SeparationOptions { Dpi = 100, PrintWidthMm = 40 };
+        options.Film.Size = size;
+        options.Registration.Enabled = false;
+        options.Registration.ShowLayerName = false;
+
+        var path = Path.Combine(Path.GetTempPath(), $"film-size-{Guid.NewGuid():N}.png");
+        try
+        {
+            SeparationPipeline.RenderChannelToPng(channel, options, path);
+            var probe = PngProbe.Read(path);
+            Assert.Equal((int)Math.Round(widthMm / 25.4 * options.Dpi), probe.Width);
+            Assert.Equal((int)Math.Round(heightMm / 25.4 * options.Dpi), probe.Height);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    private static byte[] Filled(int width, int height)
+    {
+        var data = new byte[width * height];
+        for (var y = 10; y < height - 10; y++)
+        for (var x = 10; x < width - 10; x++)
+            data[y * width + x] = 255;
+        return data;
+    }
 }

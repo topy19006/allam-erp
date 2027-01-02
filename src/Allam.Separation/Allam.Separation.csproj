@@ -12,4 +12,10 @@
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.HarfBuzz" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- التيستات هي الوحيدة اللي بتشوف تقارير ProcessSeparator المشتركة (LastTrap…).
+         أي كود إنتاج بيحاول يقراها بيوقف بالكومبايل — عشان العيب مايرجعش. -->
+    <InternalsVisibleTo Include="Allam.Separation.Tests" />
+    <InternalsVisibleTo Include="Allam.Separation.Films" />
+  </ItemGroup>
 </Project>

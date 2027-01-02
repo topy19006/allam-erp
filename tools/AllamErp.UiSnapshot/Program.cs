@@ -2249,14 +2249,14 @@ public static class Program
                 foreach (var recent in (ValueOf(args, "--recent") ?? string.Empty)
                              .Split(';', StringSplitOptions.RemoveEmptyEntries))
                 {
-                    sepMenuVm.RecentFiles.Add(recent);
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(recent, null));
                 }
 
                 if (sepMenuVm.RecentFiles.Count == 0)
                 {
-                    sepMenuVm.RecentFiles.Add(@"D:\work\front-tooth.jpg");
-                    sepMenuVm.RecentFiles.Add(@"D:\work\workshop-logo.png");
-                    sepMenuVm.RecentFiles.Add(@"D:\work\shirt-back.svg");
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\front-tooth.jpg", null));
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\workshop-logo.png", null));
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\shirt-back.svg", null));
                 }
 
                 Log($"recent files seeded: {sepMenuVm.RecentFiles.Count}");

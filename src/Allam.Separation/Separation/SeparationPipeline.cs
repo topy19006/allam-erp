@@ -80,15 +80,16 @@ public sealed class SeparationPipeline
         BlockedLayouts.Clear();
         Notes.AddRange(HalftoneWarnings(options));
         trace?.Invoke("قبل الفصل (الصورة محمّلة)");
-        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, trace);
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, out var reports, trace);
         // بعد الفصل مفيش حاجة للصورة: كل قناة ماسكة قناعها. تحريرها بيوفر ٢٧٠ ميجا على ٢٨٠ مم.
         if (releaseImage) image.Release();
         Quality = quality;
-        Trap = ProcessSeparator.LastTrap;
-        Underbase = ProcessSeparator.LastUnderbase;
-        Fragments = ProcessSeparator.LastFragments;
-        Holes = ProcessSeparator.LastHoles;
-        ChannelQuality = ProcessSeparator.LastChannelQuality;
+        // تقارير التشغيل ده نفسه — مش من الحالة المشتركة في ProcessSeparator.
+        Trap = reports.Trap;
+        Underbase = reports.Underbase;
+        Fragments = reports.Fragments;
+        Holes = reports.Holes;
+        ChannelQuality = reports.ChannelQuality;
         var files = new List<FilmFile>();
         var measurements = new List<FilmMeasure.FilmMeasurement>();
 
@@ -98,13 +99,8 @@ public sealed class SeparationPipeline
             token.ThrowIfCancellationRequested();
             var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
             var plate = channel.Coverage.Resize(pw, ph);
-            var tonal = !channel.IsFlat;
-            var screen = tonal
-                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
-                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
-                    options.Halftone.DotShape, options.Halftone.OvalRatio)
-                : HalftoneScreen.Solid(plate);
-            Notes.Add(tonal
+            var screen = BuildScreen(channel, plate, options);
+            Notes.Add(!channel.IsFlat
                 ? $"{channel.Name}: شبكة هافتون (التصميم فيه تدرّج)."
                 : $"{channel.Name}: فيلم سادة (مفيش تدرّج).");
 
@@ -339,12 +335,49 @@ public sealed class SeparationPipeline
             width, height, path, bytes, null);
     }
 
+    /// <summary>
+    /// شاشة القناة: سادة لو اللوحة مسطّحة، وهافتون بزاويتها لو فيها تدرّج. مكان واحد بيتشارك
+    /// بين التوليد الكامل وإعادة رسم لوحة واحدة، عشان الفيلم المعاد رسمه يطلع بنفس قواعد التوليد.
+    /// </summary>
+    private static Mask BuildScreen(SeparationChannel channel, Mask plate, SeparationOptions options)
+        => channel.IsFlat
+            ? HalftoneScreen.Solid(plate)
+            : HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                options.Halftone.DotShape, options.Halftone.OvalRatio);
+
+    /// <summary>
+    /// إعادة رسم فيلم لوحة واحدة على القرص بنفس مسار التوليد (نفس المقاس ونفس الشبكة ونفس العلامات).
+    /// بيتنادى بعد أي تغيير على اللوحة نفسها — دمج أو تبديل لون حبر — عشان اللي بيتطبع في المطبعة
+    /// يبقى هو اللي على الشاشة، مش نسخة قديمة.
+    /// </summary>
+    public static FilmFile RenderChannelToPng(SeparationChannel channel, SeparationOptions options, string path)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(options);
+        var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+        var plate = channel.Coverage.Resize(pw, ph);
+        var screen = BuildScreen(channel, plate, options);
+        var rows = new FilmRows(options, screen, channel);
+        if (rows.Layout.Blocked)
+            throw new InvalidOperationException(rows.Layout.Warning ?? "مفيش فيلم — الورقة أصغر من التصميم.");
+        PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+        return new FilmFile(channel, rows.Width, rows.Height, path, new FileInfo(path).Length, rows.Layout);
+    }
+
     public IReadOnlyList<ChannelFilm> Run(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
         Notes.AddRange(HalftoneWarnings(options));
-        var channels = ProcessSeparator.Separate(image, options, out notes);
+        // نفس `RunToFiles`: التقارير بترجع مع التشغيل ده، مش بتتقرا من الحالة المشتركة.
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality, out var reports);
+        Quality = quality;
+        Trap = reports.Trap;
+        Underbase = reports.Underbase;
+        Fragments = reports.Fragments;
+        Holes = reports.Holes;
+        ChannelQuality = reports.ChannelQuality;
         var films = new List<ChannelFilm>();
         var renderer = new FilmRenderer(options);
 
