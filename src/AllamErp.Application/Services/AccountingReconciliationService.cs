@@ -116,7 +116,8 @@ public sealed class AccountingReconciliationService
 
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled)
-            .Select(i => new { i.Id, i.CustomerId, i.BaseTotal, i.Total }).ToListAsync(cancellationToken);
+            .Select(i => new { i.Id, i.CustomerId, i.BaseTotal, i.Total, i.FxRate }).ToListAsync(cancellationToken);
+        var fxByInvoice = invoices.ToDictionary(i => i.Id, i => i.FxRate <= 0m ? 1m : i.FxRate);
 
         var payments = await _db.InvoicePayments.AsNoTracking()
             .Select(p => new { p.InvoiceId, p.Amount, p.BaseAmount }).ToListAsync(cancellationToken);
@@ -132,7 +133,7 @@ public sealed class AccountingReconciliationService
             .ToListAsync(cancellationToken);
 
         var creditNotes = await _db.CreditNotes.AsNoTracking()
-            .Select(c => new { c.CustomerId, c.Total }).ToListAsync(cancellationToken);
+            .Select(c => new { c.CustomerId, c.InvoiceId, c.Total }).ToListAsync(cancellationToken);
 
         var rows = new List<PartyBalanceRow>();
         foreach (var customer in customers)
@@ -144,7 +145,9 @@ public sealed class AccountingReconciliationService
             var paid = payments.Where(p => invoiceIds.Contains(p.InvoiceId)).Sum(p => BaseOf(p.BaseAmount, p.Amount));
             var allocated = allocations.Where(a => invoiceIds.Contains(a.TargetId))
                 .Sum(a => InvoicePaymentLedger.ToBase(a.Amount, a.FxRate));
-            var credited = creditNotes.Where(c => c.CustomerId == customer.Id).Sum(c => c.Total);
+            // الإشعار الدائن بعملة فاتورته (مفيش عملة على الإشعار نفسه)، فبيتحول بسعر صرف الفاتورة.
+        var credited = creditNotes.Where(c => c.CustomerId == customer.Id)
+            .Sum(c => InvoicePaymentLedger.ToBase(c.Total, fxByInvoice.TryGetValue(c.InvoiceId, out var fx) ? fx : 1m));
 
             var documents = RoundingPolicy.Money(invoiced - paid - allocated - credited);
             var computed = RoundingPolicy.Money(customer.OpeningBalance + documents);

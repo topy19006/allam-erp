@@ -1,0 +1,94 @@
+# سطور جمع فلوس اتفحصت واتأكد إن العمود فيها مش بعملة مستند (أو إن التحويل حاصل على نفس السطر).
+# الصيغة: <الملف>::<نص السطر> # <السبب>
+# أي سطر جديد مش هنا = البوابة تفشل. شوف scripts/currency-sum-audit.py
+src/AllamErp.Application/Services/AccountingService.cs::var expense = RoundingPolicy.Money(statements.Where(s => s.Code.StartsWith("5")).Sum(s => s.Amount)); # أرصدة حسابات من الدفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/AccountingService.cs::var revenue = RoundingPolicy.Money(statements.Where(s => s.Code.StartsWith("4")).Sum(s => s.Amount)); # أرصدة حسابات من الدفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/AutoPostingService.cs::var allocated = RoundingPolicy.Money(voucher.Allocations.Sum(a => a.Amount) * fx); # مضروب في سعر الصرف على نفس السطر
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::let lines = note.Lines.Sum(l => l.Amount) # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::let linesTotal = invoice.Lines.Sum(l => l.Total) # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::let net = invoice.Lines.Sum(l => l.Net) # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Lines)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Net)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Total - Math.Round(r.Total, 2))), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Expected)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Sum)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.Total)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => Math.Abs(r.TotalGross - r.Gross) + Math.Abs(r.TotalNet - r.Net)), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.FullAudit.cs::rows.Count, rows.Sum(r => r.Total), # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.cs::$"{i.InvoiceNumber}: مدفوع {(i.PaidAmount).ToString("N2", CultureInfo.InvariantCulture)} ← {(i.Payments.Sum(p => p.Amount)).ToString("N2", CultureInfo.InvariantCulture)}").ToList(); # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.cs::.Where(i => i.Payments.Any() && i.PaidAmount != i.Payments.Sum(p => p.Amount)) # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.cs::foreach (var invoice in rows) invoice.PaidAmount = invoice.Payments.Sum(p => p.Amount); # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DataIntegrityService.cs::let paid = invoice.Payments.Sum(p => p.Amount) # فحص اتساق داخلي: مجموع سطور المستند مقابل رأسه — نفس العملة
+src/AllamErp.Application/Services/DepartmentCostCenterBackfillService.cs::.Select(g => $"{Departments.TitleAr(g.Key)}: {g.Count()} سطر بإجمالي {(g.Sum(x => x.Amount)).ToString("N2", CultureInfo.InvariantCulture)}") # بنود قيود بالجنيه
+src/AllamErp.Application/Services/DepartmentCostCenterBackfillService.cs::newValueJson: $"lines={lines.Count};amount={RoundingPolicy.Money(candidates.Sum(c => c.Amount))};" + # بنود قيود بالجنيه
+src/AllamErp.Application/Services/DepartmentCostCenterBackfillService.cs::return new BackfillPreview(fromDate, toDate, candidates, RoundingPolicy.Money(candidates.Sum(c => c.Amount)), # بنود قيود بالجنيه
+src/AllamErp.Application/Services/DepartmentCostCenterBackfillService.cs::return new BackfillResult(lines.Count, RoundingPolicy.Money(candidates.Sum(c => c.Amount)), before, after); # بنود قيود بالجنيه
+src/AllamErp.Application/Services/DepartmentOrderSources.cs::return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount); # بنود تكلفة أوامر بالجنيه
+src/AllamErp.Application/Services/DepartmentProfitService.cs::.ToDictionary(g => g.Key, g => g.Sum(x => x.Amount), StringComparer.OrdinalIgnoreCase); # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Application/Services/DepartmentProfitService.cs::RoundingPolicy.Money(transfers.Sum(t => t.Amount)), rows.Count(r => r.IsLoss), note, # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Application/Services/DepartmentProfitService.cs::var pool = RoundingPolicy.Money(sharedLines.Sum(s => s.Amount)); # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Application/Services/DtfDepartmentLedgerSource.cs::return lines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount); # بنود دفاتر قسم بالجنيه
+src/AllamErp.Application/Services/DtfDepartmentLedgerSource.cs::var labour = RoundingPolicy.Money(labourFigures.Values.Sum(f => f.Amount)); # بنود دفاتر قسم بالجنيه
+src/AllamErp.Application/Services/DtfLabour.cs::.Select(g => new { OrderId = g.Key, Amount = g.Sum(x => x.Amount) }) # أجور بالجنيه
+src/AllamErp.Application/Services/FinancialStatementsService.cs::var totalAssets = RoundingPolicy.Money(assets.Sum(r => r.Amount)); # أرصدة ميزانية من الدفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/FinancialStatementsService.cs::var totalEquity = RoundingPolicy.Money(equity.Sum(r => r.Amount) + netProfit); # أرصدة ميزانية من الدفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/FinancialStatementsService.cs::var totalLiabilities = RoundingPolicy.Money(liabilities.Sum(r => r.Amount)); # أرصدة ميزانية من الدفاتر بالعملة الأساسية
+src/AllamErp.Application/Services/HomeInsightsService.cs::var monthSales = monthSalesRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate))); # محوّل على نفس السطر × FxRate
+src/AllamErp.Application/Services/HomeInsightsService.cs::var salesActual = salesActualRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate))); # محوّل على نفس السطر × FxRate
+src/AllamErp.Application/Services/HomeInsightsService.cs::var salesPrevMonth = salesPrevMonthRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate))); # محوّل على نفس السطر × FxRate
+src/AllamErp.Application/Services/InvoicePaymentLedger.cs::.Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) }) # إشعارات دائن بعملة الفاتورة وبتتحول بعدها بـToBase
+src/AllamErp.Application/Services/InvoicePaymentLedger.cs::.Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) }); # إشعارات دائن بعملة الفاتورة وبتتحول بعدها بـToBase
+src/AllamErp.Application/Services/InvoicePaymentLedger.cs::.Sum(p => (decimal?)(p.BaseAmount > 0m ? p.BaseAmount : p.Amount * p.FxRate / 1m)) ?? 0m) # إشعارات دائن بعملة الفاتورة وبتتحول بعدها بـToBase
+src/AllamErp.Application/Services/PayrollService.Draft.cs::.Sum(a => Math.Max(0m, a.Amount - a.DeductedAmount))); # مرتبات بالجنيه — مفيش عملة على المسير
+src/AllamErp.Application/Services/PayrollService.Draft.cs::.Where(a => a.Kind == "bonus").Sum(a => a.Amount)); # مرتبات بالجنيه — مفيش عملة على المسير
+src/AllamErp.Application/Services/PrintingJobCostService.cs::&& !MachineCategories.Contains(x.Category)).Sum(x => x.Amount); # بنود تكلفة أمر طباعة بالجنيه
+src/AllamErp.Application/Services/PrintingJobCostService.cs::var estimatedMaterials = lines.Where(x => MaterialCategories.Contains(x.Category)).Sum(x => x.Amount); # بنود تكلفة أمر طباعة بالجنيه
+src/AllamErp.Application/Services/PrintingJobCostService.cs::var machine = lines.Where(x => MachineCategories.Contains(x.Category)).Sum(x => x.Amount); # بنود تكلفة أمر طباعة بالجنيه
+src/AllamErp.Application/Services/ProfitabilityService.cs::return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount)); # بنود ربحية من الدفاتر بالجنيه
+src/AllamErp.Application/Services/PurchasesQueryService.cs::var monthTotal = monthOrders.Sum(x => x.Total); # أوامر شراء مالهاش عملة
+src/AllamErp.Application/Services/PurchasesQueryService.cs::var receivedValue = monthOrders.Where(x => x.Status == "received").Sum(x => x.Total); # أوامر شراء مالهاش عملة
+src/AllamErp.Application/Services/PurchasesQueryService.cs::var summary = new PurchaseSummary(monthTotal, monthOrders.Count, pending.Count, pending.Sum(x => x.Total), # أوامر شراء مالهاش عملة
+src/AllamErp.Application/Services/RoundingService.cs::var total = RoundingPolicy.Money(pending.Sum(p => p.Amount)); # بنود فروق تقريب بالجنيه
+src/AllamErp.Application/Services/SalesService.Quotes.cs::var collected = RoundingPolicy.Money(rows.Sum(r => r.Amount)); # عروض الأسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Quotes.cs::var deposited = RoundingPolicy.Money(rows.Where(r => r.Status == "deposited").Sum(r => r.Amount)); # عروض الأسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Quotes.cs::var total = RoundingPolicy.Money(collections.Sum(c => c.Amount)); # عروض الأسعار مالهاش عملة
+src/AllamErp.Application/Services/SalesService.Returns.cs::var amount = RoundingPolicy.Money(lines.Sum(l => l.Amount)); # سطور إشعار دائن واحد
+src/AllamErp.Application/Services/SettlementService.cs::$"مكافأة مدفوعة في مسير رقم {g.Key} — مش محسوبة هنا ({(g.Sum(b => b.Amount)).ToString("N2", CultureInfo.InvariantCulture)})", # مستحقات نهاية خدمة بالجنيه
+src/AllamErp.Application/Services/SettlementService.cs::.Sum(a => Math.Max(0m, a.Amount - a.DeductedAmount))); # مستحقات نهاية خدمة بالجنيه
+src/AllamErp.Application/Services/SettlementService.cs::.Sum(a => a.Amount)); # مستحقات نهاية خدمة بالجنيه
+src/AllamErp.Application/Services/SettlementService.cs::RoundingPolicy.Money(paidBonuses.Sum(b => b.Amount)), # مستحقات نهاية خدمة بالجنيه
+src/AllamErp.Application/Services/SettlementService.cs::var net = RoundingPolicy.Money(lines.Sum(l => l.IsEarning ? l.Amount : -l.Amount)); # مستحقات نهاية خدمة بالجنيه
+src/AllamErp.Application/Services/SilkScreenService.Extras.cs::.GroupBy(p => p.JobId).Select(g => new { JobId = g.Key, Paid = g.Sum(x => x.Amount) }) # بنود/دفعات أمر طباعة بالجنيه
+src/AllamErp.Application/Services/SilkScreenService.Flow.cs::? RoundingPolicy.Money(job.CostLines.Sum(l => l.Amount)) # بنود/دفعات أمر طباعة بالجنيه
+src/AllamErp.Application/Services/SilkScreenService.cs::.GroupBy(p => p.JobId).Select(g => new { JobId = g.Key, Paid = g.Sum(x => x.Amount) }) # بنود/دفعات أمر طباعة بالجنيه
+src/AllamErp.Application/Services/SupplierPayables.cs::RoundingPolicy.Money(lines.Sum(l => l.Total)), # سطور مستند واحد
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var costTotal = RoundingPolicy.Money(costOfSales.Sum(l => l.Amount)); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var expensesTotal = RoundingPolicy.Money(expenses.Sum(l => l.Amount)); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var revenueTotal = RoundingPolicy.Money(revenue.Sum(l => l.Amount)); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var totalAssets = RoundingPolicy.Money(assets.Sum(l => l.Amount)); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var totalEquity = RoundingPolicy.Money(equity.Sum(l => l.Amount) + netProfit); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/LedgerStatements.cs::var totalLiabilities = RoundingPolicy.Money(liabilities.Sum(l => l.Amount)); # سطور دفاتر بالعملة الأساسية
+src/AllamErp.Domain/Calculators/SilkOrderCosting.cs::public decimal ColorsCost => SilkMoney.Amount((Colors ?? Array.Empty<SilkColorCost>()).Sum(c => c.InkUnits + c.FilmUnits)); # تكلفة داخلية للسلك سكرين (وحدات)
+src/AllamErp.Domain/Calculators/SilkOrderCosting.cs::public decimal ScreensCost => SilkMoney.Amount((Screens ?? Array.Empty<SilkScreenCost>()).Sum(c => c.TotalUnits)); # تكلفة داخلية للسلك سكرين (وحدات)
+src/AllamErp.Domain/Calculators/SublimationCosting.cs::var expenses = RoundingPolicy.Money(lines.Where(l => l.Bucket == CostBucket.Expenses).Sum(l => l.Total)); # بنود تكلفة داخلية للسبلميشن بالجنيه
+src/AllamErp.Domain/Calculators/SublimationCosting.cs::var labour = RoundingPolicy.Money(lines.Where(l => l.Bucket == CostBucket.Labour).Sum(l => l.Total)); # بنود تكلفة داخلية للسبلميشن بالجنيه
+src/AllamErp.Domain/Calculators/SublimationCosting.cs::var materials = RoundingPolicy.Money(lines.Where(l => l.Bucket == CostBucket.Materials).Sum(l => l.Total)); # بنود تكلفة داخلية للسبلميشن بالجنيه
+src/AllamErp.Infrastructure/Integrations/StoreOrderImportService.cs::quote.Subtotal = quote.Lines.Sum(l => l.Net); # سطور عرض سعر واحد
+src/AllamErp.Infrastructure/Integrations/StoreOrderImportService.cs::quote.VatAmount = quote.Lines.Sum(l => l.Vat); # سطور عرض سعر واحد
+src/AllamErp.Infrastructure/Reporting/Paper/PaperSamples.cs::var gross = lines.Sum(l => l.Total); # بنود مستند واحد
+src/AllamErp.Wpf/ViewModels/AdjustmentsViewModel.cs::BonusTotalLabel = Money(approved.Where(a => a.Kind == "bonus").Sum(a => a.Amount)); # بدلات/جزاءات بالجنيه
+src/AllamErp.Wpf/ViewModels/AdjustmentsViewModel.cs::PenaltyTotalLabel = Money(approved.Where(a => a.Kind == "penalty").Sum(a => a.Amount)); # بدلات/جزاءات بالجنيه
+src/AllamErp.Wpf/ViewModels/AttendanceViewModel.cs::MonthDeductionLabel = MoneyFormat.Amount(preview.Rows.Sum(r => r.ExpectedDeduction)); # مرتبات بالجنيه
+src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs::TotalRevenue = MoneyFormat.Amount(Rows.Sum(r => r.RevenueValue)); # إيراد أقسام محسوب بالجنيه
+src/AllamErp.Wpf/ViewModels/DepartmentProfitsViewModel.cs::TotalAfterDistribution = MoneyFormat.Amount(term.Length == 0 ? _report.Total.ProfitAfterDistribution : rows.Sum(r => r.ProfitAfterDistribution)) + incomplete; # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Wpf/ViewModels/DepartmentProfitsViewModel.cs::TotalDirectProfit = MoneyFormat.Amount(term.Length == 0 ? _report.Total.DirectProfit : rows.Sum(r => r.DirectProfit)) + incomplete; # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Wpf/ViewModels/DepartmentProfitsViewModel.cs::TotalRevenue = MoneyFormat.Amount(term.Length == 0 ? _report.Total.Revenue : rows.Sum(r => r.Revenue)); # بنود أرباح الأقسام من الدفاتر بالجنيه
+src/AllamErp.Wpf/ViewModels/ExpensesViewModel.cs::TotalMonth = rows.Where(r => r.Date >= monthStart).Sum(r => r.Total) # مصروفات بالجنيه
+src/AllamErp.Wpf/ViewModels/LoansViewModel.cs::TotalActiveLabel = Money(active.Sum(l => l.Amount)); # سلف بالجنيه
+src/AllamErp.Wpf/ViewModels/PayrollRunViewModel.cs::_sheet.Sum(r => r.Net).ToString("0.00", culture) # مسير بالجنيه
+src/AllamErp.Wpf/ViewModels/ReportStockAgingViewModel.cs::DeadValueLabel = MoneyFormat.Amount(dead.Sum(row => row.Value)); # قيمة مخزون بالجنيه
+src/AllamErp.Wpf/ViewModels/ReportStockAgingViewModel.cs::TotalValue = MoneyFormat.Amount(aging.Sum(row => row.Value)); # قيمة مخزون بالجنيه
+src/AllamErp.Wpf/ViewModels/SalesHrViewModels3.cs::TotalNetLabel = Money(rows.Sum(r => r.Net)); # صافي بالجنيه
+src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::Equity.Add(new MoneyRowItem("إجمالي المعروض", equity.Sum(r => r.Amount), true)); # أرصدة دفاتر بالجنيه
+src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::filtering ? assets.Sum(r => r.Amount) : sheet.Assets.Total, true)); # أرصدة دفاتر بالجنيه
+src/AllamErp.Wpf/ViewModels/StatementsViewModel.cs::filtering ? liabilities.Sum(r => r.Amount) : sheet.Liabilities.Total, true)); # أرصدة دفاتر بالجنيه

@@ -713,7 +713,8 @@ public sealed partial class SalesService
             .OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
 
-        var outstanding = RoundingPolicy.Money(openInvoices.Sum(i => i.Total - i.PaidAmount));
+        var outstanding = RoundingPolicy.Money(openInvoices
+            .Sum(i => CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate)));
         if (outstanding <= 0m)
             return Result.Failure<CollectionResult>(new Error("sales.nothing",
                 "مفيش فواتير مفتوحة على العميل — استخدم سند قبض للدفعة المقدمة"));
@@ -1095,7 +1096,7 @@ public sealed partial class SalesService
             // بالعملة الأساسية — تجميع بعملة المستند بيخلط عملات.
             var revenue = RoundingPolicy.Money(group
                 .Sum(i => CurrencyService.BaseOf(i.BaseTotal, i.Total, i.FxRate)));
-            var collected = RoundingPolicy.Money(group.Sum(i => i.PaidAmount));
+            var collected = RoundingPolicy.Money(group.Sum(i => CurrencyService.ToBase(i.PaidAmount, i.FxRate)));
             var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
