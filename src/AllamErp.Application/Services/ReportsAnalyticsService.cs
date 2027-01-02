@@ -876,12 +876,13 @@ public sealed class ReportsAnalyticsService
                 issue.Reason ?? "—"));
         }
 
-        var returns = await (
-            from n in _db.CreditNotes.AsNoTracking()
-            join i in _db.Invoices.AsNoTracking() on n.InvoiceId equals i.Id
-            where n.IssueDate >= from && n.IssueDate <= to
-            group new { n, i } by n.CustomerId into g
-            select new
+        // طريقة الدوال مش query syntax: `from` و`to` أسماء بارامترات هنا، وجوّه query expression
+        // الكلمة `from` محجوزة (CS1525).
+        var returns = await _db.CreditNotes.AsNoTracking()
+            .Join(_db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n, i })
+            .Where(x => x.n.IssueDate >= from && x.n.IssueDate <= to)
+            .GroupBy(x => x.n.CustomerId)
+            .Select(g => new
             {
                 CustomerId = g.Key,
                 Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))

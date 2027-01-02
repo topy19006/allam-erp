@@ -400,24 +400,24 @@ public sealed partial class ReportBuilder
             .ToDictionaryAsync(x => x.PartyId ?? 0, x => x.Amount, ct);
 
         // الإشعار الدائن مالهوش عملة: بياخد سعر صرف فاتورته (join مع الفواتير).
-        var credits = await (
-            from n in _db.CreditNotes.AsNoTracking()
-            join i in _db.Invoices.AsNoTracking() on n.InvoiceId equals i.Id
-            where n.Status != "cancelled" && n.IssueDate >= from && n.IssueDate <= to
-            group new { n, i } by n.CustomerId into g
-            select new
+        // طريقة الدوال مش query syntax: `from` و`to` أسماء بارامترات هنا، وجوّه query expression
+        // الكلمة `from` محجوزة (CS1525).
+        var credits = await _db.CreditNotes.AsNoTracking()
+            .Join(_db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n, i })
+            .Where(x => x.n.Status != "cancelled" && x.n.IssueDate >= from && x.n.IssueDate <= to)
+            .GroupBy(x => x.n.CustomerId)
+            .Select(g => new
             {
                 CustomerId = g.Key,
                 Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
-        var priorCredits = await (
-            from n in _db.CreditNotes.AsNoTracking()
-            join i in _db.Invoices.AsNoTracking() on n.InvoiceId equals i.Id
-            where n.Status != "cancelled" && n.IssueDate < from
-            group new { n, i } by n.CustomerId into g
-            select new
+        var priorCredits = await _db.CreditNotes.AsNoTracking()
+            .Join(_db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n, i })
+            .Where(x => x.n.Status != "cancelled" && x.n.IssueDate < from)
+            .GroupBy(x => x.n.CustomerId)
+            .Select(g => new
             {
                 CustomerId = g.Key,
                 Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
