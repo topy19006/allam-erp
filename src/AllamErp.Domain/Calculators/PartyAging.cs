@@ -23,7 +23,13 @@ public sealed record AgingBuckets(decimal Current, decimal Days1To30, decimal Da
 /// </summary>
 public static class PartyAging
 {
-    public static AgingBuckets Bucket(IEnumerable<(DateOnly? DueDate, decimal Remaining)> documents, DateOnly asOf)
+    /// <param name="storedBalance">
+    /// الرصيد المخزّن للطرف (رصيد افتتاحي أو دفعة مقدمة). الجزء اللي مالهوش مستند مفتوح بيتحسب
+    /// «حالي» — من غير كده الرصيد بيظهر في عمود الرصيد ومجموع الخانات بيطلع صفر، والتقرير
+    /// اللي بيتسلّم للعميل أو للمحاسب مابيقفلش.
+    /// </param>
+    public static AgingBuckets Bucket(IEnumerable<(DateOnly? DueDate, decimal Remaining)> documents, DateOnly asOf,
+        decimal storedBalance = 0m)
     {
         var current = 0m;
         var d30 = 0m;
@@ -31,9 +37,11 @@ public static class PartyAging
         var d90 = 0m;
         var over = 0m;
 
+        var explained = 0m;
         foreach (var (dueDate, remaining) in documents)
         {
             if (remaining <= 0m) continue;
+            explained += remaining;
 
             if (dueDate is null)
             {
@@ -48,6 +56,10 @@ public static class PartyAging
             else if (overdueDays <= 90) d90 += remaining;
             else over += remaining;
         }
+
+        // الباقي من الرصيد المخزّن (مش مغطّى بمستند مفتوح) مستحق دلوقتي: «حالي». سالب يعني
+        // دفعة مقدمة/رصيد دائن — بيتعرض بالسالب بدل ما يختفي.
+        current += storedBalance - explained;
 
         return new AgingBuckets(Round(current), Round(d30), Round(d60), Round(d90), Round(over));
     }
