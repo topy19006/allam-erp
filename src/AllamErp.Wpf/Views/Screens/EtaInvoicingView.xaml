@@ -310,37 +310,37 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="260">
                         <TextBlock Text="اسم الشركة كما هو مسجل" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding IssuerName}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding IssuerName}" AutomationProperties.Name="اسم الشركة كما هو مسجل" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="140">
                         <TextBlock Text="كود النشاط (1811 طباعة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ActivityCode}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ActivityCode}" FlowDirection="LeftToRight" AutomationProperties.Name="كود النشاط (1811 طباعة)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="100">
                         <TextBlock Text="كود الفرع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding BranchId}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding BranchId}" FlowDirection="LeftToRight" AutomationProperties.Name="كود الفرع" />
                     </StackPanel>
                 </WrapPanel>
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="150">
                         <TextBlock Text="المحافظة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding Governate}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding Governate}" AutomationProperties.Name="محافظة المُصدر" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="150">
                         <TextBlock Text="المدينة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding City}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding City}" AutomationProperties.Name="مدينة المُصدر" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="220">
                         <TextBlock Text="الشارع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding Street}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding Street}" AutomationProperties.Name="شارع المُصدر" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="100">
                         <TextBlock Text="رقم المبنى" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding BuildingNumber}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding BuildingNumber}" FlowDirection="LeftToRight" AutomationProperties.Name="رقم مبنى المُصدر" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="110">
                         <TextBlock Text="الكود البريدي (اختياري)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding PostalCode}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding PostalCode}" FlowDirection="LeftToRight" AutomationProperties.Name="الكود البريدي" />
                     </StackPanel>
                 </WrapPanel>
 
@@ -349,22 +349,22 @@
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="150">
                         <TextBlock Text="المحافظة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverGovernate}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverGovernate}" AutomationProperties.Name="محافظة المستلم" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="150">
                         <TextBlock Text="المدينة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverCity}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverCity}" AutomationProperties.Name="مدينة المستلم" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="100">
                         <TextBlock Text="رقم المبنى" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverBuilding}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ReceiverBuilding}" FlowDirection="LeftToRight" AutomationProperties.Name="رقم مبنى المستلم" />
                     </StackPanel>
                 </WrapPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,6,0,10" />
                 <TextBlock Text="الاتصال والبيئة" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                 <CheckBox Content="مفعّل — البرنامج بيقدر يبعت فواتير للضريبة" IsChecked="{Binding Enabled}"
-                          Margin="0,0,0,8" />
+                          Margin="0,0,0,8" AutomationProperties.Name="تفعيل إرسال الفواتير للضريبة" />
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="220">
                         <TextBlock Text="البيئة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -379,19 +379,19 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="220">
                         <TextBlock Text="معرّف العميل (Client ID)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientId}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientId}" FlowDirection="LeftToRight" AutomationProperties.Name="معرّف العميل (Client ID)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="240">
                         <TextBlock Text="السر الخاص بالعميل (Client Secret)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientSecret}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientSecret}" FlowDirection="LeftToRight" AutomationProperties.Name="السر الخاص بالعميل (Client Secret)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="240">
                         <TextBlock Text="عنوان الدخول (اختياري)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding IdentityBaseUrl}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding IdentityBaseUrl}" FlowDirection="LeftToRight" AutomationProperties.Name="عنوان الدخول" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="240">
                         <TextBlock Text="عنوان الواجهات (اختياري)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ApiBaseUrl}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ApiBaseUrl}" FlowDirection="LeftToRight" AutomationProperties.Name="عنوان الواجهات" />
                     </StackPanel>
                 </WrapPanel>
 
@@ -400,15 +400,15 @@
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="320">
                         <TextBlock Text="مسار ملف PFX (لو الشهادة على الجهاز)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificatePath}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificatePath}" FlowDirection="LeftToRight" AutomationProperties.Name="مسار ملف PFX" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="180">
                         <TextBlock Text="كلمة سر الملف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificatePassword}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificatePassword}" FlowDirection="LeftToRight" AutomationProperties.Name="كلمة سر ملف الشهادة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="260">
                         <TextBlock Text="أو بصمة الشهادة في مخزن ويندوز (توكن)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificateThumbprint}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding CertificateThumbprint}" FlowDirection="LeftToRight" AutomationProperties.Name="بصمة الشهادة في مخزن ويندوز" />
                     </StackPanel>
                 </WrapPanel>
                 <TextBlock Text="{Binding CertificateSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
@@ -423,20 +423,20 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="180">
                         <TextBlock Text="كود افتراضي (GS1/EGS)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding DefaultItemCode}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding DefaultItemCode}" FlowDirection="LeftToRight" AutomationProperties.Name="كود الصنف الافتراضي (GS1/EGS)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="110">
                         <TextBlock Text="وحدة القياس" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding DefaultUnitType}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding DefaultUnitType}" FlowDirection="LeftToRight" AutomationProperties.Name="وحدة القياس" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="160">
                         <TextBlock Text="ضريبة الصفر (V003/V004)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ZeroVatSubType}" FlowDirection="LeftToRight" />
+                        <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ZeroVatSubType}" FlowDirection="LeftToRight" AutomationProperties.Name="ضريبة الصفر (V003/V004)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="180">
                         <TextBlock Text="حد الرقم القومي (جنيه)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <TextBox Height="{StaticResource ControlHeight}" Text="{Binding NationalIdThreshold}"
-                                 FlowDirection="LeftToRight" controls:Input.NumericOnly="True" />
+                                 FlowDirection="LeftToRight" controls:Input.NumericOnly="True" AutomationProperties.Name="حد الرقم القومي (جنيه)" />
                     </StackPanel>
                 </WrapPanel>
 
