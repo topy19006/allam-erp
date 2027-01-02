@@ -394,14 +394,14 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="70">
+                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="95">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Margin}" Style="{StaticResource ProfitCell}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="التسليم" Binding="{Binding DueDate}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="التسليم" Binding="{Binding DueDate}" Width="0.9*" MinWidth="115" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="70" />
                     </DataGrid.Columns>
                 </DataGrid>

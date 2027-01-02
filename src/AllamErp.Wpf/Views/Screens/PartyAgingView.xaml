@@ -261,7 +261,7 @@
                             <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="أسوأ خانة" Width="1.1*" MinWidth="110">
+                            <DataGridTemplateColumn Header="أسوأ خانة" Width="1.1*" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Style="{StaticResource WorstPill}">

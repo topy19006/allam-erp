@@ -314,7 +314,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الدور" Binding="{Binding NameAr}" Width="Auto" MinWidth="130"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
-                                    <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="Auto" MaxWidth="360"
+                                    <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="Auto" MinWidth="220" MaxWidth="360"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
