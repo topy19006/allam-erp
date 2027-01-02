@@ -1,0 +1,41 @@
+# مفاتيح مسموحة مؤقتًا لبوابة displayed-parse (القاعدة D).
+# الصيغة: المسار:السطر | السبب
+# القاعدة: أي سطر هنا لازم يكون له سبب مكتوب. السطر اللي سببه مش معروف = يفشل.
+# الحالة: كل السطور دي **دَين مفتوح** — التحليل الفاشل بيتحوّل لصفر، والصح:
+#   هدف nullable ⇒ null · هدف غير nullable ⇒ TryRequiredNumber ورفض الحفظ.
+#   السبب المكتوب دلوقتي بيقول شكل الموضع (مساعد Parse / استخدام مباشر) عشان
+#   الإصلاح يبدأ بالمساعدات المشتركة اللي بتغطي أكتر من موضع.
+
+src/AllamErp.Wpf/ViewModels/AttendanceViewModel.cs:685 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs:258 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/CreditNotesViewModel.cs:231 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs:657 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/DtfInput.cs:15 | مساعد Parse مشترك — إصلاحه بيغطي كل مناديه
+src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs:87 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs:689 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs:871 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/JournalEntryViewModel.cs:41 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/OpeningBalancesViewModel.cs:56 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/PartyProfileViewModel.cs:485 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/ProductionOrderSheetViewModel.cs:427 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/ProductionOrderSheetViewModel.cs:428 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/QuotesViewModel.cs:317 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SalesRepsViewModel.cs:191 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SettlementViewModel.cs:229 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkCalculatorViewModel.cs:177 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkMaterialsViewModel.cs:360 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkQualityViewModel.cs:207 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkScreensViewModel.cs:180 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:47 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:48 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:49 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SublimationCalculatorViewModel.cs:40 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs:65 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs:36 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/TopCustomersViewModel.cs:158 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/WorkerDuesViewModel.cs:287 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/WorkerDuesViewModel.cs:288 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/WorkerDuesViewModel.cs:290 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/Views/Controls/MarginLadderPanel.xaml.cs:131 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/Views/RegistrationMarkersWindow.xaml.cs:31 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/Views/RegistrationMarkersWindow.xaml.cs:34 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
