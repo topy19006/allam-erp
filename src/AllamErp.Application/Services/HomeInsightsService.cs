@@ -516,8 +516,8 @@ public sealed class HomeInsightsService
             a.UserId is { } id && users.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
                 ? name
                 : a.UserId is null ? "النظام" : $"مستخدم #{a.UserId}",
-            TranslateAction(a.Action),
-            a.EntityId is null ? a.EntityName : $"{a.EntityName} #{a.EntityId}",
+            AllamErp.Application.Security.AuditActionLabels.Of(a.Action),
+            AllamErp.Application.Security.AuditActionLabels.Entity(a.EntityName, a.EntityId),
             a.At.ToLocalTime().ToString("dd/MM HH:mm"))).ToList();
     }
 
@@ -545,20 +545,11 @@ public sealed class HomeInsightsService
             a.UserId is { } id && users.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
                 ? name
                 : a.UserId is null ? "النظام" : $"مستخدم #{a.UserId}",
-            TranslateAction(a.Action),
-            a.EntityId is null ? a.EntityName : $"{a.EntityName} #{a.EntityId}",
+            AllamErp.Application.Security.AuditActionLabels.Of(a.Action),
+            AllamErp.Application.Security.AuditActionLabels.Entity(a.EntityName, a.EntityId),
             a.At.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))).ToList();
     }
 
-    private static string TranslateAction(string action) => action switch
-    {
-        "create" or "add" or "insert" => "إضافة",
-        "update" or "edit" => "تعديل",
-        "delete" or "remove" => "حذف",
-        "login" => "دخول",
-        "post" => "ترحيل",
-        _ => action
-    };
 
     /// <summary>الخامات الحرجة: الحبر والإيمولشن والفيلم والشبلونات قبل ما تخلص بفترة تكفي الطلب.</summary>
     /// <summary>فلتر أسماء الخامات الحرجة كتعبير يترجم لـSQL (OR LIKE) بدل فلترة في الذاكرة.</summary>
