@@ -966,6 +966,12 @@ public static class Program
                     "WHEN i % 11 = 0 THEN 'delivered' ELSE 'new' END";
             var mode = columns.FindIndex(c => c.Name == "ProductionMode");
             if (mode >= 0) expressions[mode] = "CASE WHEN i % 3 = 0 THEN 'full' ELSE 'cmt' END";
+            // OrderBase.Mode (enum OperationMode) عمود NOT NULL مخزّن كرقم: 0 لحسابي · 1 طباعة للغير ·
+            // 2 تصنيع للغير. نسيانه كان بيوقف توليد قاعدة المصنع كله:
+            // SQLite Error 19: NOT NULL constraint failed: ProductionOrders.Mode
+            var opMode = columns.FindIndex(c => c.Name == "Mode");
+            if (opMode >= 0)
+                expressions[opMode] = "CASE WHEN i % 4 = 0 THEN 0 WHEN i % 3 = 0 THEN 1 ELSE 2 END";
             var department = columns.FindIndex(c => c.Name == "Department");
             if (department >= 0) expressions[department] = "CASE WHEN i % 4 = 0 THEN 'printing' ELSE 'sewing' END";
             var qty = columns.FindIndex(c => c.Name == "Qty");
