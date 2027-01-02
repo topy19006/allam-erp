@@ -122,7 +122,10 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
     public ObservableCollection<EtaAttemptRow> Attempts { get; } = new();
     public ObservableCollection<EtaItemRow> ItemCodes { get; } = new();
 
-    public IReadOnlyList<string> Environments { get; } = new[] { EtaEnvironments.PreProduction, EtaEnvironments.Production };
+    public IReadOnlyList<LabeledOption> Environments { get; } = new[]
+    {
+        EtaEnvironments.PreProduction, EtaEnvironments.Production
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
     public IReadOnlyList<string> ItemTypes { get; } = new[] { "EGS", "GS1" };
 
     /// <summary>فلاتر حالة المستند زي ما ETA بتقسّمها: مقبولة / مرسلة / مرفوضة / معلقة.</summary>
