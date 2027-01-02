@@ -86,7 +86,8 @@ public sealed class CloudLicenseClient : ICloudLicenseClient, IDisposable
             parsed.Plan,
             GraceDays(parsed),
             SerializeEnvelope(parsed.License),
-            ServerTime(parsed)));
+            ServerTime(parsed),
+            parsed.MaxDevices));
     }
 
     public async Task<Result<CloudCheck>> CheckAsync(string serial, string machineId, string appVersion,
@@ -119,7 +120,8 @@ public sealed class CloudLicenseClient : ICloudLicenseClient, IDisposable
             parsed.Plan,
             GraceDays(parsed),
             ServerTime(parsed),
-            parsed.Message));
+            parsed.Message,
+            parsed.MaxDevices));
     }
 
     private async Task<Result<ServerResponse>> PostAsync(string path, Dictionary<string, string?> body,
@@ -232,6 +234,7 @@ public sealed class CloudLicenseClient : ICloudLicenseClient, IDisposable
         [JsonPropertyName("plan")] public string? Plan { get; set; }
         [JsonPropertyName("graceDays")] public int? GraceDays { get; set; }
         [JsonPropertyName("serverTime")] public string? ServerTime { get; set; }
+        [JsonPropertyName("maxDevices")] public int? MaxDevices { get; set; }
         [JsonPropertyName("license")] public EnvelopeDto? License { get; set; }
     }
 

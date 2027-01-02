@@ -1,0 +1,48 @@
+name: license-lock-shot
+
+# لقطة واحدة بس:  (trigger: push على نفس الملف أو dispatch) شاشة القفل بحالة «الاشتراك خلص».
+# الجولة الكاملة (١٥٩ شاشة) بتاخد نص ساعة، والشاشة دي محتاجة تتبص عليها بسرعة.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/license-lock-shot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shot:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the licence lock screen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path lock-shot | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen LicenseLock --width 1440 --height 900 --out lock-shot/license-lock-1440.png 2>&1 | Tee-Object -FilePath lock-shot/capture.log | Out-Host
+          & $snap --screen LicenseLock --width 1024 --height 768 --out lock-shot/license-lock-1024.png 2>&1 | Tee-Object -FilePath lock-shot/capture.log -Append | Out-Host
+          if (-not (Test-Path lock-shot/license-lock-1440.png)) { throw 'لقطة 1440 ما اتولدتش' }
+          if (-not (Test-Path lock-shot/license-lock-1024.png)) { throw 'لقطة 1024 ما اتولدتش' }
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Image]::FromFile((Resolve-Path lock-shot/license-lock-1440.png))
+          Write-Host "captured $($img.Width)x$($img.Height) $((Get-Item lock-shot/license-lock-1440.png).Length) bytes"
+          $img.Dispose()
+
+      - name: Upload the shot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-lock-shot
+          path: lock-shot
+
+# إعادة تشغيل اللقطة بعد تعديل الشكل (2027-01-02).

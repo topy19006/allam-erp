@@ -103,11 +103,27 @@ public partial class App : System.Windows.Application
                 ? DefaultSqliteConnection()
                 : Environment.ExpandEnvironmentVariables(configured);
 
+            // مكان القاعدة الفعلي بيتسجل للعرض في الإعدادات (قبل أي فتح للقاعدة).
+            AllamErp.Infrastructure.Security.DatabaseLocation.Configure(connectionString);
+
             // بند ٩: كلمة سر قاعدة البيانات قبل أي تشغيل — وبتتضاف لنص الاتصال.
             string? databasePassphrase = null;
             if (AllamErp.Infrastructure.ServiceCollectionExtensions.IsSqlite(connectionString))
             {
                 var databasePath = SqliteDatabasePath(connectionString);
+
+                // قاعدة على فولدر مشترك (شبكة) = تلف بيانات مش رسالة خطأ. بنرفض قبل أي فتح،
+                // وقبل شاشة كلمة السر، عشان المستخدم مايدخلش كلمة السر على مسار غلط.
+                var placement = AllamErp.Infrastructure.Security.SqlitePlacement
+                    .EnsureLocalOnly(AllamErp.Infrastructure.Security.SqlitePlacement.PathFrom(connectionString)
+                                     ?? databasePath);
+                if (placement.IsFailure)
+                {
+                    MessageBox.Show(placement.Error.Message, "علام تكستايل — مكان قاعدة البيانات",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(1);
+                    return;
+                }
 
                 // المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها. أول تشغيل على
                 // قاعدة لسه مش موجودة: بنستخدمها ونروح على شاشة كود الاسترجاع بس.
@@ -271,10 +287,32 @@ public partial class App : System.Windows.Application
                 }
             };
 
+            // بوابة القفل: لو الاشتراك خلص، البرنامج كله بيقف — مفيش شاشة تانية بتفتح.
+            // الشاشة دي مالهاش مخرج غير التفعيل الناجح (Esc و Alt+F4 مبلوعين، والإغلاق ملغي).
+            using (var licenseScope = _host.Services.CreateScope())
+            {
+                var license = licenseScope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.ILicenseService>();
+                if (license.IsReadOnly)
+                {
+                    var lockWindow = new AllamErp.Wpf.Views.LicenseLockWindow(
+                        license, _host.Services.GetRequiredService<IServiceScopeFactory>());
+                    lockWindow.ShowDialog();
+                    if (license.IsReadOnly)
+                    {
+                        Shutdown(0);
+                        return;
+                    }
+                }
+            }
+
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();
             AllamErp.Wpf.Services.StartupTrace.Complete("login");
+
+            // حارس الترخيص: البرنامج بيفضل مفتوح بالساعات، فلو الاشتراك خلص وهو شغال
+            // الشاشة لازم تطلع لوحدها. بيتأكد كل دقيقة، والشاشة بتفتح فوق الشغل من غير ما تقفله.
+            AllamErp.Wpf.Services.LicenseLockWatcher.Start(_host.Services.GetRequiredService<IServiceScopeFactory>());
 
             // بند ٨٣: الفحوصات الثقيلة بتتنفذ في الخلفية بعد ما البرنامج يفتح، مش في وش المستخدم.
             StartMaintenance();
@@ -380,9 +418,18 @@ public partial class App : System.Windows.Application
     /// <summary>Default local database: a SQLite file under the user's local app data.</summary>
     private static string DefaultSqliteConnection()
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP");
-        Directory.CreateDirectory(folder);
-        return $"Data Source={Path.Combine(folder, "allam.db")}";
+        // مكان البيانات: مشترك للجهاز كله لو المثبّت عمله بصلاحية مدير، وإلا مجلد المستخدم.
+        // الفرق مهم: قبل كده كان دايمًا مجلد المستخدم، فكل حساب ويندوز كان بيشوف قاعدة فاضية.
+        var choice = AllamErp.Infrastructure.Security.DataFolderResolver.Resolve(
+            AllamErp.Infrastructure.Security.DataFolderResolver.SharedFolder,
+            AllamErp.Infrastructure.Security.DataFolderResolver.LocalFolder);
+
+        Directory.CreateDirectory(choice.Folder);
+        // بيانات في مجلد المستخدم (تثبيت غير مرفوع): بتتسجل في أثر التشغيل بدل تحذير على كل
+        // فتح — التحذير الكامل بيظهر في الويزارد وقت التثبيت.
+        if (!choice.IsShared) AllamErp.Wpf.Services.StartupTrace.Mark("data-folder:per-user");
+
+        return $"Data Source={Path.Combine(choice.Folder, "allam.db")}";
     }
 
     private async Task EnsureDatabaseAsync()

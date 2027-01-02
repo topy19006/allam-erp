@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
@@ -19,9 +20,11 @@ namespace AllamErp.Integration.Tests;
 public sealed class LicenseClockTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-erp-license-{Guid.NewGuid():N}.db");
+    private readonly string _recordPath = Path.Combine(Path.GetTempPath(), $"allam-erp-clock-{Guid.NewGuid():N}.dat");
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
     private readonly FixedClock _clock = new(new DateTime(2027, 1, 10, 9, 0, 0, DateTimeKind.Utc));
+    private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     public LicenseClockTests()
     {
@@ -51,8 +54,13 @@ public sealed class LicenseClockTests : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
+        _signer.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
+        foreach (var path in new[] { _recordPath, _recordPath + ".clock", _recordPath + ".marker" })
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        }
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -108,23 +116,46 @@ public sealed class LicenseClockTests : IDisposable
     {
         await Db.Database.EnsureCreatedAsync();
 
+        // مظروف حقيقي موقّع لبصمة الجهاز ده: سجل بتوقيع غلط بقى بيفتح وضع القراءة
+        // (وكان بيسمح بالكتابة)، فاختبار الساعة لازم يشتغل على ترخيص سليم فعلاً.
+        var machineId = MachineFingerprint.Stable();
+        var envelope = LicenseService.SignPayload(new LicensePayload
+        {
+            LicenseKey = "A1B2C3D4E5F60718",
+            CustomerName = "ورشة النور للطباعة",
+            MachineId = machineId,
+            IssuedAt = new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc),
+            ExpiresAt = new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc),
+            Features = "core"
+        }, _signer);
+
         Db.Licenses.Add(new LicenseRecord
         {
             LicenseKey = "A1B2C3D4E5F60718",
             CustomerName = "ورشة النور للطباعة",
-            MachineId = "TANTA-PC-001",
+            MachineId = machineId,
             IssuedAt = new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc),
             ExpiresAt = new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc),
             Features = "core",
             Status = "active",
-            // فحص الساعة مستقل عن صحة التوقيع — بنسجّل مظروف غير صالح عن قصد،
-            // عشان الاختبار يثبت إن كشف الرجوع بيشتغل حتى على سجل متعبث بيه.
-            SignedPayload = "file:{}" 
+            SignedPayload = "file:" + envelope
         });
         await Db.SaveChangesAsync();
 
-        return new LicenseService(Db, _clock);
+        // مخزن ترخيص صريح: علامة الساعة بقت ملف مشفّر جواه، مش صف نصي في القاعدة.
+        _store = new LicenseRecordStore(_recordPath,
+            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)))
+        {
+            MarkerStore = new InMemoryMarkerStore()
+        };
+
+        return new LicenseService(Db, _clock, new NoCloud(), new LicenseWriteGate(), _store)
+        {
+            PublicKeyProvider = () => _signer.ExportSubjectPublicKeyInfoPem()
+        };
     }
+
+    private LicenseRecordStore? _store;
 
     [Fact]
     public async Task Rolling_the_clock_back_more_than_a_day_makes_the_license_read_only()
@@ -136,9 +167,10 @@ public sealed class LicenseClockTests : IDisposable
         service.IsReadOnly.Should().BeFalse();
         service.ReadOnlyReason.Should().BeNull();
 
-        var marker = await Db.AppSettings.AsNoTracking()
+        _store!.ClockMarker().Should().NotBeNull("العلامة بقت في الملف المشفّر مش في صف نصي");
+        var plaintext = await Db.AppSettings.AsNoTracking()
             .Where(s => s.Key == LicenseService.LastSeenKey).Select(s => s.Value).FirstOrDefaultAsync();
-        marker.Should().NotBeNullOrWhiteSpace();
+        plaintext.Should().BeNullOrEmpty("الصف النصي القديم بيتمسح بعد الترحيل");
 
         // الساعة رجعت ٣ أيام: قراءة فقط برسالة عربية، والبرنامج لسه شغال.
         _clock.UtcNow = _clock.UtcNow.AddDays(-3);
@@ -160,6 +192,53 @@ public sealed class LicenseClockTests : IDisposable
 
         service.IsReadOnly.Should().BeFalse();
         service.ReadOnlyReason.Should().BeNull();
+    }
+
+    // ===== تعديل الصف النصي القديم مش بيرجّع الهجوم =====
+
+    [Fact]
+    public async Task Editing_the_plaintext_clock_marker_does_not_bypass_rollback_detection()
+    {
+        var service = await ServiceWithStoredLicenseAsync();
+        await service.GetStoredLicenseAsync();
+
+        // عميل رجّع ساعة الجهاز ٣ أيام، وحاول يخفي الرجوع بإحياء الصف النصي القديم
+        // بقيمة مطابقة للساعة المرجّعة.
+        var rolledBack = _clock.UtcNow.AddDays(-3);
+        await Db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [AppSettings] SET [Value] = {rolledBack.ToString("O", CultureInfo.InvariantCulture)} WHERE [Key] = {LicenseService.LastSeenKey}");
+
+        _clock.UtcNow = rolledBack;
+        await service.GetStoredLicenseAsync();
+
+        service.IsReadOnly.Should().BeTrue("العلامة المشفّرة هي المرجع، مش الصف النصي");
+        service.ReadOnlyReason.Should().Contain("ساعة الجهاز");
+    }
+
+    /// <summary>مفيش سيرفر ترخيص في اختبارات الساعة.</summary>
+    private sealed class NoCloud : ICloudLicenseClient
+    {
+        public bool IsConfigured => false;
+
+        public Task<Result<CloudActivation>> ActivateAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<CloudActivation>(
+                new Error("license.cloud.disabled", "التفعيل الأونلاين مش متظبّط.")));
+
+        public Task<Result<CloudCheck>> CheckAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<CloudCheck>(
+                new Error("license.cloud.disabled", "التفعيل الأونلاين مش متظبّط.")));
+    }
+
+    /// <summary>علامات الجهاز في الذاكرة — كل تست بياخد واحدة جديدة.</summary>
+    private sealed class InMemoryMarkerStore : ILicenseMarkerStore
+    {
+        private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+
+        public string? Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
+
+        public void Set(string name, string value) => _values[name] = value;
     }
 
     private sealed class FixedClock : IClock

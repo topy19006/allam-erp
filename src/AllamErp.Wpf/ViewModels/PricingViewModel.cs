@@ -27,7 +27,7 @@ public partial class PricingViewModel : ObservableObject
 
     public string TrialTitle => "جرّب 14 يوم مجانًا";
     public string TrialNote => "من غير كارت ومن غير التزام · البرنامج بيفتح كامل، وبياناتك بتفضل زي ما هي لو اشتركت.";
-    public string Footnote => "الأسعار بالجنيه المصري قبل ضريبة 14٪ · الترخيص مربوط بجهاز واحد · الطلب والدفع على واتساب مع المالك.";
+    public string Footnote => "الأسعار بالجنيه المصري قبل ضريبة 14٪ · عدد الأجهزة بيتحدد في السيريال اللي بيصدره المالك (من جهاز لـ20) · الطلب والدفع على واتساب مع المالك.";
 
     public sealed record Include(string Title, string Sub);
 

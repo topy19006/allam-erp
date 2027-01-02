@@ -77,6 +77,14 @@ export interface WpfPayload {
   counter: number
   /** مهلة الأوفلاين الموقّعة — البرنامج بياخدها من هنا مش من إعدادات محلية. */
   graceDays: number
+  /**
+   * وقت السيرفر **جوّه الحمولة الموقّعة**. البرنامج بياخده كمرجع الوقت (AnchorUtc)
+   * بدل حقل serverTime اللي في الرد، لأن الرد نفسه مش موقّع: قبل كده أي حد بيكسر
+   * الاتصال ويغيّر serverTime كان بيحرّك مرجع الوقت من غير ما يلمس التوقيع.
+   * اختياري لأن المظاريف القديمة (قبل الإضافة) مفيهاش الحقل، والتطبيق بيرجع
+   * لحقل الرد في الحالة دي بس.
+   */
+  serverTime?: string
 }
 
 export interface WpfEnvelope {
@@ -124,7 +132,10 @@ export function canonicalWpfPayload(payload: WpfPayload): string {
     features: payload.features ?? null,
     edition: payload.edition ?? 'standard',
     counter: payload.counter,
-    graceDays: payload.graceDays
+    graceDays: payload.graceDays,
+    // وقت السيرفر لازم يكون **جوّه** البايتات الموقّعة: التطبيق بياخده كمرجع للمهلة،
+    // ولو فضل حقل في الرد بس، أي حد بيكسر الاتصال يغيّره من غير ما يكسر التوقيع.
+    serverTime: payload.serverTime ?? null
   })
 }
 
@@ -215,7 +226,8 @@ function wpfPayloadFor(
     features: licenseFeatures(license).join(',') || null,
     edition: license.edition || 'standard',
     counter,
-    graceDays: wpfGraceDays(license)
+    graceDays: wpfGraceDays(license),
+    serverTime: now.toISOString()
   }
 }
 
@@ -416,7 +428,6 @@ export async function wpfActivate(
     await insertDevice(env.DB, {
       id: crypto.randomUUID(),
       license_id: license.id,
-      serial: license.code,
       fingerprint,
       machine_name: machineName,
       app_version: appVersion,
@@ -453,6 +464,8 @@ export async function wpfActivate(
       expiresAt: license.kind === 'perpetual' ? null : license.expires_at,
       graceDays: wpfGraceDays(license),
       features: licenseFeatures(license),
+      // عدد الأجهزة اللي المالك حدده للسيريال ده — الشاشة بتعرضه للعميل بدل رقم مخترع.
+      maxDevices: license.max_devices,
       serverTime: nowIso
     }
   }
@@ -559,6 +572,8 @@ export async function wpfCheck(
       expiresAt: license.kind === 'perpetual' ? null : license.expires_at,
       graceDays: wpfGraceDays(license),
       features: licenseFeatures(license),
+      // عدد الأجهزة اللي المالك حدده للسيريال ده — الشاشة بتعرضه للعميل بدل رقم مخترع.
+      maxDevices: license.max_devices,
       serverTime: nowIso
     }
   }
@@ -607,7 +622,8 @@ export async function signingStatus(env: Env): Promise<{
     features: null,
     edition: 'standard',
     counter: 1,
-    graceDays: WPF_DEFAULT_GRACE_DAYS
+    graceDays: WPF_DEFAULT_GRACE_DAYS,
+    serverTime: '2026-01-01T00:00:00.000Z'
   })
   const ok = await verifyWpfEnvelope(probe, publicKey)
   return {

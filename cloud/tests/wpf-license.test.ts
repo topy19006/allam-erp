@@ -108,7 +108,9 @@ describe('توقيع مظروف النسخة الجديدة', () => {
       edition: 'standard',
       // العدّاد والمهلة بقوا جوه الحمولة الموقّعة — التطبيق بيقراهم من هنا.
       counter: payload.counter,
-      graceDays: payload.graceDays
+      graceDays: payload.graceDays,
+      // وقت السيرفر كمان: مرجع مهلة الأوفلاين، ولازم يكون موقّع مش حقل في الرد.
+      serverTime: null
     })
 
     // التوقيع ٦٤ بايت (r||s) — الصيغة اللي .NET بيسميها IEEE P1363.
@@ -249,7 +251,7 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
 
     // فكّ ربط جهاز من اللوحة → الجهاز الرابع بيدخل عادي.
     const detail = await adminLicenseDetail(env, license.id)
-    const firstDevice = (detail.body as { devices: { id: string; fingerprint: string }[] }).devices[0]
+    const firstDevice = (detail.body as unknown as { devices: { id: string; fingerprint: string }[] }).devices[0]
     expect((await adminDeactivateDevice(env, { deviceId: firstDevice.id }, meta)).status).toBe(200)
     expect((await wpfActivate(env, { code: license.code, fingerprint: extra }, meta)).status).toBe(200)
   })
@@ -261,7 +263,7 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
     expect((await wpfActivate(env, { code: roomy.code, fingerprint: MACHINE_B }, meta)).status).toBe(200)
 
     const attention = await adminAttention(env)
-    const capped = (attention.body as { deviceLimit: { code: string; maxDevices: number; devicesUsed: number }[] })
+    const capped = (attention.body as unknown as { deviceLimit: { code: string; maxDevices: number; devicesUsed: number }[] })
       .deviceLimit
     expect(capped.map((row) => row.code)).toContain(full.code)
     expect(capped.map((row) => row.code)).not.toContain(roomy.code)
@@ -427,6 +429,59 @@ describe('المسارات على مستوى الوركر', () => {
     const app = createApp({ panelHtml: '<html></html>' })
     const response = await app.handle(new Request('https://license.test/v1/admin/signing'), env)
     expect(response.status).toBe(401)
+  })
+})
+
+describe('شكل الرد اللي بيتنشر للعملاء (serverTime + maxDevices)', () => {
+  it('التفعيل بيرجّع عدد الأجهزة الحقيقي بتاع السيريال (٤ مقابل ١)', async () => {
+    const four = await newLicense({ maxDevices: 4 })
+    const one = await newLicense({ maxDevices: 1 })
+
+    const first = await wpfActivate(env, { code: four.code, fingerprint: MACHINE_A }, meta)
+    const second = await wpfActivate(env, { code: one.code, fingerprint: MACHINE_B }, meta)
+
+    expect((first.body as Record<string, unknown>).maxDevices).toBe(4)
+    expect((second.body as Record<string, unknown>).maxDevices).toBe(1)
+  })
+
+  it('وقت السيرفر موجود في الرد وجوّه الحمولة الموقّعة (نفس اللحظة)', async () => {
+    const license = await newLicense()
+    const result = await wpfActivate(env, { code: license.code, fingerprint: MACHINE_A }, meta)
+    const body = result.body as Record<string, unknown>
+
+    expect(typeof body.serverTime).toBe('string')
+
+    const envelope = body.license as { payload: string }
+    const payload = JSON.parse(Buffer.from(envelope.payload, 'base64').toString('utf8'))
+    // البرنامج بياخد مرجع الوقت من هنا، مش من الحقل اللي بره التوقيع.
+    expect(payload.serverTime).toBe(body.serverTime)
+  })
+
+  it('الفحص الدوري بيرجّع نفس الحقلين', async () => {
+    const license = await newLicense({ maxDevices: 3 })
+    await wpfActivate(env, { code: license.code, fingerprint: MACHINE_A }, meta)
+
+    const check = await wpfCheck(env, { code: license.code, fingerprint: MACHINE_A, appVersion: '2.0.1' }, meta)
+    const body = check.body as Record<string, unknown>
+
+    expect(check.status).toBe(200)
+    expect(body.maxDevices).toBe(3)
+    expect(typeof body.serverTime).toBe('string')
+    const payload = JSON.parse(Buffer.from((body.license as { payload: string }).payload, 'base64').toString('utf8'))
+    expect(payload.serverTime).toBe(body.serverTime)
+  })
+
+  it('ردود الرفض زي ما هي بالحرف — مفيش حقول زيادة على العملاء القدام', async () => {
+    const missing = await wpfActivate(env, { code: 'ALLAM-0000-0000-0000', fingerprint: MACHINE_A }, meta)
+    expect(missing.status).toBe(404)
+    expect(Object.keys(missing.body as Record<string, unknown>).sort()).toEqual(['error', 'message', 'ok'])
+    expect((missing.body as Record<string, unknown>).maxDevices).toBeUndefined()
+
+    const license = await newLicense()
+    await adminSetStatus(env, { id: license.id, status: 'revoked' }, meta)
+    const revoked = await wpfActivate(env, { code: license.code, fingerprint: MACHINE_A }, meta)
+    expect(revoked.status).toBe(403)
+    expect((revoked.body as Record<string, unknown>).maxDevices).toBeUndefined()
   })
 })
 

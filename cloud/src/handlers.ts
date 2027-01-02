@@ -48,6 +48,10 @@ export interface ApiError {
   /** تفاصيل اختيارية مع بعض الأخطاء (تاريخ الانتهاء/حالة التجربة). */
   expiresAt?: string
   status?: string
+  /** مع `device_limit`: المسموح والمستخدم ورقم السيريال — العميل بيبعتهم للمالك. */
+  maxDevices?: number
+  devicesUsed?: number
+  serial?: string
 }
 
 export type ApiResult = { ok: true; [key: string]: unknown } | ApiError

@@ -154,6 +154,7 @@ Settings|FirstRunImport|استيراد أول مرة
 Settings|SystemStatus|حالة النظام
 Settings|Tools|أدوات
 License|Activation|شاشة التفعيل
+License|LicenseLock|شاشة القفل (الاشتراك خلص)
 License|RegistrationMarkers|علامات التسجيل
 Separation|SeparationPreferences|تفضيلات الفصل
 Separation|SeparationRecovery|استرداد بعد قفل

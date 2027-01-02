@@ -47,6 +47,9 @@ public sealed class LicenseActivationRecord
     public string? CustomerName { get; set; }
     public string? Plan { get; set; }
 
+    /// <summary>عدد الأجهزة اللي السيريال مسموح له بيها (من رد السيرفر) — للعرض في شاشة التفعيل.</summary>
+    public int? MaxDevices { get; set; }
+
     /// <summary>اتكشف تلاعب (ملف متعدّل، أو ساعة رجعت).</summary>
     public bool Tampered { get; set; }
 
@@ -318,6 +321,48 @@ public sealed class LicenseRecordStore
 
     /// <summary>ملف بداية التجربة — مشفّر ومحمي بنفس حماية سجل الترخيص.</summary>
     public string TrialPath => _path + ".trial";
+
+    /// <summary>
+    /// ملف علامة الساعة المشفّر («آخر لحظة شوهد فيها الترخيص»). قبل كده كانت العلامة صف
+    /// نصي في AppSettings، وأي حد يفتح القاعدة كان بيعدّلها ويلغي كشف رجوع الساعة.
+    /// </summary>
+    public string ClockMarkerPath => _path + ".clock";
+
+    /// <summary>آخر لحظة شوهد فيها الترخيص — من الملف المشفّر (أو null لو مفيش/تالف).</summary>
+    public DateTime? ClockMarker()
+    {
+        if (!File.Exists(ClockMarkerPath)) return null;
+
+        try
+        {
+            var plain = _protector.Unprotect(File.ReadAllBytes(ClockMarkerPath));
+            var state = JsonSerializer.Deserialize<ClockState>(Encoding.UTF8.GetString(plain));
+            return state?.LastSeenUtc;
+        }
+        catch (Exception ex)
+        {
+            // ملف تالف: مفيش علامة — والتحقق بيرجع للصف القديم لو موجود، والفشل بيتسجل.
+            AllamErp.Application.Services.Swallow.Note(ex, "license.clock.marker.read");
+            return null;
+        }
+    }
+
+    /// <summary>تسجيل آخر لحظة شوهد فيها الترخيص (كتابة ذرّية زي سجل الترخيص).</summary>
+    public void SetClockMarker(DateTime utc)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(new ClockState { LastSeenUtc = utc.ToUniversalTime() });
+        var directory = System.IO.Path.GetDirectoryName(ClockMarkerPath);
+        if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+
+        var temp = ClockMarkerPath + ".tmp";
+        File.WriteAllBytes(temp, _protector.Protect(json));
+        File.Move(temp, ClockMarkerPath, overwrite: true);
+    }
+
+    private sealed class ClockState
+    {
+        public DateTime LastSeenUtc { get; set; }
+    }
 
     /// <summary>علامة بداية التجربة على غير ويندوز (على ويندوز في الريجستري).</summary>
     public string TrialMarkerPath => _path + ".trialmarker";

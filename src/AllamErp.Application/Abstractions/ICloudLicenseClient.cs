@@ -31,7 +31,8 @@ public sealed record CloudActivation(
     string? Plan,
     int GraceDays,
     string EnvelopeJson,
-    DateTime ServerTime);
+    DateTime ServerTime,
+    int? MaxDevices = null);
 
 /// <summary>رد السيرفر على الفحص الدوري.</summary>
 public sealed record CloudCheck(
@@ -41,7 +42,8 @@ public sealed record CloudCheck(
     string? Plan,
     int GraceDays,
     DateTime ServerTime,
-    string? Message);
+    string? Message,
+    int? MaxDevices = null);
 
 /// <summary>
 /// عميل سيرفر التراخيص. كل فشل شبكة بيرجع Result فاشل بلا ما يغيّر أي حالة محلية:
@@ -66,4 +68,5 @@ public sealed record CloudLicenseSummary(
     DateTime? LastCheckUtc,
     int GraceDays,
     string? Plan,
-    string? CustomerName);
+    string? CustomerName,
+    int? MaxDevices = null);

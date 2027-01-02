@@ -32,7 +32,9 @@ const payload: WpfPayload = {
   features: 'reports_export,cloud_backup',
   edition: 'standard',
   counter: 1,
-  graceDays: 10
+  graceDays: 10,
+  // وقت السيرفر جوّه الحمولة الموقّعة زي الإنتاج بالظبط (مش null).
+  serverTime: '2026-12-25T10:00:00.000Z'
 }
 
 const envelope = await signWpfEnvelope(ec.privateKey, payload)

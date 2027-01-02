@@ -18,11 +18,11 @@ var store = app.Services.GetRequiredService<CodeStore>();
 
 // أول تشغيل: بيولّد زوج مفاتيح ECDSA P-256 في فولدر اللوحة.
 // المفتاح الخاص بيفضل هنا عند المالك، والتطبيق معاه المفتاح العام بس.
-LicenseKeys.EnsureKeyPair();
+OwnerSigningKeys.EnsureKeyPair();
 
 // مفتاح اللوحة لازم يكون هو نفسه اللي النسخة بتوثق فيه. لو مختلف، الأكواد هتطلع ومحدش هيعرف
 // يفعلها عند العميل — فبنقفل قبل ما نوقّع بدل ما نضيّع وقت المالك والعميل.
-if (!LicenseKeys.DevKeyOverrideEnabled && !LicenseKeys.PanelKeyIsTrusted(out var panelFp, out var trustedFps))
+if (!LicenseKeys.DevKeyOverrideEnabled && !OwnerSigningKeys.PanelKeyIsTrusted(out var panelFp, out var trustedFps))
 {
     Console.Error.WriteLine("مفتاح الترخيص اللي في اللوحة مش هو المفتاح اللي النسخة بتوثق فيه.");
     Console.Error.WriteLine($"  بصمة مفتاح اللوحة: {panelFp}");
@@ -51,7 +51,7 @@ app.MapPost("/api/codes", (IssueRequest request) =>
     var machineId = request.MachineId.Trim().ToUpperInvariant();
 
     string code;
-    using (var privateKey = LicenseKeys.LoadPrivateKey())
+    using (var privateKey = OwnerSigningKeys.LoadPrivateKey())
     {
         code = LicenseCode.Generate(machineId, expiresAt, devices, privateKey);
     }
@@ -213,8 +213,8 @@ public static class LicenseWebCli
         var command = args[0];
         if (command is not ("--export-server-key" or "--print-keys")) return false;
 
-        LicenseKeys.EnsureKeyPair();
-        var privatePath = LicenseKeys.PrivateKeyPath();
+        OwnerSigningKeys.EnsureKeyPair();
+        var privatePath = OwnerSigningKeys.PrivateKeyPath();
         if (!File.Exists(privatePath))
         {
             Console.Error.WriteLine($"مفتاح الترخيص الخاص مش موجود: {privatePath}");

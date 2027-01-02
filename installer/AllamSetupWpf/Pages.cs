@@ -189,7 +189,7 @@ sealed class PricingPage : InstallerPage
             inc.Children.Add(c);
         }
 
-        var foot = T("الأسعار بالجنيه المصري قبل ضريبة ١٤٪. الترخيص مربوط بجهاز واحد. الطلب والدفع على واتساب مع المالك.", "Muted");
+        var foot = T("الأسعار بالجنيه المصري قبل ضريبة ١٤٪. عدد الأجهزة بيتحدد في السيريال اللي بيصدره المالك (من جهاز لـ٢٠). الطلب والدفع على واتساب مع المالك.", "Muted");
         foot.Margin = new Thickness(0, 10, 0, 0);
 
         root.Children.Add(grid);

@@ -125,6 +125,33 @@ jobs:
           }
           if ($props.InstallLocation.TrimEnd('\') -ne $dir) { throw "InstallLocation is $($props.InstallLocation)" }
 
+      - name: Shared data folder for every Windows account
+        shell: pwsh
+        run: |
+          # المثبّت المرفوع لازم يعمل مجلد بيانات مشترك ويكتب عليه لكل المستخدمين،
+          # وإلا كل حساب ويندوز بيشوف قاعدة فاضية.
+          $shared = Join-Path $env:ProgramData 'AllamERP'
+          Write-Host "shared data folder: $shared -> $(Test-Path $shared)"
+          if (-not (Test-Path $shared)) { throw "shared data folder missing: $shared" }
+
+          $acl = Get-Acl $shared
+          $usersRule = $acl.Access | Where-Object {
+            $_.IdentityReference.Value -match 'Users|المستخدمون' -and
+            ($_.FileSystemRights -match 'Modify|FullControl') -and
+            $_.AccessControlType -eq 'Allow'
+          }
+          if (-not $usersRule) {
+            $acl.Access | ForEach-Object { Write-Host "acl: $($_.IdentityReference) $($_.FileSystemRights) $($_.AccessControlType)" }
+            throw "Users cannot write to $shared"
+          }
+          Write-Host "Users have modify on $shared"
+
+          # الكتابة الفعلية من حساب غير مرفوع: بنقيس بمحاولة كتابة ملف.
+          $probe = Join-Path $shared '.ci-write-probe'
+          Set-Content -Path $probe -Value 'x' -Encoding UTF8
+          if (-not (Test-Path $probe)) { throw "could not write into $shared" }
+          Remove-Item $probe -Force
+
       - name: Run the installed app for 15 seconds
         shell: pwsh
         run: |
@@ -153,14 +180,18 @@ jobs:
           Start-Sleep -Seconds 2
 
           $dir = 'C:\AllamErpTest'
-          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          # البرنامج بيحط بياناته في المجلد المشترك للجهاز (المثبّت المرفوع بيعمله)،
+          # و`license.dat` هو ملف الترخيص الحقيقي (LicenseRecordStore) — قبل كده التست
+          # كان بيزرع `license.json` ويتأكد إنه ماتغيّرش، وهو ملف البرنامج مش بيقراه.
+          $data = Join-Path $env:ProgramData 'AllamERP'
           New-Item -ItemType Directory -Force -Path $data | Out-Null
           $db = Join-Path $data 'allam.db'
           [byte[]]$bytes = New-Object byte[] 4096
           (New-Object Random 42).NextBytes($bytes)
           [IO.File]::WriteAllBytes($db, $bytes)
-          $license = Join-Path $data 'license.json'
-          '{"code":"TEST-1234","expires":"2030-01-01"}' | Set-Content -Path $license -Encoding UTF8
+          $license = Join-Path $data 'license.dat'
+          # محتوى عشوائي كفاية: التست بيقيس إن الملف ماتغيّرش، مش إنه ملف ترخيص صالح.
+          [IO.File]::WriteAllBytes($license, [byte[]](1..64))
           $hashDb = (Get-FileHash $db -Algorithm SHA256).Hash
           $hashLic = (Get-FileHash $license -Algorithm SHA256).Hash
           Write-Host "seeded db hash=$hashDb license hash=$hashLic"
@@ -197,7 +228,8 @@ jobs:
         shell: pwsh
         run: |
           $dir = 'C:\AllamErpTest'
-          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          # نفس مكان البيانات اللي البرنامج بيستخدمه فعلاً (المجلد المشترك للجهاز).
+          $data = Join-Path $env:ProgramData 'AllamERP'
           $result = Join-Path $env:TEMP 'allam-silent-result.txt'
           $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
           $startmenu = (Select-String -Path $result -Pattern '^startmenu=').Line.Substring(10)

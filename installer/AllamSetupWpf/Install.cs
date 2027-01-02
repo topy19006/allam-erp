@@ -252,10 +252,52 @@ static class Installer
         catch (Exception ex) { LogError("write uninstaller", ex); Warnings.Add("اتعمل التثبيت، بس ملف إلغاء التثبيت ما اتكتبش"); }
         Register(target);
 
+        PrepareSharedDataFolder();
+
         report(100, "خلص التثبيت");
     }
 
     /// <summary>مجلد الديسكتوب الصح: ديسكتوب كل المستخدمين لو المثبّت شغال بصلاحية مدير.</summary>
+    /// <summary>
+    /// مجلد البيانات المشترك للجهاز كله (`%PROGRAMDATA%\AllamERP`): المثبّت اللي شغال
+    /// بصلاحية مدير بيعمله ويدي صلاحية تعديل لمستخدمي الجهاز، فكل حسابات ويندوز بتشوف نفس
+    /// القاعدة. من غير الخطوة دي كل حساب كان بياخد قاعدة فاضية في مجلده.
+    /// لو التثبيت لكل-مستخدم (مفيش صلاحية مدير) بنسيبها — البرنامج هيلاقيها مش موجودة
+    /// ويستخدم مجلد المستخدم مع تحذير.
+    /// </summary>
+    public static void PrepareSharedDataFolder()
+    {
+        if (!IsElevated)
+        {
+            Warnings.Add("التثبيت اتعمل من غير صلاحية مدير، فبيانات البرنامج هتبقى للحساب ده بس. "
+                         + "شغّل المثبّت كمسؤول عشان كل حسابات الجهاز تشوف نفس البيانات.");
+            return;
+        }
+
+        var shared = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AllamERP");
+        try
+        {
+            var dir = Directory.CreateDirectory(shared);
+            var security = dir.GetAccessControl();
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                new System.Security.Principal.SecurityIdentifier(
+                    System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null),
+                System.Security.AccessControl.FileSystemRights.Modify,
+                System.Security.AccessControl.InheritanceFlags.ContainerInherit
+                | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+                System.Security.AccessControl.PropagationFlags.None,
+                System.Security.AccessControl.AccessControlType.Allow));
+            dir.SetAccessControl(security);
+            LogLine("shared data folder ready: " + shared);
+        }
+        catch (Exception ex)
+        {
+            LogError("shared data folder", ex);
+            Warnings.Add("مجلد البيانات المشترك ما اتظبطش — البرنامج هيستخدم مجلد المستخدم، "
+                         + "وأي حساب ويندوز تاني هيلاقي بيانات منفصلة.");
+        }
+    }
+
     /// <summary>
     /// ملف أول تشغيل: كلمة سر قاعدة البيانات (المثبّت هو اللي بيولّدها) وكلمة سر المدير
     /// اللي المستخدم كتبها في الويزارد. البرنامج بيقراه أول تشغيل ويمسحه.

@@ -360,15 +360,15 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- الأسعار: نفس النص والأرقام اللي في البرنامج، من غير أي حساب -->
+                        <!-- الخطة: من رد السيرفر (اسم الخطة وعدد الأجهزة)، من غير أي رقم مكتوب في الشاشة -->
                         <Border Padding="16,13" CornerRadius="14" Background="#1B1810"
                                 BorderBrush="#332D22" BorderThickness="1" Margin="0,10,0,0">
                             <StackPanel>
                                 <TextBlock Text="خطة الترخيص" Foreground="#8A8373"
                                            FontSize="{StaticResource FontMicro}" HorizontalAlignment="Right" />
-                                <TextBlock Text="4,800 ج.م سنوي" Foreground="{StaticResource AuthGold}" FontSize="19"
+                                <TextBlock Text="{Binding PlanTitleText}" Foreground="{StaticResource AuthGold}" FontSize="19"
                                            FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                                <TextBlock Text="اشتراك سنوي — 5 أجهزة" Foreground="#BDB6A4"
+                                <TextBlock Text="{Binding PlanDevicesText}" Foreground="#BDB6A4"
                                            FontSize="{StaticResource FontSmall}" HorizontalAlignment="Right" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
