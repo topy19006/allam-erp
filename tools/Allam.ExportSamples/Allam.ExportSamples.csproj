@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    عيّنات تصدير حقيقية من نفس المحرك اللي الشاشات بتستخدمه (ReportExporter):
+    Excel و PDF و Word لكل مستند محاسبي بيخرج للعميل أو للمحاسب.
+    مش داخل الـsln عن قصد: أداة عيّنات، مش جزء من التطبيق.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Allam.ExportSamples</AssemblyName>
+    <RootNamespace>Allam.ExportSamples</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,33 @@
+name: export-samples
+
+# عيّنات تصدير حقيقية (Excel · PDF · Word) من نفس محرك التصدير اللي الشاشات بتنادي عليه.
+# الغرض: مراجعة الملفات بالعين — أعمدة أرقام بتتجمع، صف إجماليات تحت عموده، ترويسة الشركة.
+on:
+  workflow_dispatch:
+
+jobs:
+  samples:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Generate export samples
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          dotnet run --project tools/Allam.ExportSamples/Allam.ExportSamples.csproj -c Release -- export-samples
+          if ($LASTEXITCODE -ne 0) { throw "توليد العيّنات فشل" }
+
+      - name: List samples
+        shell: pwsh
+        run: Get-ChildItem export-samples | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: export-samples
+          path: export-samples
+          if-no-files-found: error
