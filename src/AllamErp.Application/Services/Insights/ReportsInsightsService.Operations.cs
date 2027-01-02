@@ -496,7 +496,10 @@ public sealed partial class ReportsInsightsService
                 : RoundingPolicy.Percent((defect + deptWaste) * 100m / (good + defect + deptWaste));
             var efficiency = good + defect == 0 ? 0m : RoundingPolicy.Percent(good * 100m / (good + defect));
             var late = group.Count(o => o.DueDate < today && !ProductionDoneStatuses.Contains(o.Status));
-            var margin = revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - cost) / revenue * 100m);
+            // نفس قاعدة الهامش بتاعة MarginMath: صفر إيراد مش معناه ٠٪ — إما «مش متسعّر» (—)
+            // وإما خسارة كاملة لو فيه تكلفة مسجّلة.
+            var margin = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m,
+                revenueKnown: group.Any(o => o.SalePrice > 0m));
 
             rows.Add(new DepartmentScoreRow(group.Key, DepartmentTitle(group.Key), group.Count(), qty,
                 qty > 0 ? RoundingPolicy.Money(cost / qty) : 0m, wastePct, efficiency, late,

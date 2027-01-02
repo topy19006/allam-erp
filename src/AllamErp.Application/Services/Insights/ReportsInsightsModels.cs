@@ -157,8 +157,12 @@ public sealed record PlanVsActualReport(DateOnly From, DateOnly To, IReadOnlyLis
 
 // ===== بند ١٦٢: أداء الأقسام جنب بعض =====
 
+/// <summary>
+/// صف «أداء الأقسام». <see cref="MarginPct"/> = <c>null</c> لما النسبة مش معروفة (تكلفة مش مسجّلة أو سعر لسه
+/// ما اتحددش) — الشاشة بتعرض «—»، مش ١٠٠٪ ومش ٠٪ (قاعدة <c>MarginMath</c>).
+/// </summary>
 public sealed record DepartmentScoreRow(string Department, string DepartmentTitle, int Orders, int Qty, decimal CostPerPiece,
-    decimal WastePct, decimal EfficiencyPct, int LateOrders, decimal Revenue, decimal MarginPct);
+    decimal WastePct, decimal EfficiencyPct, int LateOrders, decimal Revenue, decimal? MarginPct);
 
 public sealed record ManagementKpis(decimal Sales, decimal Collections, decimal Stock, decimal Profit);
 

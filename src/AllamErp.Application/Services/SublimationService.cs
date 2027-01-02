@@ -318,8 +318,9 @@ public sealed class SublimationService
         order.CostPerMetre = result.CostPerMetre;
         order.Revenue = result.Revenue;
         order.Profit = result.Profit;
-        // العمود المخزّن تاريخي — القراء بيستخدموا MarginMath على التكلفة الفعلية.
-        order.MarginPct = result.MarginPct ?? (result.Revenue > 0m ? 100m : 0m);
+        // العمود المخزّن decimal ومابيشيلش «مش معروف» — بنكتبه بس لما النسبة تكون معروفة.
+        // الكتابة القديمة كانت بتحط ١٠٠٪ لما التكلفة مش مسجّلة. القراء بيستخدموا MarginMath.
+        if (result.MarginPct is { } margin) order.MarginPct = margin;
         order.CostIfFabricOwned = result.CostIfFabricOwned;
 
         if (order.Status == SublimationStatus.Draft) order.Status = SublimationStatus.Design;

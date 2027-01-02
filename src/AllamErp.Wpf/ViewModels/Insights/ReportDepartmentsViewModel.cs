@@ -45,7 +45,9 @@ public sealed class ReportDepartmentsViewModel : InsightTableViewModel
     protected override async Task<IReadOnlyList<KpiCard>> BuildCardsAsync()
     {
         _data ??= await _service.DepartmentsAsync(From, To);
-        var best = _data.Rows.OrderByDescending(r => r.MarginPct).FirstOrDefault();
+        // صفوف الهامش بتاعها «—» (تكلفة مش مسجّلة) مش داخلة في مسابقة «أعلى هامش».
+        var best = _data.Rows.Where(r => r.MarginPct.HasValue)
+            .OrderByDescending(r => r.MarginPct).FirstOrDefault();
         return new[]
         {
             new KpiCard("إجمالي الإيراد", Money(_data.Rows.Sum(r => r.Revenue))),
