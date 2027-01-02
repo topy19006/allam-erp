@@ -242,9 +242,7 @@ public sealed partial class AccountingSectionService
                 .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
                     RoundingPolicy.Money(b.Remaining)))
                 .ToList();
-            if (documents.Count == 0 && supplier.Balance != 0m) documents.Add((null, supplier.Balance));
-
-            var buckets = PartyAging.Bucket(documents, asOf);
+            var buckets = PartyAging.Bucket(documents, asOf, supplier.Balance);
             if (buckets.Total == 0m && supplier.Balance == 0m) continue;
 
             var oldest = billsBySupplier[supplier.Id].Where(b => b.Remaining > 0m)
@@ -313,9 +311,7 @@ public sealed partial class AccountingSectionService
                 .Select(i => ((DateOnly?)InvoiceDueDate.Effective(i.DueDate, i.InvoiceDate, customer.PaymentTermsDays),
                     RoundingPolicy.Money(i.Remaining)))
                 .ToList();
-            if (documents.Count == 0 && customer.Balance != 0m) documents.Add((null, customer.Balance));
-
-            var buckets = PartyAging.Bucket(documents, asOf);
+            var buckets = PartyAging.Bucket(documents, asOf, customer.Balance);
             if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
             var oldest = invoicesByCustomer[customer.Id].Where(i => i.Remaining > 0m)
