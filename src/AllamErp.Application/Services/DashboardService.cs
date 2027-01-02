@@ -1,5 +1,6 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -97,7 +98,9 @@ public sealed class DashboardService
         foreach (var order in active)
         {
             customerNames.TryGetValue(order.CustomerId, out var customer);
-            var stage = order.Department == "printing" ? "طباعة" : "خياطة";
+            // مفتاح قسم السلك سكرين في العقد هو «silk» مش «printing» — المقارنة بالنص القديم كانت
+            // بترجّع «خياطة» لكل أمر سلك سكرين. التحويل من أي نص لاسم القسم بيمشي على Departments.KeyFor.
+            var stage = Departments.KeyFor(order.Department) == Departments.Silk ? "طباعة" : "خياطة";
             // الأمر اللي الإنتاج خلص فيه مش «متأخر» — هو «خلص» ومستني تسليم (ولسه مفتوح).
             var productionDone = AllamErp.Domain.Calculators.ProductionLate.IsProductionDone(order.Status);
             var late = order.DueDate < today && !productionDone;

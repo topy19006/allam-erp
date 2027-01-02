@@ -471,8 +471,11 @@ public sealed partial class DtfService
 
         var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null) return Result.Failure<decimal>(new Error("dtf.issue.missing", "الأمر غير موجود."));
-        if (order.Status == DtfStatus.Cancelled)
-            return Result.Failure<decimal>(new Error("dtf.issue.cancelled", "الأمر ملغي."));
+        // الصرف على أمر ملغي أو مكتمل أو متسلّم بيغيّر تكلفته بعد ما قفلت — نفس قاعدة باقي الأقسام
+        // (DtfStatus.IsOpen هو تعريف «الأمر لسه مفتوح» في القسم ده).
+        if (!DtfStatus.IsOpen(order.Status))
+            return Result.Failure<decimal>(new Error("dtf.issue.closed",
+                $"الأمر {DtfStatus.Label(order.Status)} — مفيش صرف خامات عليه؛ افتحه الأول لو محتاج تصرف."));
 
         var warehouseId = await _db.Warehouses
             .Where(w => !w.IsDeleted && w.Kind == WarehouseKinds.Dtf)

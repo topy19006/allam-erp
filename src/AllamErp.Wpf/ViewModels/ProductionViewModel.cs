@@ -20,7 +20,8 @@ public sealed class KanbanCardItem
         OrderNumber = card.OrderNumber;
         ProductName = string.IsNullOrWhiteSpace(card.ProductName) ? "بدون اسم صنف" : card.ProductName!;
         CustomerName = card.CustomerName;
-        DepartmentLabel = card.Department == "printing" ? "طباعة" : "خياطة";
+        DepartmentLabel = AllamErp.Domain.Entities.Departments.KeyFor(card.Department)
+            == AllamErp.Domain.Entities.Departments.Silk ? "طباعة" : "خياطة";
         DateLabel = card.DueDate.ToString("dd/MM", CultureInfo.InvariantCulture);
         QtyLabel = card.Qty.ToString("N0", CultureInfo.InvariantCulture);
         var percent = card.Qty <= 0 ? 0 : (int)Math.Round(100.0 * card.CompletedAtStage / card.Qty);

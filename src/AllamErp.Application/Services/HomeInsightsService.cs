@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -845,14 +846,15 @@ public sealed class HomeInsightsService
         var orders = dueOrders.Select(o => new TodayOrderRow(o.Id, o.OrderNumber,
             customers.TryGetValue(o.CustomerId, out var name) ? name : "عميل",
             string.IsNullOrWhiteSpace(o.ProductName) ? "—" : o.ProductName!,
-            o.Qty, o.Department == "printing" ? "طباعة" : "خياطة", TranslateStatus(o.Status))).ToList();
+            o.Qty, Departments.KeyFor(o.Department) == Departments.Silk ? "طباعة" : "خياطة",
+            TranslateStatus(o.Status))).ToList();
 
         var progress = await (
             from stage in _db.OrderStageProgress
             join order in _db.ProductionOrders on stage.ProductionOrderId equals order.Id
             join definition in _db.ProductionStages on stage.StageId equals definition.Id
             where !order.IsDeleted && !ClosedStatuses.Contains(order.Status)
-                  && stage.Status != "done" && stage.Status != "completed"
+                  && stage.Status != "completed"
             select new { stage.ProductionOrderId, definition.Name, stage.QtyCompleted, order.Qty }).ToListAsync(cancellationToken);
 
         var stages = progress

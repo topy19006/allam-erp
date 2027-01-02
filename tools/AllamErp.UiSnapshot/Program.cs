@@ -3115,7 +3115,7 @@ public static class Program
         var sewingFees = new[] { 5m, 12m, 7m };
         var sewingWages = new[] { 3.5m, 8m, 5m };
         var sewingMinutes = new[] { 1.2m, 6.5m, 3m };
-        foreach (var order in orders.Where(o => o.Department == "sewing"))
+        foreach (var order in orders.Where(o => AllamErp.Domain.Entities.Departments.KeyFor(o.Department) == AllamErp.Domain.Entities.Departments.Sewing))
         {
             var inputs = sewingStages.Select((stage, index) => new AllamErp.Domain.Calculators.SewingStageInput(
                 stage.Name, order.Qty, sewingFees[index], sewingWages[index], sewingMinutes[index])).ToList();
