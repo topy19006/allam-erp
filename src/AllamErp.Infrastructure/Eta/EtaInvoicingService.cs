@@ -9,13 +9,15 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Infrastructure.Eta;
 
 /// <summary>نتيجة أي عملية على مستند: نجحت ولا لأ، والحالة اللي وصلها، ورسالة عربية للعرض.</summary>
-public sealed record EtaOperationResult(bool Ok, string Status, string Message, IReadOnlyList<string> Problems)
+public sealed record EtaOperationResult(bool Ok, string Status, string Message, IReadOnlyList<string> Problems,
+    IReadOnlyList<string> Warnings)
 {
-    public static EtaOperationResult Fail(string status, string message, IReadOnlyList<string>? problems = null) =>
-        new(false, status, message, problems ?? Array.Empty<string>());
+    public static EtaOperationResult Fail(string status, string message, IReadOnlyList<string>? problems = null,
+        IReadOnlyList<string>? warnings = null) =>
+        new(false, status, message, problems ?? Array.Empty<string>(), warnings ?? Array.Empty<string>());
 
-    public static EtaOperationResult Success(string status, string message) =>
-        new(true, status, message, Array.Empty<string>());
+    public static EtaOperationResult Success(string status, string message, IReadOnlyList<string>? warnings = null) =>
+        new(true, status, message, Array.Empty<string>(), warnings ?? Array.Empty<string>());
 }
 
 /// <summary>صف في شاشة المتابعة: فاتورة + حالتها عند ETA.</summary>
@@ -174,7 +176,8 @@ public sealed partial class EtaInvoicingService
 
         var outcome = _builder.Build(input);
         if (!outcome.Ok || outcome.Document is null)
-            return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "المستند مش جاهز — الأسباب تحت.", outcome.Problems);
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "المستند مش جاهز — الأسباب تحت.", outcome.Problems,
+                outcome.Warnings);
 
         var document = outcome.Document;
         var canonical = EtaCanonicalizer.Canonicalize(EtaJson.Serialize(document));
@@ -234,10 +237,11 @@ public sealed partial class EtaInvoicingService
             return new EtaOperationResult(true, EtaDocumentStatus.Draft,
                 $"المستند اتولّد مسودة ({hash[..8]}) — {document.InvoiceLines.Count} بند بإجمالي {document.TotalAmount:0.##}. " +
                 "محتاج شهادة eSeal قبل الإرسال.",
-                new[] { certificateProblem ?? "شهادة eSeal مش مسجلة." });
+                new[] { certificateProblem ?? "شهادة eSeal مش مسجلة." }, outcome.Warnings);
 
         return EtaOperationResult.Success(EtaDocumentStatus.Prepared,
-            $"المستند اتولّد واتوقّع ({hash[..8]}) — {document.InvoiceLines.Count} بند بإجمالي {document.TotalAmount:0.##}.");
+            $"المستند اتولّد واتوقّع ({hash[..8]}) — {document.InvoiceLines.Count} بند بإجمالي {document.TotalAmount:0.##}.",
+            outcome.Warnings);
     }
     /// <summary>
     /// إشعار دائن عند الضريبة: نوع المستند "c" ومربوط بالفاتورة الأصلية بـUUID.
@@ -314,7 +318,7 @@ public sealed partial class EtaInvoicingService
         var outcome = _builder.Build(input);
         if (!outcome.Ok || outcome.Document is null)
             return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "مستند الإشعار مش جاهز — الأسباب تحت.",
-                outcome.Problems);
+                outcome.Problems, outcome.Warnings);
 
         var document = outcome.Document;
         var canonical = EtaCanonicalizer.Canonicalize(EtaJson.Serialize(document));
@@ -370,9 +374,10 @@ public sealed partial class EtaInvoicingService
         return signature is null
             ? new EtaOperationResult(true, EtaDocumentStatus.Draft,
                 $"إشعار دائن {note.NoteNumber} اتولّد مسودة ({hash[..8]}) — محتاج شهادة eSeal قبل الإرسال.",
-                new[] { certificateProblem ?? "شهادة eSeal مش مسجلة." })
+                new[] { certificateProblem ?? "شهادة eSeal مش مسجلة." }, outcome.Warnings)
             : EtaOperationResult.Success(EtaDocumentStatus.Prepared,
-                $"إشعار دائن {note.NoteNumber} اتولّد واتوقّع ({hash[..8]}) ومربوط بالفاتورة {invoice.InvoiceNumber}.");
+                $"إشعار دائن {note.NoteNumber} اتولّد واتوقّع ({hash[..8]}) ومربوط بالفاتورة {invoice.InvoiceNumber}.",
+                outcome.Warnings);
     }
 
 }

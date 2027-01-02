@@ -166,20 +166,25 @@ public sealed class EtaInvoicingTests
     }
 
     [Fact]
-    public void An_unset_threshold_sends_no_warning_while_an_explicit_zero_warns_on_every_invoice()
+    public void An_unset_threshold_warns_but_does_not_block()
     {
         var (invoice, lines, items) = SampleInvoice();
         var person = Customer(tax: null);
 
-        // «مش متسجل»: الحد مش موجود خالص → مفيش تحذير.
+        // «مش متسجل»: المنع هنا كان هيقفل كل بيع نقدي على رقم المستخدم مش عارفه،
+        // فبنحذّر ونكمل — بس التحذير لازم يسمّي السبب عشان المستخدم يقرر.
         var notSet = new EtaDocumentBuilder().Build(new EtaBuildInput(invoice, person, lines, items, Codes(items),
             ReadySetup() with { NationalIdThreshold = null }));
-        notSet.Problems.Should().NotContain(p => p.Contains("رقم قومي"));
+        notSet.Ok.Should().BeTrue(string.Join(" | ", notSet.Problems));
+        notSet.Problems.Should().NotContain(p => p.Contains("قومي"));
+        notSet.Warnings.Should().Contain(p => p.Contains("رقم قومي"));
 
-        // صفر مكتوب بإيد المستخدم معناه «حذّر على أي فاتورة» — زي ما كان.
+        // صفر مكتوب بإيد المستخدم معناه «إجباري على أي فاتورة» — منع، ومفيش تحذير.
         var zero = new EtaDocumentBuilder().Build(new EtaBuildInput(invoice, person, lines, items, Codes(items),
             ReadySetup() with { NationalIdThreshold = 0m }));
+        zero.Ok.Should().BeFalse();
         zero.Problems.Should().Contain(p => p.Contains("رقم قومي"));
+        zero.Warnings.Should().BeEmpty();
     }
 
     [Fact]
