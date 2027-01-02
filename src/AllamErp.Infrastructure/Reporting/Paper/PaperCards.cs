@@ -175,8 +175,26 @@ public static class PaperCards
     /// </summary>
     private static PaperTable Fit(PaperTable table, params float[] widths)
     {
+        // عرض التصميم بيتحط للأعمدة اللي التصميم عارفها، وأي عمود زيادة بيفضل بعرضه
+        // من الموديل. قبل كده الأعمدة الزيادة كانت بتتشال والصفوف تفضل بخاناتها —
+        // فخانة رابعة كانت تختفي في صمت (والحارس الجديد بيمسكها: «٤ خانة والأعمدة ٣»).
         var columns = new List<PaperColumn>();
-        for (var i = 0; i < table.Columns.Count && i < widths.Length; i++)
+
+        // عدد الأعمدة مختلف عن التصميم: بنحافظ على كل الأعمدة وبنسطّر عروضها على نفس
+        // المساحة الكلية للتصميم (نسبة وتناسب) — بدل ما نرمي عمود أو نطفح الصفحة.
+        if (table.Columns.Count != widths.Length)
+        {
+            var designTotal = widths.Sum();
+            var modelTotal = table.Columns.Sum(c => c.Width);
+            if (modelTotal > 0f)
+            {
+                foreach (var column in table.Columns)
+                    columns.Add(column with { Width = column.Width * designTotal / modelTotal });
+                return new PaperTable(columns, table.Rows);
+            }
+        }
+
+        for (var i = 0; i < table.Columns.Count; i++)
             columns.Add(table.Columns[i] with { Width = widths[i] });
         return new PaperTable(columns, table.Rows);
     }
