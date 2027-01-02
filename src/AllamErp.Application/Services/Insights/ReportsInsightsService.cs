@@ -426,11 +426,9 @@ public sealed partial class ReportsInsightsService
             if (total <= 0m) continue;
 
             // مورد برصيد مخزّن من غير فواتير: الرصيد ده مستحق دلوقتي — بيتحط في خانة «الحالي».
-            // قبل كده كان بيطلع صفر في كل الخانات لأن مفيش فواتير تتوزّع، فالرصيد كان بيختفي
-            // من كشف المورد (٤١٨٠٠ بقوا ٠) والرقم في العمود الأخير كان بيفضل صح — تناقض.
-            var buckets = line.FromStoredBalance
-                ? PartyAging.Bucket(open, asOf) with { Current = Math.Max(0m, line.StoredBalance) }
-                : PartyAging.Bucket(open, asOf);
+            // نفس دالة الشاشة والتقرير: الجزء غير المغطّى بمستند مفتوح يدخل «حالي»، فمجموع
+            // الخانات بيساوي الرصيد في كل الشاشات مش في واحدة بس.
+            var buckets = PartyAging.Bucket(open, asOf, line.Total);
             // Days1To30 في PartyAging = متأخر من ١ لـ٣٠ يوم (أيام فاتت من الاستحقاق)، مش «مستحق قريب».
             // قبل كده كان بيتعرض في خانة «مستحق قريب» والـKPI «منه متأخر» ماكانش بيشوفه،
             // فمورد متأخر ٢١ يوم كان الكارت بيقول عليه صفر متأخر.

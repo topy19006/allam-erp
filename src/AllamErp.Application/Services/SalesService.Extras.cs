@@ -613,11 +613,11 @@ public sealed partial class SalesService
                     .Select(b => ((DateOnly?)b.DueDate, b.Remaining))
                     .ToList();
 
-                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
-                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
-                var openingOnly = payable.FromStoredBalance ? payable.Total : 0m;
-
-                var buckets = PartyAging.Bucket(documents, asOf);
+                // الجزء من رصيد المورد اللي مالهوش فاتورة مفتوحة (رصيد افتتاحي) بيتحسب «حالي»
+                // جوّه الخانات، وبيتعرض كمان كسطر معلومة — من غير ما يتجمع تاني، عشان
+                // مجموع الخانات يساوي الرصيد بالظبط.
+                var buckets = PartyAging.Bucket(documents, asOf, payable.Total);
+                var openingOnly = RoundingPolicy.Money(payable.Total - documents.Sum(d => d.Remaining));
                 if (buckets.Total == 0m && openingOnly == 0m) continue;
 
                 var oldest = documents
@@ -657,11 +657,11 @@ public sealed partial class SalesService
                         documents.Add((invoice.DueDate, invoice.Remaining));
                 }
 
-                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
-                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
-                var openingOnly = documents.Count == 0 ? RoundingPolicy.Money(customer.Balance) : 0m;
-
-                var buckets = PartyAging.Bucket(documents, asOf);
+                // نفس القاعدة للعميل: الجزء غير المغطّى بمستند مفتوح يدخل «حالي» جوّه الخانات،
+                // والرصيد الافتتاحي بيتعرض كمعلومة جانبها. قبل كده عميل برصيد مخزّن ١١٨٬١٣٨
+                // وفاتورة مفتوحة ١٬٠٠٠ كان يطلع: رصيد ١١٨٬١٣٨ وخانات ١٬٠٠٠ — ١١٧٬١٣٨ تختفي.
+                var buckets = PartyAging.Bucket(documents, asOf, customer.Balance);
+                var openingOnly = RoundingPolicy.Money(customer.Balance - documents.Sum(d => d.Remaining));
                 if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
                 var oldest = customerInvoices is null

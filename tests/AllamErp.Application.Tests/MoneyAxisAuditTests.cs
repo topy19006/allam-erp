@@ -417,6 +417,79 @@ public sealed class MoneyAxisAuditTests : IDisposable
         aging.Summary[0].Should().Contain("228.00");
     }
 
+    /// <summary>
+    /// أعمار الديون: عميل رصيده المخزّن ١١٨٬١٣٨ ومفيش عليه فواتير (زي لقطة الشاشة) لازم يظهر
+    /// في «حالي» — قبل كده كل الخانات كانت بتطلع صفر والرصيد ١١٨٬١٣٨، فالتقرير ماكانش بيقفل.
+    /// </summary>
+    [Fact]
+    public async Task Aging_screen_puts_a_stored_balance_in_the_current_bucket()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "OPEN1");
+        customer.Balance = 118138m;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(118138m, "الرصيد المخزّن مالهوش فاتورة تتوزّع، فمستحق دلوقتي");
+        row.Buckets.Total.Should().Be(118138m, "مجموع الخانات لازم يساوي الرصيد");
+        row.Balance.Should().Be(118138m);
+        row.OpeningOnly.Should().Be(118138m, "بيتعرض كمعلومة جانب الخانات، مش بيتجمع تاني");
+        result.Total.Total.Should().Be(118138m);
+    }
+
+    /// <summary>
+    /// العميل اللي عنده رصيد افتتاحي **وفاتورة مفتوحة** في نفس الوقت: الجزء غير المغطّى
+    /// بالفاتورة يدخل «حالي»، والباقي بيتوزّع على شريحة تأخيره. قبل الإصلاح كان بيتحط صفر
+    /// (لأن فيه مستندات)، فالفرق بين الرصيد ومجموع الخانات كان بيختفي.
+    /// </summary>
+    [Fact]
+    public async Task Aging_screen_keeps_the_part_of_the_balance_without_an_open_invoice()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "OPEN2");
+        customer.Balance = 50000m;
+        db.Invoices.Add(EgpInvoice(customer.Id, "EGP-AGE-1", 1000m, Today.AddDays(-100)));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Over90.Should().Be(1000m, "الفاتورة متأخرة ١٠٠ يوم");
+        row.Buckets.Current.Should().Be(49000m, "٥٠٬٠٠٠ − ١٬٠٠٠ اللي على الفاتورة");
+        row.Buckets.Total.Should().Be(50000m, "مجموع الخانات = الرصيد");
+        row.OpeningOnly.Should().Be(49000m);
+    }
+
+    /// <summary>دفعة مقدمة (رصيد سالب) بتقع في «حالي» بالسالب — بتتعرض، مش بتختفي.</summary>
+    [Fact]
+    public async Task Aging_screen_shows_an_advance_payment_as_negative_current()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "OPEN3");
+        customer.Balance = -500m;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(-500m);
+        row.Buckets.Total.Should().Be(-500m);
+    }
+
     /// <summary>إجمالي الإشعارات بنفس صيغة الاستعلام القديم (join + تجميع) — مرجع للمقارنة.</summary>
     private static async Task<decimal> ReferenceReturnsAsync(AppDbContext db, DateOnly from, DateOnly to)
     {
