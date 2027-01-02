@@ -96,6 +96,34 @@ public sealed class SilkStageProgressTests : IDisposable
         Setup: null, MinQtyOverrideReason: null);
 
     [Fact]
+    public async Task Quick_run_beyond_the_order_qty_is_logged_and_moves_the_counter_by_what_was_logged()
+    {
+        var customer = await CustomerAsync("C-OVER");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 500));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        // طبع زيادة عن الأمر واقع في المطابع (هالك بعد الطباعة) — لازم يتسجل، مش يترمي.
+        var over = await silk.LogProductionAsync(job.Id, 520, 5);
+        over.IsSuccess.Should().BeTrue(over.IsFailure ? over.Error.Message : string.Empty);
+
+        var saved = await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+        saved.QtyPrinted.Should().Be(520, "العدّاد يساوي اللي اتسجل فعلًا");
+        saved.DefectQty.Should().Be(5);
+
+        var orderId = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ProductionOrderId;
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == orderId!.Value).ToListAsync();
+        logs.Should().HaveCount(1, "السطر لازم يتسجل حتى لو الكمية أكبر من الأمر");
+        logs.Sum(l => l.QtyGood).Should().Be(520, "مجموع السجلات يساوي عدّاد الأمر");
+    }
+
+    [Fact]
     public async Task Stage_log_beyond_the_remaining_capacity_fails_with_an_actionable_message()
     {
         var customer = await CustomerAsync("C-CAP");
@@ -121,6 +149,9 @@ public sealed class SilkStageProgressTests : IDisposable
         var logs = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.ProductionOrderId == orderId!.Value).CountAsync();
         logs.Should().Be(1, "الدورة المرفوضة ما تسجّلش سطر");
+
+        var afterReject = await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+        afterReject.QtyPrinted.Should().Be(300, "العدّاد مايتغيّرش بالدورة المرفوضة");
     }
 
     [Fact]

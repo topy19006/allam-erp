@@ -439,10 +439,6 @@ public sealed partial class SilkScreenService
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
 
-        job.QtyPrinted += produced;
-        job.DefectQty += defects;
-        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
-
         // الأجر بقى على ProductionLog — نفس مصدر المسير والتكلفة.
         // الجدول القديم (PrintingStageLogs) المسير مابيقراهوش، فأي أجر يتكتب فيه
         // يفضل في التكلفة لوحده من غير صاحب. التحويل ده بيوحّد المصدر.
@@ -463,8 +459,20 @@ public sealed partial class SilkScreenService
                 new ProductionLogRow(employeeId, stageEntity.Id, produced, defects, 0, minutesWorked,
                     rate > 0m ? rate : null, Notes: notes)
             },
+            // التشغيل السريع بلا سقف: المطابع بتطبع زيادة عن الأمر عشان الهالك بعدها،
+            // والسطر بيتسجل فعلًا. السقف باقي في التسجيل بالمرحلة (LogStageProductionAsync).
+            enforceCapacity: false,
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
+        if (batch.Value.Skipped.Count > 0)
+            return Result.Failure<PrintingJob>(new Error("silk.capacity",
+                string.Join(" · ", batch.Value.Skipped.Select(s => s.Reason))));
+
+        // العدّاد بالمسجّل فعلًا وبعد ما الدفعة تنجح — مش بالكمية المطلوبة قبلها.
+        // قبل كده كان بيزيد والسطر يتمرمرم، فيبقى رقم «المطبوع» على الأمر أكبر من سجلات الإنتاج.
+        job.QtyPrinted += batch.Value.Accepted.Sum(l => l.QtyGood);
+        job.DefectQty += batch.Value.Accepted.Sum(l => l.QtyDefect);
+        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("silk.production", nameof(PrintingJob), job.Id.ToString(),
