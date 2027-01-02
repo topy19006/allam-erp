@@ -3,6 +3,8 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
+using AllamErp.Infrastructure.Reporting.Paper;
+
 namespace AllamErp.Infrastructure.Reporting;
 
 public sealed record VoucherPrintModel(CompanyHeader Company, string Title, string VoucherNumber, DateOnly Date,
@@ -147,6 +149,15 @@ public static class AdminPdfDocuments
             page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Text(model.Company.Name).FontSize(15).SemiBold().FontColor(Colors.Black);
+                // الشهادة بتتسلّم لمأمورية الضرائب، فبيانات الشركة الضريبية لازم تكون عليها
+                if (!string.IsNullOrWhiteSpace(model.Company.Address))
+                    column.Item().Text(model.Company.Address).FontSize(8).FontColor(Colors.Grey.Darken2);
+                if (!string.IsNullOrWhiteSpace(model.Company.TaxNumber))
+                    column.Item().Text(text =>
+                    {
+                        text.Span("الرقم الضريبي للشركة: ").FontSize(8);
+                        text.Span(PdfDocuments.Isolate(model.Company.TaxNumber!)).FontSize(8);
+                    });
                 column.Item().Text("شهادة خصم وإضافة من المنبع").FontSize(13).Bold();
                 column.Item().Text($"رقم: {model.CertNumber}    التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9);
                 column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Medium);
@@ -188,10 +199,18 @@ public static class AdminPdfDocuments
                             .AlignLeft().Text(value).FontFamily(ArabicFont);
                     }
 
-                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2", CultureInfo.InvariantCulture));
+                    // شهادة بتتسلّم للمورد ولمأمورية الضرائب: كل مبلغ بعملته، والصافي مكتوب
+                    // بالحروف كمان — ورقة مالية بأرقام بس مش كافية لو حصل خلاف على رقم.
+                    var net = model.GrossAmount - model.WhtAmount;
+                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
                     Row("نسبة الخصم", model.RatePct.ToString("N2", CultureInfo.InvariantCulture) + "٪");
-                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2", CultureInfo.InvariantCulture));
-                    Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2", CultureInfo.InvariantCulture));
+                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
+                    Row("الصافي المدفوع", net.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
+                    table.Cell().ColumnSpan(2).Padding(4).Text(text =>
+                    {
+                        text.Span("الصافي بالحروف: ").SemiBold();
+                        text.Span(Tafqeet.Amount(net));
+                    });
                 });
 
                 if (!string.IsNullOrWhiteSpace(model.Notes))
