@@ -210,6 +210,9 @@ public static class OldSampleFactory
         }
 
         // ---------------- أوامر التشغيل
+        // أوامر كل عميل على حدة: الفاتورة في القديم بتربط بأمر إنتاج بتاع نفس العميل،
+        // فالعيّنة لازم تحفظ الأمر ده عشان تقدر تولّد ربط فواتير حقيقي (شوف قسم الفواتير).
+        var ordersByCustomer = new Dictionary<long, List<long>>();
         for (var index = 1; index <= options.Orders; index++)
         {
             var isSilk = random.Next(100) < options.SilkSharePercent;
@@ -237,11 +240,17 @@ public static class OldSampleFactory
                     Money(Math.Round((decimal)(random.NextDouble() * 3), 2)), 5, "external", null,
                     "تيشيرت", "أمامي", "manual_carousel", "cotton", "normal", "", "v1", 1, 0, "{}", 0, "",
                     160, 90, "", "", "", random.Next(0, 3000));
+
+            if (!ordersByCustomer.TryGetValue(customer.Id, out var customerOrders))
+                ordersByCustomer[customer.Id] = customerOrders = new List<long>();
+            customerOrders.Add(orderId);
         }
 
         // ---------------- الفواتير التاريخية (مع سطورها وتحصيلاتها)
         decimal invoicedReceivable = 0m;
         decimal collectedCash = 0m;
+        // غير المسدد لكل عميل — نفس مصدر حساب الذمم، عشان أرصدة الأطراف تبقى مطابقة للحساب.
+        var receivableByCustomer = new Dictionary<long, decimal>();
         var vatRateInt = 140000L; // 14%
         for (var index = 1; index <= options.Invoices; index++)
         {
@@ -249,9 +258,14 @@ public static class OldSampleFactory
             var lineCount = random.Next(1, 4);
             var issued = DateTime.UtcNow.AddDays(-random.Next(10, 300));
             decimal subtotal = 0m, vat = 0m;
+            // ٧٠٪ من الفواتير مربوطة بأمر إنتاج للعميل نفسه، والباقي بيع بلا أمر — زي الواقع.
+            long? linkedOrder = null;
+            if (ordersByCustomer.TryGetValue(customer.Id, out var ownOrders) && ownOrders.Count > 0
+                && random.Next(100) < 70)
+                linkedOrder = ownOrders[random.Next(ownOrders.Count)];
             var invoiceId = Insert("invoices",
                 "invoice_number,order_id,customer_id,status,total_amount_int,paid_amount_int,discount_kind,discount_value_int,discount_amount_int,addition_amount_int,addition_note,issued_at,due_date",
-                $"INV-{index:00000}", null, customer.Id, "issued", 0L, 0L, "none", 0L, 0L, 0L, "",
+                $"INV-{index:00000}", linkedOrder, customer.Id, "issued", 0L, 0L, "none", 0L, 0L, 0L, "",
                 Iso(issued), issued.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
             for (var lineNo = 1; lineNo <= lineCount; lineNo++)
@@ -298,13 +312,35 @@ public static class OldSampleFactory
                 collectedCash += paid;
             }
 
-            invoicedReceivable += RoundingPolicy(total - paid);
+            var outstanding = RoundingPolicy(total - paid);
+            invoicedReceivable += outstanding;
+            receivableByCustomer[customer.Id] = receivableByCustomer.GetValueOrDefault(customer.Id) + outstanding;
         }
 
         // ---------------- دليل الحسابات + الربط (أرصدة متوازنة مطابقة للتفاصيل)
+        // أرصدة العملاء لازم تيجي من نفس مصدر حساب الذمم: لو فيه فواتير، رصيد كل عميل =
+        // مجموع غير المسدد في فواتيره، فمجموع أرصدة الأطراف = رصيد حساب ١٢٠٠ بالظبط.
+        // قبل كده كانت أرصدة عشوائية مستقلة عن الفواتير، فالتحذير كان بيطلع على عيّنة سليمة —
+        // والتحذير الكاذب صاحبه بيتعلم يتجاهله، فبيضيع التحذير الحقيقي معاه.
+        if (options.Invoices > 0)
+        {
+            foreach (var customer in customers)
+            {
+                var derived = RoundingPolicy(receivableByCustomer.GetValueOrDefault(customer.Id));
+                using var update = connection.CreateCommand();
+                update.CommandText = "UPDATE parties SET balance_int=$b WHERE id=$id";
+                update.Parameters.AddWithValue("$b", Money(derived));
+                update.Parameters.AddWithValue("$id", customer.Id);
+                update.Transaction = transaction;
+                update.ExecuteNonQuery();
+            }
+        }
+
         // لو فيه فواتير: الذمم = مجموع غير المسدد، والخزينة = التحصيلات + رصيد افتتاحي.
         // لو مفيش فواتير: الذمم = أرصدة الأطراف زي ما هي.
-        var partyReceivable = customers.Sum(c => c.Balance);
+        var partyReceivable = options.Invoices > 0
+            ? receivableByCustomer.Values.Sum()
+            : customers.Sum(c => c.Balance);
         var receivable = options.Invoices > 0 ? invoicedReceivable : partyReceivable;
         var payable = suppliers.Sum(s => s.Balance);
         var cash = 50000m + collectedCash;

@@ -1431,6 +1431,21 @@ public sealed class OldSystemImportService
             .GroupBy(t => t.Long("invoice_id")!.Value)
             .ToDictionary(g => g.Key, g => g.First());
 
+        // ربط الفاتورة بأمر التشغيل: القديم بيحفظ order_id على الفاتورة نفسها. المستورد كان بيتجاهل
+        // العمود ده خالص، فكل فاتورة كانت بتوصل بلا ربط — والربط المفقود بيوصل NULL، مش رقم مكسور،
+        // عشان كده مفيش يتيم في foreign_key_check ومافيش أي إشارة إن البيانات ناقصة.
+        var oldOrdersById = old.HasTable("production_orders")
+            ? old.Rows("production_orders").GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First())
+            : new Dictionary<long, OldRow>();
+        var sewingOrderIdByNumber = (await _db.ProductionOrders.AsNoTracking()
+                .Select(o => new { o.OrderNumber, o.Id }).ToListAsync(cancellationToken))
+            .GroupBy(o => o.OrderNumber, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
+        var printingJobIdByNumber = (await _db.PrintingJobs.AsNoTracking()
+                .Select(j => new { j.JobNumber, j.Id }).ToListAsync(cancellationToken))
+            .GroupBy(j => j.JobNumber, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
+
         var existing = new HashSet<string>(
             await _db.Invoices.Select(i => i.InvoiceNumber).ToListAsync(cancellationToken), StringComparer.Ordinal);
 
@@ -1511,6 +1526,12 @@ public sealed class OldSystemImportService
                 CreatedAt = row.Timestamp("created_at") ?? _clock.UtcNow
             };
 
+            // أمر الطباعة بيروح لعمود PrintingJobId وأمر الخياطة لـProductionOrderId — شوف ResolveOldOrderLink.
+            var orderLink = ResolveOldOrderLink(row.Long("order_id"), oldOrdersById,
+                sewingOrderIdByNumber, printingJobIdByNumber);
+            invoice.ProductionOrderId = orderLink.ProductionOrderId;
+            invoice.PrintingJobId = orderLink.PrintingJobId;
+
             var lineNo = 0;
             foreach (var line in linesByInvoice.GetValueOrDefault(row.Id) ?? new List<OldRow>())
             {
@@ -1565,6 +1586,9 @@ public sealed class OldSystemImportService
             RecordPosted(AccountKeys.SalesRevenue, 0m, revenue);
             if (vat > 0m) RecordPosted(AccountKeys.OutputVat, 0m, vat);
             stage.Imported++;
+
+            // ربط ضايع: الفاتورة بتتستورد، بس لازم يبقى فيه سطر في المرفوضات بيقول إن أمرها ما اتربطش.
+            if (orderLink.Reason is not null) stage.Reject("invoices", row.Id, key, orderLink.Reason);
 
             foreach (var payment in paymentsByInvoice.GetValueOrDefault(row.Id) ?? new List<OldRow>())
             {
@@ -1769,7 +1793,13 @@ public sealed class OldSystemImportService
             {
                 case AccountKeys.AccountsReceivable:
                 {
-                    var detail = RoundingPolicy.Money(_openingReceivable - _openingReceivableCredit);
+                    // لو الفواتير اتنقلت، تفاصيل الذمم هي اللي المستندات نفسها رحّلته على حساب الذمم
+                    // (إجمالي الفواتير − التحصيلات). المقارنة بمجموع أرصدة الأطراف في المسار ده كانت
+                    // بتطلع تحذير كاذب على أي قاعدة فيها فواتير (التفاصيل ٠٫٠٠ والحساب فيه رقم)،
+                    // والتحذير اللي بيطلع على بيانات سليمة صاحبه بيتعلم يتجاهله.
+                    var detail = documentsRan
+                        ? RoundingPolicy.Money(_postedByOldAccount.GetValueOrDefault(code))
+                        : RoundingPolicy.Money(_openingReceivable - _openingReceivableCredit);
                     if (detail != oldBalance)
                         report.Warnings.Add($"ذمم العملاء: القديم {(oldBalance).ToString("N2", CultureInfo.InvariantCulture)} والتفاصيل المنقولة {(detail).ToString("N2", CultureInfo.InvariantCulture)} — الفرق {(oldBalance - detail).ToString("N2", CultureInfo.InvariantCulture)}");
                     break;
@@ -1882,7 +1912,7 @@ public sealed class OldSystemImportService
             var createdAt = row.Timestamp("created_at") ?? _clock.UtcNow;
             var status = (row.Text("status") ?? "new").ToLowerInvariant();
 
-            if (department is "silk_screen" or "silkscreen" or "silk" or "printing")
+            if (IsSilkDepartment(department))
             {
                 if (!existingJobs.Add(number))
                 {
@@ -1908,7 +1938,7 @@ public sealed class OldSystemImportService
                 continue;
             }
 
-            if (department.StartsWith("sewing", StringComparison.Ordinal))
+            if (IsSewingDepartment(department))
             {
                 if (!existingOrders.Add(number))
                 {
@@ -1949,9 +1979,55 @@ public sealed class OldSystemImportService
         return null;
     }
 
+    /// <summary>أمر السلك سكرين (الطباعة) — في الجديد بيتستورد أمر طباعة مش أمر تشغيل.</summary>
+    private static bool IsSilkDepartment(string department) =>
+        department is "silk_screen" or "silkscreen" or "silk" or "printing";
+
+    /// <summary>أمر الخياطة — في الجديد بيتستورد أمر تشغيل (ProductionOrder).</summary>
+    private static bool IsSewingDepartment(string department) =>
+        department.StartsWith("sewing", StringComparison.Ordinal);
+
+    /// <summary>
+    /// ربط الفاتورة بأمر التشغيل اللي في القديم. القديم بيحفظ <c>invoices.order_id</c> على الفاتورة،
+    /// والأمر ممكن يكون أمر طباعة (سلك سكرين) أو أمر خياطة — والاتنين في الجديد جداول مختلفة
+    /// (PrintingJobs / ProductionOrders) وأعمدة ربط مختلفة على الفاتورة، فمينفعش الربط يروح
+    /// لعمود واحد: أمر الطباعة في عمود الخياطة بيبقى رقم بيشاور على سجل مش موجود.
+    /// Reason != null يعني الفاتورة اتستوردت بلا ربط ولازم يبقى فيه سطر في المرفوضات.
+    /// </summary>
+    private static (int? ProductionOrderId, int? PrintingJobId, string? Reason) ResolveOldOrderLink(
+        long? oldOrderId,
+        IReadOnlyDictionary<long, OldRow> oldOrdersById,
+        IReadOnlyDictionary<string, int> sewingOrderIdByNumber,
+        IReadOnlyDictionary<string, int> printingJobIdByNumber)
+    {
+        if (oldOrderId is null) return (null, null, null);
+
+        if (!oldOrdersById.TryGetValue(oldOrderId.Value, out var order))
+            return (null, null,
+                $"أمر التشغيل (id={oldOrderId}) المربوط بالفاتورة مش موجود في قاعدة القديم — الفاتورة اتستوردت بلا ربط");
+
+        var number = order.Text("order_number");
+        if (string.IsNullOrWhiteSpace(number))
+            return (null, null,
+                $"أمر التشغيل (id={oldOrderId}) من غير رقم — الفاتورة اتستوردت بلا ربط");
+
+        var department = (order.Text("department") ?? string.Empty).ToLowerInvariant();
+
+        if (IsSilkDepartment(department))
+            return printingJobIdByNumber.TryGetValue(number, out var jobId)
+                ? (null, jobId, null)
+                : (null, null, $"أمر الطباعة {number} المربوط بالفاتورة مش موجود في الجديد — الفاتورة اتستوردت بلا ربط");
+
+        if (IsSewingDepartment(department))
+            return sewingOrderIdByNumber.TryGetValue(number, out var orderId)
+                ? (orderId, null, null)
+                : (null, null, $"أمر التشغيل {number} المربوط بالفاتورة مش موجود في الجديد — الفاتورة اتستوردت بلا ربط");
+
+        return (null, null, $"قسم أمر التشغيل «{department}» مش مدعوم — الفاتورة اتستوردت بلا ربط");
+    }
+
     private static string MapSilkStatus(string status) => status switch
     {
-        "new" => PrintingJobStatus.Prep,
         "in_progress" => PrintingJobStatus.Printing,
         "completed" => PrintingJobStatus.Completed,
         "delivered" => PrintingJobStatus.Completed,
