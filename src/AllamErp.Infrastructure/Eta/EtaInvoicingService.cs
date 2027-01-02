@@ -203,17 +203,9 @@ public sealed partial class EtaInvoicingService
         var canonical = EtaCanonicalizer.Canonicalize(EtaJson.Serialize(document));
         var hash = EtaCanonicalizer.HashHex(canonical);
 
-        string? signature = null;
-        string? certificateProblem = null;
-        try
-        {
-            var certificate = EtaSigner.Load(setup.CertificatePath, setup.CertificatePassword, setup.CertificateThumbprint);
-            signature = EtaSigner.Sign(canonical, certificate, _clock.UtcNow);
-        }
-        catch (EtaCertificateException ex)
-        {
-            certificateProblem = ex.Message;
-        }
+        string? signature;
+        string? certificateProblem;
+        signature = SignDocument(setup, canonical, out certificateProblem);
 
         if (signature is not null)
             document.Signatures = new List<EtaSignature> { new() { Type = "I", Value = signature } };
@@ -282,12 +274,28 @@ public sealed partial class EtaInvoicingService
         if (invoice is null) return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "الفاتورة الأصلية غير موجودة.");
 
         var original = await _db.EtaDocuments.AsNoTracking()
-            .Where(d => d.InvoiceId == invoice.Id && d.DocumentType == "i" && d.Uuid != null)
+            .Where(d => d.InvoiceId == invoice.Id && d.DocumentType == "i")
             .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
         if (original?.Uuid is null)
             return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
                 $"الفاتورة {invoice.InvoiceNumber} ما اترفعتش للضريبة بعد — الإشعار الدائن لازم يشير لها. ارفع الفاتورة الأول.",
                 new[] { "الإشعار الدائن بيتبعت بعد قبول الفاتورة الأصلية عند ETA." });
+
+        // فاحص المستند المرجعي عند ETA بيرفض الإشعار لو الفاتورة الأصلية لسه تحت الفحص أو مرفوضة.
+        if (original.Status != EtaDocumentStatus.Valid)
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
+                $"الفاتورة {invoice.InvoiceNumber} حالتها عند الضريبة «{EtaDocumentStatus.Label(original.Status)}» — " +
+                "الإشعار الدائن بيتقبل بعد ما الفاتورة الأصلية تبقى سليمة. حدّث الحالة الأول.",
+                new[] { "الإشعار الدائن بيشير لمستند سليم ومقبول، مش لمستند تحت الفحص." });
+
+        // الإشعار بيخفّض مبلغ الفاتورة الأصلية: مجموعه مينفعش يعدّي إجماليها.
+        var noteRate = CurrencyCodes.IsBase(invoice.CurrencyCode) || invoice.FxRate <= 0m ? 1m : invoice.FxRate;
+        var noteTotalEgp = Math.Round(note.Total * noteRate, 5, MidpointRounding.AwayFromZero);
+        if (noteTotalEgp > original.TotalAmount + 0.01m)
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
+                $"إجمالي الإشعار {note.Total:0.##} أكبر من إجمالي الفاتورة الأصلية {original.TotalAmount:0.##} — " +
+                "ETA بترفض إشعار أكبر من المستند اللي بيعدّله.",
+                new[] { "الإشعار الدائن بيقلّل مبلغ الفاتورة، مش بيزوّده." });
 
         // مستند الإشعار بيتبني من سطور الإشعار نفسه، والإجماليات من الإشعار مش من الفاتورة.
         var rate = note.Subtotal > 0m ? RoundingPolicy.Percent(note.VatAmount * 100m / note.Subtotal) : 0m;
@@ -299,6 +307,8 @@ public sealed partial class EtaInvoicingService
             InvoiceDate = note.IssueDate,
             Status = invoice.Status,
             Kind = invoice.Kind,
+            CurrencyCode = invoice.CurrencyCode,
+            FxRate = invoice.FxRate,
             Subtotal = note.Subtotal,
             VatAmount = note.VatAmount,
             Total = note.Total
@@ -344,25 +354,16 @@ public sealed partial class EtaInvoicingService
         var canonical = EtaCanonicalizer.Canonicalize(EtaJson.Serialize(document));
         var hash = EtaCanonicalizer.HashHex(canonical);
 
-        string? signature = null;
-        string? certificateProblem = null;
-        try
-        {
-            var certificate = EtaSigner.Load(setup.CertificatePath, setup.CertificatePassword, setup.CertificateThumbprint);
-            signature = EtaSigner.Sign(canonical, certificate, _clock.UtcNow);
-        }
-        catch (EtaCertificateException ex)
-        {
-            certificateProblem = ex.Message;
-        }
+        var signature = SignDocument(setup, canonical, out var certificateProblem);
 
         if (signature is not null)
             document.Signatures = new List<EtaSignature> { new() { Type = "I", Value = signature } };
 
         var status = signature is null ? EtaDocumentStatus.Draft : EtaDocumentStatus.Prepared;
+        var documentJson = EtaJson.Serialize(document);
         var path = Path.Combine(DocumentFolder(setup.Environment),
             $"{SafeFileName(note.NoteNumber)}-c-{hash[..8]}.json");
-        await File.WriteAllTextAsync(path, EtaJson.Serialize(document), new System.Text.UTF8Encoding(false),
+        await File.WriteAllTextAsync(path, documentJson, new System.Text.UTF8Encoding(false),
             cancellationToken);
 
         var record = await LoadCreditNoteRecordAsync(note.Id, note.NoteNumber, cancellationToken);
@@ -398,6 +399,34 @@ public sealed partial class EtaInvoicingService
             : EtaOperationResult.Success(EtaDocumentStatus.Prepared,
                 $"إشعار دائن {note.NoteNumber} اتولّد واتوقّع ({hash[..8]}) ومربوط بالفاتورة {invoice.InvoiceNumber}.",
                 outcome.Warnings);
+    }
+
+    /// <summary>
+    /// بيوقّع النسخة القانونية، وبيرفض التوقيع لو الشهادة مش صادرة لرقم التسجيل اللي في الإعدادات:
+    /// ETA بتتحقق إن رقم التسجيل في شهادة الـeSeal هو نفسه رقم المُصدر، وتوقيع بشهادة تانية بيرجع
+    /// مستند مرفوض بعد الرفع. المستند بيتحفظ مسودة بالسبب بدل ما يتبعت ويتترفض.
+    /// </summary>
+    private string? SignDocument(EtaSetup setup, string canonical, out string? problem)
+    {
+        problem = null;
+        try
+        {
+            var certificate = EtaSigner.Load(setup.CertificatePath, setup.CertificatePassword, setup.CertificateThumbprint);
+            var certificateRin = EtaSigner.FindTaxRegistration(certificate.Subject);
+            if (certificateRin is not null && !string.Equals(certificateRin, setup.Rin.Trim(), StringComparison.Ordinal))
+            {
+                problem = $"الشهادة صادرة لرقم تسجيل ضريبي {certificateRin} والمُصدر في الإعدادات {setup.Rin.Trim()} — " +
+                          "ETA بترفض توقيع شهادة مش بتاعة المُصدر، فالمستند محتاج شهادة بالرقم الصح.";
+                return null;
+            }
+
+            return EtaSigner.Sign(canonical, certificate, _clock.UtcNow);
+        }
+        catch (EtaCertificateException ex)
+        {
+            problem = ex.Message;
+            return null;
+        }
     }
 
 }

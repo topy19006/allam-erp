@@ -153,6 +153,19 @@ public sealed class EtaUnitValue
 
     /// <summary>سعر الوحدة بالجنيه — ٥ أرقام عشرية كحد أقصى.</summary>
     [JsonPropertyName("amountEGP")] public decimal AmountEgp { get; set; }
+
+    /// <summary>
+    /// سعر الوحدة بالعملة اللي اتباعت بيها. إجباري لما <c>currencySold</c> مش EGP،
+    /// وممنوع يكون له قيمة لو العملة جنيه — الاتنين شرط في المواصفة.
+    /// </summary>
+    [JsonPropertyName("amountSold")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? AmountSold { get; set; }
+
+    /// <summary>سعر الصرف اللي اتحوّل بيه للجنيه — إجباري لما العملة مش جنيه، وممنوع غير كده.</summary>
+    [JsonPropertyName("currencyExchangeRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CurrencyExchangeRate { get; set; }
 }
 
 public sealed class EtaDiscount

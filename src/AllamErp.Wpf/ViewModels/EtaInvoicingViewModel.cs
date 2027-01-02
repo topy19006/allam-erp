@@ -411,6 +411,10 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
     [RelayCommand]
     private Task ExportSelectedAsync() => RunAsync(row => _service.ExportAsync(row.InvoiceId));
 
+    /// <summary>نسخة الضريبة الرسمية بالـPDF: هي اللي فيها الـUUID والـQR اللي القانون بيلزم بيهم على الورق.</summary>
+    [RelayCommand]
+    private Task PrintoutSelectedAsync() => RunAsync(row => _service.DownloadPrintoutAsync(row.InvoiceId));
+
     [RelayCommand]
     private async Task SubmitAllAsync()
     {
