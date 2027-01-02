@@ -44,6 +44,43 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
     /// <summary>فيه نتيجة محسوبة على الشاشة ولا لسه.</summary>
     [ObservableProperty] private bool hasResult;
 
+    /// <summary>عنوان الحالة الفاضية — بيتغيّر حسب السبب الحقيقي، مش نص ثابت.</summary>
+    [ObservableProperty] private string emptyTitle = "مفيش بنود مخالصة";
+    /// <summary>شرح الحالة الفاضية: مفيش موظفين / الموظف مختار والنتيجة لسه / الحساب ماوصلش لبنود.</summary>
+    [ObservableProperty] private string emptyHint = "اختار موظف من فوق عشان نحسب مخالصته.";
+
+    /// <summary>
+    /// الشاشة بتقول سبب فاضيها الحقيقي: مفيش موظفين ⇒ ضيف موظف؛ موظف مختار ومفيش نتيجة ⇒ الحساب
+    /// ماشتغلش/فشل؛ وفيه نتيجة من غير بنود ⇒ مفيش بنود للموظف. النص الثابت كان بيقول «اختار موظف»
+    /// والموظف مختار — كدب على المستخدم.
+    /// </summary>
+    private void UpdateEmptyState()
+    {
+        if (Employees.Count == 0)
+        {
+            EmptyTitle = "مفيش موظفين على رأس العمل";
+            EmptyHint = "ضيف الموظف من «موظف جديد / تعديل» الأول — وبعدها المخالصة هتتحسب هنا.";
+            return;
+        }
+
+        if (SelectedEmployee.Key == 0)
+        {
+            EmptyTitle = "اختار موظف";
+            EmptyHint = "اختار موظف من فوق عشان نحسب مخالصته.";
+            return;
+        }
+
+        if (!HasResult)
+        {
+            EmptyTitle = "الحساب ماشتغلش";
+            EmptyHint = "شوف الرسالة فوق — الحساب ماوصلش لبنود. اضغط «حساب المخالصة» بعد ما تظبّط السبب.";
+            return;
+        }
+
+        EmptyTitle = "مفيش بنود للموظف ده";
+        EmptyHint = "الحساب رجع من غير بنود — راجع رصيد الإجازات وسجلات الحضور.";
+    }
+
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
@@ -110,6 +147,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         // والمستخدم لازم يدوس زرار — فكانت بتعرض صفر كأنه نتيجة (والموظف متعيّن من ٤ سنين).
         if (SelectedEmployee.Key != 0) await CalculateAsync();
 
+        UpdateEmptyState();
         loadOk = true;
     }
     finally
@@ -130,6 +168,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         if (SelectedEmployee.Key == 0)
         {
             Show("اختار الموظف");
+            UpdateEmptyState();
             return;
         }
 
@@ -141,6 +180,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
             YearsLabel = "—";
             LeaveLabel = "—";
             Show("الموظف غير موجود");
+            UpdateEmptyState();
             return;
         }
 
@@ -156,6 +196,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         YearsLabel = result.YearsOfService.ToString("0.##", CultureInfo.InvariantCulture);
         LeaveLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
         Show($"مخالصة {result.EmployeeName} في {result.AsOf:dd/MM/yyyy}");
+        UpdateEmptyState();
     }
 
     [RelayCommand]

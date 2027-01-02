@@ -18,7 +18,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="حساب المخالصة — معاينة قبل التنفيذ" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="إجازات غير مستخدمة + مكافأة نهاية الخدمة − سلف وعهدة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -83,9 +83,11 @@
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <!-- العنوان والشرح بيتغيّروا حسب الحالة: قبل كده كان النص ثابت «اختار موظف»
+                             والموظف مختار أصلًا — رسالة بتطلب حاجة اتعملت. -->
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
-                                       Title="مفيش بنود مخالصة"
-                                       Hint="اختار موظف من فوق واضغط «حساب المخالصة» — البنود هتظهر هنا بالتفصيل."
+                                       Title="{Binding EmptyTitle}"
+                                       Hint="{Binding EmptyHint}"
                                        Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Grid>
