@@ -82,7 +82,7 @@ public class CostGapFlagTests
     }
 
     [SkippableFact]
-    public async Task Item_without_recorded_cost_reports_its_whole_revenue_as_unrecorded()
+    public async Task Item_without_recorded_cost_reports_unknown_margin_not_full_profit()
     {
         Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
@@ -117,7 +117,7 @@ public class CostGapFlagTests
         var missing = rows.Single(r => r.Name == "صنف من غير تكلفة أ");
         missing.Revenue.Should().Be(1000m);
         missing.RevenueWithoutCost.Should().Be(1000m, "إيراد الصنف كله تكلفته مش مسجلة");
-        missing.ProfitPct.Should().Be(100m, "الحساب نفسه لسه زي ما هو — العرض هو اللي بيتغير");
+        missing.ProfitPct.Should().BeNull("التكلفة مش مسجلة ⇒ الهامش مجهول مش ١٠٠٪ — السطر كان بيقول ربح كامل على صنف تكلفته مش معروفة");
 
         var priced = rows.Single(r => r.Name == "صنف بتكلفة أ");
         priced.RevenueWithoutCost.Should().Be(0m, "تكلفته مسجلة — مفيش فراغ");
