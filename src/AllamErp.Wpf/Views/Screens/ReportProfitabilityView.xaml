@@ -111,7 +111,11 @@
                         </Border>
                     </Grid>
 
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
+                    <!-- نفس قاعدة تكلفة القطعة: ٣٦ رأس + ٨ × ٤٥ = ٣٩٦، والتمرير الأفقي صريح لأن
+                         أعمدة التقرير (١٣٢٦px بحدودها الدنيا) أوسع من الكارت — «النسبة» كانت
+                         بتتقص من غير ما تبان. -->
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="396"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول ربحية الأوامر">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" MinWidth="150" />

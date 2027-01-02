@@ -114,8 +114,13 @@
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="8,0,8,0">
-                        <DataGrid controls:NumericColumns.FitWidths="True" ItemsSource="{Binding Table}" AutoGenerateColumns="True" AutoGeneratingColumn="OnAutoGeneratingColumn" MaxHeight="430"
+                        <!-- MaxHeight = رأس الجدول (٣٦) + ٨ صفوف × ٤٥ = ٣٩٦: الارتفاع القديم (٤٣٠)
+                             كان بيقصّ الصف التاسع نصّه، فيبان شريحة بدون فاصل تحت الكارت.
+                             والتمرير الأفقي صريح: مجموع أعمدة التقرير أوسع من الكارت، وبدونه
+                             العمود الأخير (هامش ٪) بيتقص من غير ما حد يعرف إن فيه عمود تاني. -->
+                        <DataGrid controls:NumericColumns.FitWidths="True" ItemsSource="{Binding Table}" AutoGenerateColumns="True" AutoGeneratingColumn="OnAutoGeneratingColumn" MaxHeight="396"
                                   VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                   controls:NumericColumns.Enabled="True"
                                   Visibility="{Binding Table.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="أوامر الإنتاج" />
