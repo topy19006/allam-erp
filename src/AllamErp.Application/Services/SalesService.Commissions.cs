@@ -96,7 +96,7 @@ public sealed partial class SalesService
             .Where(i => i.SalesRepId != null && !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
                         && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .Select(i => new { i.SalesRepId, i.Total, i.VatAmount, i.CommissionAmount, i.CommissionPosted,
-                i.CommissionPaidAt })
+                i.CommissionPaidAt, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var rows = new List<CommissionReportRow>();
@@ -106,7 +106,7 @@ public sealed partial class SalesService
             if (own.Count == 0) continue;
 
             rows.Add(new CommissionReportRow(rep.Id, rep.Code, rep.Name, rep.CommissionPct, own.Count,
-                RoundingPolicy.Money(own.Sum(i => i.Total - i.VatAmount)),
+                RoundingPolicy.Money(own.Sum(i => CurrencyService.ToBase(i.Total - i.VatAmount, i.FxRate))),
                 RoundingPolicy.Money(own.Sum(i => i.CommissionAmount)),
                 RoundingPolicy.Money(own.Where(i => i.CommissionPosted).Sum(i => i.CommissionAmount)),
                 RoundingPolicy.Money(own.Where(i => i.CommissionPaidAt is not null).Sum(i => i.CommissionAmount))));

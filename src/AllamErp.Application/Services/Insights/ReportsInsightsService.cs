@@ -149,9 +149,12 @@ public sealed partial class ReportsInsightsService
     {
         var rows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount })
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount, i.BaseTotal, i.FxRate })
             .ToListAsync(cancellationToken);
-        var profit = rows.Sum(r => (r.Subtotal + r.AdditionAmount) - r.CogsAmount);
+        // الإيراد بالعملة الأساسية: CogsAmount من WAC بالجنيه، فطرحه من إيراد بعملة
+        // الفاتورة كان بيطلّع ربح/خسارة مختلقة على أي فاتورة بعملة أجنبية.
+        var profit = rows.Sum(r => CurrencyService.BaseOf(r.BaseTotal, r.Subtotal + r.AdditionAmount, r.FxRate)
+                                   - r.CogsAmount);
         var missing = rows.Count(r => r.CogsAmount == 0m && r.Subtotal + r.AdditionAmount > 0m);
         return (RoundingPolicy.Money(profit), missing);
     }

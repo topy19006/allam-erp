@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -89,7 +90,7 @@ public sealed class CurrencyService
     }
 
     /// <summary>تحويل مبلغ بعملة أجنبية للعملة الأساسية بسعر المستند.</summary>
-    public static decimal ToBase(decimal amount, decimal fxRate) => RoundingPolicy.Money(amount * fxRate);
+    public static decimal ToBase(decimal amount, decimal fxRate) => MoneySums.ToBase(amount, fxRate);
 
     /// <summary>
     /// مبلغ المستند بالعملة الأساسية: <paramref name="baseAmount"/> المخزّن لو موجود،
@@ -97,7 +98,5 @@ public sealed class CurrencyService
     /// بيجمع <c>Total</c> بعملة المستند من غير الدالة دي بيخلط عملات بصمت.
     /// </summary>
     public static decimal BaseOf(decimal baseAmount, decimal documentAmount, decimal fxRate) =>
-        baseAmount > 0m
-            ? RoundingPolicy.Money(baseAmount)
-            : ToBase(documentAmount, fxRate <= 0m ? 1m : fxRate);
+        MoneySums.BaseOf(baseAmount, documentAmount, fxRate);
 }
