@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -218,8 +219,11 @@ public sealed class LeaveService
             }
             else if (attendance.Status == "absent")
             {
-                attendance.Status = "leave";
-                attendance.Note = marker;
+                // الغياب اللي بيتحوّل لإجازة بيتكتب على السطر إنه كان غياب، عشان إلغاء الطلب
+                // يرجّعه غياب زي ما كان. قبل كده الإلغاء كان بيمسح السطر خالص، فغياب مسجّل
+                // بيد الاعتماد كان يختفي والخصم يسقط من المسير من غير ما حد ياخد باله.
+                attendance.Status = AttendanceStatus.Leave;
+                attendance.Note = PreviousStatusMarker(marker, AttendanceStatus.Absent);
             }
         }
 
@@ -275,8 +279,26 @@ public sealed class LeaveService
                 .Where(a => a.EmployeeId == request.EmployeeId && a.WorkDate >= request.FromDate
                             && a.WorkDate <= request.ToDate && a.Status == "leave")
                 .ToListAsync(cancellationToken);
-            foreach (var row in rows.Where(r => r.Note is not null && markers.Contains(r.Note)))
-                _db.Attendance.Remove(row);
+            foreach (var row in rows)
+            {
+                if (row.Note is null) continue;
+
+                var note = row.Note;
+                var previous = PreviousStatusOf(ref note);
+                if (!markers.Contains(note)) continue;
+
+                // اليوم اللي كان مسجّل غياب قبل الإجازة بيرجع غياب — السطر بيتشال بس لو كان
+                // أصله «إجازة» من غير سجل قبله (وقتها مفيش حاجة ترجع).
+                if (previous is not null && AttendanceStatus.All.Contains(previous))
+                {
+                    row.Status = previous;
+                    row.Note = null;
+                }
+                else
+                {
+                    _db.Attendance.Remove(row);
+                }
+            }
         }
 
         request.Status = "cancelled";
@@ -515,4 +537,21 @@ public sealed class LeaveService
     }
 
     private static string LeaveMarker(string leaveType) => $"إجازة {LeaveTypes.Label(leaveType)}";
+
+    /// <summary>علامة الحالة اللي كانت على اليوم قبل الإجازة — بتتكتب في آخر ملاحظة سطر الحضور.</summary>
+    private const string PreviousStatusSeparator = " | كان: ";
+
+    private static string PreviousStatusMarker(string marker, string previousStatus) =>
+        marker + PreviousStatusSeparator + previousStatus;
+
+    /// <summary>بتشيل جزء «كان: …» من الملاحظة وترجّعه، وتسيب الملاحظة الأصلية في <paramref name="note"/>.</summary>
+    private static string? PreviousStatusOf(ref string note)
+    {
+        var separator = note.IndexOf(PreviousStatusSeparator, StringComparison.Ordinal);
+        if (separator < 0) return null;
+
+        var previous = note[(separator + PreviousStatusSeparator.Length)..].Trim();
+        note = note[..separator];
+        return previous;
+    }
 }

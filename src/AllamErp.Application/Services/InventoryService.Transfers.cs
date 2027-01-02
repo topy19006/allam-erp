@@ -109,7 +109,11 @@ public sealed partial class InventoryService
                 "المخزن المستلم مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل التحويل"));
 
         var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
-        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        // لو المستدعي فاتح ترانزاكشن (زي التحويل الداخلي بين الأقسام اللي بيرحّل قيد الربط بعده)
+        // بنمشي جواه: ساعتها فشل القيد بيترجّع معاه حركة المخزن، ومايفضلش مخزون اتحرك وقيد مالوش طرف.
+        var ownsTransaction = _db.CurrentTransaction is null;
+        await using var transaction = ownsTransaction ? await _db.BeginTransactionAsync(cancellationToken) : null;
 
         // أرصدة المخزنين وأسماء الأصناف باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
         var approveItemIds = transfer.Lines.Select(l => l.ItemId).Distinct().ToList();
@@ -139,7 +143,7 @@ public sealed partial class InventoryService
         {
             if (line.Qty <= 0m)
             {
-                await transaction.RollbackAsync(cancellationToken);
+                if (ownsTransaction) await transaction!.RollbackAsync(cancellationToken);
                 return Result.Failure<StockTransfer>(new Error("transfer.qty",
                     $"فيه سطر بكمية {line.Qty} — الكمية لازم تكون أكبر من صفر"));
             }
@@ -158,7 +162,7 @@ public sealed partial class InventoryService
                 if (available < line.Qty)
                 {
                     var name = approveNames.TryGetValue(line.ItemId, out var itemName) ? itemName : line.ItemId.ToString();
-                    await transaction.RollbackAsync(cancellationToken);
+                    if (ownsTransaction) await transaction!.RollbackAsync(cancellationToken);
                     return Result.Failure<StockTransfer>(new Error("transfer.stock",
                         $"الرصيد غير كافٍ للصنف {name}: المتاح {available} والمطلوب {line.Qty}"));
                 }
@@ -250,7 +254,7 @@ public sealed partial class InventoryService
         transfer.ApprovedAt = _clock.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction!.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("stock.transfer.approve", nameof(StockTransfer), transfer.Id.ToString(),
             newValueJson: $"value={RoundingPolicy.Money(transfer.Lines.Sum(l => l.Qty * l.UnitCost))}",

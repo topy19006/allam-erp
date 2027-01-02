@@ -70,17 +70,25 @@ public sealed class DepartmentTransferService
                 "المخزنين تابعين لنفس القسم — التحويل الداخلي لازم يكون بين قسمين مختلفين"));
 
         // ١) سند التحويل المخزني: بيخصم من المرسل ويزوّد في المستلم بعد الاعتماد.
+        // العملية كلها (السند + الاعتماد + سطر الأرباح + قيد الربط) في ترانزاكشن واحد: قبل كده
+        // فشل قيد الربط (حساب مش مربوط أو فترة مقفولة) كان بيسيب المخزون اتحرك وسطر التحويل مسجّل،
+        // ونداء الإلغاء بيرجع «مش مسودة» ونتيجته متتجاهلة — يعني تحويل بطرف واحد.
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
         var created = await _inventory.CreateTransferAsync(request.FromWarehouseId, request.ToWarehouseId,
             request.Date, request.Lines.Select(l => (l.ItemId, l.Qty)).ToList(),
             string.IsNullOrWhiteSpace(request.Reason) ? "تحويل داخلي بين قسمين" : request.Reason, cancellationToken);
         if (created.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
             return Result.Failure<DepartmentTransferResult>(created.Error);
+        }
 
         var approved = await _inventory.ApproveTransferAsync(created.Value.Id, cancellationToken);
         if (approved.IsFailure)
         {
-            // الاعتماد فشل (رصيد مش كافي مثلاً): بنشيل سند المسودة عشان مايفضلش قمامة في قايمة التحويلات.
-            await _inventory.CancelDraftTransferAsync(created.Value.Id, cancellationToken);
+            // الاعتماد فشل (رصيد مش كافي مثلاً): الترانزاكشن بيرجّع سند المسودة كمان.
+            await transaction.RollbackAsync(cancellationToken);
             return Result.Failure<DepartmentTransferResult>(approved.Error);
         }
 
@@ -119,10 +127,12 @@ public sealed class DepartmentTransferService
 
         if (link.IsFailure)
         {
-            // القيد فشل: بنرجّع تحويل المخزن والتحويل الداخلي عشان مايفضلش شغل بلا طرف تاني في الدفاتر.
-            await _inventory.CancelDraftTransferAsync(transfer.Id, cancellationToken);
+            // القيد فشل: الترانزاكشن بيرجّع حركة المخزن وسطر الأرباح مع بعض — مايفضلش طرف لوحده.
+            await transaction.RollbackAsync(cancellationToken);
             return Result.Failure<DepartmentTransferResult>(link.Error);
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("stock.departmentTransfer", nameof(StockTransfer), transfer.TransferNumber,
             newValueJson: $"{fromDepartment}->{toDepartment};value={value}", cancellationToken: cancellationToken);
