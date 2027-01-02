@@ -276,7 +276,18 @@ public sealed class ReportsAnalyticsService
             // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
             // فالهامش بيطلع ١٠٠٪ والربح = الإيراد. بنعلّم الصف «unrecorded» عشان الشاشة والتصدير
             // ينبّهوا بدل ما يعرضوا رقم نهائي مضلّل (نفس قاعدة التكلفة التقديرية في أوامر الأقسام).
-            var costBasis = revenue > 0m && cost == 0m ? "unrecorded" : "actual";
+            // الأساس من التعريف الواحد: صفر تكلفة = غير مسجّل، وأمر لسه شغال = تقديري.
+            // قبل كده الأمر المفتوح كان بيتعرض «فعلي» وهو لسه ما اتقفلش.
+            var figure = ProfitMath.Compute(revenue, cost, costRecorded: cost > 0m,
+                closed: string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase));
+            var costBasis = figure.Basis switch
+            {
+                ProfitBasis.Unrecorded => "unrecorded",
+                ProfitBasis.Estimated => "estimated",
+                _ => "actual"
+            };
+            // صف من غير إيراد ومن غير تكلفة مش بيع ومش أمر شغال: بيشوّش التقرير بصفر.
+            if (revenue == 0m && cost == 0m) continue;
 
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",

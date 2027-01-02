@@ -99,7 +99,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="ربحية كل أمر" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="ربح أوامر التشغيل" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="الإيراد − (خامات + عمالة + هالك) = الربح، وربح القطعة = الربح ÷ الكمية"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
