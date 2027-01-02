@@ -61,8 +61,10 @@ public static class PartyAging
         // (رصيد افتتاحي). الطرح المطلق كان بيخصم المستندات من نفسها: عميل رصيده المخزّن صفر
         // وعليه فاتورة ١٠٠٠ كان بيطلع صفر ويختفي صفه من التقرير.
         // استثناء واحد: مفيش مستندات خالص والرصيد سالب (دفعة مقدمة) — بيتعرض بالسالب.
+        // الرصيد المخزّن **السالب** (دفعة مقدمة/رصيد دائن) بيتطبق دايمًا — هو فلوس العميل،
+        // ومش مغطّى بمستند. الموجب بيزوّد الجزء غير المغطّى بس، عشان المستند يفضل هو الحقيقة.
         var uncovered = storedBalance - explained;
-        if (explained == 0m || uncovered > 0m) current += uncovered;
+        if (uncovered > 0m || storedBalance < 0m) current += uncovered;
 
         return new AgingBuckets(Round(current), Round(d30), Round(d60), Round(d90), Round(over));
     }

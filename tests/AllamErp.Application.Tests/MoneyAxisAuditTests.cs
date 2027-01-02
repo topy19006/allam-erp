@@ -545,6 +545,33 @@ public sealed class MoneyAxisAuditTests : IDisposable
         row.Buckets.Total.Should().Be(1000m);
     }
 
+    /// <summary>
+    /// رصيد سالب (−٥٠٠) **وعليه مستند مفتوح ٢٠٠**: الرصيد السالب فلوس العميل عندنا، فبيتطبق
+    /// دايمًا: «حالي» = ٢٠٠ − ٧٠٠ = **−٥٠٠** = الرصيد، والصف موجود. قبل كده كان بيتسقّط أو
+    /// المستند كان بيقلّله لـ٢٠٠ كأن العميل مدين.
+    /// </summary>
+    [Fact]
+    public async Task Aging_screen_applies_a_negative_stored_balance_even_with_open_documents()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "ADV1");
+        customer.Balance = -500m;
+        var invoice = EgpInvoice(customer.Id, "EGP-ADV-1", 200m, Today.AddDays(30));
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var result = await sales.AgingAsync("customer", Today);
+
+        result.Rows.Should().ContainSingle("العميل اللي دفع مقدمًا مايختفيش من التقرير");
+        var row = result.Rows.Single();
+        row.Buckets.Current.Should().Be(-500m, "٢٠٠ مستند − ٧٠٠ رصيد سالب غير مغطّى");
+        row.Buckets.Total.Should().Be(row.Balance, "مجموع الخانات = الرصيد");
+    }
+
     /// <summary>دفعة مقدمة (رصيد سالب) بتقع في «حالي» بالسالب — بتتعرض، مش بتختفي.</summary>
     [Fact]
     public async Task Aging_screen_shows_an_advance_payment_as_negative_current()
