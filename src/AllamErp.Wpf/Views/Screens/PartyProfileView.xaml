@@ -113,7 +113,7 @@
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="الطرف" Style="{StaticResource Caption}" />
                         <ComboBox KeyboardNavigation.TabIndex="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Parties}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedParty}" />
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedParty}" AutomationProperties.Name="الطرف" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="الرصيد" Style="{StaticResource Caption}" />
@@ -138,35 +138,35 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="التصنيف" Style="{StaticResource Caption}" />
                         <ComboBox KeyboardNavigation.TabIndex="1" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Categories}"
-                                  SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Label" />
+                                  SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Label" AutomationProperties.Name="التصنيف" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="حد الائتمان" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="2" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding CreditLimit, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                 Text="{Binding CreditLimit, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" AutomationProperties.Name="حد الائتمان" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="تنبيه عند %" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="3" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding CreditWarningPct, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                 Text="{Binding CreditWarningPct, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" AutomationProperties.Name="تنبيه عند %" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="شروط الدفع" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="4" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding PaymentTerms, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding PaymentTerms, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="شروط الدفع" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="جهة الشحن" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="5" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding DeliveryContactName, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DeliveryContactName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="جهة الشحن" />
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="تليفون الشحن" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="6" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DeliveryContactPhone, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DeliveryContactPhone, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="تليفون الشحن" />
                     </StackPanel>
                 </Grid>
                 <Grid Margin="0,8,0,0">
@@ -177,12 +177,12 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="عنوان التسليم" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="7" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding DeliveryAddress, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DeliveryAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عنوان التسليم" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="ملاحظاتك عليه" Style="{StaticResource Caption}" />
                         <TextBox KeyboardNavigation.TabIndex="8" Height="{StaticResource ControlHeight}"
-                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="ملاحظاتك عليه" />
                     </StackPanel>
                 </Grid>
                 <!-- الأعمار والمتابعة: كانت في عمود ضيق والخط صغير فالسينية بقت مش مقروءة -->
@@ -295,7 +295,7 @@
                                  AutomationProperties.Name="تليفون جهة الاتصال"
                                  Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" />
                         <CheckBox KeyboardNavigation.TabIndex="12" Grid.Column="3" Content="أساسي" IsChecked="{Binding ContactIsPrimary}"
-                                  VerticalAlignment="Center" Margin="0,0,12,0" />
+                                  VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="عنوان أساسي" />
                         <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding AddContactCommand}" AutomationProperties.Name="إضافة جهة اتصال" />
                     </Grid>
