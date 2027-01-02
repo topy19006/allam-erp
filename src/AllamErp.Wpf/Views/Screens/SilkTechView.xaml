@@ -119,9 +119,9 @@
                                  Text="{Binding EditReason, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                        <TextBlock Text="اسم المعتمد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" AutomationProperties.Name="اسم المعتمد"
-                                 Text="{Binding EditApprover, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="الاعتماد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBlock Text="بيتسجل باسم المستخدم اللي داخل — التعديل محتاج صلاحية مدير."
+                                   Style="{StaticResource CardDescription}" TextWrapping="Wrap" Width="180" />
                     </StackPanel>
                     <Button Grid.Column="5" Content="حفظ التعديل" Style="{StaticResource SecondaryButton}" Height="34"
                             VerticalAlignment="Bottom" Command="{Binding SaveEditCommand}"
