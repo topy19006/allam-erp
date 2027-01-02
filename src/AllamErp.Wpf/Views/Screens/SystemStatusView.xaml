@@ -170,6 +170,31 @@
                     </StackPanel>
                     <TextBlock Text="{Binding IntegrityMessage}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
                                TextWrapping="Wrap" />
+
+                    <!-- فحص شامل لتكامل البيانات: كان في أداة سطر أوامر بس، فمكانش بيتشاف من هنا -->
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="فحص شامل للبيانات" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding RunFullAuditCommand}"
+                                AutomationProperties.Name="فحص شامل لتكامل البيانات" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding IntegrityAuditSummary}" Style="{StaticResource CardDescription}"
+                               Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding IntegrityAuditSummary, Converter={StaticResource EmptyToCollapsed}}" />
+                    <ItemsControl ItemsSource="{Binding IntegrityFindings}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,8,0,0">
+                                    <TextBlock Text="{Binding TitleLine}" Style="{StaticResource CardDescription}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding What}" Style="{StaticResource Caption}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding SamplesText}" Style="{StaticResource Caption}"
+                                               TextWrapping="Wrap"
+                                               Visibility="{Binding SamplesText, Converter={StaticResource EmptyToCollapsed}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
         </StackPanel>
