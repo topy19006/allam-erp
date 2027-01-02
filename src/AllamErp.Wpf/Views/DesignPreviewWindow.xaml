@@ -4,10 +4,14 @@
         xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
         Title="معاينة الرسمة"
         WindowStartupLocation="CenterOwner"
+        FocusManager.FocusedElement="{Binding ElementName=DialogRoot}"
         Width="1000" Height="720"
         FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         Background="{DynamicResource BackgroundBrush}">
-    <Grid controls:TangibleReveal.Stagger="True" Margin="16">
+    <!-- التركيز على الحاوية مش على «−»: أول زر في النافذة بيصغّر الرسمة، فEnter بعد
+         الفتح كان بيصغّرها لحد الآخر. -->
+    <Grid x:Name="DialogRoot" Focusable="True" IsTabStop="False" FocusVisualStyle="{x:Null}"
+          controls:TangibleReveal.Stagger="True" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
