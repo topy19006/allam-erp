@@ -477,9 +477,8 @@
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                      Text="{Binding DialogDifference, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="اسم المعتمد (لو فيه خصم أو فرق)" Style="{StaticResource CardDescription}" />
-                            <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
-                                     Text="{Binding DialogApprover, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="خصم أو فرق في التسوية محتاج صلاحية مدير — الاعتماد بيتسجل باسم المستخدم اللي داخل."
+                                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,4,0,8" />
                             <TextBlock Text="سبب التسوية" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
                                      Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />

@@ -170,6 +170,35 @@ public sealed partial class SalesService
         return Result.Success(quote);
     }
 
+    /// <summary>
+    /// سطور سعرها الصافي أقل من تكلفة الصنف. بترجع وصف مختصر لكل سطر (لرسالة الرفض والسجل)،
+    /// وبتتخطى الأصناف اللي تكلفتها مش معروفة (صفر) عشان ماتبقاش كل فاتورة مرفوضة.
+    /// </summary>
+    private async Task<List<string>> BelowCostLinesAsync(IReadOnlyList<SalesLineRequest> lines,
+        CancellationToken cancellationToken)
+    {
+        var itemIds = lines.Where(l => l.ItemId is > 0).Select(l => l.ItemId!.Value).Distinct().ToList();
+        if (itemIds.Count == 0) return new List<string>();
+
+        var items = await _db.Items.AsNoTracking()
+            .Where(i => itemIds.Contains(i.Id) && !i.IsDeleted)
+            .Select(i => new { i.Id, i.Name, i.AvgCost })
+            .ToListAsync(cancellationToken);
+
+        var below = new List<string>();
+        foreach (var line in lines.Where(l => l.ItemId is > 0))
+        {
+            var item = items.FirstOrDefault(i => i.Id == line.ItemId);
+            if (item is null || item.AvgCost <= 0m) continue;
+
+            var net = RoundingPolicy.Money(line.UnitPrice - line.Discount);
+            if (net > 0m && net < RoundingPolicy.Money(item.AvgCost))
+                below.Add($"{item.Name} {net.ToString("N2", CultureInfo.InvariantCulture)} مقابل تكلفة {RoundingPolicy.Money(item.AvgCost).ToString("N2", CultureInfo.InvariantCulture)}");
+        }
+
+        return below;
+    }
+
     /// <summary>Issues an invoice. When a quote is the source, its stored prices, discount and tax are used as-is.</summary>
     public async Task<Result<Invoice>> CreateInvoiceAsync(InvoiceRequest request, CancellationToken cancellationToken = default)
     {
@@ -250,6 +279,14 @@ public sealed partial class SalesService
         var baseAddition = CurrencyService.ToBase(totals.AdditionAmount, fxRate);
         var baseVat = CurrencyService.ToBase(totals.VatAmount, fxRate);
 
+        // بيع تحت التكلفة: مش سلسلة موافقات — صلاحية صريحة تمنع، والسجل يوثّق.
+        // الورشة اللي ليها مستخدم واحد (مدير) بتبيع عادي؛ أي حد تاني لازم يعدّل السعر أو المدير يعملها.
+        var belowCostLines = await BelowCostLinesAsync(lines, cancellationToken);
+        if (belowCostLines.Count > 0 && !IsApprover())
+            return Result.Failure<Invoice>(new Error("sales.belowCost",
+                $"السعر أقل من التكلفة في {belowCostLines.Count} سطر ({string.Join("، ", belowCostLines.Take(3))}) — " +
+                "التجاوز محتاج صلاحية مدير (تعديل الإعدادات)، أو عدّل السعر"));
+
         // وقف العميل والتأخير بعد أيام السماح: ممنوع بيع جديد إلا بموافقة تجاوز مسجّلة.
         var holdGate = await CreditHoldGateAsync(request.CustomerId, request.CreditHoldApprovalId, cancellationToken);
         if (holdGate.IsFailure) return Result.Failure<Invoice>(holdGate.Error);
@@ -287,18 +324,27 @@ public sealed partial class SalesService
                     $"الفاتورة تعدّي حد الائتمان: الحد {(customer.CreditLimit).ToString("N2", CultureInfo.InvariantCulture)} والرصيد {(customer.Balance).ToString("N2", CultureInfo.InvariantCulture)} " +
                     $"وإجمالي الفاتورة {(baseTotal).ToString("N2", CultureInfo.InvariantCulture)} — محتاج موافقة مدير مسجّلة"));
 
+            // الاعتماد مربوط **بالعميل** مش بأي فاتورة: اعتماد عميل مايعدّيش على عميل تاني.
             var creditApproval = await _db.ApprovalRecords.AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value
-                    && a.Kind == "credit_limit" && a.EntityType == nameof(Invoice), cancellationToken);
+                    && a.Kind == "credit_limit" && a.EntityType == nameof(Customer)
+                    && a.EntityId == customer.Id, cancellationToken);
             if (creditApproval is null)
                 return Result.Failure<Invoice>(new Error("sales.creditApproval",
-                    "موافقة حد الائتمان غير صالحة — لازم تكون موافقة تجاوز حد ائتمان مسجّلة على فاتورة"));
+                    $"موافقة حد الائتمان غير صالحة لهذا العميل — لازم تكون موافقة تجاوز حد ائتمان مسجّلة على {customer.Name}"));
 
             // الموافقة بتتستهلك مرة واحدة: نفس رقم الموافقة مايغطّيش فاتورة تانية.
             if (await _db.Invoices.AsNoTracking()
                     .AnyAsync(i => i.CreditLimitApprovalId == creditApproval.Id, cancellationToken))
                 return Result.Failure<Invoice>(new Error("sales.creditApprovalUsed",
                     "رقم الموافقة ده مستخدم في فاتورة تانية — اطلب موافقة جديدة على الفاتورة دي"));
+
+            // والمبلغ كمان: اعتماد بحد ائتمان ١٠٠٠ مايغطيش فاتورة ٥٠٠٠٠.
+            if (creditApproval.Amount is { } creditCap
+                && RoundingPolicy.Money(baseTotal) > RoundingPolicy.Money(creditCap))
+                return Result.Failure<Invoice>(new Error("sales.creditApprovalAmount",
+                    $"الاعتماد ده لحد ائتمان {(RoundingPolicy.Money(creditCap)).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    $"والفاتورة {(RoundingPolicy.Money(baseTotal)).ToString("N2", CultureInfo.InvariantCulture)} — محتاج اعتماد بالمبلغ الأكبر"));
         }
 
         // الخصم فوق حد الدور: لازم موافقة مدير مسجّلة.
@@ -496,6 +542,11 @@ public sealed partial class SalesService
 
         await _audit.WriteAsync("invoice.issue", nameof(Invoice), invoice.Id.ToString(),
             newValueJson: $"total={totals.Total};quote={sourceQuote?.Id}", cancellationToken: cancellationToken);
+
+        // بيع تحت التكلفة بيعدي بصلاحية مدير — والسطر ده هو التوثيق اللي يخلي حد يشوفه بعدين.
+        if (belowCostLines.Count > 0)
+            await _audit.WriteAsync("sales.belowCost", nameof(Invoice), invoice.Id.ToString(),
+                newValueJson: string.Join(" | ", belowCostLines), cancellationToken: cancellationToken);
 
         return Result.Success(invoice);
     }

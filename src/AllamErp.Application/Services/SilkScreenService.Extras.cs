@@ -529,6 +529,15 @@ public sealed partial class SilkScreenService
         return rows.OrderByDescending(r => r.Times).ThenByDescending(r => r.Cost).ToList();
     }
 
+    /// <summary>
+    /// المدير = صاحب صلاحية تعديل الإعدادات (نفس تعريف باقي البوابات). الاعتماد على أمر طباعة
+    /// صلاحية مش اسم بيتكتب في خانة — والسجل بيتكتب بعده كتوثيق للي حصل.
+    /// </summary>
+    private bool IsApprover() =>
+        _currentUser.UserId is null
+            ? !_currentUser.HasSignedOut
+            : _currentUser.HasPermission(Modules.Settings, PermissionAction.Edit);
+
     // ===== ٧: التسوية والإغلاق =====
 
     /// <summary>
@@ -541,6 +550,11 @@ public sealed partial class SilkScreenService
     {
         if (!_currentUser.HasPermission(Modules.Printing, PermissionAction.Edit))
             return Result.Failure<SilkSettlementResult>(new Error("silk.permission", "لا تملك صلاحية تسوية أمر"));
+
+        // الخصم أو الفرق على الأمر: صلاحية مدير، مش اسم في خانة. الاسم بيتسجل من الجلسة.
+        if ((discount > 0m || difference > 0m) && !IsApprover())
+            return Result.Failure<SilkSettlementResult>(new Error("silk.discountApproval",
+                "خصم أو فرق في التسوية محتاج صلاحية مدير (تعديل الإعدادات) — اطلب من المدير يعمل التسوية أو يعدّل المبلغ"));
 
         if (collected < 0m || discount < 0m || difference < 0m)
             return Result.Failure<SilkSettlementResult>(new Error("silk.settleValue", "القيم لا تكون سالبة"));
@@ -560,10 +574,6 @@ public sealed partial class SilkScreenService
             return Result.Failure<SilkSettlementResult>(new Error("silk.settleTotal",
                 $"المبلغ مش مطابق: المستحق {Money(due)} والمحصّل + الخصم + الفرق = {Money(covered)}"));
 
-        if (discount > 0m && string.IsNullOrWhiteSpace(approvedByName))
-            return Result.Failure<SilkSettlementResult>(new Error("silk.discountApproval",
-                "الخصم محتاج موافقة مدير مسجّلة — اكتب اسم المعتمد"));
-
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         int? approvalId = null;
@@ -580,7 +590,8 @@ public sealed partial class SilkScreenService
                 Reason = reason ?? notes,
                 RequestedByUserId = _currentUser.UserId,
                 RequestedByName = _currentUser.FullName ?? _currentUser.UserName,
-                ApprovedByName = string.IsNullOrWhiteSpace(approvedByName) ? "—" : approvedByName.Trim(),
+                ApprovedByName = _currentUser.FullName ?? _currentUser.UserName ?? (approvedByName ?? "—").Trim(),
+                ApprovedByUserId = _currentUser.UserId,
                 ApprovedAt = _clock.UtcNow
             };
             _db.ApprovalRecords.Add(approval);
@@ -655,8 +666,10 @@ public sealed partial class SilkScreenService
     {
         if (string.IsNullOrWhiteSpace(reason))
             return Result.Failure<PrintingJob>(new Error("silk.reason", "سبب التعديل مطلوب"));
-        if (string.IsNullOrWhiteSpace(approvedByName))
-            return Result.Failure<PrintingJob>(new Error("silk.approval", "اسم المعتمد مطلوب"));
+        // تعديل أمر بعد الحفظ: صلاحية مدير، مش اسم في خانة.
+        if (!IsApprover())
+            return Result.Failure<PrintingJob>(new Error("silk.approval",
+                "تعديل أمر بعد الحفظ محتاج صلاحية مدير (تعديل الإعدادات) — اطلب من المدير يعدّل"));
 
         var job = await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted,
             cancellationToken);
@@ -675,7 +688,8 @@ public sealed partial class SilkScreenService
             Reason = reason,
             RequestedByUserId = _currentUser.UserId,
             RequestedByName = _currentUser.FullName ?? _currentUser.UserName,
-            ApprovedByName = approvedByName.Trim(),
+            ApprovedByName = _currentUser.FullName ?? _currentUser.UserName ?? (approvedByName ?? string.Empty).Trim(),
+            ApprovedByUserId = _currentUser.UserId,
             ApprovedAt = _clock.UtcNow
         };
         _db.ApprovalRecords.Add(approval);
