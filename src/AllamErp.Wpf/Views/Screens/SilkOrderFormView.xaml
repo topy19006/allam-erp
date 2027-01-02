@@ -97,6 +97,9 @@
                                 Command="{Binding SaveOrderCommand}" AutomationProperties.Name="حفظ الأمر" />
                         <Button Content="تحديث الورقة" Style="{StaticResource SecondaryButton}" Margin="{StaticResource CardGap}"
                                 Command="{Binding RecalculateSheetCommand}" AutomationProperties.Name="تحديث ورقة التكلفة" />
+                        <Button Content="أنشئ فاتورة" Style="{StaticResource SecondaryButton}" Margin="{StaticResource CardGap}"
+                                Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding IssueInvoiceCommand}" AutomationProperties.Name="أنشئ فاتورة من أمر السِلك" />
                         <Button Content="رجوع" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
                     </StackPanel>
