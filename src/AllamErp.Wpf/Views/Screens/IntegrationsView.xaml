@@ -336,11 +336,12 @@
                                      Text="{Binding NewKeyName}" AutomationProperties.Name="اسم المفتاح" />
                             <ComboBox Width="120" Height="{StaticResource ControlHeight}" Margin="{StaticResource GapInline}"
                                       Style="{StaticResource AppComboBox}"
-                                      ItemsSource="{Binding Scopes}" SelectedItem="{Binding NewKeyScope}"
+                                      ItemsSource="{Binding Scopes}" SelectedValuePath="Key"
+                                      SelectedValue="{Binding NewKeyScope}" TextSearch.TextPath="Label"
                                       AutomationProperties.Name="صلاحية المفتاح">
     <ComboBox.ItemTemplate>
         <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+            <TextBlock Text="{Binding Label}" />
         </DataTemplate>
     </ComboBox.ItemTemplate>
 </ComboBox>
