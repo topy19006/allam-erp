@@ -283,7 +283,7 @@ public static class OldSampleFactory
                     Money(net), vatRateInt, Money(lineVat), Money(net + lineVat), "manual", Iso(issued));
             }
 
-            var total = RoundingPolicy(subtotal + vat);
+            var total = Money2(subtotal + vat);
             var paidState = random.Next(100);
             var paid = paidState switch
             {
@@ -313,7 +313,7 @@ public static class OldSampleFactory
                 collectedCash += paid;
             }
 
-            var outstanding = RoundingPolicy(total - paid);
+            var outstanding = Money2(total - paid);
             invoicedReceivable += outstanding;
             receivableByCustomer[customer.Id] = receivableByCustomer.GetValueOrDefault(customer.Id) + outstanding;
         }
@@ -327,7 +327,7 @@ public static class OldSampleFactory
         {
             foreach (var customer in customers)
             {
-                var derived = RoundingPolicy(receivableByCustomer.GetValueOrDefault(customer.Id));
+                var derived = Money2(receivableByCustomer.GetValueOrDefault(customer.Id));
                 using var update = connection.CreateCommand();
                 update.CommandText = "UPDATE parties SET balance_int=$b WHERE id=$id";
                 update.Parameters.AddWithValue("$b", Money(derived));
@@ -381,7 +381,9 @@ public static class OldSampleFactory
         return path;
     }
 
-    private static decimal RoundingPolicy(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    /// <summary>قرش كامل — نفس RoundingPolicy.Round(value, 2) اللي البرنامج بيستخدمه.
+    /// الاسم القديم كان RoundingPolicy وده كان بيغطي على اسم النوع نفسه.</summary>
+    private static decimal Money2(decimal value) => AllamErp.Domain.Common.RoundingPolicy.Round(value, 2);
 
     private static long Money(decimal value) => (long)Math.Round(value * 10000m, MidpointRounding.AwayFromZero);
     private static long Qty(decimal value) => (long)Math.Round(value * 1000m, MidpointRounding.AwayFromZero);
