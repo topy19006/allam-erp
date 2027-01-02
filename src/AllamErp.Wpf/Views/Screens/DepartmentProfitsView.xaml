@@ -116,13 +116,13 @@
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                     <TextBox Width="180" Height="{StaticResource ControlHeight}"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
-                             Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
+                             Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="من (يوم/شهر/سنة)" />
                 </StackPanel>
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                     <TextBox Width="180" Height="{StaticResource ControlHeight}"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
-                             Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
+                             Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="إلى (يوم/شهر/سنة)" />
                 </StackPanel>
                 <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Command="{Binding RefreshCommand}"
                         VerticalAlignment="Bottom" />
@@ -394,13 +394,13 @@
                             <TextBlock Text="من (سلّم)" Style="{StaticResource CardDescription}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
-                                      SelectedItem="{Binding TransferFrom}" />
+                                      SelectedItem="{Binding TransferFrom}" AutomationProperties.Name="من (سلّم)" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="إلى (استلم)" Style="{StaticResource CardDescription}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
-                                      SelectedItem="{Binding TransferTo}" />
+                                      SelectedItem="{Binding TransferTo}" AutomationProperties.Name="إلى (استلم)" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,8">
@@ -411,12 +411,12 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True" AutomationProperties.Name="القيمة" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="السبب" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="السبب" />
                         </StackPanel>
                     </Grid>
                     <Button Content="تسجيل التحويل" Style="{StaticResource PrimaryButton}"
