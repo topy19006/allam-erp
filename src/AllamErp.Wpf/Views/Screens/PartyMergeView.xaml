@@ -44,12 +44,12 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="الطرف الأصلي (اللي هيفضل)" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Parties}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding PrimaryParty}" />
+                                  DisplayMemberPath="Label" SelectedItem="{Binding PrimaryParty}" AutomationProperties.Name="الطرف الأصلي (اللي هيفضل)" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="الطرف المكرر (هيتقفل)" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Parties}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding DuplicateParty}" />
+                                  DisplayMemberPath="Label" SelectedItem="{Binding DuplicateParty}" AutomationProperties.Name="الطرف المكرر (هيتقفل)" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="سبب الدمج" Style="{StaticResource Caption}" Margin="0,0,0,4" />
