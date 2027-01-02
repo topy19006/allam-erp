@@ -114,7 +114,7 @@ public static class OverlayDialog
         foreach (var element in Descendants(panel))
         {
             if (element is not FrameworkElement field || !field.IsVisible || !field.IsEnabled) continue;
-            if (!field.Focusable || !field.IsTabStop) continue;
+            if (!field.Focusable || !KeyboardNavigation.GetIsTabStop(field)) continue;
 
             if (IsInput(field))
             {
