@@ -57,6 +57,15 @@ public static class FriendlyErrors
                 reference, technical);
         }
 
+        // الجلسة اتقفلت أو الشاشة مقفولة: دي مش حاجة غير متوقعة، ولازم المستخدم يشوف
+        // «ادخل تاني / فك القفل» بدل «حصل خطأ» — وإلا يفتكر البرنامج باظ.
+        if (exception is AllamErp.Application.Security.SessionBlockedException session)
+        {
+            return new FriendlyError(session.Message,
+                "فك القفل أو ادخل تاني، وبعدها اضغط حفظ تاني — اللي في الشاشة لسه مكانه",
+                reference, technical) { IsBusinessRule = true };
+        }
+
         // الترخيص مش ساري: رسالة البوابة نفسها عربية وجاهزة، ومحتاجة خطوة واحدة واضحة.
         if (exception is AllamErp.Application.Abstractions.LicenseWriteBlockedException blocked)
         {

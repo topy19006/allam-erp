@@ -7,6 +7,12 @@ public interface ICurrentUser
     string? FullName { get; }
     string? RoleName { get; }
     bool CanViewCost { get; }
+
+    /// <summary>
+    /// المستخدم خرج من الجلسة (مش «لسه مادخلش»). الفرق ده هو اللي بيمنع إن أي كتابة بعد
+    /// الخروج تعدي على أنها «سياق نظام»: مفيش جلسة مش معناها مسموح.
+    /// </summary>
+    bool HasSignedOut => false;
     bool HasPermission(string moduleKey, AllamErp.Shared.PermissionAction action);
     void SignIn(SessionUser user);
     void SignOut();

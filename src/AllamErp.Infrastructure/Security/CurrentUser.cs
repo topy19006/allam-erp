@@ -8,11 +8,16 @@ public sealed class CurrentUser : ICurrentUser, ISessionPermissionSink
 {
     private SessionUser? _session;
 
+    /// <summary>الجلسة اتقفلت بخروج صريح — مش أول تشغيل. بيقرأها حاجز الصلاحيات.</summary>
+    private volatile bool _signedOut;
+
     public int? UserId => _session?.UserId;
     public string? UserName => _session?.UserName;
     public string? FullName => _session?.FullName;
     public string? RoleName => _session?.RoleName;
     public bool CanViewCost => _session?.CanViewCost ?? false;
+
+    public bool HasSignedOut => _signedOut;
 
     /// <summary>تحديث الصلاحيات من غير ما الجلسة تتقفل (بيتنادى من الحاجز قبل الحفظ).</summary>
     public void ApplyPermissions(IReadOnlyDictionary<string, ModulePermission> permissions)
@@ -47,6 +52,15 @@ public sealed class CurrentUser : ICurrentUser, ISessionPermissionSink
         };
     }
 
-    public void SignIn(SessionUser user) => _session = user;
-    public void SignOut() => _session = null;
+    public void SignIn(SessionUser user)
+    {
+        _session = user;
+        _signedOut = false;
+    }
+
+    public void SignOut()
+    {
+        _session = null;
+        _signedOut = true;
+    }
 }

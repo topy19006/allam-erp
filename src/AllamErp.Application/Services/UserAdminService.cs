@@ -80,7 +80,9 @@ public sealed class UserAdminService
 
     /// <summary>إدارة المستخدمين محتاجة صلاحية على الإعدادات — مش أي حد يقدر يضيف أو يعطّل حساب.</summary>
     private Result Guard(PermissionAction action) =>
-        _currentUser.UserId is null
+        _currentUser.HasSignedOut
+            ? Result.Failure(new Error("session.ended", "الجلسة اتقفلت — سجّل الدخول من جديد"))
+            : _currentUser.UserId is null
             ? Result.Success()
             : _currentUser.HasPermission(Modules.Settings, action)
                 ? Result.Success()
@@ -163,6 +165,11 @@ public sealed class UserAdminService
     public async Task<Result<string>> ResetPasswordAsync(int userId, string operatorPassword,
         CancellationToken cancellationToken = default)
     {
+        // تصفير كلمة سر حد تاني صلاحية إعدادات — من غير الفحص ده أي مستخدم كان يقدر
+        // ياخد حساب المدير بكلمة سر مؤقتة يعرفها هو.
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return Result.Failure<string>(guard.Error);
+
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure<string>(new Error("user.missing", "المستخدم غير موجود"));
 
@@ -261,6 +268,8 @@ public sealed class UserAdminService
 
     public async Task<Result> ClearPinAsync(int userId, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure(new Error("user.missing", "المستخدم غير موجود"));
         user.PinHash = null;
@@ -284,6 +293,22 @@ public sealed class UserAdminService
         if (user is null || !user.IsActive || string.IsNullOrWhiteSpace(user.PinHash)
             || !_hasher.Verify(pin, user.PinHash))
         {
+            // الـPIN ٤ أرقام: من غير عدّاد وقفل، أي حد واقف على الجهاز يجرّب لحد ما يخش.
+            // نفس سقف الدخول بكلمة السر: ٥ محاولات وبعدها قفل مؤقت.
+            if (user is not null && user.IsActive)
+            {
+                user.FailedAttempts++;
+                if (user.FailedAttempts >= AuthService.MaxFailedAttempts)
+                {
+                    var lockMinutes = Math.Max(1, (int)await _settings.GetDecimalAsync(
+                        AdminSettingKeys.LockoutMinutes, 15m, cancellationToken));
+                    user.LockedUntil = _clock.UtcNow.AddMinutes(lockMinutes);
+                    user.FailedAttempts = 0;
+                }
+
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
             await LogAttemptAsync(userName, false, "pin", "PIN غلط أو حساب غير مفعّل", cancellationToken);
             return Result.Failure<SessionUser>(new Error("pin.invalid", "الـPIN غير صحيح"));
         }
@@ -291,6 +316,8 @@ public sealed class UserAdminService
         if (user.LockedUntil.HasValue && user.LockedUntil.Value > _clock.UtcNow)
             return Result.Failure<SessionUser>(new Error("pin.locked", "الحساب مقفل مؤقتًا"));
 
+        user.FailedAttempts = 0;
+        user.LockedUntil = null;
         await LogAttemptAsync(userName, true, "pin", null, cancellationToken);
 
         var permissions = WorkshopModules.ToDictionary(module => module,

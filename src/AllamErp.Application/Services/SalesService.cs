@@ -287,10 +287,18 @@ public sealed partial class SalesService
                     $"الفاتورة تعدّي حد الائتمان: الحد {(customer.CreditLimit).ToString("N2", CultureInfo.InvariantCulture)} والرصيد {(customer.Balance).ToString("N2", CultureInfo.InvariantCulture)} " +
                     $"وإجمالي الفاتورة {(baseTotal).ToString("N2", CultureInfo.InvariantCulture)} — محتاج موافقة مدير مسجّلة"));
 
-            var creditApproval = await _db.ApprovalRecords
-                .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value, cancellationToken);
+            var creditApproval = await _db.ApprovalRecords.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value
+                    && a.Kind == "credit_limit" && a.EntityType == nameof(Invoice), cancellationToken);
             if (creditApproval is null)
-                return Result.Failure<Invoice>(new Error("sales.creditApproval", "موافقة حد الائتمان غير موجودة"));
+                return Result.Failure<Invoice>(new Error("sales.creditApproval",
+                    "موافقة حد الائتمان غير صالحة — لازم تكون موافقة تجاوز حد ائتمان مسجّلة على فاتورة"));
+
+            // الموافقة بتتستهلك مرة واحدة: نفس رقم الموافقة مايغطّيش فاتورة تانية.
+            if (await _db.Invoices.AsNoTracking()
+                    .AnyAsync(i => i.CreditLimitApprovalId == creditApproval.Id, cancellationToken))
+                return Result.Failure<Invoice>(new Error("sales.creditApprovalUsed",
+                    "رقم الموافقة ده مستخدم في فاتورة تانية — اطلب موافقة جديدة على الفاتورة دي"));
         }
 
         // الخصم فوق حد الدور: لازم موافقة مدير مسجّلة.
@@ -308,10 +316,27 @@ public sealed partial class SalesService
                     $"الخصم {(discountPct).ToString("N2", CultureInfo.InvariantCulture)}% أكبر من حد دور {discountLimit.RoleName} ({(discountLimit.MaxPct).ToString("N2", CultureInfo.InvariantCulture)}%) — " +
                     "محتاج موافقة مدير مسجّلة"));
 
-            var discountApproval = await _db.ApprovalRecords
-                .FirstOrDefaultAsync(a => a.Id == request.DiscountApprovalId.Value, cancellationToken);
+            var discountApproval = await _db.ApprovalRecords.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == request.DiscountApprovalId.Value
+                    && a.Kind == "discount" && a.EntityType == nameof(Invoice), cancellationToken);
             if (discountApproval is null)
-                return Result.Failure<Invoice>(new Error("sales.discountApproval", "موافقة الخصم غير موجودة"));
+                return Result.Failure<Invoice>(new Error("sales.discountApproval",
+                    "موافقة الخصم غير صالحة — لازم تكون موافقة خصم مسجّلة على فاتورة"));
+
+            // الموافقة بتتستهلك مرة واحدة: نفس رقم الموافقة مايغطّيش فاتورة تانية.
+            if (await _db.Invoices.AsNoTracking()
+                    .AnyAsync(i => i.DiscountApprovalId == discountApproval.Id, cancellationToken))
+                return Result.Failure<Invoice>(new Error("sales.discountApprovalUsed",
+                    "رقم موافقة الخصم ده مستخدم في فاتورة تانية — اطلب موافقة جديدة"));
+
+            // الاعتماد اللي فيه مبلغ بيغطي خصم لحد المبلغ ده بس: رقم مكتوب ومش بيتحقق
+            // كان معناه إن اعتماد ١٠٠ يغطي خصم ٥٠٠٠. من غير مبلغ، الاعتماد بيغطي النوع كله زي الأول.
+            if (discountApproval.Amount is { } cap
+                && RoundingPolicy.Money(totals.InvoiceDiscountAmount) > RoundingPolicy.Money(cap))
+                return Result.Failure<Invoice>(new Error("sales.discountApprovalAmount",
+                    $"الاعتماد ده لخصم {(RoundingPolicy.Money(cap)).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    $"والخصم على الفاتورة {(RoundingPolicy.Money(totals.InvoiceDiscountAmount)).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    "— محتاج اعتماد بالمبلغ الأكبر"));
         }
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);

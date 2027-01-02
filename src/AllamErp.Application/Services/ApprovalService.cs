@@ -28,18 +28,25 @@ public sealed class ApprovalService
         _clock = clock;
     }
 
-    /// <summary>المدير هو صاحب دور Admin — هو الوحيد اللي بيعتمد.</summary>
+    /// <summary>
+    /// المدير هو صاحب دور فيه صلاحية تعديل الإعدادات — مش اسم دور مكتوب «Admin».
+    /// الاسم كان بيخلي أي دور مدير مسمّى غير كده مش قادر يعتمد أي طلب، وأي دور اسمه Admin
+    /// (ولو من غير صلاحيات) يعتمد كل حاجة.
+    /// </summary>
     public async Task<bool> IsApproverAsync(CancellationToken cancellationToken = default)
     {
-        if (_currentUser.UserId is not { } userId) return true;
+        // مفيش جلسة ومفيش خروج = سياق نظام (اختبارات/تهيئة). بعد الخروج الرفض.
+        if (_currentUser.UserId is not { } userId) return !_currentUser.HasSignedOut;
 
-        var roleName = await (
-            from user in _db.Users
-            join role in _db.Roles on user.RoleId equals role.Id
-            where user.Id == userId
-            select role.Name).FirstOrDefaultAsync(cancellationToken);
+        var roleId = await _db.Users.AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => (int?)u.RoleId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (roleId is null) return false;
 
-        return string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase);
+        return await _db.RolePermissions.AsNoTracking()
+            .AnyAsync(p => p.RoleId == roleId.Value && p.ModuleKey == Modules.Settings && p.CanEdit,
+                cancellationToken);
     }
 
     /// <summary>

@@ -124,6 +124,17 @@ public enum WriteKind
 public sealed record PendingWrite(Type EntityType, WriteKind Kind, IReadOnlyList<string> ChangedProperties,
     int? EntityId);
 
+/// <summary>
+/// كتابة مرفوضة لأن الجلسة اتقفلت أو الشاشة مقفولة — مش صلاحية ناقصة.
+/// «مفيش جلسة» بعد خروج صريح مش سياق نظام، فالحفظ بيترفض بدل ما يعدي بلا فحص.
+/// </summary>
+public sealed class SessionBlockedException : Exception
+{
+    public SessionBlockedException(string message) : base(message)
+    {
+    }
+}
+
 /// <summary>حفظ اتمنع بسبب الصلاحية — الرسالة جاهزة للعرض للمستخدم.</summary>
 public sealed class PermissionDeniedException : Exception
 {
@@ -163,15 +174,18 @@ public sealed class PermissionEnforcer : IPermissionEnforcer
     private readonly ICurrentUser _currentUser;
     private readonly IServiceScopeFactory? _scopes;
     private readonly IClock? _clock;
+    private readonly ScreenLockState? _lockState;
 
     /// <summary>
     /// الـscope factory اختياري: من غيره (اختبارات) الحاجز بيستخدم صلاحيات الجلسة زي الأول.
     /// </summary>
-    public PermissionEnforcer(ICurrentUser currentUser, IServiceScopeFactory? scopes = null, IClock? clock = null)
+    public PermissionEnforcer(ICurrentUser currentUser, IServiceScopeFactory? scopes = null, IClock? clock = null,
+        ScreenLockState? lockState = null)
     {
         _currentUser = currentUser;
         _scopes = scopes;
         _clock = clock;
+        _lockState = lockState;
     }
 
     /// <summary>بيلغي كاش الصلاحيات لمستخدم معيّن (أو للكل) بعد أي تغيير في الأدوار.</summary>
@@ -225,7 +239,15 @@ public sealed class PermissionEnforcer : IPermissionEnforcer
 
     public void EnsureAllowed(IReadOnlyList<PendingWrite> writes)
     {
-        // مفيش جلسة = سياق نظام (تهيئة أول تشغيل، ترحيل، اختبارات) — مفيش مستخدم يتفحص.
+        // القفل والجلسة قبل الصلاحية: قفل الشاشة أو خروج صريح = مفيش كتابة،
+        // حتى لو النداء جاي من خدمة مش من زرار.
+        if (_currentUser.HasSignedOut)
+            throw new SessionBlockedException("الجلسة اتقفلت — سجّل الدخول من جديد قبل أي حفظ.");
+
+        if (_lockState is { IsLocked: true })
+            throw new SessionBlockedException("الشاشة مقفولة — فك القفل بكلمة المرور قبل أي حفظ.");
+
+        // مفيش جلسة ومفيش خروج = سياق نظام (تهيئة أول تشغيل، ترحيل، اختبارات) — مفيش مستخدم يتفحص.
         if (_currentUser.UserId is null) return;
 
         RefreshPermissionsIfStale();

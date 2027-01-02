@@ -86,7 +86,7 @@ public sealed class ReviewZeroDiscountTests : IDisposable
         first.IsFailure.Should().BeTrue();
         first.Error.Code.Should().Be("sales.discountLimit");
 
-        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 100m, null,
+        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 1000m, null,
             "مدير النظام", first.Error.Message);
         approval.IsSuccess.Should().BeTrue(approval.IsFailure ? approval.Error.Message : string.Empty);
 
