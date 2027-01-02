@@ -279,12 +279,18 @@ public sealed class MoneyAxisAuditTests : IDisposable
 
         var customer = await SeedCustomerAsync(db, "FX-DG");
         var invoice = EgpInvoice(customer.Id, "INV-DG", 1000m, Today.AddDays(15));
-        db.Invoices.Add(invoice);
+        var usdInvoice = UsdInvoice(customer.Id, "INV-DG-USD", 100m, 50m, Today.AddDays(15));
+        db.Invoices.AddRange(invoice, usdInvoice);
         await db.SaveChangesAsync();
         db.CreditNotes.Add(new CreditNote
         {
             NoteNumber = "CN-DG", InvoiceId = invoice.Id, CustomerId = customer.Id, IssueDate = Today,
             Status = "issued", Subtotal = 200m, VatAmount = 0m, Total = 200m, CreatedAt = DateTime.UtcNow
+        });
+        db.CreditNotes.Add(new CreditNote
+        {
+            NoteNumber = "CN-DG-USD", InvoiceId = usdInvoice.Id, CustomerId = customer.Id, IssueDate = Today,
+            Status = "issued", Subtotal = 40m, VatAmount = 0m, Total = 40m, CreatedAt = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
@@ -299,10 +305,42 @@ public sealed class MoneyAxisAuditTests : IDisposable
                 .Select(x => x.n.Total).ToListAsync()).Sum();
         var invoiceFlat = (await db.Invoices.Select(i => i.Total).ToListAsync()).Sum();
 
-        var report = $"creditFlat={flat} creditEntity={entity} creditJoined={joined} " +
-                     $"creditNested={nested} invoiceFlat={invoiceFlat}";
-        report.Should().Be("creditFlat=200 creditEntity=200 creditJoined=200 creditNested=200 invoiceFlat=1000",
-            "كل المسارات المفروض ترجّع نفس المبلغ — اللي يختلف بيقول إن القارئ بيتخطى المحوّل");
+        // الأشكال اللي بتفرق: كل واحد بيضيف حاجة
+        var j2 = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n.Total, n.VatAmount })
+                .Select(x => x.Total).ToListAsync()).Sum();
+        var j3 = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n.Total, i.FxRate })
+                .Select(x => x.Total).ToListAsync()).Sum();
+        var j4 = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id,
+                    (n, i) => new { n.CustomerId, n.Total, n.VatAmount, n.IssueDate, i.FxRate })
+                .ToListAsync()).Sum(x => x.Total);
+        var grouped = (await db.CreditNotes.AsNoTracking()
+                .GroupBy(c => c.CustomerId)
+                .Select(g => new { g.Key, Total = g.Sum(x => x.Total) })
+                .ToListAsync()).Sum(x => x.Total);
+
+        // الشكل الممنوع: الضرب في سعر الصرف جوّه SQL — المفروض يطلع بمقياس ×١٠^٨ (×١٠٤ زيادة).
+        var sqlMultiply = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id,
+                    (n, i) => new { n.Total, n.VatAmount, i.FxRate })
+                .GroupBy(x => 1)
+                .Select(g => new
+                {
+                    Total = g.Sum(x => (x.Total - x.VatAmount) * (x.FxRate <= 0m ? 1m : x.FxRate))
+                })
+                .ToListAsync()).Sum(x => x.Total);
+
+        var report = $"flat={flat} entity={entity} joined1={joined} nested={nested} joined2={j2} " +
+                     $"joinedFx={j3} joined5={j4} grouped={grouped} invoiceFlat={invoiceFlat} " +
+                     $"sqlMultiply={sqlMultiply}";
+        // القراءة ككيان أو projection كلها سليمة (٢٤٠ = ٢٠٠ + ٤٠).
+        // sqlMultiply = 240 × ١٠٤ = ٢٬٤٠٠٬٠٠٠ — إثبات إن الضرب جوّه SQL بيرجع بمقياس التخزين.
+        report.Should().Be(
+            "flat=240 entity=240 joined1=240 nested=240 joined2=240 joinedFx=240 joined5=240 grouped=240 " +
+            "invoiceFlat=1100 sqlMultiply=22000000",
+            "القراءة سليمة في كل الأشكال؛ الضرب جوّه SQL هو اللي بيرجع ×١٠٤");
     }
 
     /// <summary>إجمالي الإشعارات بنفس صيغة الاستعلام القديم (join + تجميع) — مرجع للمقارنة.</summary>
