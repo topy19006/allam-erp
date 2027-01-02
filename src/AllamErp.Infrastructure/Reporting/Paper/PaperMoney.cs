@@ -31,6 +31,26 @@ public static class PaperMoney
     /// <summary>سماحية القرش الواحد — نفس سماحية <c>CK_Invoices_Total</c>.</summary>
     public const decimal Tolerance = 0.01m;
 
+    /// <summary>
+    /// المستند لازم يحقق قاعدة النظام قبل أي طباعة: <c>Total = Subtotal + Addition + Vat</c>
+    /// (نفس قيد <c>CK_Invoices_Total</c>)، أو نفس المعادلة ناقص الخصم للأساس الأقدم.
+    /// </summary>
+    private static void RequireReconciles(decimal subtotal, decimal vat, decimal addition, decimal total,
+        decimal discountWithVat)
+    {
+        var ladder = subtotal + addition + vat;
+        if (Math.Abs(ladder - total) <= Tolerance) return;
+        if (discountWithVat > 0m && Math.Abs(ladder - discountWithVat - total) <= Tolerance) return;
+
+        throw new AllamErp.Domain.Common.DomainException(
+            $"الورق مش بيطبع مستند أرقامه مش مطابقة: صافي {Money(subtotal)} + إضافات {Money(addition)} " +
+            $"+ ضريبة {Money(vat)} = {Money(ladder)}، والإجمالي {Money(total)}" +
+            (discountWithVat > 0m ? $" بعد خصم {Money(discountWithVat)}" : string.Empty) +
+            " — راجع الفاتورة قبل الطباعة.");
+    }
+
+    private static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+
     public static DiscountBreakdown Breakdown(decimal subtotal, decimal vat, decimal addition, decimal total,
         decimal discountWithVat, decimal vatRatePct,
         // خصم الأصناف (على مستوى السطر) — صافي وضريبته. الخصم ده جزء من «قبل الخصم» كمان،
@@ -38,8 +58,11 @@ public static class PaperMoney
         decimal lineDiscountNet = 0m, decimal lineDiscountVat = 0m)
     {
         if (discountWithVat <= 0m)
+        {
+            RequireReconciles(subtotal, vat, addition, total, discountWithVat);
             return new(0m, 0m, subtotal + lineDiscountNet, vat + lineDiscountVat,
                 subtotal + lineDiscountNet + addition + vat + lineDiscountVat, SubtotalIsPreDiscount: true);
+        }
 
         var rate = vatRatePct;
         var vatOnDiscount = rate > 0m
@@ -62,11 +85,14 @@ public static class PaperMoney
             return new(netDiscount, vatOnDiscount, subtotal + lineDiscountNet, vat + lineDiscountVat,
                 ladder + lineDiscountNet + lineDiscountVat, SubtotalIsPreDiscount: true);
 
-        // البيانات مش متسقة مع أي أساس: الإجمالي المطبوع هو الرقم القانوني، فبنبني عليه
-        // عشان الورقة تقفل — بدل ما تطبع إجمالي قبل الخصم أكبر من الإجمالي اللي جنبه.
-        var derivedPreTotal = total + discountWithVat + lineDiscountNet + lineDiscountVat;
-        return new(netDiscount, vatOnDiscount, derivedPreTotal - addition - vat - lineDiscountVat,
-            vat + lineDiscountVat, derivedPreTotal, SubtotalIsPreDiscount: false);
+        // البيانات مش متسقة مع أي أساس. قبل كده كنا بنبني على الإجمالي ونخترع «صافي قبل
+        // الخصم» من عندنا (فاتورة صافيها ١٠٠٠ كانت بتطبع ٨٥٠) — رقم على مستند ضريبي
+        // محدش حسبه. المستند اللي أرقامه مش مطابقة مابيتطبعش.
+        throw new AllamErp.Domain.Common.DomainException(
+            $"الورق مش بيطبع مستند أرقامه مش مطابقة: صافي {Money(subtotal)} + إضافات {Money(addition)} " +
+            $"+ ضريبة {Money(vat)} = {Money(ladder)}، والإجمالي {Money(total)}" +
+            (discountWithVat > 0m ? $" بعد خصم {Money(discountWithVat)}" : string.Empty) +
+            " — راجع الفاتورة قبل الطباعة.");
     }
 
     public static DiscountBreakdown Breakdown(InvoicePaperModel model)
