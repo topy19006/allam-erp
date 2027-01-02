@@ -106,6 +106,19 @@ public partial class App : System.Windows.Application
             {
                 var databasePath = SqliteDatabasePath(connectionString);
 
+                // قاعدة على فولدر مشترك (شبكة) = تلف بيانات مش رسالة خطأ. بنرفض قبل أي فتح،
+                // وقبل شاشة كلمة السر، عشان المستخدم مايدخلش كلمة السر على مسار غلط.
+                var placement = AllamErp.Infrastructure.Security.SqlitePlacement
+                    .EnsureLocalOnly(AllamErp.Infrastructure.Security.SqlitePlacement.PathFrom(connectionString)
+                                     ?? databasePath);
+                if (placement.IsFailure)
+                {
+                    MessageBox.Show(placement.Error.Message, "علام تكستايل — مكان قاعدة البيانات",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(1);
+                    return;
+                }
+
                 // المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها. أول تشغيل على
                 // قاعدة لسه مش موجودة: بنستخدمها ونروح على شاشة كود الاسترجاع بس.
                 var firstRunSeed = AllamErp.Wpf.Services.FirstRunSeed.Load();
