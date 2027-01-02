@@ -356,7 +356,7 @@
                                      Background="Transparent" MinHeight="60" TextWrapping="Wrap" AcceptsReturn="True"
                                      VerticalScrollBarVisibility="Auto" FlowDirection="RightToLeft"
                                      FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontBase}"
-                                     Foreground="{DynamicResource Ink2Brush}" />
+                                     Foreground="{DynamicResource Ink2Brush}" AutomationProperties.Name="تقرير المراجعة" />
                         </Border>
                     </Grid>
                 </Border>
@@ -405,7 +405,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="محاولات الدخول (7 أيام)" Style="{StaticResource CardTitle}" />
                                 <CheckBox Grid.Column="1" Content="الفاشلة فقط" IsChecked="{Binding OnlyFailed}"
-                                          VerticalAlignment="Center" />
+                                          VerticalAlignment="Center" AutomationProperties.Name="الفاشلة فقط" />
                             </Grid>
                             <Grid Grid.Row="1">
                                 <DataGrid ItemsSource="{Binding Attempts}" Margin="8,0,8,0" MaxHeight="240"
