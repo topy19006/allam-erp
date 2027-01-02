@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllamErp.Domain.Common;
 using Microsoft.Data.Sqlite;
 
 namespace AllamErp.Infrastructure.Import.OldSystem;
@@ -144,8 +145,8 @@ public static class OldSampleFactory
             var balance = random.Next(100) switch
             {
                 < 25 => 0m,
-                < 92 => Math.Round((decimal)(random.NextDouble() * 180000), 2),
-                _ => -Math.Round((decimal)(random.NextDouble() * 25000), 2)
+                < 92 => RoundingPolicy.Round((decimal)(random.NextDouble() * 180000), 2),
+                _ => -RoundingPolicy.Round((decimal)(random.NextDouble() * 25000), 2)
             };
             var id = Insert("parties",
                 "party_role,code,party_type,name,phone,tax_reg_no,comm_reg_no,status,source_notes,payment_terms_days,credit_limit_int,opening_balance_int,opening_balance_type,balance_int,default_vat_treatment,legacy_customer_id,deleted_at,created_at",
@@ -162,7 +163,7 @@ public static class OldSampleFactory
         for (var index = 1; index <= options.Suppliers; index++)
         {
             var name = $"{CompanyPrefixes[random.Next(CompanyPrefixes.Length)]} {CompanyWords[random.Next(CompanyWords.Length)]} للتوريدات";
-            var balance = random.Next(100) < 20 ? 0m : Math.Round((decimal)(random.NextDouble() * 90000), 2);
+            var balance = random.Next(100) < 20 ? 0m : RoundingPolicy.Round((decimal)(random.NextDouble() * 90000), 2);
             var id = Insert("parties",
                 "party_role,code,party_type,name,phone,tax_reg_no,comm_reg_no,status,source_notes,payment_terms_days,credit_limit_int,opening_balance_int,opening_balance_type,balance_int,default_vat_treatment,legacy_customer_id,deleted_at,created_at",
                 "supplier", $"SUP-{index:0000}", "company", name, $"01{random.Next(100000000, 199999999)}", "",
@@ -187,8 +188,8 @@ public static class OldSampleFactory
             var baseName = ItemBase[random.Next(ItemBase.Length)];
             var variant = ItemVariants[random.Next(ItemVariants.Length)];
             var category = Categories[random.Next(Categories.Length)];
-            var avgCost = Math.Round((decimal)(random.NextDouble() * 400 + 2), 2);
-            var qty = Math.Round((decimal)(random.NextDouble() * 900), 3);
+            var avgCost = RoundingPolicy.Round((decimal)(random.NextDouble() * 400 + 2), 2);
+            var qty = RoundingPolicy.Round((decimal)(random.NextDouble() * 900), 3);
             var id = Insert("items",
                 "sku,name,unit,category,tracked_by_roll,current_qty_int,min_qty_int,avg_cost_int,deleted_at,created_at",
                 $"SKU-{index:00000}", $"{baseName} {variant} {index}", Units[random.Next(Units.Length)],
@@ -206,7 +207,7 @@ public static class OldSampleFactory
             var locationId = locationIds[random.Next(locationIds.Length)];
             Insert("stock_balances", "item_id,location_id,owner_type,owner_customer_id,qty_int,updated_at",
                 itemId, locationId, "own", null, Qty(qty), Iso(DateTime.UtcNow.AddDays(-random.Next(1, 60))));
-            stockValue += Math.Round(qty * avgCost, 4);
+            stockValue += RoundingPolicy.Round(qty * avgCost, 4);
         }
 
         // ---------------- أوامر التشغيل
@@ -219,10 +220,10 @@ public static class OldSampleFactory
             var department = isSilk ? Departments[0] : Departments[1];
             var customer = customers[random.Next(customers.Count)];
             var qty = random.Next(50, 5000);
-            var salePerPiece = Math.Round((decimal)(random.NextDouble() * 25 + 3), 2);
-            var costPerPiece = Math.Round(salePerPiece * (decimal)(0.55 + random.NextDouble() * 0.3), 2);
-            var sale = Math.Round(salePerPiece * qty, 2);
-            var cost = Math.Round(costPerPiece * qty, 2);
+            var salePerPiece = RoundingPolicy.Round((decimal)(random.NextDouble() * 25 + 3), 2);
+            var costPerPiece = RoundingPolicy.Round(salePerPiece * (decimal)(0.55 + random.NextDouble() * 0.3), 2);
+            var sale = RoundingPolicy.Round(salePerPiece * qty, 2);
+            var cost = RoundingPolicy.Round(costPerPiece * qty, 2);
             var status = Statuses[random.Next(Statuses.Length)];
             var start = DateTime.UtcNow.AddDays(-random.Next(5, 400));
             var orderId = Insert("production_orders",
@@ -230,14 +231,14 @@ public static class OldSampleFactory
                 $"{(isSilk ? "SO" : "SE")}-{index:00000}", customer.Id, department, status,
                 start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 start.AddDays(random.Next(2, 25)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                qty, Money(cost), Money(status is "completed" or "delivered" ? Math.Round(cost * 0.95m, 2) : cost),
+                qty, Money(cost), Money(status is "completed" or "delivered" ? RoundingPolicy.Round(cost * 0.95m, 2) : cost),
                 Money(sale), Money(sale - cost), 0, null, 0m, 0m, null, null, null, Iso(start));
 
             if (isSilk)
                 Insert("silkscreen_order_details",
                     "production_order_id,design_name,color_count,frame_size_factor_int,ink_price_per_kg_int,ink_grams_per_piece_int,screen_setup_price_int,chem_cost_per_piece_int,waste_pct_int,source_type,sewing_order_id,product_name,positions_text,press_type,fabric_type,priority,design_image_path,design_version,customer_approved,approval_locked,estimated_snapshot_json,has_actual_data,cancel_reason,curing_temp_c,curing_time_sec,squeegee_notes,customer_approved_at,artwork_file_path,print_count",
                     orderId, $"تصميم {index}", random.Next(1, 6), 1000, Money(350), random.Next(1, 8), Money(150),
-                    Money(Math.Round((decimal)(random.NextDouble() * 3), 2)), 5, "external", null,
+                    Money(RoundingPolicy.Round((decimal)(random.NextDouble() * 3), 2)), 5, "external", null,
                     "تيشيرت", "أمامي", "manual_carousel", "cotton", "normal", "", "v1", 1, 0, "{}", 0, "",
                     160, 90, "", "", "", random.Next(0, 3000));
 
@@ -271,9 +272,9 @@ public static class OldSampleFactory
             for (var lineNo = 1; lineNo <= lineCount; lineNo++)
             {
                 var qty = random.Next(1, 500);
-                var price = Math.Round((decimal)(random.NextDouble() * 120 + 5), 2);
-                var net = Math.Round(qty * price, 2);
-                var lineVat = Math.Round(net * 0.14m, 2);
+                var price = RoundingPolicy.Round((decimal)(random.NextDouble() * 120 + 5), 2);
+                var net = RoundingPolicy.Round(qty * price, 2);
+                var lineVat = RoundingPolicy.Round(net * 0.14m, 2);
                 subtotal += net;
                 vat += lineVat;
                 Insert("invoice_lines",
@@ -282,12 +283,12 @@ public static class OldSampleFactory
                     Money(net), vatRateInt, Money(lineVat), Money(net + lineVat), "manual", Iso(issued));
             }
 
-            var total = RoundingPolicy(subtotal + vat);
+            var total = Money2(subtotal + vat);
             var paidState = random.Next(100);
             var paid = paidState switch
             {
                 < 45 => total,
-                < 70 => Math.Round(total * (decimal)(random.NextDouble()), 2),
+                < 70 => RoundingPolicy.Round(total * (decimal)(random.NextDouble()), 2),
                 _ => 0m
             };
 
@@ -312,7 +313,7 @@ public static class OldSampleFactory
                 collectedCash += paid;
             }
 
-            var outstanding = RoundingPolicy(total - paid);
+            var outstanding = Money2(total - paid);
             invoicedReceivable += outstanding;
             receivableByCustomer[customer.Id] = receivableByCustomer.GetValueOrDefault(customer.Id) + outstanding;
         }
@@ -326,7 +327,7 @@ public static class OldSampleFactory
         {
             foreach (var customer in customers)
             {
-                var derived = RoundingPolicy(receivableByCustomer.GetValueOrDefault(customer.Id));
+                var derived = Money2(receivableByCustomer.GetValueOrDefault(customer.Id));
                 using var update = connection.CreateCommand();
                 update.CommandText = "UPDATE parties SET balance_int=$b WHERE id=$id";
                 update.Parameters.AddWithValue("$b", Money(derived));
@@ -344,7 +345,7 @@ public static class OldSampleFactory
         var receivable = options.Invoices > 0 ? invoicedReceivable : partyReceivable;
         var payable = suppliers.Sum(s => s.Balance);
         var cash = 50000m + collectedCash;
-        var equity = Math.Round(cash + receivable + stockValue - payable, 2);
+        var equity = RoundingPolicy.Round(cash + receivable + stockValue - payable, 2);
 
         Insert("accounts", "code,name,account_type,balance_int", "1100", "الخزينة النقدية", "asset", Money(cash));
         Insert("accounts", "code,name,account_type,balance_int", "1200", "ذمم العملاء", "asset", Money(receivable));
@@ -380,7 +381,9 @@ public static class OldSampleFactory
         return path;
     }
 
-    private static decimal RoundingPolicy(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    /// <summary>قرش كامل — نفس RoundingPolicy.Round(value, 2) اللي البرنامج بيستخدمه.
+    /// الاسم القديم كان RoundingPolicy وده كان بيغطي على اسم النوع نفسه.</summary>
+    private static decimal Money2(decimal value) => AllamErp.Domain.Common.RoundingPolicy.Round(value, 2);
 
     private static long Money(decimal value) => (long)Math.Round(value * 10000m, MidpointRounding.AwayFromZero);
     private static long Qty(decimal value) => (long)Math.Round(value * 1000m, MidpointRounding.AwayFromZero);

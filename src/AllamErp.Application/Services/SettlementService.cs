@@ -134,6 +134,26 @@ public sealed class SettlementService
     /// قبل كده كانت الشاشة بتقرا مفتاحين تانيين (٠٫٥ شهر عن السنة الأولى و١ بعدها) من غير حد أقصى،
     /// فكانت بتطلع نص المكافأة اللي المسير بيعتمدها — نفس العامل، نفس التاريخ، رقمين مختلفين.
     /// </summary>
+    /// <summary>
+    /// أيام أساس خصم الغياب — من نفس الإعداد اللي المسير بيقراه (<c>HR.AbsenceDeductionBasis</c>)،
+    /// والافتراضي ٢٦ يوم. أي حساب رواتب بيقسم على الأيام لازم يعدّي من هنا.
+    /// </summary>
+    private async Task<int> AbsenceBasisDaysAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        var stored = await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken);
+        var key = PayrollService.NormalizeAbsenceBasis(stored) ?? PayrollPolicy.Default;
+
+        var weekendRaw = await _settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(weekendRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+                         && parsed is >= 0 and <= 6
+            ? parsed
+            : 5;
+
+        var daysInMonth = DateTime.DaysInMonth(day.Year, day.Month);
+        var workingDays = AttendancePolicy.WorkingDaysInMonth(day.Year, day.Month, weekendDay);
+        return Math.Max(1, PayrollPolicy.BasisDays(key, daysInMonth, workingDays));
+    }
+
     public async Task<SettlementResult?> CalculateAsync(int employeeId, DateOnly? asOf = null,
         CancellationToken cancellationToken = default)
     {
@@ -153,12 +173,17 @@ public sealed class SettlementService
         var lastWorkDay = await _db.Attendance.AsNoTracking()
             .Where(a => a.EmployeeId == employeeId && a.WorkDate >= monthStart && a.WorkDate <= monthEnd)
             .MaxAsync(a => (DateOnly?)a.WorkDate, cancellationToken);
+        // أساس الأيام = نفس أساس المسير (HR.AbsenceDeductionBasis: ٢٦ / ٣٠ / أيام الشهر / أيام العمل،
+        // والافتراضي ٢٦ يوم — نفس calculate_payroll_net_with_policy في المشروع القديم).
+        // قبل كده كان بيقسم على أيام الشهر الميلادي، فنفس الموظف كان له يومية مختلفة في التسوية
+        // والمسير: خصم غياب على ٢٦ يوم وتناسب خروج على ٣٠/٣١.
         var daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
-        var wageDays = lastWorkDay?.Day ?? daysInMonth;
+        var basisDays = await AbsenceBasisDaysAsync(date, cancellationToken);
+        var wageDays = Math.Min(lastWorkDay?.Day ?? basisDays, basisDays);
         var fullMonth = lastWorkDay is null;
-        var lastWage = fullMonth || wageDays >= daysInMonth
+        var lastWage = fullMonth || wageDays >= basisDays
             ? monthlyWage
-            : RoundingPolicy.Money(monthlyWage * wageDays / daysInMonth);
+            : RoundingPolicy.Money(monthlyWage * wageDays / basisDays);
 
         // تاريخ تعيين فاضي (القيمة الافتراضية ٠٠٠١) كان هيدّي خدمة ٢٠٢٥ سنة ⇒ مكافأة بالسقف
         // (٢٤ شهر). الرقم ده فلوس بتتدفع، فبنوقف المكافأة ونقول السبب في سطر على الشاشة،

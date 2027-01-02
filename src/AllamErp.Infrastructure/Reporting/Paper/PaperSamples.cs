@@ -1,4 +1,5 @@
 using QuestPDF.Fluent;
+using AllamErp.Domain.Common;
 using QuestPDF.Infrastructure;
 using SkiaSharp;
 
@@ -112,7 +113,7 @@ public static class PaperSamples
         var gross = lines.Sum(l => l.Total);
         // خصم ٢٨٥ شامل الضريبة = ٢٥٠ صافي + ٣٥ ضريبة (١٤٪)
         var subtotal = withDiscount ? gross - 250.00m : gross;
-        var vat = Math.Round(subtotal * 0.14m, 2);
+        var vat = RoundingPolicy.Round(subtotal * 0.14m, 2);
         var discountWithVat = withDiscount ? 285.00m : 0m;
 
         return new InvoicePaperModel(Company, withDiscount ? "INV-2026-0842" : "INV-2026-0841",

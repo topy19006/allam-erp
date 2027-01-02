@@ -64,7 +64,7 @@ public sealed class DtfProductionOrderLinker
 
         var today = _clock.Today;
         var qty = order.QtyRequired > 0 ? order.QtyRequired : order.QtyProduced;
-        var unitPrice = qty > 0 ? Math.Round(order.SellingPriceTotal / qty, 4) : 0m;
+        var unitPrice = qty > 0 ? RoundingPolicy.Round(order.SellingPriceTotal / qty, 4) : 0m;
 
         var productionOrder = new ProductionOrder
         {

@@ -1270,7 +1270,7 @@ public sealed partial class SalesService
             return Result.Failure<Invoice>(new Error("sales.dtfQty", "كمية أمر DTF صفر — ظبط الكمية الأول"));
 
         // ٤ خانات عشرية زي أعمدة الفلوس، عشان إجمالي البند يرجع مطابق لسعر الأمر بالقرش.
-        var unitPrice = order.SellingPriceTotal > 0m ? Math.Round(order.SellingPriceTotal / qty, 4) : 0m;
+        var unitPrice = order.SellingPriceTotal > 0m ? RoundingPolicy.Round(order.SellingPriceTotal / qty, 4) : 0m;
         if (unitPrice <= 0m)
             return Result.Failure<Invoice>(new Error("sales.dtfPrice",
                 "أمر DTF مفيش له سعر بيع — حدّد سعر الأمر الأول"));

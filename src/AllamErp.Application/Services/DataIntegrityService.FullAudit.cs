@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -255,10 +256,10 @@ public sealed partial class DataIntegrityService
         // Math.Round مش بتترجم على SQLite — بنسحب الإجماليات (رقمين لكل فاتورة) ونفحص في الذاكرة.
         var all = await _db.Invoices.AsNoTracking()
             .Select(i => new { i.InvoiceNumber, i.Total }).ToListAsync(cancellationToken);
-        var rows = all.Where(i => i.Total != Math.Round(i.Total, 2)).ToList();
+        var rows = all.Where(i => i.Total != RoundingPolicy.Round(i.Total, 2)).ToList();
         return new IntegrityFinding("amount.fraction", "warn", "مبالغ بكسور قرش",
             "أكتر من منزلتين عشريتين — بتتراكم فروق في التقارير والتحصيل",
-            rows.Count, rows.Sum(r => Math.Abs(r.Total - Math.Round(r.Total, 2))),
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - RoundingPolicy.Round(r.Total, 2))),
             rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {r.Total}").ToList());
     }
 
