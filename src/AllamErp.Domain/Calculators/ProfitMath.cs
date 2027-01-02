@@ -15,6 +15,12 @@ public enum ProfitBasis
 public sealed record ProfitFigure(decimal Revenue, decimal Cost, decimal Profit, decimal? MarginPct,
     ProfitBasis Basis)
 {
+    /// <summary>قيمة اللي لسه ما اتسلّمش (الكمية المطلوبة − المسلّمة × السعر) — بتتعرض كسطر جانب الربح.</summary>
+    public decimal Undelivered { get; init; }
+
+    /// <summary>مكوّنات تكلفة اتسجلت بعد إغلاق الأمر — الفرق اللي كان بيطلع رقمين متعارضين.</summary>
+    public decimal CostAfterClose { get; init; }
+
     public string BasisLabel => Basis switch
     {
         ProfitBasis.Actual => "فعلي",
@@ -29,6 +35,29 @@ public sealed record ProfitFigure(decimal Revenue, decimal Cost, decimal Profit,
 /// </summary>
 public static class ProfitMath
 {
+    /// <summary>
+    /// ربح أمر تشغيل — التعريف الوحيد اللي الكارت والتقرير بيقروا منه.
+    /// الإيراد على **المسلّم** بس (أمر لسه في الورشة إيراده صفر، والفرق بيظهر في
+    /// <see cref="ProfitFigure.Undelivered"/>). التكلفة: الأمر المقفول بياخد <c>ActualCost</c>
+    /// المثبّت، والمفتوح بياخد المكوّنات المرحّلة فعلًا. الفرق بين المكوّنات و`ActualCost`
+    /// بعد الإغلاق بيطلع في <see cref="ProfitFigure.CostAfterClose"/> مش في رقم تاني.
+    /// </summary>
+    public static ProfitFigure ForOrder(decimal unitPrice, decimal deliveredQty, decimal orderedQty,
+        decimal componentsCost, decimal actualCost, bool closed)
+    {
+        var revenue = unitPrice * deliveredQty;
+        var cost = closed && actualCost > 0m ? actualCost : componentsCost;
+        var recorded = cost > 0m;
+        var basis = !recorded ? ProfitBasis.Unrecorded : closed ? ProfitBasis.Actual : ProfitBasis.Estimated;
+        return new ProfitFigure(revenue, cost, revenue - cost, MarginMath.MarginPct(revenue, cost, recorded), basis)
+        {
+            Undelivered = unitPrice * Math.Max(0m, orderedQty - deliveredQty),
+            CostAfterClose = closed && actualCost > 0m && componentsCost > actualCost
+                ? componentsCost - actualCost
+                : 0m
+        };
+    }
+
     /// <param name="closed">الأمر/المستند مقفول — تكلفته الفعلية مثبّتة ومش بتتحسب تاني.</param>
     public static ProfitFigure Compute(decimal revenue, decimal cost, bool costRecorded, bool closed)
     {
