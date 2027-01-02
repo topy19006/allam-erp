@@ -10,30 +10,29 @@ namespace AllamErp.Shared;
 /// </summary>
 public static class LayoutBudget
 {
-    /// <summary>أقل مساحة بتتحجز للتنبيهات مهما كان المحتوى صغير.</summary>
-    public const double MinNotificationReserve = 160d;
-
-    /// <summary>نسبة مساحة المحتوى اللي ممكن التنبيهات تاخدها.</summary>
-    public const double NotificationShare = 0.20d;
-
     /// <summary>
-    /// سقف مطلق: الشريط مايكبرش مع الشاشة. وظيفته ينبّه مش يعرض، و٢٥٪ من محتوى ١٤٠٠px
-    /// (٢٨٠px) أكبر من ٢٥٪ القديمة على شاشة صغيرة — يعني نسبة لوحدها مش كفاية.
+    /// المساحة المحجوزة للتنبيهات: رقم ثابت، مش تابع لارتفاع الستاك.
+    ///
+    /// كان الحجز بيتبع الستاك (أقل من ارتفاعه، بسقف نسبة من المحتوى). والستاك بيزيد
+    /// وينقص مع كل تنبيه بيظهر أو بيتقفل — يعني المحتوى كان بيقفز لفوق ولتحت تحت إيد
+    /// المستخدم وهو بيقرا فاتورة أو بيملا فورم. الحجز الثابت معناه إن التخطيط مابيتحركش،
+    /// والكروت اللي مش بتدخل بتتقفل والعدّاد فوق بيقول كام واحد مخفي.
+    ///
+    /// ١٦٠px = كارت كامل (٥٥–٩٥px) + العدّاد (٣٠px) + الفواصل. أقل من كده والكارت بيتقصّ،
+    /// وده بالظبط العيب اللي بنصلحه.
     /// </summary>
-    public const double MaxNotificationReserve = 220d;
+    public const double NotificationReserveHeight = 160d;
 
     /// <summary>
-    /// المساحة اللي بتتحجز تحت المحتوى للتنبيهات: ارتفاع الستاك الحقيقي، بس مش أكتر من
-    /// نسبة من **مساحة المحتوى**، وبحد أدنى ثابت.
+    /// المساحة اللي بتتحجز تحت المحتوى للتنبيهات: صفر لما مفيش تنبيهات (أو قبل ما الشاشة
+    /// تتقاس)، والرقم الثابت غير كده — مش ارتفاع الستاك.
     /// </summary>
     /// <param name="stackHeight">ارتفاع ستاك التنبيهات الحقيقي (0 = مفيش تنبيهات).</param>
     /// <param name="contentHeight">ارتفاع مساحة المحتوى نفسها، مش النافذة.</param>
-    public static double NotificationReserve(double stackHeight, double contentHeight,
-        double share = NotificationShare, double minPixels = MinNotificationReserve)
+    public static double NotificationReserve(double stackHeight, double contentHeight)
     {
         if (stackHeight <= 0d || contentHeight <= 0d) return 0d;
 
-        var cap = Math.Min(MaxNotificationReserve, Math.Max(minPixels, contentHeight * share));
-        return Math.Min(stackHeight, cap);
+        return Math.Min(NotificationReserveHeight, contentHeight);
     }
 }

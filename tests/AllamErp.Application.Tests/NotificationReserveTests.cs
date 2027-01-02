@@ -20,10 +20,11 @@ public sealed class NotificationReserveTests
     }
 
     [Fact]
-    public void A_short_stack_is_reserved_in_full()
+    public void The_reserve_is_fixed_so_the_layout_does_not_move()
     {
-        // كارت واحد ١٢٠px على محتوى ٧٠٠px: أقل من النسبة، فبيتاخد كله.
-        LayoutBudget.NotificationReserve(120d, 700d).Should().Be(120d);
+        // كارت واحد ١٢٠px: الحجز بيفضل ١٦٠ مش ١٢٠. لو اتبع الستاك، المحتوى كان هيقفز
+        // لفوق ولتحت مع كل تنبيه بيظهر أو بيتقفل — والمستخدم بيقرا أو بيملا فورم.
+        LayoutBudget.NotificationReserve(120d, 700d).Should().Be(160d);
     }
 
     [Fact]
@@ -37,9 +38,19 @@ public sealed class NotificationReserveTests
     [Fact]
     public void A_large_screen_does_not_make_the_bar_grow()
     {
-        // ٢٠٪ من ١٤٠٠ = ٢٨٠، والسقف المطلق ٢٢٠. من غير السقف الشريط بيكبر على الشاشة
-        // الكبيرة — ووظيفته ينبّه مش يعرض.
-        LayoutBudget.NotificationReserve(394d, 1400d).Should().Be(220d);
+        // شاشة كبيرة (محتوى ١٤٠٠px) بنفس الـ١٦٠: الشريط وظيفته ينبّه مش يعرض.
+        LayoutBudget.NotificationReserve(394d, 1400d).Should().Be(160d);
+    }
+
+    [Fact]
+    public void The_reserve_is_the_same_for_one_card_and_for_four()
+    {
+        // ده الشرط اللي بيخلي التخطيط ثابت: نفس الرقم مهما كان عدد التنبيهات.
+        var one = LayoutBudget.NotificationReserve(95d, 700d);
+        var four = LayoutBudget.NotificationReserve(394d, 700d);
+
+        one.Should().Be(four);
+        one.Should().Be(LayoutBudget.NotificationReserveHeight);
     }
 
     [Fact]

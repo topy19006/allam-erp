@@ -289,12 +289,19 @@ public partial class NotificationCenter : UserControl
         {
             var height = ItemsHost.ActualHeight;
 
-            // السقف اللي الشل بيديه للستاك محسوب من ارتفاع الستاك نفسه
-            // (LayoutBudget.NotificationReserve). لو بلّغنا الارتفاع المخفَّض بعد ما نخبي
-            // كروت، السقف بيصغر فبيتخبّى كارت كمان... لحد ما الستاك يختفي. فبنبلّغ السقف
-            // نفسه وقت ما فيه كروت مخفية — نقطة ثابتة.
-            if (_hiddenCount > 0 && _maxStackHeight > 0d && !double.IsInfinity(_maxStackHeight))
+            // الحجز تحت المحتوى ثابت (LayoutBudget.NotificationReserveHeight)، فالرقم ده
+            // بقى معناه «فيه تنبيهات ولا لأ» مش «قد إيه ارتفاعها». لما فيه كروت مخفية
+            // بنبلّغ السقف كامل عشان الحجز يفضل ثابت والعدّاد ياخد مكانه.
+            if (_visible.Count == 0)
+            {
+                // الستاك فضي: الحجز لازم يرجع صفر. من غير السطر ده الارتفاع المبلَّغ بيفضل
+                // على السقف بعد ما آخر كارت يتقفل، والمحتوى يفضل مرفوع على الفاضي.
+                height = 0d;
+            }
+            else if (_hiddenCount > 0 && _maxStackHeight > 0d && !double.IsInfinity(_maxStackHeight))
+            {
                 height = Math.Max(height, _maxStackHeight);
+            }
 
             if (Math.Abs(height - _lastHeight) < 0.5) return;
             _lastHeight = height;
