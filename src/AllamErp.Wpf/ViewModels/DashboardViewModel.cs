@@ -560,8 +560,10 @@ public sealed partial class DashboardViewModel : ObservableObject, AllamErp.Wpf.
     /// <summary>النظرة العامة: الأرقام والكروت اللي فوق.</summary>
     private async Task LoadOverviewAsync()
     {
-        var snapshot = await _service.LoadAsync();
+        // النظرة العامة الأول: بترجّع عدد الفواتير المفتوحة اللي «يحتاج قرارك» بيستخدمه،
+        // فبنمرّره للـsnapshot بدل ما يتعاد حساب دفتر التحصيل كله تاني.
         var overview = await _insights.LoadOverviewAsync();
+        var snapshot = await _service.LoadAsync(overview.OpenOverdueInvoices);
         _overview = overview;
         var k = snapshot.Kpis;
 

@@ -19,6 +19,9 @@ public sealed record ProductionDay(string Day, int Qty, string DateLabel);
 /// </summary>
 public sealed record ShortageRow(string Item, string Detail, string Status, string Tone, string Coverage);
 
+/// <summary>صف رصيد مخزن بعد ربطه بصنفه: الكمية والحد الأدنى والاسم والتكلفة اللي بيتحسب بيها.</summary>
+internal sealed record StockRow(decimal Qty, decimal MinQty, string Name, decimal UnitCost);
+
 public sealed record ActiveOrderRow(string Document, string Customer, string Product, int Qty, string Stage,
     string Due, string Status, string Tone);
 
@@ -43,18 +46,40 @@ public sealed class DashboardService
         _clock = clock;
     }
 
-    public async Task<DashboardSnapshot> LoadAsync(CancellationToken cancellationToken = default)
+    /// <param name="openOverdueInvoices">
+    /// عدد الفواتير المفتوحة المستحقة لو الشاشة حسبته بالفعل في نفس التحميل
+    /// (<see cref="HomeInsightsService.LoadOverviewAsync"/> بترجّعه في HomeOverview.OpenOverdueInvoices).
+    /// وقتها بنستخدمه بدل ما نعيد نفس حساب دفتر التحصيل — الرقم واحد بالحرف، والحساب
+    /// ده لوحده بياخد ~٣٠٠ مللي على قاعدة مصنع.
+    /// </param>
+    public async Task<DashboardSnapshot> LoadAsync(int? openOverdueInvoices = null,
+        CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var weekStart = today.AddDays(-6);
 
-        var stockRows = await (
-            from balance in _db.StockBalances
-            join item in _db.Items on balance.ItemId equals item.Id
-            select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, item.MinQty, item.Name }).ToListAsync(cancellationToken);
+        // الأرصدة والأصناف في استعلامين خفيفين والربط في الذاكرة، بدل join بخمسة أعمدة على
+        // كل صفوف المخازن (٢٠ ألف صنف × ٧ مخازن = ١٤٠ ألف صف، وكل decimal بيتفك من نص).
+        // نفس الأعمدة ونفس الناتج بالحرف — بس الصفوف أخف والـjoin مش في القاعدة.
+        var stockBalances = await _db.StockBalances
+            .Select(b => new { b.ItemId, b.Qty, b.AvgCost })
+            .ToListAsync(cancellationToken);
+        var stockItems = await _db.Items
+            .Select(i => new { i.Id, i.AvgCost, i.MinQty, i.Name })
+            .ToListAsync(cancellationToken);
+        var stockItemById = new Dictionary<int, (decimal AvgCost, decimal MinQty, string Name)>(stockItems.Count);
+        foreach (var item in stockItems) stockItemById[item.Id] = (item.AvgCost, item.MinQty, item.Name);
 
-        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
+        var stockRows = new List<StockRow>(stockBalances.Count);
+        foreach (var balance in stockBalances)
+        {
+            // صنف مش موجود في القايمة (اتحذف) بيتخطى — نفس اللي الـjoin كان بيعمله.
+            if (!stockItemById.TryGetValue(balance.ItemId, out var item)) continue;
+            stockRows.Add(new StockRow(balance.Qty, item.MinQty, item.Name, balance.AvgCost ?? item.AvgCost));
+        }
+
+        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * r.UnitCost));
         var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
 
         // «مبيعات الشهر» بنفس قاعدة القيد اللي بيرحّل الفاتورة: الأساس + الإضافات قبل الضريبة،
@@ -174,8 +199,8 @@ public sealed class DashboardService
         // وسندات القبض والإشعارات الدائنة. قبل كده كانت الرئيسية بتعدّ `Total - PaidAmount`،
         // فكانت بتعدّ فواتير مسددة بسند قبض أو بإشعار دائن على إنها متأخرة.
         // عدد بس — الرئيسية مش بتعرض الفواتير، فمش محتاجة يتبني لها ١٥٠ ألف كائن.
-        var overdueCount = await InvoicePaymentLedger.CountOpenInvoicesAsync(_db, today, cancellationToken,
-            dueBefore: today);
+        var overdueCount = openOverdueInvoices ?? await InvoicePaymentLedger.CountOpenInvoicesAsync(_db, today,
+            cancellationToken, dueBefore: today);
         var attentionTotal = lateOrders + belowMinimum + overdueCount;
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
