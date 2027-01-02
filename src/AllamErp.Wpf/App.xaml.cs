@@ -266,6 +266,10 @@ public partial class App : System.Windows.Application
             login.Show();
             AllamErp.Wpf.Services.StartupTrace.Complete("login");
 
+            // حارس الترخيص: البرنامج بيفضل مفتوح بالساعات، فلو الاشتراك خلص وهو شغال
+            // الشاشة لازم تطلع لوحدها. بيتأكد كل دقيقة، والشاشة بتفتح فوق الشغل من غير ما تقفله.
+            AllamErp.Wpf.Services.LicenseLockWatcher.Start(_host.Services.GetRequiredService<IServiceScopeFactory>());
+
             // بند ٨٣: الفحوصات الثقيلة بتتنفذ في الخلفية بعد ما البرنامج يفتح، مش في وش المستخدم.
             StartMaintenance();
 
