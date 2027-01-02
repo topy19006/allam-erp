@@ -138,6 +138,16 @@ jobs:
           python scripts/arabic-format-audit.py 2>&1 | Tee-Object -FilePath arabic-format.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # قص النص: أرقام وتواريخ بتتقص في الشاشات. البوابة بتفشل على **الجديد بس** فوق حد
+      # معنوي (٤px أو أكتر، ورقم/تاريخ أو فوق ٥٪ من النص) — الـbaseline فيه اللي عرفناه.
+      - name: Text clip gate (no new clipped text in the audit dumps)
+        shell: pwsh
+        run: |
+          python scripts/text-clip-audit.py --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/text-clip-audit.py audit/shots --gate 2>&1 | Tee-Object -FilePath text-clip.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: SQL Server LocalDB availability (probe only, never blocks)
         shell: pwsh
         run: |
