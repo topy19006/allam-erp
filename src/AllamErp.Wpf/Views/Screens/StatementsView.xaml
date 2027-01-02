@@ -208,7 +208,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="ضريبة المخرجات" Style="{StaticResource Body}" />
+                            <TextBlock Grid.Column="0" Text="ضريبة المخرجات (دفاتر)" Style="{StaticResource Body}" />
                             <TextBlock Grid.Column="1" Text="{Binding OutputVat}" Style="{StaticResource MoneyText}" />
                         </Grid>
                         <Grid Margin="0,4">
@@ -216,7 +216,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="ضريبة المدخلات" Style="{StaticResource Body}" />
+                            <TextBlock Grid.Column="0" Text="ضريبة المدخلات (دفاتر)" Style="{StaticResource Body}" />
                             <TextBlock Grid.Column="1" Text="{Binding InputVat}" Style="{StaticResource MoneyText}" />
                         </Grid>
                         <Border Background="{DynamicResource Surface2Brush}" Padding="12,10" Margin="0,8,0,0"
