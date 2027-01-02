@@ -96,7 +96,10 @@ public partial class LicenseLockWindow : Window
     // وأي محاولة تقفل النافذة (زر، أمر، أو رسالة من ويندوز) بتتلغي طالما التفعيل مانجحش.
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Escape or Key.F4 || (e.Key == Key.System && e.SystemKey == Key.F4))
+        // Esc و F4 (لوحدها أو مع Alt) و Ctrl+W و Ctrl+Q — كلهم بيتبلعوا.
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+        if (e.Key is Key.Escape or Key.F4 || (e.Key == Key.System && e.SystemKey == Key.F4)
+            || (ctrl && e.Key is Key.W or Key.Q))
         {
             e.Handled = true;
         }
