@@ -4,6 +4,7 @@ using System.IO;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
@@ -220,8 +221,11 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         {
             var qty = ParseDecimal(line.Qty);
             var price = ParseDecimal(line.UnitPrice);
-            var lineTotal = Math.Round(qty * price, 2);
-            var lineVat = Math.Round(lineTotal * ParseDecimal(line.VatPct) / 100m, 2);
+            // نفس حساب InvoiceCalculator بالظبط: RoundingPolicy.Money (٤ منازل، بعيد عن الصفر).
+            // قبل كده كان Math.Round(...) الافتراضي (ToEven، منزلتين) — على نص قرش الشاشة كانت
+            // تقول ٠٫١٢ والبرنامج يحفظ ٠٫١٣. العرض على الشاشة لسه منزلتين (TotalLabel).
+            var lineTotal = RoundingPolicy.Money(qty * price);
+            var lineVat = RoundingPolicy.Money(lineTotal * ParseDecimal(line.VatPct) / 100m);
             subtotal += lineTotal;
             vat += lineVat;
 
@@ -231,7 +235,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         var discount = DiscountKind switch
         {
-            "percent" => Math.Round(subtotal * ParseDecimal(DiscountValue) / 100m, 2),
+            "percent" => RoundingPolicy.Money(subtotal * ParseDecimal(DiscountValue) / 100m),
             "amount" => ParseDecimal(DiscountValue),
             _ => 0m
         };
