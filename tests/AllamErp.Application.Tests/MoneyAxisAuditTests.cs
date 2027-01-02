@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Integrations;
@@ -215,5 +216,104 @@ public sealed class MoneyAxisAuditTests : IDisposable
 
         var noCostRow = rows.Single(r => r.Number == "INV-EGP-PR");
         noCostRow.MarginPct.Should().BeNull("تكلفة غير مسجّلة = «—»، مش ربح ١٠٠٪");
+    }
+
+    [Fact]
+    public async Task Credit_note_returns_are_the_same_number_after_the_join_rewrite()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-CN");
+        var egp = EgpInvoice(customer.Id, "INV-EGP-CN", 1000m, Today.AddDays(15));
+        var usd = UsdInvoice(customer.Id, "INV-USD-CN", 100m, 50m, Today.AddDays(15));
+        db.Invoices.AddRange(egp, usd);
+        await db.SaveChangesAsync();
+
+        void AddNote(Invoice invoice, decimal total, DateOnly issueDate) =>
+            db.CreditNotes.Add(new CreditNote
+            {
+                NoteNumber = "CN-" + Guid.NewGuid().ToString("N")[..6],
+                InvoiceId = invoice.Id,
+                CustomerId = customer.Id,
+                IssueDate = issueDate,
+                Status = "issued",
+                Subtotal = total,
+                VatAmount = 0m,
+                Total = total,
+                CreatedAt = DateTime.UtcNow
+            });
+
+        var from = Today.AddDays(-30);
+        var to = Today;
+        AddNote(egp, 200m, Today.AddDays(-5));
+        AddNote(usd, 40m, Today.AddDays(-4));
+        AddNote(egp, 10m, from);
+        AddNote(egp, 20m, to);
+        AddNote(egp, 999m, to.AddDays(1));
+        await db.SaveChangesAsync();
+
+        var reference = await ReferenceReturnsAsync(db, from, to);
+
+        db.ChangeTracker.Clear();
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var rows = await sales.CustomerProfitabilityAsync(from, to);
+        var row = rows.Single(r => r.CustomerId == customer.Id);
+
+        row.Returns.Should().Be(reference,
+            "التحويل من query syntax لطريقة الدوال لازم يرجّع نفس الرقم بالقرش");
+        row.Returns.Should().Be(2230m, "٢٠٠ + (٤٠×٥٠) + ١٠ + ٢٠ = ٢٢٣٠؛ الجمع بعملة المستند كان هيطلّع ٢٧٠");
+        row.Revenue.Should().Be(6000m, "١٠٠٠ جنيه + (١٠٠ دولار × ٥٠)");
+    }
+
+    /// <summary>تشخيص: قراءة المبلغ من نفس العمود بأشكال استعلام مختلفة.</summary>
+    [Fact]
+    public async Task Diagnostic_credit_note_amount_scale_by_query_shape()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.OpenConnection();
+
+        var customer = await SeedCustomerAsync(db, "FX-DG");
+        var invoice = EgpInvoice(customer.Id, "INV-DG", 1000m, Today.AddDays(15));
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.CreditNotes.Add(new CreditNote
+        {
+            NoteNumber = "CN-DG", InvoiceId = invoice.Id, CustomerId = customer.Id, IssueDate = Today,
+            Status = "issued", Subtotal = 200m, VatAmount = 0m, Total = 200m, CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var flat = (await db.CreditNotes.Select(c => c.Total).ToListAsync()).Sum();
+        var entity = (await db.CreditNotes.AsNoTracking().ToListAsync()).Sum(c => c.Total);
+        var joined = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n.Total })
+                .Select(x => x.Total).ToListAsync()).Sum();
+        var nested = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n, i })
+                .Select(x => x.n.Total).ToListAsync()).Sum();
+        var invoiceFlat = (await db.Invoices.Select(i => i.Total).ToListAsync()).Sum();
+
+        var report = $"creditFlat={flat} creditEntity={entity} creditJoined={joined} " +
+                     $"creditNested={nested} invoiceFlat={invoiceFlat}";
+        report.Should().Be("creditFlat=200 creditEntity=200 creditJoined=200 creditNested=200 invoiceFlat=1000",
+            "كل المسارات المفروض ترجّع نفس المبلغ — اللي يختلف بيقول إن القارئ بيتخطى المحوّل");
+    }
+
+    /// <summary>إجمالي الإشعارات بنفس صيغة الاستعلام القديم (join + تجميع) — مرجع للمقارنة.</summary>
+    private static async Task<decimal> ReferenceReturnsAsync(AppDbContext db, DateOnly from, DateOnly to)
+    {
+        var pairs = await db.CreditNotes.AsNoTracking()
+            .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id, (n, i) => new { n, i })
+            .Where(x => x.n.IssueDate >= from && x.n.IssueDate <= to)
+            .Select(x => new { x.n.Total, x.i.FxRate })
+            .ToListAsync();
+
+        return RoundingPolicy.Money(pairs.Sum(x => x.Total * (x.FxRate <= 0m ? 1m : x.FxRate)));
     }
 }
