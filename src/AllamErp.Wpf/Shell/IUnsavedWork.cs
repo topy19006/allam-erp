@@ -32,60 +32,11 @@ public interface IUnsavedWork
     void MarkClean();
 }
 
-/// <summary>بصمة حالة الشاشة: كل قيمة قابلة للتحرير، بدون الحقول اللي بتتغير لوحدها.</summary>
+/// <summary>
+/// واجهة قديمة للتوافق: المنطق الفعلي اتنقل لـ<c>AllamErp.Shared.UnsavedWork</c> عشان يتست
+/// على أي منصة. النداءات الموجودة بتفضل شغالة زي ما هي.
+/// </summary>
 public static class UnsavedWork
 {
-    // الحقول دي بتتغير نتيجة الحفظ أو التحميل أو الوقت — مش تعديل من المستخدم.
-    private static readonly string[] Ignored =
-    [
-        "Message", "Status", "Error", "Saving", "Loading", "Busy", "Progress", "Completed", "Label"
-    ];
-
-    public static string Signature(object source)
-    {
-        var parts = new List<string>();
-        foreach (var property in source.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
-            if (Ignored.Any(word => property.Name.Contains(word, StringComparison.OrdinalIgnoreCase))) continue;
-
-            var value = property.GetValue(source);
-            if (value is IEnumerable items and not string)
-            {
-                // السطور والأصناف: العدد + قيم كل عنصر — إضافة سطر أو تغيير مبلغ لازم تبان.
-                var index = 0;
-                foreach (var item in items)
-                    parts.Add($"{property.Name}[{index++}]={ItemSignature(item)}");
-                parts.Add($"{property.Name}.Count={index}");
-                continue;
-            }
-
-            if (IsScalar(property.PropertyType))
-                parts.Add($"{property.Name}={value}");
-        }
-
-        return string.Join("|", parts);
-    }
-
-    private static string ItemSignature(object? item)
-    {
-        if (item is null) return string.Empty;
-        if (IsScalar(item.GetType())) return item.ToString() ?? string.Empty;
-
-        var parts = new List<string>();
-        foreach (var property in item.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
-            if (Ignored.Any(word => property.Name.Contains(word, StringComparison.OrdinalIgnoreCase))) continue;
-            if (!IsScalar(property.PropertyType)) continue;
-            parts.Add($"{property.Name}={property.GetValue(item)}");
-        }
-
-        return string.Join(",", parts);
-    }
-
-    private static bool IsScalar(Type type) =>
-        type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal)
-        || type == typeof(DateTime) || type == typeof(DateOnly) || type == typeof(TimeOnly)
-        || type == typeof(Guid) || type == typeof(decimal?);
+    public static string Signature(object source) => AllamErp.Shared.UnsavedWork.Signature(source);
 }

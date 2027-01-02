@@ -17,6 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Application\AllamErp.Application.csproj" />
+    <!-- مباشر مش بالوراثة: التست بيستخدم UnsavedWork من Shared، ولو حد شال مرجع Application بكرة يفضل شغال. -->
+    <ProjectReference Include="..\..\src\AllamErp.Shared\AllamErp.Shared.csproj" />
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
   </ItemGroup>
   <!-- بند ٩: محرك SQLCipher بدل SQLite العادي، واستبعاد الحزمة القديمة من المخرجات. -->
