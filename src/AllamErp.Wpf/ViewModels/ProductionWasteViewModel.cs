@@ -19,8 +19,18 @@ public sealed record ProductionWasteReasonRow(string Reason, string Qty, string 
 /// الهالك وأسبابه: تسجيل الهالك بسبب (قص، طباعة، خياطة، عيب قماش) وتكلفته،
 /// وتقرير بأكتر سبب بيخسرك.
 /// </summary>
-public sealed partial class ProductionWasteViewModel : ObservableObject
+public sealed partial class ProductionWasteViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private static readonly string[] Reasons = { "عيوب طباعة", "قص", "خياطة", "عيب قماش", "تجهيز/تغليف", "أخرى" };
 
     /// <summary>فاصل بين السبب والملاحظة — التجميع في التقرير بيعتمد على السبب اللي قبله.</summary>

@@ -21,7 +21,7 @@
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <conv:RatioStarConverter x:Key="RatioStar" />
             <conv:PercentConverter x:Key="Percent" />
-            <conv:NumberTextConverter x:Key="MoneyText" />
+            <conv:NumberTextConverter x:Key="MoneyTextConverter" />
             <conv:NumberTextConverter x:Key="MoneyText0" Format="N0" />
             <conv:NumberTextConverter x:Key="ZoomText" Format="N1" Suffix="×" />
             <conv:SelectionBoxContentConverter x:Key="SelectionBoxContent" />

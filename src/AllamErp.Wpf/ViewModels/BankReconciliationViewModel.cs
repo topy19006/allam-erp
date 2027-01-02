@@ -60,8 +60,18 @@ public sealed class StatementLineItem
 }
 
 /// <summary>التسوية البنكية: حركات البنك، المطابقة المقترحة، وترحيل الفرق.</summary>
-public sealed partial class BankReconciliationViewModel : ObservableObject
+public sealed partial class BankReconciliationViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly BankReconciliationService _reconciliation;
     private readonly IClock _clock;
 

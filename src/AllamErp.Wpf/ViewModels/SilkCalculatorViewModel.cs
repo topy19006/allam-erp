@@ -19,8 +19,18 @@ public sealed record CalcMarginOption(int Percent, string Label, decimal Price) 
 /// حاسبة سعر الطباعة: ١١ مدخل من نموذج القسم، وتطلع التكلفة الحقيقية للقطعة والأمر،
 /// نقطة التعادل، وأربعة أسعار مقترحة حسب الكمية. كل الأرقام من SilkScreenCosting.
 /// </summary>
-public sealed partial class SilkCalculatorViewModel : ObservableObject
+public sealed partial class SilkCalculatorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveAsQuoteCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private readonly SalesService? _sales;

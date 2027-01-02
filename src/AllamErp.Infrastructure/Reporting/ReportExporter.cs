@@ -172,6 +172,12 @@ public static class ReportExporter
     /// </summary>
     private static string Ltr(string value) => "\u202A" + value + "\u202C";
 
+    /// <summary>
+    /// نص خارج لملف: من غير حروف عزل. العزل شغل الشاشة، وحروفه بتتحوّل نص في إكسل
+    /// وبتكسر البحث والمقارنة جوه الملف.
+    /// </summary>
+    private static string Clean(string? value) => AllamErp.Shared.ArabicInput.StripDirection(value);
+
     private static void AddSection(ColumnDescriptor column, ExportSection section, string title, float bodySize = 9f,
         string? note = null)
     {
@@ -339,7 +345,7 @@ public static class ReportExporter
             }
         }
 
-        sheet.Cell(row, 1).Value = company.Name;
+        sheet.Cell(row, 1).Value = Clean(company.Name);
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
         sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(16)
             .Font.SetFontColor(XLColor.Black);
@@ -347,15 +353,16 @@ public static class ReportExporter
         row++;
 
         var dataLine = company.Address;
-        if (!string.IsNullOrWhiteSpace(company.Phone)) dataLine += $"  ·  ت: {Ltr(company.Phone)}";
-        if (!string.IsNullOrWhiteSpace(company.TaxNumber)) dataLine += $"  ·  الرقم الضريبي: {Ltr(company.TaxNumber)}";
-        sheet.Cell(row, 1).Value = dataLine;
+        // الإكسل ملف بيانات مش مستند مطبوع: مفيش عزل هنا خالص. Ltr موجودة للـPDF بس.
+        if (!string.IsNullOrWhiteSpace(company.Phone)) dataLine += $"  ·  ت: {company.Phone}";
+        if (!string.IsNullOrWhiteSpace(company.TaxNumber)) dataLine += $"  ·  الرقم الضريبي: {company.TaxNumber}";
+        sheet.Cell(row, 1).Value = Clean(dataLine);
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
         sheet.Cell(row, 1).Style.Font.SetFontSize(10).Font.SetFontColor(XLColor.FromHtml("#444444"));
         row++;
 
         // عنوان التقرير في سطر واضح تحت الترويسة، وبعده خط فاصل زي الـPDF.
-        sheet.Cell(row, 1).Value = title;
+        sheet.Cell(row, 1).Value = Clean(title);
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
         sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(15);
         sheet.Cell(row, 1).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Top);
@@ -367,7 +374,7 @@ public static class ReportExporter
 
         if (!string.IsNullOrWhiteSpace(subtitle))
         {
-            sheet.Cell(row, 1).Value = subtitle;
+            sheet.Cell(row, 1).Value = Clean(subtitle);
             sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
             sheet.Cell(row, 1).Style.Font.SetFontSize(9).Font.SetItalic();
             row++;
@@ -379,7 +386,7 @@ public static class ReportExporter
         {
             if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
             {
-                sheet.Cell(row, 1).Value = section.Title;
+                sheet.Cell(row, 1).Value = Clean(section.Title);
                 sheet.Range(row, 1, row, Math.Max(1, width)).Merge();
                 sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(11);
                 row++;
@@ -390,7 +397,7 @@ public static class ReportExporter
             for (var i = 0; i < section.Columns.Count; i++)
             {
                 var cell = sheet.Cell(row, i + 1);
-                cell.Value = section.Columns[i].Title;
+                cell.Value = Clean(section.Columns[i].Title);
                 cell.Style.Font.SetBold().Font.SetFontColor(XLColor.Black).Font.SetFontSize(10);
                 cell.Style.Alignment.SetHorizontal(section.Columns[i].Numeric
                     ? XLAlignmentHorizontalValues.Center : XLAlignmentHorizontalValues.Right);
@@ -404,7 +411,9 @@ public static class ReportExporter
             {
                 for (var i = 0; i < section.Columns.Count; i++)
                 {
-                    var value = i < dataRow.Count ? dataRow[i] : string.Empty;
+                    // العزل للشاشة بس: لو القيمة وصلت ملف وفيها U+202A/U+202C، إكسل بيعتبرها
+                    // نص مش رقم، والبحث والمقارنة فيها بيفشلوا.
+                    var value = Clean(i < dataRow.Count ? dataRow[i] : string.Empty);
                     var cell = sheet.Cell(row, i + 1);
                     if (section.Columns[i].Numeric && TryParsePercent(value, out var percentValue, out var percentFormat))
                     {
@@ -439,7 +448,7 @@ public static class ReportExporter
                 for (var i = 0; i < section.Columns.Count; i++)
                 {
                     var cell = sheet.Cell(row, i + 1);
-                    var total = section.Summary[i] ?? string.Empty;
+                    var total = Clean(section.Summary[i]);
                     if (section.Columns[i].Numeric && TryParsePercent(total, out var percentTotal, out var percentTotalFormat))
                     {
                         cell.Value = percentTotal;
@@ -465,7 +474,7 @@ public static class ReportExporter
             }
             else if (section.Summary.Count > 0)
             {
-                sheet.Cell(row, 1).Value = string.Join("   ·   ", section.Summary.Where(x => !string.IsNullOrWhiteSpace(x)));
+                sheet.Cell(row, 1).Value = Clean(string.Join("   ·   ", section.Summary.Where(x => !string.IsNullOrWhiteSpace(x))));
                 sheet.Range(row, 1, row, Math.Max(1, width)).Merge();
                 sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(10);
                 sheet.Range(row, 1, row, Math.Max(1, width)).Style

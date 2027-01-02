@@ -239,12 +239,12 @@ public static class StreamingExcelWriter
         {
             writer.WriteStartElement(new Run());
             writer.WriteElement(new RunProperties(new Bold()));
-            writer.WriteElement(new Text(value ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve });
+            writer.WriteElement(new Text(AllamErp.Shared.ArabicInput.StripDirection(value)) { Space = SpaceProcessingModeValues.Preserve });
             writer.WriteEndElement();
         }
         else
         {
-            writer.WriteElement(new Text(value ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve });
+            writer.WriteElement(new Text(AllamErp.Shared.ArabicInput.StripDirection(value)) { Space = SpaceProcessingModeValues.Preserve });
         }
 
         writer.WriteEndElement(); // InlineString

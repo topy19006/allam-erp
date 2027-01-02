@@ -16,8 +16,18 @@ public sealed record SilkJobOption(int Id, string Label) { public override strin
 /// <summary>
 /// سجل الشبلونات (بند ١١٩): رقم الشاشة والمقاس وعدد الألوان ومرات الاستخدام وحالتها وتكلفتها على الأمر.
 /// </summary>
-public sealed partial class SilkScreensViewModel : ObservableObject
+public sealed partial class SilkScreensViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveScreenCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SilkScreenService _silk;
     private readonly AppDbContext _db;
 

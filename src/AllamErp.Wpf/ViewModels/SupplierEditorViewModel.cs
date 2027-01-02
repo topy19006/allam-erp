@@ -9,8 +9,18 @@ namespace AllamErp.Wpf.ViewModels;
 /// شاشة إضافة/تعديل طرف — مورد أو عميل. الموردين كانوا بيتضافوا باستيراد Excel بس،
 /// والعملاء كانوا بيتضافوا من محرر الفاتورة بس، فشاشة العملاء ماكانش ليها زر إضافة.
 /// </summary>
-public sealed partial class SupplierEditorViewModel : ObservableObject
+public sealed partial class SupplierEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SupplierService _suppliers;
     private readonly CustomerService _customers;
     private int? _partyId;

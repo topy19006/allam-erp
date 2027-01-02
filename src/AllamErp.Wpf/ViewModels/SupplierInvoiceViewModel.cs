@@ -23,8 +23,18 @@ public sealed record MatchRow(string Sku, string Name, string OrderedQty, string
 /// فاتورة المورد: بتتسجل وبتتطابق بالكمية والسعر مع اللي اتستلم فعلًا على أمر الشراء،
 /// والفرق بس هو اللي بيترحّل للحسابات، والفاتورة بتظهر على مستحق المورد.
 /// </summary>
-public sealed partial class SupplierInvoiceViewModel : ObservableObject
+public sealed partial class SupplierInvoiceViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 

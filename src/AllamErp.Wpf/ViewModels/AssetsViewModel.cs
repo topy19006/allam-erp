@@ -45,8 +45,18 @@ public sealed class AssetItem
 }
 
 /// <summary>الأصول والإهلاك: سجل أصول، إهلاك شهري تلقائي بالقيد، وقيمة دفترية في أي تاريخ.</summary>
-public sealed partial class AssetsViewModel : ObservableObject
+public sealed partial class AssetsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly FixedAssetService _assets;
     private readonly IClock _clock;
 

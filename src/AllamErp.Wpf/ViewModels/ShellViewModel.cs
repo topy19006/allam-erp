@@ -4,14 +4,24 @@ using AllamErp.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
+using AllamErp.Wpf.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed partial class ShellViewModel : ObservableObject
+public sealed partial class ShellViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    // الشل نفسه مالوش بيانات يحرّرها المستخدم: أوامر الحفظ بتوعه (Ctrl+S) بتنفّذ
+    // أمر الشاشة الحالية، والحارس الحقيقي هو الشاشة نفسها — كل واحدة منفّذة IUnsavedWork
+    // وبتحمل بصمتها. فالشل «نضيف» دايمًا، وده مش تعطيل للحارس ده توصيف للحقيقة.
+    public bool HasUnsavedChanges => false;
+
+    public string SaveCommandName => "SaveScreenCommand";
+
+    public void MarkClean() { }
+
     private readonly NavigationService _navigation;
     private readonly SettingsService _settings;
     private readonly IServiceScopeFactory _scopes;
@@ -1004,7 +1014,10 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>F5 — تحديث الشاشة الحالية.</summary>
     [RelayCommand]
-    private void RefreshScreen() => RunOnScreen("RefreshCommand", "LoadCommand");
+    private void RefreshScreen()
+    {
+        if (!RunOnScreen("RefreshCommand", "LoadCommand")) _ = ShowShortcutUnavailableAsync("الشاشة دي مالهاش تحديث");
+    }
 
     /// <summary>بند ١٣٧: مصروف سريع من هيدر الشل — بيفتح المصروفات ويجهّز الفورم على طول.</summary>
     [RelayCommand]
@@ -1020,7 +1033,10 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Ctrl+P — طباعة الشاشة الحالية.</summary>
     [RelayCommand]
-    private void PrintScreen() => RunOnScreen("PrintCommand", "ExportPdfCommand");
+    private void PrintScreen()
+    {
+        if (!RunOnScreen("PrintCommand", "ExportPdfCommand")) _ = ShowShortcutUnavailableAsync("الشاشة دي مالهاش طباعة");
+    }
 
     /// <summary>Ctrl+S — حفظ الشاشة الحالية، والزر بيوري إن الحفظ شغال وبعدها إنه تم.</summary>
     [RelayCommand]
@@ -1031,9 +1047,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var started = RunOnScreen("SaveCommand", "SaveAsyncCommand", "CommitCommand");
         if (!started)
         {
-            OnUi(() => { SaveFailed = true; SaveStateLabel = "الشاشة دي مالهاش حفظ"; });
-            await Task.Delay(2000);
-            OnUi(() => { SaveStateLabel = string.Empty; SaveFailed = false; });
+            await ShowShortcutUnavailableAsync("الشاشة دي مالهاش حفظ");
             return;
         }
 
@@ -1048,6 +1062,17 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             OnUi(() => { SaveStateLabel = string.Empty; IsSaving = false; });
         }
+    }
+
+    /// <summary>
+    /// الاختصار اللي الشاشة الحالية مالهاش أمره: بدل ما يدوس ومايحصلش أي حاجة، يقول له إن الشاشة مالهاش الفعل ده.
+    /// نفس نمط رسالة الحفظ بالظبط — نفس المكان ونفس المدة — عشان «مش شغال» تبان «مش موجود».
+    /// </summary>
+    private async Task ShowShortcutUnavailableAsync(string label)
+    {
+        OnUi(() => { SaveFailed = true; SaveStateLabel = label; });
+        await Task.Delay(2000);
+        OnUi(() => { SaveStateLabel = string.Empty; SaveFailed = false; });
     }
 
     /// <summary>للعرض في اللقطات بس: بيوري شكل «اتحفظ ✓» من غير ما ينفّذ حفظ حقيقي.</summary>
@@ -1066,9 +1091,40 @@ public sealed partial class ShellViewModel : ObservableObject
         else dispatcher.Invoke(action);
     }
 
-    /// <summary>Esc — رجوع للشاشة الأم.</summary>
+    /// <summary>
+    /// Esc — رجوع للشاشة الأم. الشاشة النضيفة بتخرج فورًا وصامتة.
+    /// المتسخة بتاخد سؤال بتلات اختيارات والتركيز على «رجوع».
+    /// «احفظ» بينفّذ أمر الحفظ و**مايخرجش**، عشان المستخدم يشوف النتيجة قبل ما يقرر.
+    /// </summary>
     [RelayCommand]
-    private void Back() => RunOnScreen("BackCommand");
+    private async Task BackAsync()
+    {
+        if (CurrentView is System.Windows.FrameworkElement element
+            && element.DataContext is IUnsavedWork work && work.HasUnsavedChanges)
+        {
+            // شاشة فيها أكتر من أمر حفظ (زي إعدادات النظام): مفيش «احفظ» واحد،
+            // فالسؤال بيبقى اتجاهل/رجوع بس — أحسن من زرار بيحفظ نص الإعدادات.
+            var single = !string.IsNullOrWhiteSpace(work.SaveCommandName);
+
+            var choice = await Views.ConfirmDialog.AskChoiceAsync(null,
+                "فيه تعديلات مش محفوظة",
+                single
+                    ? "الشاشة فيها تعديلات لسه ماتحفظتش. تحفظها قبل ما تخرج؟"
+                    : "الشاشة فيها تعديلات لسه ماتحفظتش. تحفظها من زرار الحفظ جوه الشاشة.",
+                single ? "احفظ" : "اتجاهل واخرج",
+                single ? "اتجاهل واخرج" : null, focusCancel: true);
+
+            if (choice == Views.ConfirmChoice.Cancel) return;
+            if (single && choice == Views.ConfirmChoice.Confirm)
+            {
+                RunOnScreen(work.SaveCommandName);
+                return;
+            }
+            if (!single && choice == Views.ConfirmChoice.Confirm) return;
+        }
+
+        RunOnScreen("BackCommand");
+    }
 
     /// <summary>
     /// Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.

@@ -17,8 +17,18 @@ public sealed record ReturnDecisionUiRow(string Note, string Description, string
 /// بند ١٣٠: مرتجع العميل بقرار جودة — يرجع مخزون / تالف / إعادة تشغيل،
 /// وكل قرار بقيده وأثره على التكلفة.
 /// </summary>
-public sealed partial class SalesReturnsQualityViewModel : ObservableObject
+public sealed partial class SalesReturnsQualityViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateReturnCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

@@ -30,8 +30,18 @@ public sealed partial class DtfOrderPick : ObservableObject
     [ObservableProperty] private bool isSelected;
 }
 
-public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableScreen
+public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableScreen, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateSheetCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly DtfService _dtf;
 
     public DtfSheetsViewModel(DtfService dtf)

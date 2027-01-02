@@ -130,6 +130,23 @@ public static class ArabicInput
     }
 
     /// <summary>
+    /// شيل حروف العزل والاتجاه من نص خارج للشاشة (CSV، إكسل، ملف، بحث).
+    /// العزل شغل الشاشة: حروفه بتتكتب في الملف وبتوسّخه، وبتكسر أي مقارنة نص،
+    /// وبتخلي «8,352.50» و«‪8,352.50‬» قيمتين مختلفتين.
+    /// </summary>
+    public static string StripDirection(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+        return text
+            .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty)
+            .Replace("\u202C", string.Empty).Replace("\u202D", string.Empty)
+            .Replace("\u202E", string.Empty)
+            .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
+            .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty)
+            .Replace("\u200E", string.Empty).Replace("\u200F", string.Empty);
+    }
+
+    /// <summary>
     /// رقم لخانة إدخال: أرقام لاتينية بنقطة عشرية، من غير حروف عزل.
     /// المستخدم بيكتب «٥٠٠٠» وTryNumber بيقراها، واللي بيتعرض «5000» على أي جهاز.
     /// العرض بكولتور الجهاز معناه رقم بيتكتب بشكل وبيتقرأ بشكل تاني (خانة الرقم الضريبي).

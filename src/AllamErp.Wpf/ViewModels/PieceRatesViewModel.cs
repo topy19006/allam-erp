@@ -65,8 +65,18 @@ public sealed partial class RateRow : ObservableObject
 /// أسعار القطعة لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور الشهور القديمة،
 /// لأن كل سطر إنتاج بيسجل السعر الساري يوم العمل.
 /// </summary>
-public sealed partial class PieceRatesViewModel : ObservableObject
+public sealed partial class PieceRatesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveRateCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly AllamErp.Wpf.Services.IStageEditorDialog _stageEditor;

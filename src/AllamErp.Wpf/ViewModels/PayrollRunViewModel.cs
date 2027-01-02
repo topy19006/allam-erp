@@ -157,8 +157,18 @@ public sealed class DepartmentFilterOption
 /// <summary>اختيار الأيام اللي ملهاش سجل حضور.</summary>
 public sealed record NoRecordOption(string Key, string Label) { public override string ToString() => Label; }
 
-public sealed partial class PayrollRunViewModel : ObservableObject
+public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveInsuranceRatesCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly PayrollService _payroll;
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
