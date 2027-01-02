@@ -26,4 +26,11 @@ public static class MoneySums
     /// <summary>تحويل مبلغ بعملة المستند للعملة الأساسية بسعر المستند.</summary>
     public static decimal ToBase(decimal documentAmount, decimal fxRate) =>
         RoundingPolicy.Money(documentAmount * (fxRate <= 0m ? 1m : fxRate));
+
+    /// <summary>
+    /// مستند بعملة غير الجنيه وسعر صرفه مش مسجّل. المبلغ بيتجمّع زي ما هو (مش بيتصفّر)،
+    /// بس الرقم مش محوّل — فلازم يبان للمستخدم ويتعدّ في التقارير، مش يعدّي كأنه صح.
+    /// </summary>
+    public static bool IsFxMissing(string? currencyCode, decimal fxRate) =>
+        !AllamErp.Domain.Entities.CurrencyCodes.IsBase(currencyCode) && fxRate <= 0m;
 }

@@ -59,6 +59,10 @@ public sealed partial class ProductionService
             ? RoundingPolicy.Percent(order.Variance / order.EstimatedCost * 100m)
             : 0m;
         order.Profit = RoundingPolicy.Money(revenue - cost);
+        // ⚠️ القيمة المخزّنة صفر معناها «مفيش إيراد» أو «مفيش تكلفة مسجّلة» — **مش** «تكلفة صفر».
+        // العرض بيعرض «—» لما CostMissing (DepartmentOrdersViewModel)، وأي حد بيقرا MarginPct
+        // من الـDomain مباشرة لازم يتأكد من ActualCost الأول. الحقل decimal مش nullable،
+        // فمفيش طريقة يخزّن «مش معروف» — القرار على العرض (MarginMath.MarginPct).
         order.MarginPct = revenue > 0m ? RoundingPolicy.Percent(order.Profit / revenue * 100m) : 0m;
         order.Status = ClosedStatus;
         order.ClosedAt = _clock.UtcNow;
