@@ -46,6 +46,7 @@ jobs:
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           $jobs = @(
             @("Dashboard", "app-shots/ui-01-dashboard.png", @()),
+            @("Reports",   "app-shots/ui-00-reports-before.png", @()),
             @("Dashboard", "app-shots/ui-02-sidebar-open.png", @()),
             @("Dashboard", "app-shots/ui-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
             @("Printing",  "app-shots/ui-04-work-orders.png", @()),
