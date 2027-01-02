@@ -238,8 +238,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AccountingReconciliationService>();
         services.AddScoped<PeriodCloseService>();
         // ===== الأداء والتشغيل والاعتمادية (الأقسام ٤ + ١٠ + ١٢) =====
-        services.AddSingleton<AllamErp.Application.Abstractions.IDraftStore>(_ =>
-            new AllamErp.Infrastructure.Drafts.FileDraftStore());
+        services.AddSingleton<AllamErp.Application.Abstractions.IDraftStore>(sp =>
+            new AllamErp.Infrastructure.Drafts.FileDraftStore(
+                AllamErp.Infrastructure.Drafts.FileDraftStore.DefaultRoot(),
+                sp.GetService<Microsoft.Extensions.Logging.ILogger<AllamErp.Infrastructure.Drafts.FileDraftStore>>()));
         services.AddSingleton<AllamErp.Application.Services.UndoService>();
         services.AddScoped<AllamErp.Application.Services.DraftService>();
         services.AddScoped<AllamErp.Application.Services.DeviceSettingsService>();
