@@ -34,6 +34,26 @@ public sealed record CreditNotePaperModel(
     string FooterNote,
     string? PrintedBy = null);
 
+/// <summary>
+/// سلّم مجاميع الإشعار الدائن كما بيطبع: صافي + ضريبة = إجمالي الإشعار، ثم الفاتورة الأصلية
+/// وبعد الإشعار. الأرقام كلها من الموديل — والتست بيجمع المطبوع نفسه ويتأكد إنه بيقفل.
+/// </summary>
+public static class CreditNoteTotals
+{
+    public static IReadOnlyList<(string Label, string Value, bool Bold)> Rows(CreditNotePaperModel model) => new[]
+    {
+        ("الصافي", Money(model.Subtotal), false),
+        ($"ضريبة {model.VatRatePct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}٪",
+            Money(model.VatAmount), false),
+        ("إجمالي الإشعار", Money(model.Total), true),
+        // الفاتورة الأصلية قبل وبعد: العميل لازم يشوف «فاكتورتك كانت كذا وبقت كذا».
+        ("الفاتورة الأصلية", Money(model.InvoiceTotal), false),
+        ("بعد الإشعار", Money(model.InvoiceTotal - model.CreditTotal), true)
+    };
+
+    private static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+}
+
 public static class PaperCreditNote
 {
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
@@ -136,12 +156,10 @@ public static class PaperCreditNote
                             });
                         }
 
-                        Line("الصافي", Money(model.Subtotal));
-                        Line($"ضريبة {model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture)}٪", Money(model.VatAmount));
-                        Line("إجمالي الإشعار", Money(model.Total), bold: true);
-                        // الفاتورة الأصلية قبل وبعد: العميل لازم يشوف «فاكتورتك كانت كذا وبقت كذا».
-                        Line("الفاتورة الأصلية", Money(model.InvoiceTotal));
-                        Line("بعد الإشعار", Money(model.InvoiceTotal - model.CreditTotal), bold: true);
+                        foreach (var (label, value, bold) in CreditNoteTotals.Rows(model))
+                        {
+                            Line(label, value, bold);
+                        }
                     });
                 });
 

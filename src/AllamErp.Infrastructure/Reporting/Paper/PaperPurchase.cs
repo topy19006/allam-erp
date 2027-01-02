@@ -51,6 +51,21 @@ public sealed record GoodsReceiptPaperModel(
     string FooterNote);
 
 /// <summary>ورق المشتريات: أمر الشراء وإذن الاستلام.</summary>
+/// <summary>
+/// سلّم أمر الشراء كما بيطبع: قبل الضريبة + الضريبة = الإجمالي. التست بيجمع المطبوع نفسه.
+/// </summary>
+public static class PurchaseTotals
+{
+    public static IReadOnlyList<(string Label, string Value)> Rows(PurchaseOrderPaperModel model) => new[]
+    {
+        ("قبل الضريبة", Money(model.Subtotal)),
+        ("الضريبة", Money(model.VatAmount)),
+        ("الإجمالي", Money(model.Total))
+    };
+
+    private static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+}
+
 public static class PaperPurchase
 {
     public static IDocument PurchaseOrder(PurchaseOrderPaperModel model) =>
@@ -99,9 +114,8 @@ public static class PaperPurchase
 
                     row.ConstantItem(96, Unit.Millimetre).Column(col =>
                     {
-                        col.Item().Element(c => AllamPaperV2.FactRows(c,
-                            ("قبل الضريبة", Money(model.Subtotal)),
-                            ("الضريبة", Money(model.VatAmount))));
+                        foreach (var (label, value) in PurchaseTotals.Rows(model))
+                            col.Item().Element(c => AllamPaperV2.FactRows(c, (label, value)));
                     });
                 });
 
