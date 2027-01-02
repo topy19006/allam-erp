@@ -101,6 +101,11 @@
                                     </Style>
                                 </TreeView.ItemContainerStyle>
                             </TreeView>
+                            <controls:EmptyState Title="دليل الحسابات فاضي"
+                                                 Hint="ضيف أول حساب من زر «حساب جديد» فوق — وبعده القيود والتقارير بيلاقوا الحسابات."
+                                                 ActionText="حساب جديد" ActionCommand="{Binding NewAccountCommand}"
+                                                 Visibility="{Binding Roots.Count, Converter={StaticResource EmptyCollection}}"
+                                                 Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 

@@ -879,6 +879,10 @@ public static class Program
         var invoices = await BulkAsync(db, "Invoices", invoiceCount, ranges);
         await BulkAsync(db, "InvoiceLines", invoiceCount * 3, new Dictionary<string, int>(ranges) { ["Invoices"] = invoices });
 
+        // أوامر التشغيل: من غيرها ٦ شاشات (جدول المراحل · أوامر الأقسام · الخياطة · السِلك ·
+        // تكلفة الأمر · ربحية الأمر) بتتقاس على صفر صفوف — والرقم اللي بيطلع منها مش رقم.
+        await BulkAsync(db, "ProductionOrders", 4_000, ranges);
+
         // أرصدة المخزون: كل صنف في كل مخزن — دي اللي شاشة المخزون بتقراها.
         await BulkAsync(db, "StockBalances", items * Math.Max(1, warehouses), ranges);
         await BulkAsync(db, "StockMovements", 50_000, ranges);
@@ -948,6 +952,35 @@ public static class Program
             // FK_StockBalances_Items_ItemId. الطرح قبل القسمة بيخلي المدى 1..items بالظبط.
             if (itemIndex >= 0) expressions[itemIndex] = $"(((i - 1) / {warehouseCount}) + 1)";
             if (warehouseIndex >= 0) expressions[warehouseIndex] = $"((i % {warehouseCount}) + 1)";
+        }
+
+        if (table == "ProductionOrders")
+        {
+            // أوامر التشغيل: ٦ شاشات بتقراها، والمولّد ماكانش بيعملها خالص — فالشاشات دي
+            // كانت بتتقاس على صفر صفوف. المفردات هنا من البرنامج نفسه (Status/Mode/Department)،
+            // والأرقام متماسكة: السعر أعلى من التكلفة، والكمية في مدى مصنع حقيقي.
+            var status = columns.FindIndex(c => c.Name == "Status");
+            if (status >= 0)
+                expressions[status] =
+                    "CASE WHEN i % 5 = 0 THEN 'closed' WHEN i % 3 = 0 THEN 'in_progress' " +
+                    "WHEN i % 11 = 0 THEN 'delivered' ELSE 'new' END";
+            var mode = columns.FindIndex(c => c.Name == "ProductionMode");
+            if (mode >= 0) expressions[mode] = "CASE WHEN i % 3 = 0 THEN 'full' ELSE 'cmt' END";
+            var department = columns.FindIndex(c => c.Name == "Department");
+            if (department >= 0) expressions[department] = "CASE WHEN i % 4 = 0 THEN 'printing' ELSE 'sewing' END";
+            var qty = columns.FindIndex(c => c.Name == "Qty");
+            if (qty >= 0) expressions[qty] = "((i % 1950) + 50)";
+            // الأعمدة المالية بوحدة ١٠^-٤ زي باقي المولّد.
+            var salePrice = columns.FindIndex(c => c.Name == "SalePrice");
+            if (salePrice >= 0) expressions[salePrice] = "CAST((((i % 180) + 20) * 10000) AS INTEGER)";
+            var estimated = columns.FindIndex(c => c.Name == "EstimatedCost");
+            if (estimated >= 0) expressions[estimated] = "CAST((((i % 180) + 12) * 10000) AS INTEGER)";
+            var actualCost = columns.FindIndex(c => c.Name == "ActualCost");
+            if (actualCost >= 0) expressions[actualCost] = "CAST((((i % 180) + 14) * 10000) AS INTEGER)";
+            var orderDate = columns.FindIndex(c => c.Name == "OrderDate");
+            if (orderDate >= 0) expressions[orderDate] = "date('now', '-' || (i % 730) || ' days')";
+            var dueDate = columns.FindIndex(c => c.Name == "DueDate");
+            if (dueDate >= 0) expressions[dueDate] = "date('now', '-' || (i % 730) || ' days', '+30 days')";
         }
 
         if (table == "Invoices")

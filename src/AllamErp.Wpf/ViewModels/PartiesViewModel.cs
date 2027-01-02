@@ -354,7 +354,7 @@ public sealed partial class PartiesViewModel : ObservableObject
         WithoutPhone = false;
         HasAdvanced = false;
         AdvancedSummary = string.Empty;
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PartiesView");
     }
 
     private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
@@ -370,7 +370,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     partial void OnOnlyWithBalanceChanged(bool value)
     {
         NotifyFilterState();
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "PartiesView");
     }
 
     private async Task ReloadAsync()

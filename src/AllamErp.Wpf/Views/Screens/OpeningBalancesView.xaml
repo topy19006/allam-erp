@@ -68,6 +68,7 @@
 
                 <ScrollViewer Grid.Row="2" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
                     <ItemsControl ItemsSource="{Binding Rows}" Margin="16,0,16,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -138,6 +139,12 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <controls:EmptyState Title="مفيش سطور أرصدة افتتاحية"
+                                         Hint="ضيف سطر لكل حساب ليه رصيد بداية السنة — أو استورد الأرصدة من الملف."
+                                         ActionText="أول سطر" ActionCommand="{Binding AddRowCommand}"
+                                         Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}"
+                                         Margin="0,4,0,8" />
+                    </StackPanel>
                 </ScrollViewer>
 
                 <!-- فوتر الإجماليات الثابت -->

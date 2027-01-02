@@ -140,7 +140,7 @@ public static class GridLayout
         if (grid.Columns.Count == 0) return;
 
         state.Loading = true;
-        _ = LoadAsync(state);
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadAsync(state), nameof(GridLayout));
     }
 
     private static async Task LoadAsync(GridState state)

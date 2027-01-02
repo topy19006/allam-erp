@@ -132,7 +132,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" Margin="0,0,0,0" />
+                                     Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" Margin="0,0,0,0" AutomationProperties.Name="مجلد النسخ الاحتياطي للنسخ الآن" />
                             <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="{StaticResource GapInline}"
                                     Command="{Binding BackupNowCommand}"
                                     AutomationProperties.Name="نسخة احتياطية الآن"
@@ -188,44 +188,44 @@
                                                 <StackPanel Margin="0,0,10,0">
                                                     <TextBlock Text="اسم الشركة" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding CompanyName, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" />
+                                                             Style="{StaticResource FieldBox}" AutomationProperties.Name="اسم الشركة" />
                                                 </StackPanel>
                                                 <StackPanel Margin="10,0,0,0">
                                                     <TextBlock Style="{StaticResource FieldLabelTop}"
                                                                ToolTip="إلزامي على الفاتورة الضريبية"><Run Text="السجل التجاري" /><Run Text=" *" Foreground="{DynamicResource DangerBrush}" /></TextBlock>
                                                     <TextBox Text="{Binding CommercialRegNo, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
+                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" AutomationProperties.Name="السجل التجاري" />
                                                 </StackPanel>
                                                 <StackPanel Margin="0,0,10,0">
                                                     <TextBlock Style="{StaticResource FieldLabelTop}"
                                                                ToolTip="إلزامي على الفاتورة الضريبية"><Run Text="الرقم الضريبي" /><Run Text=" *" Foreground="{DynamicResource DangerBrush}" /></TextBlock>
                                                     <TextBox Text="{Binding TaxNo, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" AutomationProperties.Name="الرقم الضريبي" />
                                                 </StackPanel>
                                                 <StackPanel Margin="10,0,0,0">
                                                     <TextBlock Text="الهاتف" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
+                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" AutomationProperties.Name="الهاتف" />
                                                 </StackPanel>
                                                 <StackPanel Margin="0,0,10,0">
                                                     <TextBlock Text="البريد الإلكتروني" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
+                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" AutomationProperties.Name="البريد الإلكتروني" />
                                                 </StackPanel>
                                                 <StackPanel Margin="10,0,0,0">
                                                     <TextBlock Text="الموقع الإلكتروني" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Website, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
+                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" AutomationProperties.Name="الموقع الإلكتروني" />
                                                 </StackPanel>
                                                 <StackPanel Margin="0,0,10,0">
                                                     <TextBlock Text="العنوان" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" />
+                                                             Style="{StaticResource FieldBox}" AutomationProperties.Name="العنوان" />
                                                 </StackPanel>
                                                 <StackPanel Margin="10,0,0,0">
                                                     <TextBlock Text="المدير المسؤول" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Manager, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" />
+                                                             Style="{StaticResource FieldBox}" AutomationProperties.Name="المدير المسؤول" />
                                                 </StackPanel>
                                             </UniformGrid>
                                         </StackPanel>
@@ -245,22 +245,22 @@
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="العملة الافتراضية" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding Currency, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" />
+                                                             Style="{StaticResource FieldBox}" AutomationProperties.Name="العملة الافتراضية" />
                                                 </StackPanel>
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="بداية السنة المالية" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding FiscalStart, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" IsReadOnly="True" />
+                                                             Style="{StaticResource FieldBox}" IsReadOnly="True" AutomationProperties.Name="بداية السنة المالية" />
                                                 </StackPanel>
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="طريقة تقييم المخزون" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding ValuationMethod}" Style="{StaticResource FieldBox}"
-                                                             IsReadOnly="True" />
+                                                             IsReadOnly="True" AutomationProperties.Name="طريقة تقييم المخزون" />
                                                 </StackPanel>
                                                 <StackPanel>
                                                     <TextBlock Text="ضريبة القيمة المضافة %" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding VatRate, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" ui:Input.NumericOnly="True" />
+                                                             Style="{StaticResource FieldBox}" ui:Input.NumericOnly="True" AutomationProperties.Name="ضريبة القيمة المضافة %" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -405,7 +405,7 @@
                                                 <TextBlock Text="مجلد النسخ الاحتياطي" Style="{StaticResource FieldLabelTop}" />
                                                 <TextBox Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
                                                          Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
-                                                         Margin="0,0,0,0" />
+                                                         Margin="0,0,0,0" AutomationProperties.Name="مجلد النسخ الاحتياطي" />
                                             </StackPanel>
                                             <Button Grid.Column="1" Style="{StaticResource SecondaryButton}"
                                                     VerticalAlignment="Bottom"

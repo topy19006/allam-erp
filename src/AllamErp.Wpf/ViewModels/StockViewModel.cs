@@ -312,7 +312,7 @@ public sealed partial class StockViewModel : ObservableObject
     {
         UiState.Set("stock.search", value);
         OnPropertyChanged(nameof(HasSearch));
-        _ = RefreshAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), "StockView");
     }
 
     [RelayCommand]

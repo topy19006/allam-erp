@@ -263,11 +263,11 @@ public sealed partial class EmployeesViewModel : ObservableObject
         _searchDebounce.Run(() => ReloadAsync());
     }
 
-    partial void OnDepartmentFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnDepartmentFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), nameof(EmployeesViewModel));
 
-    partial void OnJobFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnJobFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), nameof(EmployeesViewModel));
 
-    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnStatusFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), nameof(EmployeesViewModel));
 
     /// <summary>شارة الغياب في الهيدر بتفتح شاشة الحضور على غياب النهارده.</summary>
     [RelayCommand]

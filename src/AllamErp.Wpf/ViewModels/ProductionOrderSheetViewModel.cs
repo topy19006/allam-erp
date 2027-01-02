@@ -187,7 +187,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject, Al
 
     partial void OnSelectedOrderChanged(OrderSheetOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(ProductionOrderSheetViewModel));
     }
 
     [RelayCommand]
