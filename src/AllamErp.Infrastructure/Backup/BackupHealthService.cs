@@ -102,9 +102,11 @@ public sealed class BackupHealthService
 
         try
         {
-            Directory.CreateDirectory(folder);
-            var destination = Path.Combine(folder, Path.GetFileName(filePath));
-            File.Copy(filePath, destination, overwrite: true);
+            // نفس النسخة الكاملة اللي BackupService بينسخها: قاعدة + بيان + أرشيف ملفات.
+            var copied = await BackupService.MirrorSetAsync(filePath, folder, cancellationToken);
+            var destination = copied.FirstOrDefault(c =>
+                                    string.Equals(Path.GetFileName(c), Path.GetFileName(filePath), StringComparison.OrdinalIgnoreCase))
+                                ?? Path.Combine(folder, Path.GetFileName(filePath));
 
             var source = new FileInfo(filePath);
             var copy = new FileInfo(destination);
