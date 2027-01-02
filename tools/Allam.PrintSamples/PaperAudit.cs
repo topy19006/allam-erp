@@ -180,13 +180,22 @@ public static class PaperAudit
         const decimal poVat = 10_852.50m;
         const decimal poTotal = 83_202.50m;
 
+        // العيّنة جزء من المنتج: أي ورقة بتطلع منها لازم تحقق نفس قواعد النظام،
+        // وإلا المراجعة البصرية بتقول «تمام» على صفحة مستحيل تتحفظ في الداتابيز.
+        Guard(nameof(PaperDocuments.Invoice),
+            ("Total", Total, Subtotal + Addition + Vat));
+        Guard(nameof(PaperPurchase.PurchaseOrder),
+            ("Total", poTotal, poSubtotal + poVat));
+
         Save("04-purchase-order.pdf", PaperPurchase.PurchaseOrder(new PurchaseOrderPaperModel(
             Company,
             "PO-3010",
             Day,
             Day.AddDays(7),
             "مؤسسة الشرق للخيوط",
-            "512345678900003",
+            // السجل التجاري ≠ البطاقة الضريبية. العيّنة كانت بتحط نفس الرقم في الاتنين،
+            // فالورقة كانت بتطبع رقم واحد تحت اسمين وتخلّي المراجع يدوّر على عيب مش موجود.
+            "12345",
             "512345678900003",
             "المنطقة الصناعية — المحلة الكبرى، الغربية",
             "0403331234",
@@ -211,5 +220,22 @@ public static class PaperAudit
             Footer)));
 
         Console.WriteLine("paper-audit done");
+    }
+
+    /// <summary>
+    /// بيتأكد إن أرقام العيّنة بتحقق معادلة النظام. العيّنة اللي بتكسرها بتطبع ورقة
+    /// «كذّابة»: أرقام مش بتركّب، والمراجع البصري بيبلعها على إنها عيب في التصميم.
+    /// </summary>
+    private static void Guard(string document, params (string Label, decimal Actual, decimal Expected)[] identities)
+    {
+        foreach (var (label, actual, expected) in identities)
+        {
+            if (actual != expected)
+            {
+                throw new InvalidOperationException(
+                    $"عيّنة {document}: {label} = {actual:N2} بس المفروض {expected:N2} — "
+                    + "الورقة دي مستحيل تتحفظ في قاعدة البيانات، فمراجعتها مالهاش معنى.");
+            }
+        }
     }
 }
