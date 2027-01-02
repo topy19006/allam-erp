@@ -12,11 +12,11 @@
         <SolidColorBrush x:Key="AuthInk" Color="#241F18" />
         <SolidColorBrush x:Key="AuthMuted" Color="#7D766A" />
         <SolidColorBrush x:Key="AuthGold" Color="#C8A24A" />
-        <SolidColorBrush x:Key="AuthGreen" Color="#2F9169" />
-        <SolidColorBrush x:Key="AuthGreenDeep" Color="#237A5A" />
-        <!-- اللونين كـColor كمان: GradientStop.Color عايز Color مش Brush. -->
+        <!-- Color منفصل عن الـBrush: GradientStop.Color بياخد Color مش Brush -->
         <Color x:Key="AuthGreenColor">#2F9169</Color>
+        <SolidColorBrush x:Key="AuthGreen" Color="#2F9169" />
         <Color x:Key="AuthGreenDeepColor">#237A5A</Color>
+        <SolidColorBrush x:Key="AuthGreenDeep" Color="#237A5A" />
         <SolidColorBrush x:Key="AuthFieldEdge" Color="#D3CCBE" />
 
         <DrawingBrush x:Key="AuthDiagonalBrush" TileMode="Tile"
