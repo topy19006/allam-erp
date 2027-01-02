@@ -103,7 +103,7 @@
                                         AutomationProperties.Name="ولّد حزمة الشهر">
                                     <TextBlock Text="ولّد الحزمة" />
                                 </Button>
-                                <Border Style="{StaticResource PillBase}" Background="{DynamicResource DarkCardMidBrush}"
+                                <Border Style="{StaticResource PillBase}" Background="{DynamicResource DarkCardBrush}"
                                         Margin="10,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="PDF" Style="{StaticResource ChipText}"
                                                Foreground="{DynamicResource HeroTextBrush}" />
