@@ -153,8 +153,7 @@ public sealed partial class ReportsInsightsService
             .ToListAsync(cancellationToken);
         // الإيراد بالعملة الأساسية: CogsAmount من WAC بالجنيه، فطرحه من إيراد بعملة
         // الفاتورة كان بيطلّع ربح/خسارة مختلقة على أي فاتورة بعملة أجنبية.
-        var profit = rows.Sum(r => CurrencyService.BaseOf(r.BaseTotal, r.Subtotal + r.AdditionAmount, r.FxRate)
-                                   - r.CogsAmount);
+        var profit = rows.Sum(r => CurrencyService.ToBase(r.Subtotal + r.AdditionAmount, r.FxRate) - r.CogsAmount);
         var missing = rows.Count(r => r.CogsAmount == 0m && r.Subtotal + r.AdditionAmount > 0m);
         return (RoundingPolicy.Money(profit), missing);
     }

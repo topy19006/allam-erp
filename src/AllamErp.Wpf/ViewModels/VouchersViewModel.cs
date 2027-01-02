@@ -263,9 +263,12 @@ public sealed partial class VouchersViewModel : ObservableObject, AllamErp.Wpf.S
 
         ApplyFilter();
 
-        TotalReceipts = vouchers.Where(v => v.VoucherType == "receipt").Sum(v => v.Amount)
+        // الخزنة بالجنيه: سند بعملة أجنبية بيتحوّل بمعادله مش بمبلغه بعملته.
+        TotalReceipts = vouchers.Where(v => v.VoucherType == "receipt")
+            .Sum(v => AllamErp.Domain.Calculators.MoneySums.ToBase(v.Amount, v.FxRate))
             .ToString("N2", CultureInfo.InvariantCulture);
-        TotalPayments = vouchers.Where(v => v.VoucherType == "payment").Sum(v => v.Amount)
+        TotalPayments = vouchers.Where(v => v.VoucherType == "payment")
+            .Sum(v => AllamErp.Domain.Calculators.MoneySums.ToBase(v.Amount, v.FxRate))
             .ToString("N2", CultureInfo.InvariantCulture);
     }
 

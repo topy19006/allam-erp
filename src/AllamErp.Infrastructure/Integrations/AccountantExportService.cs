@@ -183,8 +183,11 @@ public sealed class AccountantExportService
             // ٦) الضريبة
             var vatSheet = workbook.Worksheets.Add("الضريبة");
             WriteHeader(vatSheet, "البند", "المبلغ");
-            var outputVat = invoices.Where(i => i.Status != "cancelled").Sum(i => i.VatAmount);
-            var inputVat = bills.Sum(b => b.VatAmount);
+            // الضريبة بالعملة الأساسية: إقرار ض.ق.م بالجنيه، وفاتورة بعملة أجنبية ضريبتها
+            // لازم تتحول بسعر المستند — وإلا الملف اللي بيروح للمحاسب بيخلط عملات.
+            var outputVat = invoices.Where(i => i.Status != "cancelled")
+                .Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.VatAmount, i.FxRate));
+            var inputVat = bills.Sum(b => AllamErp.Domain.Calculators.MoneySums.ToBase(b.VatAmount, b.FxRate));
             vatSheet.Cell(2, 1).Value = "ض.ق.م على المبيعات (مخرجات)";
             vatSheet.Cell(2, 2).Value = outputVat;
             vatSheet.Cell(3, 1).Value = "ض.ق.م على المشتريات (مدخلات)";
@@ -219,7 +222,9 @@ public sealed class AccountantExportService
         workbook.SaveAs(path);
 
         return new AccountantExportResult(path, entries.Count, invoices.Count, bills.Count, payrollLines.Count,
-            invoices.Where(i => i.Status != "cancelled").Sum(i => i.Total), invoices.Sum(i => i.VatAmount));
+            invoices.Where(i => i.Status != "cancelled")
+                .Sum(i => AllamErp.Domain.Calculators.MoneySums.BaseOf(i.BaseTotal, i.Total, i.FxRate)),
+            invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.VatAmount, i.FxRate)));
     }
 
     /// <summary>ملخص PDF جاهز للإرسال مع الملف — نفس هيدر الشركة.</summary>
@@ -242,11 +247,11 @@ public sealed class AccountantExportService
                 new[]
                 {
                     new[] { "عدد الفواتير", invoices.Count.ToString("N0", CultureInfo.InvariantCulture) },
-                    new[] { "إجمالي المبيعات", invoices.Where(i => i.Status != "cancelled").Sum(i => i.Total).ToString("N2", CultureInfo.InvariantCulture) },
-                    new[] { "ض.ق.م على المبيعات", invoices.Sum(i => i.VatAmount).ToString("N2", CultureInfo.InvariantCulture) },
+                    new[] { "إجمالي المبيعات", invoices.Where(i => i.Status != "cancelled").Sum(i => AllamErp.Domain.Calculators.MoneySums.BaseOf(i.BaseTotal, i.Total, i.FxRate)).ToString("N2", CultureInfo.InvariantCulture) },
+                    new[] { "ض.ق.م على المبيعات", invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.VatAmount, i.FxRate)).ToString("N2", CultureInfo.InvariantCulture) },
                     new[] { "عدد فواتير المشتريات", bills.Count.ToString("N0", CultureInfo.InvariantCulture) },
-                    new[] { "إجمالي المشتريات", bills.Sum(b => b.Total).ToString("N2", CultureInfo.InvariantCulture) },
-                    new[] { "ض.ق.م على المشتريات", bills.Sum(b => b.VatAmount).ToString("N2", CultureInfo.InvariantCulture) },
+                    new[] { "إجمالي المشتريات", bills.Sum(b => AllamErp.Domain.Calculators.MoneySums.BaseOf(b.BaseTotal, b.Total, b.FxRate)).ToString("N2", CultureInfo.InvariantCulture) },
+                    new[] { "ض.ق.م على المشتريات", bills.Sum(b => AllamErp.Domain.Calculators.MoneySums.ToBase(b.VatAmount, b.FxRate)).ToString("N2", CultureInfo.InvariantCulture) },
                     new[] { "عدد القيود", entries.ToString("N0", CultureInfo.InvariantCulture) }
                 }, Array.Empty<string>())
         };
