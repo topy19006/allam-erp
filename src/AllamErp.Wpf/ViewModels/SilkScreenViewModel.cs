@@ -375,6 +375,15 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         HasDialogPayments = DialogPayments.Count > 0;
     }
 
+    /// <summary>فتح أمر محفوظ للتعديل — نفس شاشة الإنشاء ببياناته.</summary>
+    [RelayCommand]
+    private void EditJob(SilkJobItem? item)
+    {
+        if (item is null) return;
+        AllamErp.Wpf.Navigation.ScreenRequest.Set("SilkJob", item.Id);
+        ShellNavigation.Show("SilkJob");
+    }
+
     [RelayCommand]
     private void OpenSettle(SilkJobItem? item)
     {

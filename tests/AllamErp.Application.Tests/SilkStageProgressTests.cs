@@ -96,6 +96,103 @@ public sealed class SilkStageProgressTests : IDisposable
         Setup: null, MinQtyOverrideReason: null);
 
     [Fact]
+    public async Task Edit_loads_the_saved_job_and_recalculates_the_cost()
+    {
+        var customer = await CustomerAsync("C-EDIT");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 250) with { SellingPricePerPiece = 9m });
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        // التحميل: كل حقل محفوظ بيرجع زي ما هو.
+        var detail = await silk.GetAsync(job.Id);
+        detail.Should().NotBeNull();
+        detail!.QtyRequired.Should().Be(250);
+        detail.JobTitle.Should().Be("شعار");
+        detail.SellingPricePerPiece.Should().Be(9m);
+        detail.Limits.CanEdit.Should().BeTrue();
+        detail.Limits.CanEditQty.Should().BeTrue("لسه مفيش إنتاج ولا دفعات");
+
+        // التعديل: الكمية اتغيّرت ⇒ التكلفة للقطعة لازم تتحسب من جديد مش تفضل القديمة.
+        var costBefore = detail.CostPerPiece;
+        var updated = await silk.UpdateAsync(job.Id, Request(customer.Id, 400) with { SellingPricePerPiece = 8m });
+        updated.IsSuccess.Should().BeTrue(updated.IsFailure ? updated.Error.Message : string.Empty);
+        updated.Value.QtyRequired.Should().Be(400);
+        updated.Value.SalePricePerPiece.Should().Be(8m);
+        updated.Value.CostPerPiece.Should().NotBe(costBefore, "التكلفة بتتحسب على الكمية الجديدة");
+        var expected = SilkScreenCosting.Calculate(new SilkScreenCostingParams(
+            Quantity: 400, ColorsCount: 1, ScreensCount: 1, InkCostPerKg: 100m, InkGramsPerPrint: 5m,
+            FilmCostPerColor: 50m, EmulsionCostPerScreen: 40m, LaborCostPerPiece: 1m,
+            ElectricityCostPerPiece: 0.5m, CleaningSolventsCostTotal: 20m,
+            SellingPricePerPiece: 8m)).TotalUnitCost;
+        updated.Value.CostPerPiece.Should().Be(expected, "نفس مولّد التكلفة المستخدم في الشاشة");
+    }
+
+    [Fact]
+    public async Task Edit_blocks_qty_after_production_but_allows_price()
+    {
+        var customer = await CustomerAsync("C-EDIT-PROD");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 200));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+        (await silk.LogProductionAsync(job.Id, 50, 0)).IsSuccess.Should().BeTrue();
+
+        var limits = await silk.EditLimitsAsync((await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)));
+        limits.CanEdit.Should().BeTrue("الأمر مش مقفول");
+        limits.CanEditQty.Should().BeFalse("بداية الإنتاج بتقفل الكمية");
+        limits.CanEditPrice.Should().BeTrue("السعر لسه مسموح قبل التحصيل");
+
+        var qtyChange = await silk.UpdateAsync(job.Id, Request(customer.Id, 250));
+        qtyChange.IsFailure.Should().BeTrue();
+        qtyChange.Error.Code.Should().Be("silk.lockedQty");
+
+        var priceChange = await silk.UpdateAsync(job.Id, Request(customer.Id, 200) with { SellingPricePerPiece = 7m });
+        priceChange.IsSuccess.Should().BeTrue(priceChange.IsFailure ? priceChange.Error.Message : string.Empty);
+    }
+
+    [Fact]
+    public async Task Edit_blocks_price_after_a_payment_and_blocks_everything_when_closed()
+    {
+        var customer = await CustomerAsync("C-EDIT-PAID");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 250));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        _db.PrintingOrderPayments.Add(new PrintingOrderPayment
+        {
+            JobId = job.Id, Amount = 100m, PaymentDate = _clock.Today, Method = "cash", CreatedAt = _clock.UtcNow
+        });
+        await _db.SaveChangesAsync();
+
+        var priceChange = await silk.UpdateAsync(job.Id, Request(customer.Id, 250) with { SellingPricePerPiece = 6m });
+        priceChange.IsFailure.Should().BeTrue();
+        priceChange.Error.Code.Should().Be("silk.lockedPrice");
+
+        // المقفول: مفيش أي تعديل، حتى الملاحظات.
+        var closed = await _db.PrintingJobs.FirstAsync(j => j.Id == job.Id);
+        closed.ClosedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync();
+
+        var anyChange = await silk.UpdateAsync(job.Id, Request(customer.Id, 250));
+        anyChange.IsFailure.Should().BeTrue();
+        anyChange.Error.Code.Should().Be("silk.locked");
+    }
+
+    [Fact]
     public async Task Quick_run_beyond_the_order_qty_is_logged_and_moves_the_counter_by_what_was_logged()
     {
         var customer = await CustomerAsync("C-OVER");

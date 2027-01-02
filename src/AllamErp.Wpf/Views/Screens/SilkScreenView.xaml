@@ -311,11 +311,15 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="إجراءات" Width="116">
+                        <DataGridTemplateColumn Header="إجراءات" Width="160">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                                 HorizontalAlignment="Center">
+                                        <Button Content="تعديل" Padding="6,2" FontSize="{StaticResource FontXs}"
+                                                Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"
+                                                Command="{Binding DataContext.EditJobCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
                                         <Button Content="إنتاج" Padding="6,2" FontSize="{StaticResource FontXs}"
                                                 Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"
                                                 Command="{Binding DataContext.OpenProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

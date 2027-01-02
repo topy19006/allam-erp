@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -91,6 +92,19 @@ public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, S
 /// </summary>
 /// <summary>دفعة مسجّلة على أمر طباعة (للعرض في نافذة التحصيل).</summary>
 public sealed record SilkPaymentLine(DateOnly PaymentDate, string Method, decimal Amount, string? Notes);
+
+/// <summary>
+/// حدود تعديل أمر الطباعة بعد ما اتحفظ. القاعدة: المقفول ما يتعدّلش، والكمية بتتقفل أول ما
+/// يبدأ إنتاج (التقدّم والسعة اتحسبوا عليها)، والسعر بيتقفل أول ما يتحصّل منه (المتبقي اتحسب عليه).
+/// </summary>
+public sealed record SilkEditLimits(bool CanEdit, bool CanEditQty, bool CanEditPrice, string? Notice);
+
+/// <summary>بيانات أمر الطباعة لما يتحمّل في فورم التعديل.</summary>
+public sealed record SilkJobDetail(int Id, string JobNumber, int? ProductionOrderId, int CustomerId,
+    DateOnly OrderDate, string JobTitle, int QtyRequired, int QtyPrinted, int DefectQty,
+    int ColorsCount, int ScreensCount, string InkType, string PrintLocation, string MeshCount,
+    string DryerTemp, string? DesignImage, bool FilmReady, bool ScreensReady, string? Notes,
+    decimal SellingPricePerPiece, decimal CostPerPiece, string Status, SilkEditLimits Limits);
 
 public sealed partial class SilkScreenService
 {
@@ -329,11 +343,64 @@ public sealed partial class SilkScreenService
         return Result.Success(job);
     }
 
+    /// <summary>أمر الطباعة كامل للتعديل — بيرجع null لو مش موجود.</summary>
+    public async Task<SilkJobDetail?> GetAsync(int jobId, CancellationToken cancellationToken = default)
+    {
+        var job = await _db.PrintingJobs.AsNoTracking()
+            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return null;
+
+        return new SilkJobDetail(job.Id, job.JobNumber, job.ProductionOrderId, job.CustomerId, job.OrderDate,
+            job.DesignName ?? string.Empty, job.QtyRequired, job.QtyPrinted, job.DefectQty,
+            job.ColorsCount, job.ScreensCount, job.InkType ?? string.Empty, job.PrintLocation ?? string.Empty,
+            job.MeshCount is int mesh ? mesh.ToString(CultureInfo.InvariantCulture) + "T" : string.Empty,
+            job.DryerTemp is int temp ? temp.ToString(CultureInfo.InvariantCulture) + "°C" : string.Empty,
+            job.DesignImage, job.FilmReady, job.ScreensReady, job.Notes,
+            job.SalePricePerPiece, job.CostPerPiece, job.Status, await EditLimitsAsync(job, cancellationToken));
+    }
+
+    /// <summary>إيه اللي مسموح يتعدّل على الأمر دلوقتي — بيتحسب من الإنتاج والدفعات والإغلاق.</summary>
+    public async Task<SilkEditLimits> EditLimitsAsync(PrintingJob job, CancellationToken cancellationToken = default)
+    {
+        if (job.ClosedAt is not null)
+            return new SilkEditLimits(false, false, false, "الأمر اتقفل — مفيش تعديل بعد الإغلاق");
+        if (job.Status is SilkStatus.Cancelled)
+            return new SilkEditLimits(false, false, false, "الأمر ملغي — مفيش تعديل");
+
+        var hasProduction = job.ProductionOrderId is int orderId
+            && await _db.ProductionLogs.AnyAsync(l => l.ProductionOrderId == orderId, cancellationToken);
+        var hasPayments = await _db.PrintingOrderPayments.AnyAsync(p => p.JobId == job.Id, cancellationToken);
+
+        if (hasPayments)
+            return new SilkEditLimits(true, false, false,
+                "فيه دفعات محصّلة من الأمر — الكمية والسعر مقفولين، الباقي مسموح");
+        if (hasProduction)
+            return new SilkEditLimits(true, false, true,
+                "بدأ الإنتاج على الأمر — الكمية مقفولة، السعر والمقاسات والملاحظات مسموحة");
+
+        return new SilkEditLimits(true, true, true, null);
+    }
+
     public async Task<Result<PrintingJob>> UpdateAsync(int jobId, SilkJobRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool allowLockedFields = false)
     {
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        // حدود التعديل: المقفول ممنوع، والكمية/السعر بيتقفلوا حسب الإنتاج والتحصيل.
+        // allowLockedFields للمسار اللي بيمر على موافقة إدارية مسجّلة (UpdateWithApprovalAsync).
+        var limits = await EditLimitsAsync(job, cancellationToken);
+        if (!limits.CanEdit)
+            return Result.Failure<PrintingJob>(new Error("silk.locked", limits.Notice ?? "الأمر مقفول"));
+        if (!allowLockedFields)
+        {
+            if (!limits.CanEditQty && request.QtyRequired != job.QtyRequired)
+                return Result.Failure<PrintingJob>(new Error("silk.lockedQty",
+                    "الكمية مقفولة بعد بدء الإنتاج أو التحصيل — التعديل يحتاج موافقة مسجّلة"));
+            if (!limits.CanEditPrice && request.SellingPricePerPiece != job.SalePricePerPiece)
+                return Result.Failure<PrintingJob>(new Error("silk.lockedPrice",
+                    "سعر البيع مقفول بعد التحصيل — التعديل يحتاج موافقة مسجّلة"));
+        }
 
         var (minimumError, minimum) = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);

@@ -681,7 +681,8 @@ public sealed partial class SilkScreenService
         _db.ApprovalRecords.Add(approval);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var updated = await UpdateAsync(jobId, request, cancellationToken);
+        // الموافقة الإدارية هي السبب المسجّل للتعديل بعد القفل — فبتمرّ من غير حراسة الحقول.
+        var updated = await UpdateAsync(jobId, request, cancellationToken, allowLockedFields: true);
         if (updated.IsFailure) return updated;
 
         var after = Snapshot(updated.Value);

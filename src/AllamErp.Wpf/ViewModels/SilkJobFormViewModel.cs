@@ -68,6 +68,14 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
 
     partial void OnImagePreviewPathChanged(string? value) => OnPropertyChanged(nameof(ImagePreview));
     [ObservableProperty] private bool hasImage;
+    /// <summary>الفورم مفتوح على أمر محفوظ (تعديل) مش إنشاء جديد.</summary>
+    [ObservableProperty] private bool isEditing;
+    [ObservableProperty] private bool canEditQtyField = true;
+    [ObservableProperty] private bool canEditPriceField = true;
+    [ObservableProperty] private string editNotice = string.Empty;
+    [ObservableProperty] private bool hasEditNotice;
+    private int _editingJobId;
+    private int? _loadedProductionOrderId;
     /// تاريخ الأمر (شغل العميل) — مش تاريخ التسجيل. الافتراضي النهارده.
     [ObservableProperty] private DateTime? orderDate = DateTime.Today;
     [ObservableProperty] private int qtyRequired;
@@ -296,6 +304,15 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
             SelectedOrder = Orders[0];
             Status = SilkStatus.Label(SilkStatus.ScreensPrep);
             JobNumber = await _silk.NextJobNumberAsync();
+
+            // جاي من «تعديل» في قائمة الأوامر؟ بنحمّل الأمر بدل ما نبدأ جديد.
+            if (AllamErp.Wpf.Navigation.ScreenRequest.Peek("SilkJob") is { } editJobId)
+            {
+                AllamErp.Wpf.Navigation.ScreenRequest.Take("SilkJob");
+                await LoadExistingAsync(editJobId);
+                return;
+            }
+
             Recalculate();
         }
         finally
@@ -572,6 +589,63 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
     private void Back() => ShellNavigation.Show("Silk");
 
     [RelayCommand]
+    /// <summary>تحميل أمر محفوظ في الفورم للتعديل — كل حقل بيرجع زي ما اتحفظ.</summary>
+    public async Task LoadExistingAsync(int jobId)
+    {
+        var detail = await _silk.GetAsync(jobId);
+        if (detail is null)
+        {
+            Message = "الأمر غير موجود.";
+            HasMessage = true;
+            return;
+        }
+
+        _editingJobId = detail.Id;
+        _loadedProductionOrderId = detail.ProductionOrderId;
+        IsEditing = true;
+
+        JobNumber = detail.JobNumber;
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == detail.CustomerId) ?? SelectedCustomer;
+        SelectedOrder = detail.ProductionOrderId is int orderId
+            ? Orders.FirstOrDefault(o => o.OrderId == orderId) ?? Orders.FirstOrDefault()
+            : Orders.FirstOrDefault();
+        JobTitle = detail.JobTitle;
+        QtyRequired = detail.QtyRequired;
+        ColorsCount = Math.Max(1, detail.ColorsCount);
+        ScreensCount = Math.Max(1, detail.ScreensCount);
+        if (!string.IsNullOrWhiteSpace(detail.InkType)) InkType = detail.InkType;
+        if (!string.IsNullOrWhiteSpace(detail.PrintLocation)) PrintLocation = detail.PrintLocation;
+        if (!string.IsNullOrWhiteSpace(detail.MeshCount)) MeshCount = detail.MeshCount;
+        if (!string.IsNullOrWhiteSpace(detail.DryerTemp)) DryerTemp = detail.DryerTemp;
+        DesignImage = detail.DesignImage ?? string.Empty;
+        FilmReady = detail.FilmReady;
+        ScreensReady = detail.ScreensReady;
+        Notes = detail.Notes ?? string.Empty;
+        SellingPrice = detail.SellingPricePerPiece;
+        QtyPrinted = detail.QtyPrinted;
+        DefectQty = detail.DefectQty;
+        Status = SilkStatus.Label(detail.Status);
+        OrderDate = detail.OrderDate.ToDateTime(TimeOnly.MinValue);
+
+        CanEditQtyField = detail.Limits.CanEditQty;
+        CanEditPriceField = detail.Limits.CanEditPrice;
+        EditNotice = detail.Limits.Notice ?? string.Empty;
+        HasEditNotice = !string.IsNullOrWhiteSpace(EditNotice);
+
+        Recalculate();
+        MarkClean();
+
+        // مدخلات الحاسبة (سعر الكيلو، الجرامات، الفيلم…) مش محفوظة على الأمر — المحفوظ هو ناتج
+        // التكلفة. فبنعرض المحفوظ، والحاسبة تحت بتحسب من المدخلات اللي تتكتب دلوقتي.
+        var savedCost = detail.CostPerPiece > 0m
+            ? " التكلفة المحفوظة للقطعة: " + detail.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture) + " ج.م."
+            : string.Empty;
+        Message = (detail.Limits.CanEdit
+            ? "بتعدّل أمر محفوظ — التكلفة هتتحسب من جديد على الأرقام اللي فوق."
+            : EditNotice) + savedCost;
+        HasMessage = true;
+    }
+
     private async Task SaveAsync()
     {
         TitleInvalid = false;
@@ -613,7 +687,14 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
             InitialStatus: StatusValue,
             OrderDate: OrderDate is { } date ? DateOnly.FromDateTime(date) : null);
 
-        var result = await _silk.CreateAsync(request);
+        // أمر محفوظ: نفس الطلب بيمر على UpdateAsync (بيعيد حساب التكلفة ويزامن تكلفة أمر الإنتاج).
+        // ربط أمر الإنتاج بيتحفظ زي ما هو لو المستخدم ما اختارش ربط تاني.
+        var result = _editingJobId > 0
+            ? await _silk.UpdateAsync(_editingJobId, request with
+            {
+                ProductionOrderId = SelectedOrder?.OrderId ?? _loadedProductionOrderId
+            })
+            : await _silk.CreateAsync(request);
         if (result.IsSuccess && SelectedLibraryDesign is { } picked)
         {
             // الرسمة المختارة من المكتبة بتتربط بالأمر وتتسجل في سجل استخدامها.
@@ -622,9 +703,11 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
 
         if (result.IsSuccess)
         {
-            Message = "تم حفظ أمر الطباعة برقم " + result.Value;
+            Message = _editingJobId > 0
+                ? "تم تحديث أمر الطباعة رقم " + result.Value
+                : "تم حفظ أمر الطباعة برقم " + result.Value;
             HasMessage = true;
-            JobNumber = await _silk.NextJobNumberAsync();
+            if (_editingJobId == 0) JobNumber = await _silk.NextJobNumberAsync();
             ShellNavigation.Show("Silk");
         }
         else
