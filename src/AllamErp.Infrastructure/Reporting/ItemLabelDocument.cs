@@ -6,8 +6,12 @@ using QuestPDF.Infrastructure;
 
 namespace AllamErp.Infrastructure.Reporting;
 
-/// <summary>ملصق صنف واحد: الكود والاسم والوحدة والباركود بمقاس جاهز للرف.</summary>
-public sealed record ItemLabelModel(string Sku, string Name, string Unit, decimal Qty, decimal? Price,
+/// <summary>
+/// ملصق صنف واحد: الكود والاسم والوحدة والباركود بمقاس جاهز للرف.
+/// مفيش سعر هنا عن قصد: أسعار محمد مش بتتطبع على الرف. الحقل اتشال من الموديل
+/// بدل ما يفضل بيتبعت ويتجاهله المستند — حقل بيوصل ومش بيطلع فخ لأي حد بعد كده.
+/// </summary>
+public sealed record ItemLabelModel(string Sku, string Name, string Unit, decimal Qty,
     string? LotNo = null, DateOnly? ExpiryDate = null, string? Code = null);
 
 /// <summary>
