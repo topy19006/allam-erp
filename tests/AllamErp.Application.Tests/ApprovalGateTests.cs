@@ -114,6 +114,54 @@ public sealed class ApprovalGateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_discount_approval_capped_at_100_does_not_cover_a_5000_discount()
+    {
+        var customerId = await CustomerAsync();
+        var sales = Service<SalesService>();
+
+        // فاتورة ١٠٠٠٠ بخصم ٥٠٪ = خصم ٥٠٠٠ جنيه.
+        var request = new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, null, "توريد", 1m, 10000m, 0m, 0m) },
+            DiscountKind.Percent, 50m, 0m, null);
+
+        var first = await sales.CreateInvoiceAsync(request);
+        first.Error.Code.Should().Be("sales.discountLimit");
+
+        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 100m, null,
+            "محمد علام", first.Error.Message);
+        approval.IsSuccess.Should().BeTrue(approval.IsFailure ? approval.Error.Message : string.Empty);
+
+        var refused = await sales.CreateInvoiceAsync(request with { DiscountApprovalId = approval.Value.Id });
+        refused.IsFailure.Should().BeTrue("اعتماد ١٠٠ مش بيغطي خصم ٥٠٠٠");
+        refused.Error.Code.Should().Be("sales.discountApprovalAmount");
+    }
+
+    [Fact]
+    public async Task A_discount_approval_capped_at_100_covers_a_60_discount()
+    {
+        var customerId = await CustomerAsync();
+        var sales = Service<SalesService>();
+
+        // حد الدور على ١٪: خصم ٥٠ جنيه على فاتورة ١٠٠٠ (٥٪) محتاج اعتماد، وسقف الاعتماد ١٠٠.
+        await Service<SettingsService>().SetAsync(SettingKeys.MinMarginPct, "1", default);
+
+        var request = new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, null, "خدمة", 1m, 1000m, 0m, 0m) },
+            DiscountKind.Amount, 50m, 0m, null);
+
+        var first = await sales.CreateInvoiceAsync(request);
+        first.Error.Code.Should().Be("sales.discountLimit");
+
+        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 100m, null,
+            "محمد علام", first.Error.Message);
+        approval.IsSuccess.Should().BeTrue(approval.IsFailure ? approval.Error.Message : string.Empty);
+
+        var invoice = await sales.CreateInvoiceAsync(request with { DiscountApprovalId = approval.Value.Id });
+        invoice.IsSuccess.Should().BeTrue(invoice.IsFailure ? invoice.Error.Message : string.Empty);
+        invoice.Value.DiscountAmount.Should().Be(50m);
+    }
+
+    [Fact]
     public async Task A_credit_approval_for_1000_does_not_cover_a_50000_invoice()
     {
         var customerId = await CustomerAsync();
@@ -159,7 +207,7 @@ public sealed class ApprovalGateTests : IDisposable
 
         // المدير بيعتمد فعلًا.
         SignInAs(settings: true);
-        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 100m, null,
+        var approval = await sales.ApproveAsync("sales", "discount", nameof(Invoice), 0, 1000m, null,
             "محمد علام", first.Error.Message);
         approval.IsSuccess.Should().BeTrue(approval.IsFailure ? approval.Error.Message : string.Empty);
 
