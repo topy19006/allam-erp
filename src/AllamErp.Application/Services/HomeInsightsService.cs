@@ -233,11 +233,16 @@ public sealed class HomeInsightsService
                 DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
             })
             .Where(x => x.DueDate < today)
-            .Select(x => new { x.Invoice.CustomerId, x.Invoice.Total, x.Invoice.PaidAmount })
+            .Select(x => new { x.Invoice.CustomerId, x.Invoice.Total, x.Invoice.PaidAmount, x.Invoice.FxRate })
             .ToListAsync(cancellationToken);
         keys.AddRange(openInvoices
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Due = g.Sum(x => x.Total - x.PaidAmount) })
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                // المتأخر بالعملة الأساسية: العميل اللي عليه ١٠٠ دولار (×٥٠) متأخر بـ٥٠٠٠ جنيه.
+                Due = g.Sum(x => CurrencyService.ToBase(x.Total - x.PaidAmount, x.FxRate))
+            })
             .Where(row => row.Due > 0m)
             .OrderByDescending(row => row.Due)
             .Take(5)
@@ -371,13 +376,17 @@ public sealed class HomeInsightsService
 
         var todayVouchers = await _db.Vouchers
             .Where(v => v.VoucherDate == today)
-            .Select(v => new { v.VoucherType, v.Amount })
+            .Select(v => new { v.VoucherType, v.Amount, v.FxRate })
             .ToListAsync(cancellationToken);
 
+        // الخزنة بالجنيه: سند بعملة أجنبية لازم يدخل/يخرج بمعادله (زي AutoPostingService)،
+        // مش بمبلغه بعملته — وإلا خزنة النهاردة بتقول رقم غير اللي في الدفاتر.
         var cashIn = RoundingPolicy.Money(todayVouchers
-            .Where(v => string.Equals(v.VoucherType, "receipt", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Amount));
+            .Where(v => string.Equals(v.VoucherType, "receipt", StringComparison.OrdinalIgnoreCase))
+            .Sum(v => CurrencyService.ToBase(v.Amount, v.FxRate)));
         var cashOut = RoundingPolicy.Money(todayVouchers
-            .Where(v => string.Equals(v.VoucherType, "payment", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Amount));
+            .Where(v => string.Equals(v.VoucherType, "payment", StringComparison.OrdinalIgnoreCase))
+            .Sum(v => CurrencyService.ToBase(v.Amount, v.FxRate)));
 
         var recent = await _db.Vouchers
             .OrderByDescending(v => v.VoucherDate).ThenByDescending(v => v.CreatedAt)
