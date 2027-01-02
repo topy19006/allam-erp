@@ -346,7 +346,7 @@ public sealed partial class ReportBuilder
 
         return new[]
         {
-            Section("ربحية كل أمر",
+            Section("ربح أوامر التشغيل",
                 new[] { ("الأمر", 1.2f, false), ("العميل", 1.8f, false), ("الكمية", 0.8f, true), ("الإيراد", 1f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1f, true), ("الربح", 1f, true), ("النسبة", 0.8f, true), ("ربح القطعة", 1f, true) },
                 rows,
                 footers)
