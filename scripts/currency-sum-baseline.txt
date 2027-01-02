@@ -122,3 +122,6 @@ src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs::var paid = invo
 src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs::.ToDictionary(g => g.Key, g => g.Sum(i => i.PaidAmount)); # مدفوعات فواتير أمر واحد بنفس عملة الأمر
 src/AllamErp.Wpf/ViewModels/InvoiceViewModel.cs::LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture); # سطور فاتورة واحدة — عرض مستند واحد
 src/AllamErp.Wpf/ViewModels/WarehousesViewModel.cs::Summary = $"{rows.Count} مخزن · {rows.Sum(r => r.ItemCount)} صنف · قيمة {MoneyFormat.Amount(rows.Sum(r => r.Value))} ج.م"; # قيمة مخزون بالجنيه (WAC) — مفيش عملة
+src/AllamErp.Application/Services/AccountingSectionService.Reports.cs::.Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) }) # إشعارات دائنة مجمّعة على الفاتورة، والمستهلك بيحوّلها بـToBase مع سعر الفاتورة (سطر ٣٠٢)
+src/AllamErp.Application/Services/ReportsAnalyticsService.cs::return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount); # بنود تكلفة أوامر DTF بالجنيه — مفيش عملة
+src/AllamErp.Application/Services/ReportsAnalyticsService.cs::.Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) }) # إشعارات دائنة على الفاتورة، المستهلك بيحوّلها بـToBase بسعر الفاتورة (CustomerAgingAsync)
