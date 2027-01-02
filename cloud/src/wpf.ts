@@ -132,7 +132,10 @@ export function canonicalWpfPayload(payload: WpfPayload): string {
     features: payload.features ?? null,
     edition: payload.edition ?? 'standard',
     counter: payload.counter,
-    graceDays: payload.graceDays
+    graceDays: payload.graceDays,
+    // وقت السيرفر لازم يكون **جوّه** البايتات الموقّعة: التطبيق بياخده كمرجع للمهلة،
+    // ولو فضل حقل في الرد بس، أي حد بيكسر الاتصال يغيّره من غير ما يكسر التوقيع.
+    serverTime: payload.serverTime ?? null
   })
 }
 
