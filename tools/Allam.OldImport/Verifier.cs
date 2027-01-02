@@ -63,6 +63,29 @@ internal static class Verifier
                 NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Customers")),
             new("أرصدة الموردين", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM parties WHERE party_role = 'supplier' AND deleted_at IS NULL") / 10000m,
                 NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Suppliers")),
+            // حساب الذمم نفسه، مش أرصدة الأطراف: لو الأستاذ القديم ودفتره الفرعي مختلفين،
+            // صفوف الأطراف فوق بتفضل مطابقة والفرق مختفي — والاستيراد بينذر منه، فلازم الأداة
+            // تشوفه هي كمان. القديم بيمسك الذمم على ١٢٠٠/٢١٠٠ والجديد على ١٢١٠/٢١١٠.
+            new("ذمم العملاء (حساب ١٢٠٠)", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '1200'") / 10000m,
+                NewScaled("""
+                    SELECT COALESCE(SUM(l.Debit),0) - COALESCE(SUM(l.Credit),0) FROM JournalLines l
+                    JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '1210'
+                    """)),
+            new("ذمم الموردين (حساب ٢١٠٠)", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '2100'") / 10000m,
+                NewScaled("""
+                    SELECT COALESCE(SUM(l.Credit),0) - COALESCE(SUM(l.Debit),0) FROM JournalLines l
+                    JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '2110'
+                    """)),
+            // حساب الأستاذ القديم مقابل التفاصيل المنقولة — نفس المقارنة اللي تقرير الاستيراد
+            // بينذر بيها. السطرين اللي فوق (١٢٠٠↔١٢١٠) بيقارنوا حساب بحساب، والقيد الافتتاحي
+            // بيرحّل "الباقي" فالرقمين بيتساووا بالتصميم لما الفواتير تكون اتنقلت؛ الفرق الحقيقي
+            // بين الأستاذ والأطراف بيبان هنا.
+            new("ذمم العملاء — الأستاذ مقابل الأرصدة المنقولة",
+                OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '1200'") / 10000m,
+                NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Customers")),
+            new("ذمم الموردين — الأستاذ مقابل الأرصدة المنقولة",
+                OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '2100'") / 10000m,
+                NewScaled("SELECT COALESCE(SUM(Balance),0) FROM Suppliers")),
             new("كمية المخزون (ملك)", OldScalar("SELECT COALESCE(SUM(qty_int),0) FROM stock_balances WHERE owner_type = 'own'") / 1000m,
                 NewScaled("SELECT COALESCE(SUM(Qty),0) FROM StockBalances")),
             new("عدد الأصناف", OldScalar("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL"),
