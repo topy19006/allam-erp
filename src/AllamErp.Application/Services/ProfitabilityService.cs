@@ -112,10 +112,21 @@ public sealed class ProfitabilityService
     }
 
     /// <summary>
-    /// أوامر اتقفلت في الفترة وتكلفتها الحقيقية اتحركت بعد الإغلاق. الرقم المثبت ما بيتغيّرش،
-    /// بس ده مكان بيبان فيه مين اتغيّر وبكام — من غير ما حد يفتح أمر أمر.
+    /// نتيجة كشف الانحراف: صفوف الفترة، وأوامر مقفولة **قبل** الفترة عندها انحراف دلوقتي (عدد وإجمالي
+    /// بس، من غير أسماء) عشان الفوتر ما يدّعيش إن القايمة دي كل حاجة.
     /// </summary>
-    public async Task<IReadOnlyList<ClosedCostDrift>> ClosedCostDriftsAsync(DateOnly fromDate, DateOnly toDate,
+    public sealed record ClosedCostDriftReport(IReadOnlyList<ClosedCostDrift> Rows,
+        int OutsidePeriodCount, decimal OutsidePeriodTotal);
+
+    /// <summary>
+    /// أوامر اتقفلت وتكلفتها الحقيقية اتحركت بعد الإغلاق. الرقم المثبت ما بيتغيّرش،
+    /// بس ده مكان بيبان فيه مين اتغيّر وبكام — من غير ما حد يفتح أمر أمر.
+    ///
+    /// الفلتر بالتاريخ على تاريخ الإغلاق بس. أمر اتقفل قبل الفترة واتغيّر بعدها كان بيختفي من
+    /// كل تقرير، فبنعدّه هنا (عدد وإجمالي) بدل ما يتوه. الحساب مرة واحدة على كل الأوامر المقفولة،
+    /// فمفيش استعلام تقيل زيادة — نفس الاستعلامات المجمّعة، بس على مجموعة أوسع.
+    /// </summary>
+    public async Task<ClosedCostDriftReport> ClosedCostDriftsAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var fromUtc = LocalDayRange.StartUtc(fromDate);
@@ -123,17 +134,16 @@ public sealed class ProfitabilityService
 
         var closed = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status == OrderCostLock.ClosedStatus
-                        && o.ClosedAt != null && o.ClosedAt >= fromUtc && o.ClosedAt <= toUtc
-                        && o.ActualCost > 0m)
+                        && o.ClosedAt != null && o.ActualCost > 0m)
             .ToListAsync(cancellationToken);
-        if (closed.Count == 0) return Array.Empty<ClosedCostDrift>();
+        if (closed.Count == 0) return new ClosedCostDriftReport(Array.Empty<ClosedCostDrift>(), 0, 0m);
 
         var figures = await ProductionCostFiguresCalculator.ForOrdersAsync(_db, closed, cancellationToken);
         var customerIds = closed.Select(o => o.CustomerId).Distinct().ToList();
         var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        return closed
+        var drifted = closed
             .Select(order =>
             {
                 var live = figures.GetValueOrDefault(order.Id)?.Total ?? order.ActualCost;
@@ -142,8 +152,17 @@ public sealed class ProfitabilityService
                     order.ActualCost, live, RoundingPolicy.Money(live - order.ActualCost));
             })
             .Where(row => row.Difference != 0m)
+            .ToList();
+
+        var inPeriod = drifted
+            .Where(row => row.ClosedAt is { } at && at >= fromUtc && at <= toUtc)
             .OrderByDescending(row => Math.Abs(row.Difference))
             .ToList();
+
+        var outside = drifted.Where(row => row.ClosedAt is not { } at || at < fromUtc || at > toUtc).ToList();
+
+        return new ClosedCostDriftReport(inPeriod, outside.Count,
+            RoundingPolicy.Money(outside.Sum(row => row.Difference)));
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)

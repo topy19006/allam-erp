@@ -248,21 +248,29 @@ public sealed class ClosedOrderCostSourceTests : IDisposable
 
         var profitability = Service<ProfitabilityService>();
         var clean = await profitability.ClosedCostDriftsAsync(Today.AddDays(-1), Today.AddDays(1));
-        clean.Should().BeEmpty("المقارنة بنفس صيغة الإغلاق، فالمكن ما بيطلعش فرق وهمي");
+        clean.Rows.Should().BeEmpty("المقارنة بنفس صيغة الإغلاق، فالمكن ما بيطلعش فرق وهمي");
+        clean.OutsidePeriodCount.Should().Be(0);
 
         var waste = await Service<ProductionService>().LogWasteAsync(orderId, null, Today, 5,
             WasteReason.Other, costValue: 300m);
         waste.IsSuccess.Should().BeTrue(waste.IsFailure ? waste.Error.Message : string.Empty);
 
         var drifts = await profitability.ClosedCostDriftsAsync(Today.AddDays(-1), Today.AddDays(1));
-        var row = drifts.Should().ContainSingle().Subject;
+        var row = drifts.Rows.Should().ContainSingle().Subject;
         row.OrderId.Should().Be(orderId);
         row.LockedCost.Should().Be(LockedCost + 200m);
         row.LiveCost.Should().Be(LockedCost + 500m);
         row.Difference.Should().Be(300m, "الفرق بالجنيه: ٣٠٠ هالك اتسجل بعد الإغلاق");
         row.CostWentUp.Should().BeTrue();
 
-        _output.WriteLine($"انحراف: مثبتة {row.LockedCost} · حقيقية {row.LiveCost} · الفرق {row.Difference}");
+        // أمر اتقفل قبل الفترة واتغيّر بعدها: ما يختفيش من كل تقرير — بيظهر كعدد وإجمالي في الفوتر.
+        var laterPeriod = await profitability.ClosedCostDriftsAsync(Today.AddDays(2), Today.AddDays(9));
+        laterPeriod.Rows.Should().BeEmpty("الأمر اتقفل قبل الفترة دي");
+        laterPeriod.OutsidePeriodCount.Should().Be(1, "بس انحرافه لسه موجود ولازم يبان");
+        laterPeriod.OutsidePeriodTotal.Should().Be(300m);
+
+        _output.WriteLine($"انحراف: مثبتة {row.LockedCost} · حقيقية {row.LiveCost} · الفرق {row.Difference} · " +
+                          $"برّه الفترة: {laterPeriod.OutsidePeriodCount} بإجمالي {laterPeriod.OutsidePeriodTotal}");
     }
 
     // ===== الهارنس =====

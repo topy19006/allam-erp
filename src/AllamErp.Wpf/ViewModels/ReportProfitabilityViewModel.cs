@@ -115,6 +115,8 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     }
 
     private readonly ProfitabilityService _profitability;
+    private IReadOnlyList<ProfitabilityService.ClosedCostDrift> _drifts =
+        Array.Empty<ProfitabilityService.ClosedCostDrift>();
 
     public override string ReportKey => "profit";
 
@@ -181,6 +183,8 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     [ObservableProperty] private bool hasCostDrift;
     [ObservableProperty] private string costDriftWarning = string.Empty;
     [ObservableProperty] private bool isCostDriftOpen;
+    /// <summary>انحرافات أوامر اتقفلت قبل الفترة — عدد وإجمالي بس. فاضية يعني مفيش (السطر بيختفي).</summary>
+    [ObservableProperty] private string outsidePeriodDrift = string.Empty;
     public ObservableCollection<string> CostDriftRows { get; } = new();
 
     [RelayCommand]
@@ -214,7 +218,14 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
             // الانحراف بيتقارن بصيغة الإغلاق نفسها (ProductionCostFiguresCalculator)، مش بتعريف
             // تقرير الربحية — وإلا كل أمر فيه مكن أو سبليميشن كان هيطلع «اتغيّر» وهو ما اتغيّرش.
-            var drifts = await _profitability.ClosedCostDriftsAsync(From, To);
+            var driftReport = await _profitability.ClosedCostDriftsAsync(From, To);
+            var drifts = driftReport.Rows;
+            _drifts = drifts;
+            OutsidePeriodDrift = driftReport.OutsidePeriodCount > 0
+                ? $"وعندنا كمان {driftReport.OutsidePeriodCount.ToString("N0", CultureInfo.InvariantCulture)} أمر مقفول " +
+                  $"قبل الفترة عندهم انحراف دلوقتي بإجمالي {MoneyFormat.Amount(driftReport.OutsidePeriodTotal)} — " +
+                  "مش داخلين في القايمة فوق."
+                : string.Empty;
             CostDriftRows.Clear();
             foreach (var drift in drifts)
                 CostDriftRows.Add($"{drift.OrderNumber} · {drift.Customer} · " +
@@ -320,6 +331,20 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             .Select(g => (IReadOnlyList<string>)new[] { g.Name, g.Orders, g.Revenue, g.Cost, g.Profit, g.Margin })
             .ToList();
 
+        // قايمة الانحراف: نفس اللي على الشاشة، بس بالورق — محمد بيطبع.
+        var driftColumns = new List<ExportColumn>
+        {
+            new("الأمر", 1.2f), new("العميل", 1.8f), new("تاريخ الإغلاق", 1.1f),
+            new("التكلفة المثبتة", 1.2f, true), new("التكلفة الحقيقية", 1.2f, true), new("الفرق", 1.1f, true)
+        };
+        var driftRows = _drifts.Select(d => (IReadOnlyList<string>)new[]
+        {
+            d.OrderNumber, d.Customer,
+            d.ClosedAt is { } at ? at.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "—",
+            ArFormat.Number(d.LockedCost, "N2"), ArFormat.Number(d.LiveCost, "N2"),
+            ArFormat.Number(d.Difference, "N2")
+        }).ToList();
+
         var unrecorded = _report.Rows.Count(r => r.CostBasis == "unrecorded");
         var marginFooter = unrecorded > 0
             ? $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
@@ -333,7 +358,19 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
                 marginFooter
             }),
             new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),
-            new ExportSection("الربحية بالصنف", groupColumns, GroupRows(ByProduct), Array.Empty<string>())
+            new ExportSection("الربحية بالصنف", groupColumns, GroupRows(ByProduct), Array.Empty<string>()),
+            // على الورق: عنوان + جدول بحدود، من غير أي خلفية ملوّنة (طبع أسود وتوفير حبر).
+            new ExportSection("أوامر مقفولة اتغيّرت تكلفتها بعد الإغلاق", driftColumns, driftRows,
+                _drifts.Count == 0
+                    ? Array.Empty<string>()
+                    : new[]
+                    {
+                        $"العدد {_drifts.Count.ToString("N0", CultureInfo.InvariantCulture)}",
+                        $"إجمالي الفرق {ArFormat.Number(_drifts.Sum(d => d.Difference), "N2")}",
+                        "الرقم المثبت ما اتغيّرش — افتح الأمر وأعد إغلاقه لو عايز تحدّثه"
+                    }.Concat(string.IsNullOrEmpty(OutsidePeriodDrift)
+                        ? Array.Empty<string>()
+                        : new[] { OutsidePeriodDrift }).ToArray())
         };
     }
 }
