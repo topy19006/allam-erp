@@ -85,6 +85,12 @@ public class ProfitabilityTests
             customer.Id, "تصميم مستقل", 300, "own", 3m, 1, 1), "تجاوز إداري للاختبار");
         independent.IsSuccess.Should().BeTrue(independent.IsFailure ? independent.Error.Message : string.Empty);
 
+        // الإيراد بيتحقق عند التسليم: سطر تسليم بالكمية الكاملة — من غير التسليم ده إيراد الأمر صفر.
+        db.DeliveryNotes.Add(new DeliveryNote
+        {
+            DeliveryNumber = "DN-PROFIT-1", ProductionOrderId = order.Value.Id, DeliveryDate = today, Qty = 100
+        });
+
         await db.SaveChangesAsync();
 
         var profitability = new ProfitabilityService(db);
