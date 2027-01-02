@@ -51,8 +51,8 @@ public sealed class SilkJobItem
         Progress = QtyPrinted + " / " + QtyRequired;
         DefectText = "هالك " + DefectQty;
         RemainingText = "متبقي " + Remaining;
-        PaymentTone = row.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal)
-            ? "#0B4A38" : row.Figures.PaymentStatus == PrintingJobAccounting.PartiallyPaid ? "#8C6420" : "#B42318";
+        PaymentTone = row.Figures.IsFullyPaid
+            ? "#0B4A38" : row.Figures.TotalPaid > 0m ? "#8C6420" : "#B42318";
     }
 
     private static string N(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
@@ -87,6 +87,9 @@ public sealed class SilkJobItem
 }
 
 public sealed record SilkTabItem(string Key, string Title, int Count);
+
+/// <summary>سطر في سجل دفعات الأمر: التاريخ · الطريقة · المبلغ · الملاحظة.</summary>
+public sealed record SilkPaymentItem(string Date, string Method, string Amount, string Notes);
 
 /// <summary>
 /// قسم السلك سكرين: ٥ مؤشرات · ٤ فلاتر · ٧ تبويبات بعدادات · جدول/بطاقات الأوامر.
@@ -144,6 +147,11 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private bool hasDialogError;
     [ObservableProperty] private bool isProductionDialog;
     [ObservableProperty] private bool isSettleDialog;
+    /// <summary>سجل الدفعات السابقة في نافذة التحصيل (زي القديم).</summary>
+    public ObservableCollection<SilkPaymentItem> DialogPayments { get; } = new();
+    [ObservableProperty] private bool hasDialogPayments;
+    [ObservableProperty] private string dialogPaymentsError = string.Empty;
+    [ObservableProperty] private bool hasDialogPaymentsError;
     [ObservableProperty] private bool isDeleteDialog;
     private int _activeJobId;
 
@@ -284,7 +292,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         Tabs.Add(new SilkTabItem("qc", "فحص الجودة",
             all.Rows.Count(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed)));
         Tabs.Add(new SilkTabItem("unpaid", "غير مدفوع",
-            all.Rows.Count(r => !r.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal))));
+            all.Rows.Count(r => !r.Figures.IsFullyPaid)));
         Tabs.Add(new SilkTabItem("linked", "مرتبط بأوردر", all.Rows.Count(r => r.OrderNumber is not null)));
     }
 
@@ -333,10 +341,35 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         IsDialogOpen = true;
     }
 
+    /// <summary>سجل الدفعات السابقة للأمر — بيتحمّل مع فتح نافذة التحصيل.</summary>
+    private async Task LoadDialogPaymentsAsync(int jobId)
+    {
+        DialogPayments.Clear();
+        DialogPaymentsError = string.Empty;
+        HasDialogPaymentsError = false;
+        try
+        {
+            foreach (var payment in await _service.PaymentsAsync(jobId))
+            {
+                DialogPayments.Add(new SilkPaymentItem(
+                    payment.PaymentDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+                    payment.Method, ArFormat.Number(payment.Amount, "N2"), payment.Notes ?? string.Empty));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DialogPaymentsError = "مش قادر أجيب سجل الدفعات: " + ex.Message;
+            HasDialogPaymentsError = true;
+        }
+
+        HasDialogPayments = DialogPayments.Count > 0;
+    }
+
     [RelayCommand]
     private void OpenSettle(SilkJobItem? item)
     {
         if (item is null) return;
+        _ = LoadDialogPaymentsAsync(item.Id);
         _activeJobId = item.Id;
         DialogKind = "settle";
         IsProductionDialog = false;

@@ -89,6 +89,9 @@ public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, S
 /// قسم السلك سكرين: أوامر الطباعة، الحاسبة، تسجيل الإنتاج، التحصيل، والحذف الناعم —
 /// منقول من printing/{mutations,queries}.rs في المشروع القديم.
 /// </summary>
+/// <summary>دفعة مسجّلة على أمر طباعة (للعرض في نافذة التحصيل).</summary>
+public sealed record SilkPaymentLine(DateOnly PaymentDate, string Method, decimal Amount, string? Notes);
+
 public sealed partial class SilkScreenService
 {
     private readonly IAppDbContext _db;
@@ -406,6 +409,22 @@ public sealed partial class SilkScreenService
     /// <summary>
     /// تسجيل إنتاج: يضيف الكمية والهالك، ويحوّل الحالة إلى مكتمل لو المطبوع ≥ المطلوب وإلا قيد الطباعة.
     /// </summary>
+    /// <summary>
+    /// دفعات الأمر السابقة — القديم كان بيعرضها في نافذة التحصيل (تاريخ · طريقة · مبلغ · ملاحظة).
+    /// الأرقام كانت موجودة في القاعدة والقايمة مش موجودة، فالمستخدم ماكانش بيشوف حصّل كام وامتى وبإيه.
+    /// </summary>
+    public async Task<IReadOnlyList<SilkPaymentLine>> PaymentsAsync(int jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.PrintingOrderPayments.AsNoTracking()
+            .Where(p => p.JobId == jobId)
+            .OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.Id)
+            .Select(p => new { p.PaymentDate, p.Method, p.Amount, p.Notes })
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(p => new SilkPaymentLine(p.PaymentDate, p.Method, p.Amount, p.Notes)).ToList();
+    }
+
     public async Task<Result<PrintingJob>> LogProductionAsync(int jobId, int produced, int defects,
         decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
         CancellationToken cancellationToken = default)
@@ -824,7 +843,7 @@ public sealed partial class SilkScreenService
             ["printing"] = mapped.Count(r => r.Status == SilkStatus.Printing),
             ["dryer"] = mapped.Count(r => r.Status == SilkStatus.Dryer),
             ["qc"] = mapped.Count(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed),
-            ["unpaid"] = mapped.Count(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid),
+            ["unpaid"] = mapped.Count(r => !r.Figures.IsFullyPaid),
             ["linked"] = mapped.Count(r => r.OrderNumber is not null)
         };
 
@@ -834,7 +853,7 @@ public sealed partial class SilkScreenService
             "printing" => mapped.Where(r => r.Status == SilkStatus.Printing).ToList(),
             "dryer" => mapped.Where(r => r.Status == SilkStatus.Dryer).ToList(),
             "qc" => mapped.Where(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed).ToList(),
-            "unpaid" => mapped.Where(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid
+            "unpaid" => mapped.Where(r => !r.Figures.IsFullyPaid
                                           && !r.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal)).ToList(),
             "linked" => mapped.Where(r => r.OrderNumber is not null).ToList(),
             _ => mapped

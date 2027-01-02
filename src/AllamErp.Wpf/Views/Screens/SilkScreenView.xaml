@@ -455,6 +455,50 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsSettleDialog, Converter={StaticResource BoolToVis}}">
+                        <!-- سجل الدفعات السابقة: كان في القديم جوه نافذة التحصيل، وكان ناقص هنا -->
+                        <Border Visibility="{Binding HasDialogPayments, Converter={StaticResource BoolToVis}}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1"
+                                Padding="0,0,0,8" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="الدفعات السابقة" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="86" />
+                                        <ColumnDefinition Width="76" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="التاريخ" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Column="1" Text="الطريقة" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Column="2" Text="ملاحظة" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Column="3" Text="المبلغ" Style="{StaticResource Label}" Width="86"
+                                               TextAlignment="Left" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding DialogPayments}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="86" />
+                                                    <ColumnDefinition Width="76" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Date}" Style="{StaticResource Cell}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Method}" Style="{StaticResource Cell}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Notes}" Style="{StaticResource Cell}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Amount}" Style="{StaticResource MoneyText}"
+                                                           Width="86" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding DialogPaymentsError}" Style="{StaticResource CardDescription}"
+                                   Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding HasDialogPaymentsError, Converter={StaticResource BoolToVis}}" />
                         <TextBlock Text="المبلغ المحصل" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
