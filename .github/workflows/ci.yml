@@ -50,6 +50,13 @@ jobs:
           dotnet build AllamErp.sln -c Release --no-restore 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # بوابة جديدة — INFO لمدة أسبوع: بتطبع وبتفشل بالكود، بس الخطوة مش بتوقف الران.
+      # بعد ما نثبت إن main نضيف عليها، بتتشال continue-on-error.
+      - name: displayed-parse audit (INFO)
+        shell: pwsh
+        continue-on-error: true
+        run: python scripts/displayed-parse-audit.py
+
       - name: tools using guard (سريع — قبل الكومپايل)
         shell: pwsh
         run: python scripts/tools-using-guard.py
