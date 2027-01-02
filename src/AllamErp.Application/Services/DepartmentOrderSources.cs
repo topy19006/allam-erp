@@ -283,7 +283,9 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
 
             // نفس قاعدة أوامر الإنتاج بالحرف: الفعلي لو فيه حركة، والتقديري معلّم لو مفيش حركة،
             // وغير كده «مش مسجّلة». قبل كده أمر طباعة من غير حركة كان بيطلع ربح = الإيراد.
-            var hasActivity = materials > 0m || labour > 0m || waste > 0m;
+            // **الماكينة حركة**: أمر بماكينة مملوكة استهلاكها مسجّل ومفيش صرف خامات لسه — لو
+            // ماكنة مش داخلة في الشرط، تكلفة حقيقية مسجّلة بتتبدل بتقدير والرقم الحقيقي يختفي.
+            var hasActivity = materials > 0m || labour > 0m || waste > 0m || machine > 0m;
             var cost = actual;
             var basis = "actual";
             if (!hasActivity && job.CostPerPiece > 0m)
