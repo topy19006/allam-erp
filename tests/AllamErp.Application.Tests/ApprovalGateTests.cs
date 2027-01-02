@@ -114,6 +114,40 @@ public sealed class ApprovalGateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_credit_approval_for_1000_does_not_cover_a_50000_invoice()
+    {
+        var customerId = await CustomerAsync();
+
+        // حد الاعتماد على ١٠٠٠: أي فاتورة فوقه لازم اعتماد مدير.
+        await Service<SettingsService>().SetAsync(SettingKeys.InvoiceApprovalThreshold, "1000", default);
+
+        // اعتماد مسجّل لمبلغ ١٠٠٠ بس (زي ما حد اعتمد فاتورة صغيرة).
+        var small = new ApprovalRequest
+        {
+            ActionKey = SensitiveActions.InvoiceOverThreshold,
+            EntityName = nameof(Invoice),
+            EntityId = customerId.ToString(),
+            PayloadJson = $"total=1000;customer={customerId}",
+            Note = "اعتماد فاتورة ١٠٠٠",
+            Status = "approved",
+            RequestedByUserId = 1,
+            RequestedAt = DateTime.UtcNow,
+            DecidedByUserId = 1,
+            DecidedAt = DateTime.UtcNow
+        };
+        Db.ApprovalRequests.Add(small);
+        await Db.SaveChangesAsync();
+
+        // فاتورة ٥٠٠٠٠ بنفس رقم الاعتماد: المبلغ مش مغطّى.
+        var big = await Service<SalesService>().CreateInvoiceAsync(new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, null, "توريد كبير", 1m, 50000m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null, ApprovalRequestId: small.Id));
+
+        big.IsFailure.Should().BeTrue("اعتماد ١٠٠٠ مش بيغطي فاتورة ٥٠٠٠٠");
+        big.Error.Code.Should().Be("sales.approval.amount");
+    }
+
+    [Fact]
     public async Task An_approval_number_already_used_is_refused()
     {
         var customerId = await CustomerAsync();
