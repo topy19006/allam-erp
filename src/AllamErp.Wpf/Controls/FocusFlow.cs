@@ -4,20 +4,28 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AllamErp.Shared;
 
 namespace AllamErp.Wpf.Controls;
 
 /// <summary>
-/// أول حقل إدخال في الشاشة بياخد التركيز أول ما الشاشة تفتح.
+/// أول حقل إدخال **ظاهر** في الشاشة بياخد التركيز أول ما الشاشة تفتح.
 ///
 /// ليه: أول Tab في شاشة إدخال كان بيروح على أول كنترول في الشجرة، وده في معظم الشاشات
 /// زرار تنقّل («رجوع» / «حفظ الأمر»). المستخدم يدوس Tab ثم Enter وهو فاكن نفسه في أول خانة
 /// فيطلع من الشاشة ويضيّع اللي عمله. لما التركيز يبدأ في أول حقل، الـTab بعد كده بيتنقل
 /// بين الحقول نفسها.
 ///
+/// وليه «ظاهر» بالذات: <c>Keyboard.Focus</c> على حقل تحت الطية بيخلي WPF ينادي
+/// <c>BringIntoView</c> على الحقل، فالشاشة بتفتح معمولة سكرول على آخرها. الرئيسية كانت
+/// بتفتح على كارت «هدف الشهر» اللي في آخر الصفحة (حقل الهدف الشهري)، والمستخدم مش شايف
+/// «أهلاً مدير» ولا أول الكروت. الحقل اللي مش ظاهر مابياخدش تركيز — والحقل اللي تحت الطية
+/// الشاشة بترجع لفوق بدل ما تقف على آخرها.
+///
 /// بيتحط مرة واحدة على حاوية الشاشة في الشل (ScreenHost)، فبيشتغل على كل الشاشات من
-/// غير أي تعديل في الشاشات نفسها. لو الشاشة مفيهاش حقل إدخال (زي الرئيسية) مبيعملش حاجة،
-/// ولو التركيز أصلًا جوّه الشاشة (المستخدم بيتنقل بينها) مابيسرقوش.
+/// غير أي تعديل في الشاشات نفسها. لو الشاشة مفيهاش حقل إدخال مبيعملش حاجة، ولو الشاشة
+/// فيها حقول بس كلها برّه الجزء الظاهر (زي الرئيسية) مابيسحبش الشاشة عليها، ولو التركيز
+/// أصلًا جوّه الشاشة (المستخدم بيتنقل بينها) مابيسرقوش.
 /// </summary>
 public static class FocusFlow
 {
@@ -78,11 +86,37 @@ public static class FocusFlow
         // المستخدم بيتنقّل بين الحقول بنفسه — مانسرقش التركيز منه.
         if (Keyboard.FocusedElement is DependencyObject focused && IsInside(focused, host)) return;
 
-        if (FindFirstInput(host) is { } target)
+        var any = false;
+        var unmeasured = false;
+        var below = false;
+
+        foreach (var element in Inputs(host))
         {
-            Keyboard.Focus(target);
-            return;
+            if (element is not FrameworkElement field) continue;
+
+            any = true;
+
+            switch (Reach(field, host))
+            {
+                case FocusReach.Visible:
+                    Keyboard.Focus(field);
+                    return;
+
+                // الشاشة لسه بتترسم — بنستنى دورة تانية بدل ما نقرر على قياس ناقص.
+                case FocusReach.Unknown:
+                    unmeasured = true;
+                    break;
+
+                case FocusReach.Below:
+                    below = true;
+                    break;
+            }
         }
+
+        // فيه حقل تحت الطية: مانفوّسوش عليه (ده اللي بيسحب الشاشة)، ونرجّع الشاشة لفوق.
+        if (below) ScrollToTop(host);
+
+        if (any && !unmeasured) return;
 
         // الشاشة كانت لسه بتتبني (محتوى متأخر أو تحميل) — محاولة تانية لما الواجهة تفضى،
         // مرة واحدة بس عشان مايبقاش فيه لفّ مستمر على الشاشات اللي مفيهاش حقول أصلًا.
@@ -91,7 +125,8 @@ public static class FocusFlow
         Queue(host, DispatcherPriority.ApplicationIdle);
     }
 
-    private static IInputElement? FindFirstInput(DependencyObject root)
+    /// <summary>حقول الإدخال بترتيب الشجرة البصري.</summary>
+    private static IEnumerable<UIElement> Inputs(DependencyObject root)
     {
         var count = VisualTreeHelper.GetChildrenCount(root);
         for (var i = 0; i < count; i++)
@@ -101,11 +136,71 @@ public static class FocusFlow
             if (child is UIElement element)
             {
                 if (!element.IsVisible || !element.IsEnabled) continue;
-                if (IsInput(element)) return element;
+                if (IsInput(element)) yield return element;
             }
 
-            var nested = FindFirstInput(child);
-            if (nested is not null) return nested;
+            foreach (var nested in Inputs(child)) yield return nested;
+        }
+    }
+
+    /// <summary>
+    /// الحقل ظاهر ولا لأ. بنقيس جوه كل حاوية بتسكرول حواليه: لو مش ظاهر في واحدة منهم،
+    /// فهو مش ظاهر للمستخدم مهما كان جوه التانية.
+    /// </summary>
+    private static FocusReach Reach(FrameworkElement element, ContentControl host)
+    {
+        var height = element.ActualHeight;
+        var viewers = Viewers(element, host);
+
+        if (viewers.Count == 0) return Measure(element, host, host.ActualHeight, height);
+
+        foreach (var viewer in viewers)
+        {
+            var viewport = viewer.ViewportHeight > 0 ? viewer.ViewportHeight : viewer.ActualHeight;
+            var reach = Measure(element, viewer, viewport, height);
+            if (reach is not (FocusReach.Visible or FocusReach.Unknown)) return reach;
+        }
+
+        return FocusReach.Visible;
+    }
+
+    private static FocusReach Measure(FrameworkElement element, Visual viewport, double viewportHeight, double height)
+    {
+        try
+        {
+            var top = element.TransformToAncestor(viewport).Transform(new Point(0, 0)).Y;
+            return FocusViewport.Reach(top, height, viewportHeight);
+        }
+        catch (InvalidOperationException)
+        {
+            // مش في نفس الشجرة البصرية — حقل مش قادرين نقيسه مش سبب نمنع التركيز.
+            return FocusReach.Visible;
+        }
+    }
+
+    private static List<ScrollViewer> Viewers(DependencyObject element, DependencyObject stopAt)
+    {
+        var viewers = new List<ScrollViewer>();
+        for (var current = Parent(element); current is not null && !ReferenceEquals(current, stopAt); current = Parent(current))
+            if (current is ScrollViewer viewer) viewers.Add(viewer);
+
+        return viewers;
+    }
+
+    /// <summary>الشاشة تفتح من فوق: سكرول الشاشة يرجع لأوله لو كان اتحرك.</summary>
+    private static void ScrollToTop(DependencyObject host)
+    {
+        if (FindViewer(host) is { } viewer && viewer.VerticalOffset > 0) viewer.ScrollToTop();
+    }
+
+    private static ScrollViewer? FindViewer(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer viewer) return viewer;
+            if (FindViewer(child) is { } nested) return nested;
         }
 
         return null;
