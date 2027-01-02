@@ -361,6 +361,22 @@ public sealed partial class SilkTechViewModel : ObservableObject, AllamErp.Wpf.S
                 string.IsNullOrWhiteSpace(m.ScreenNo) ? null : m.ScreenNo, m.PrintOrderValue))
             .ToList();
 
+        // السقوط بيتطبع على كارت التشغيل. النص اللي مش رقم كان بيتحوّل صفر وبيتطبع
+        // «0» جنب المقاس — الصفر رقم حقيقي، فالمستخدم مش هيعرف إن اللي كتبه ضاع.
+        foreach (var row in Sizes.Where(s => !string.IsNullOrWhiteSpace(s.SizeName)))
+        {
+            foreach (var (label, text) in new[] { ("الرقبة", row.DropNeck), ("الكم", row.DropSleeve), ("العرض", row.DropWidth) })
+            {
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                if (!AllamErp.Shared.ArabicInput.TryNumber(text, out _))
+                {
+                    Message = $"مقاس «{row.SizeName.Trim()}»: سقوط {label} «{text}» مش رقم — صحّحه قبل الحفظ.";
+                    MessageTone = "danger";
+                    return;
+                }
+            }
+        }
+
         var sizes = Sizes.Where(s => !string.IsNullOrWhiteSpace(s.SizeName))
             .Select(s => new SilkSizeDrop(s.SizeName.Trim(), s.QtyValue, s.NeckValue, s.SleeveValue, s.WidthValue))
             .ToList();

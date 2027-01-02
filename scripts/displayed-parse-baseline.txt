@@ -26,9 +26,9 @@ src/AllamErp.Wpf/ViewModels/SilkCalculatorViewModel.cs:177 | استخدام مب
 src/AllamErp.Wpf/ViewModels/SilkMaterialsViewModel.cs:360 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/SilkQualityViewModel.cs:207 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/SilkScreensViewModel.cs:180 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
-src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:47 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
-src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:48 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
-src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:49 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:47 | خاصية عرض للسقوط — الحفظ بيرفض النص اللي مش رقم برسالة على المقاس (SilkTechViewModel.Save)
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:48 | خاصية عرض للسقوط — الحفظ بيرفض النص اللي مش رقم برسالة على المقاس (SilkTechViewModel.Save)
+src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs:49 | خاصية عرض للسقوط — الحفظ بيرفض النص اللي مش رقم برسالة على المقاس (SilkTechViewModel.Save)
 src/AllamErp.Wpf/ViewModels/SublimationCalculatorViewModel.cs:40 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs:65 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
 src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs:36 | استخدام مباشر في الحفظ/العرض — محتاج تحديد نوع الهدف
