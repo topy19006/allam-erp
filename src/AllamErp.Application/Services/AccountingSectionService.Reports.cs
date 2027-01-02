@@ -227,7 +227,10 @@ public sealed partial class AccountingSectionService
                 g.Key.SupplierId,
                 g.Key.DueDate,
                 g.Key.BillDate,
-                Remaining = g.Sum(x => x.Total - x.PaidAmount)
+                // بالعملة الأساسية: **المتبقي** بيتحوّل بسعر المستند. (مش BaseTotal — ده إجمالي
+                // الفاتورة قبل الدفع، واستخدامه هنا بيرجّع المبلغ كامل بعد ما اتدفع.)
+                Remaining = g.Sum(x => CurrencyService.ToBase(x.Total - x.PaidAmount,
+                    x.FxRate <= 0m ? 1m : x.FxRate))
             })
             .ToListAsync(cancellationToken);
         var billsBySupplier = openBills.ToLookup(b => b.SupplierId);
@@ -281,7 +284,7 @@ public sealed partial class AccountingSectionService
             .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf && i.Status != InvoiceStatus.Cancelled);
 
         var openInvoiceRows = await invoiceQuery
-            .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.BaseTotal, i.FxRate, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
         var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, invoiceQuery, asOf, cancellationToken);
@@ -293,9 +296,11 @@ public sealed partial class AccountingSectionService
                 g.Key.CustomerId,
                 g.Key.DueDate,
                 g.Key.InvoiceDate,
-                Remaining = g.Sum(x => x.Total
-                    - InvoicePaymentLedger.PaidFor(x.Id, paidAsOf)
-                    - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m))
+                // بالعملة الأساسية: المتبقي بيتحوّل بسعر الفاتورة قبل الجمع.
+                Remaining = g.Sum(x => CurrencyService.ToBase(
+                    x.Total - InvoicePaymentLedger.PaidFor(x.Id, paidAsOf)
+                    - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m),
+                    x.FxRate <= 0m ? 1m : x.FxRate))
             })
             .Where(g => g.Remaining > 0m)
             .ToList();

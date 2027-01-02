@@ -193,6 +193,8 @@ public sealed class DashboardService
                 x.Invoice.InvoiceNumber,
                 Customer = c != null ? c.Name : "—",
                 x.Invoice.Total,
+                x.Invoice.BaseTotal,
+                x.Invoice.FxRate,
                 x.Invoice.Status,
                 x.Invoice.DueDate,
                 x.Invoice.InvoiceDate
@@ -228,7 +230,8 @@ public sealed class DashboardService
         }).ToList();
 
         return new DashboardSnapshot(kpis, orders, totals, productionWeek, shortages, attentionTotal,
-            recentInvoices, invoiceCount, RoundingPolicy.Money(recentInvoiceSource.Sum(x => x.Total)));
+            recentInvoices, invoiceCount, RoundingPolicy.Money(recentInvoiceSource
+                .Sum(x => CurrencyService.BaseOf(x.BaseTotal, x.Total, x.FxRate))));
     }
 
     /// <summary>إيراد الفاتورة بالعملة الأساسية: (الأساس + الإضافات) × سعر الصرف — نفس حساب القيد.</summary>

@@ -90,4 +90,14 @@ public sealed class CurrencyService
 
     /// <summary>تحويل مبلغ بعملة أجنبية للعملة الأساسية بسعر المستند.</summary>
     public static decimal ToBase(decimal amount, decimal fxRate) => RoundingPolicy.Money(amount * fxRate);
+
+    /// <summary>
+    /// مبلغ المستند بالعملة الأساسية: <paramref name="baseAmount"/> المخزّن لو موجود،
+    /// وإلا المبلغ × سعر الصرف. **القاعدة الوحيدة** لكل تجميع فلوس في البرنامج — أي مكان
+    /// بيجمع <c>Total</c> بعملة المستند من غير الدالة دي بيخلط عملات بصمت.
+    /// </summary>
+    public static decimal BaseOf(decimal baseAmount, decimal documentAmount, decimal fxRate) =>
+        baseAmount > 0m
+            ? RoundingPolicy.Money(baseAmount)
+            : ToBase(documentAmount, fxRate <= 0m ? 1m : fxRate);
 }
