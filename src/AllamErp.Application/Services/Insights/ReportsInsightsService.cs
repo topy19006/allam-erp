@@ -91,7 +91,7 @@ public sealed partial class ReportsInsightsService
                 HigherIsBetter: false),
             new("stock", "قيمة المخزون", RoundingPolicy.Money(stockValue), RoundingPolicy.Money(stockValue)),
             new("lateOrders", "أوامر متأخرة", lateOrders.Count, lateOrders.Count, "أمر", HigherIsBetter: false),
-            new("profit", "ربح إجمالي", RoundingPolicy.Money(grossProfit), RoundingPolicy.Money(prevGrossProfit))
+            new("profit", "ربح الفواتير", RoundingPolicy.Money(grossProfit), RoundingPolicy.Money(prevGrossProfit))
         };
 
         var lateRows = new List<OwnerOrderRow>();
@@ -240,35 +240,6 @@ public sealed partial class ReportsInsightsService
                           select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost })
             .ToListAsync(cancellationToken);
         return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
-    }
-
-    /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
-    public async Task<decimal> JournalGrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var keys = new[] { AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue, AccountKeys.OtherRevenue,
-            AccountKeys.CostOfGoodsSold };
-        var codes = await _db.AccountMappings.Where(m => keys.Contains(m.MappingKey))
-            .ToDictionaryAsync(m => m.MappingKey, m => m.AccountCode, cancellationToken);
-        if (codes.Count == 0) return 0m;
-
-        var accounts = await _db.Accounts.Where(a => codes.Values.Contains(a.Code))
-            .Select(a => new { a.Id, a.Code }).ToListAsync(cancellationToken);
-        if (accounts.Count == 0) return 0m;
-
-        var ids = accounts.Select(a => a.Id).ToList();
-        var lines = await _db.JournalLines
-            .Where(l => ids.Contains(l.AccountId) && l.JournalEntry!.EntryDate >= from && l.JournalEntry.EntryDate <= to)
-            .Select(l => new { l.AccountId, l.Debit, l.Credit }).ToListAsync(cancellationToken);
-
-        var revenueCodes = new[] { codes.GetValueOrDefault(AccountKeys.SalesRevenue),
-            codes.GetValueOrDefault(AccountKeys.PrintingRevenue), codes.GetValueOrDefault(AccountKeys.OtherRevenue) };
-        var revenueIds = accounts.Where(a => revenueCodes.Contains(a.Code)).Select(a => a.Id).ToHashSet();
-        var cogsCode = codes.GetValueOrDefault(AccountKeys.CostOfGoodsSold);
-        var cogsIds = accounts.Where(a => a.Code == cogsCode).Select(a => a.Id).ToHashSet();
-
-        var revenue = lines.Where(l => revenueIds.Contains(l.AccountId)).Sum(l => l.Credit - l.Debit);
-        var cogs = lines.Where(l => cogsIds.Contains(l.AccountId)).Sum(l => l.Debit - l.Credit);
-        return RoundingPolicy.Money(revenue - cogs);
     }
 
     // ================= بند ١٥٦: توقع الكاش ٣٠ يوم =================

@@ -155,7 +155,7 @@ public sealed class InvoiceCostingService
         return Result.Success(total);
     }
 
-    /// <summary>ربح إجمالي بالفاتورة: صافي البيع ناقص التكلفة المرحّلة، والنسبة.</summary>
+    /// <summary>ربح الفواتير: صافي البيع (بدون ضريبة) ناقص التكلفة المرحّلة، والنسبة.</summary>
     public async Task<List<InvoiceProfitRow>> GrossProfitAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {

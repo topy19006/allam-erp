@@ -295,7 +295,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
         return new[]
         {
-            new ExportSection("ربحية كل أمر", columns, rows, new[]
+            new ExportSection("ربح أوامر التشغيل", columns, rows, new[]
             {
                 $"الإيراد {ArFormat.Number((_report.Revenue), "N2")}", $"التكلفة {ArFormat.Number((_report.Cost), "N2")}", $"الربح {ArFormat.Number((_report.Profit), "N2")}",
                 marginFooter
