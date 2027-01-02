@@ -32,6 +32,14 @@ public class Customer
     public decimal Balance { get; set; }
     public decimal CreditBalance { get; set; }
     public string DefaultVatTreatment { get; set; } = "standard";
+    // ===== بيانات من النظام القديم (بتتنقل بالاستيراد زي ما هي) =====
+    public string? TradeName { get; set; }
+    /// <summary>نسبة الخصم الافتراضية للعميل (default_discount_pct_x100 ÷ ١٠٠).</summary>
+    public decimal DefaultDiscountPct { get; set; }
+    public DateOnly? OpeningBalanceDate { get; set; }
+    public string? DefaultPriceTier { get; set; }
+    public string? PreferredPaymentMethod { get; set; }
+    public string? DefaultSalesperson { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
     public DateTime CreatedAt { get; set; }

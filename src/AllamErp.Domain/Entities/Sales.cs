@@ -134,6 +134,12 @@ public class InvoiceLine
     public int? PrintingJobId { get; set; }
     /// <summary>أمر الإنتاج اللي السطر بيتنفّذ عليه.</summary>
     public int? ProductionOrderId { get; set; }
+    /// <summary>كود الصنف كما هو مكتوب في مستند القديم (مرجع للتدقيق).</summary>
+    public string? ItemCode { get; set; }
+    /// <summary>وحدة السطر كما هي في مستند القديم.</summary>
+    public string? Unit { get; set; }
+    /// <summary>مصدر السطر في القديم (manual…).</summary>
+    public string? Source { get; set; }
     /// <summary>الكمية اللي اتسلّمت فعلاً من السطر — ممنوع تتعدّى المتنفّذ.</summary>
     public decimal DeliveredQty { get; set; }
     public Invoice? Invoice { get; set; }

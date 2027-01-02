@@ -27,6 +27,32 @@ public class PrintingJob : OrderBase
 
     public int ColorsCount { get; set; }
     public int ScreensCount { get; set; }
+
+    // ===== تفاصيل أمر السلك سكرين اللي كانت في النظام القديم وبتتنقل بالاستيراد =====
+    // أعمدة مرجعية: بتتحفظ زي ما هي ولا تدخل في حساب التكلفة، عشان أرقام القديم والجديد تفضل واحدة.
+    /// <summary>زمن التجفيف بالثانية (curing_time_sec).</summary>
+    public int? CuringSeconds { get; set; }
+    /// <summary>عدّاد الطبعات (print_count) — مش كمية، ده عدد مرات الطباعة.</summary>
+    public int? PrintCount { get; set; }
+    /// <summary>معامل مقاس الشبلونة كما هو في القديم (×١٠٠٠).</summary>
+    public decimal? FrameSizeFactor { get; set; }
+    public string? ProductName { get; set; }
+    public string? FabricType { get; set; }
+    /// <summary>نوع المكبس (manual_carousel…).</summary>
+    public string? PressType { get; set; }
+    public string? Priority { get; set; }
+    public string? DesignVersion { get; set; }
+    public bool CustomerApproved { get; set; }
+    public bool ApprovalLocked { get; set; }
+    public DateTime? CustomerApprovedAt { get; set; }
+    /// <summary>سعر كيلو الحبر (مرجع تسعير من القديم).</summary>
+    public decimal? InkPricePerKg { get; set; }
+    /// <summary>جرامات الحبر للقطعة (مرجع تسعير من القديم).</summary>
+    public decimal? InkGramsPerPiece { get; set; }
+    /// <summary>تكلفة الكيماويات للقطعة (مرجع تسعير من القديم).</summary>
+    public decimal? ChemCostPerPiece { get; set; }
+    /// <summary>سعر تجهيز الشبلونة (مرجع تسعير من القديم).</summary>
+    public decimal? ScreenSetupPrice { get; set; }
     public string? InkType { get; set; }
     public string? PrintLocation { get; set; }
     public int? MeshCount { get; set; }
