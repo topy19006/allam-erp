@@ -126,6 +126,14 @@ jobs:
           python scripts/decimal-sql-audit.py --ci
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Currency sum audit (no money summed in document currency)
+        shell: pwsh
+        run: |
+          python scripts/currency-sum-audit.py --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/currency-sum-audit.py --ci
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: XAML RTL / Arabic audit
         shell: pwsh
         run: |

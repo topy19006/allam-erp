@@ -222,6 +222,22 @@
             </Grid>
         </Border>
 
+        <!-- قاعدة حساب قديمة: الأرقام المخزّنة مش بالقاعدة الحالية -->
+        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12"
+                Visibility="{Binding RuleStampWarning, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding RuleStampMessage}" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}"
+                           AutomationProperties.Name="تنبيه قاعدة حساب قديمة" />
+                <Button Grid.Column="1" Content="توليد المسير" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding ComputeDraftCommand}" Margin="12,0,0,0" />
+            </Grid>
+        </Border>
+
         <!-- ٥) كشف رواتب الشهر لكل قسم -->
         <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
             <Grid>

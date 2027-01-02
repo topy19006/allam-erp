@@ -91,7 +91,7 @@ public sealed partial class ReportsInsightsService
                 HigherIsBetter: false),
             new("stock", "قيمة المخزون", RoundingPolicy.Money(stockValue), RoundingPolicy.Money(stockValue)),
             new("lateOrders", "أوامر متأخرة", lateOrders.Count, lateOrders.Count, "أمر", HigherIsBetter: false),
-            new("profit", "ربح إجمالي", RoundingPolicy.Money(grossProfit), RoundingPolicy.Money(prevGrossProfit))
+            new("profit", "ربح الفواتير", RoundingPolicy.Money(grossProfit), RoundingPolicy.Money(prevGrossProfit))
         };
 
         var lateRows = new List<OwnerOrderRow>();
@@ -149,9 +149,11 @@ public sealed partial class ReportsInsightsService
     {
         var rows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount })
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount, i.BaseTotal, i.FxRate })
             .ToListAsync(cancellationToken);
-        var profit = rows.Sum(r => (r.Subtotal + r.AdditionAmount) - r.CogsAmount);
+        // الإيراد بالعملة الأساسية: CogsAmount من WAC بالجنيه، فطرحه من إيراد بعملة
+        // الفاتورة كان بيطلّع ربح/خسارة مختلقة على أي فاتورة بعملة أجنبية.
+        var profit = rows.Sum(r => CurrencyService.ToBase(r.Subtotal + r.AdditionAmount, r.FxRate) - r.CogsAmount);
         var missing = rows.Count(r => r.CogsAmount == 0m && r.Subtotal + r.AdditionAmount > 0m);
         return (RoundingPolicy.Money(profit), missing);
     }
@@ -240,35 +242,6 @@ public sealed partial class ReportsInsightsService
         return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
     }
 
-    /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
-    public async Task<decimal> JournalGrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var keys = new[] { AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue, AccountKeys.OtherRevenue,
-            AccountKeys.CostOfGoodsSold };
-        var codes = await _db.AccountMappings.Where(m => keys.Contains(m.MappingKey))
-            .ToDictionaryAsync(m => m.MappingKey, m => m.AccountCode, cancellationToken);
-        if (codes.Count == 0) return 0m;
-
-        var accounts = await _db.Accounts.Where(a => codes.Values.Contains(a.Code))
-            .Select(a => new { a.Id, a.Code }).ToListAsync(cancellationToken);
-        if (accounts.Count == 0) return 0m;
-
-        var ids = accounts.Select(a => a.Id).ToList();
-        var lines = await _db.JournalLines
-            .Where(l => ids.Contains(l.AccountId) && l.JournalEntry!.EntryDate >= from && l.JournalEntry.EntryDate <= to)
-            .Select(l => new { l.AccountId, l.Debit, l.Credit }).ToListAsync(cancellationToken);
-
-        var revenueCodes = new[] { codes.GetValueOrDefault(AccountKeys.SalesRevenue),
-            codes.GetValueOrDefault(AccountKeys.PrintingRevenue), codes.GetValueOrDefault(AccountKeys.OtherRevenue) };
-        var revenueIds = accounts.Where(a => revenueCodes.Contains(a.Code)).Select(a => a.Id).ToHashSet();
-        var cogsCode = codes.GetValueOrDefault(AccountKeys.CostOfGoodsSold);
-        var cogsIds = accounts.Where(a => a.Code == cogsCode).Select(a => a.Id).ToHashSet();
-
-        var revenue = lines.Where(l => revenueIds.Contains(l.AccountId)).Sum(l => l.Credit - l.Debit);
-        var cogs = lines.Where(l => cogsIds.Contains(l.AccountId)).Sum(l => l.Debit - l.Credit);
-        return RoundingPolicy.Money(revenue - cogs);
-    }
-
     // ================= بند ١٥٦: توقع الكاش ٣٠ يوم =================
 
     public async Task<CashForecast> CashForecastAsync(DateOnly? today = null, int weeks = 4,
@@ -280,12 +253,12 @@ public sealed partial class ReportsInsightsService
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var openBills = await _db.SupplierBills
             .Where(b => b.Status != "cancelled")
-            .Select(b => new { b.BillDate, b.DueDate, b.Total, b.PaidAmount })
+            .Select(b => new { b.BillDate, b.DueDate, b.Total, b.PaidAmount, b.FxRate })
             .ToListAsync(cancellationToken);
 
         var payroll = await _db.PayrollRuns
@@ -304,9 +277,13 @@ public sealed partial class ReportsInsightsService
             .Where(l => l.BillCount == 0)
             .Sum(l => l.Total);
 
+        // توقع الكاش كله بالعملة الأساسية: فاتورة ١٠٠ دولار (×٥٠) كانت بتتوقع ١٠٠ جنيه داخلة
+        // بدل ٥٠٠٠، والمستحق للمورد بالدولار كان بيطلع أصغر من حقيقته بنفس الطريقة.
         var weekRows = new List<CashForecastWeek>();
-        var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start).Sum(i => i.Total - i.PaidAmount);
-        var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start).Sum(b => b.Total - b.PaidAmount);
+        var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start)
+            .Sum(i => AllamErp.Application.Services.CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate));
+        var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start)
+            .Sum(b => AllamErp.Application.Services.CurrencyService.ToBase(b.Total - b.PaidAmount, b.FxRate));
 
         for (var w = 0; w < weeks; w++)
         {
@@ -316,7 +293,7 @@ public sealed partial class ReportsInsightsService
 
             var receivablesIn = openInvoices
                 .Where(i => i.DueDate is { } due && due >= from && due <= to)
-                .Sum(i => i.Total - i.PaidAmount);
+                .Sum(i => AllamErp.Application.Services.CurrencyService.ToBase(i.Total - i.PaidAmount, i.FxRate));
             if (w == 0 && overdueIn > 0m)
             {
                 receivablesIn += overdueIn;
@@ -325,7 +302,7 @@ public sealed partial class ReportsInsightsService
 
             var payablesOut = openBills
                 .Where(b => b.DueDate is { } due && due >= from && due <= to)
-                .Sum(b => b.Total - b.PaidAmount);
+                .Sum(b => AllamErp.Application.Services.CurrencyService.ToBase(b.Total - b.PaidAmount, b.FxRate));
             if (w == 0 && undatedPayables > 0m)
             {
                 payablesOut += undatedPayables;
@@ -419,11 +396,9 @@ public sealed partial class ReportsInsightsService
             var total = line.Total;
 
             // مورد برصيد مخزّن من غير فواتير: الرصيد ده مستحق دلوقتي — بيتحط في خانة «الحالي».
-            // قبل كده كان بيطلع صفر في كل الخانات لأن مفيش فواتير تتوزّع، فالرصيد كان بيختفي
-            // من كشف المورد (٤١٨٠٠ بقوا ٠) والرقم في العمود الأخير كان بيفضل صح — تناقض.
-            var buckets = line.FromStoredBalance
-                ? PartyAging.Bucket(open, asOf) with { Current = Math.Max(0m, line.StoredBalance) }
-                : PartyAging.Bucket(open, asOf);
+            // نفس دالة الشاشة والتقرير: الجزء غير المغطّى بمستند مفتوح يدخل «حالي»، فمجموع
+            // الخانات بيساوي الرصيد في كل الشاشات مش في واحدة بس.
+            var buckets = PartyAging.Bucket(open, asOf, line.Total);
             // Days1To30 في PartyAging = متأخر من ١ لـ٣٠ يوم (أيام فاتت من الاستحقاق)، مش «مستحق قريب».
             // قبل كده كان بيتعرض في خانة «مستحق قريب» والـKPI «منه متأخر» ماكانش بيشوفه،
             // فمورد متأخر ٢١ يوم كان الكارت بيقول عليه صفر متأخر.

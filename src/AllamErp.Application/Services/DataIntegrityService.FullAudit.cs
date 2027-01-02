@@ -62,10 +62,50 @@ public sealed partial class DataIntegrityService
             await ReturnSubtotalVsLinesAsync(cancellationToken),
             await ReturnTotalVsComponentsAsync(cancellationToken),
             await PayrollHeaderVsLinesAsync(cancellationToken),
+            await FxMissingAsync(cancellationToken),
             await ForeignKeyOrphansAsync(cancellationToken)
         };
 
         return new IntegrityReport(scope, _clock.UtcNow, findings);
+    }
+
+    /// <summary>
+    /// مستند بعملة غير الجنيه وسعر صرفه مش مسجّل (صفر). المبلغ بيتجمّع زي ما هو في التقارير،
+    /// فالرقم مش محوّل — لازم يبان ويتعدّ بدل ما يعدّي كأنه صح.
+    /// </summary>
+    private async Task<IntegrityFinding> FxMissingAsync(CancellationToken cancellationToken)
+    {
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted)
+            .Select(i => new { i.InvoiceNumber, i.CurrencyCode, i.FxRate, i.Total })
+            .ToListAsync(cancellationToken);
+        var vouchers = await _db.Vouchers.AsNoTracking()
+            .Select(v => new { v.VoucherNumber, v.CurrencyCode, v.FxRate, v.Amount })
+            .ToListAsync(cancellationToken);
+        var bills = await _db.SupplierBills.AsNoTracking()
+            .Select(b => new { b.BillNumber, b.CurrencyCode, b.FxRate, b.Total })
+            .ToListAsync(cancellationToken);
+
+        var samples = new List<string>();
+        var count = 0;
+
+        void Check(string label, string number, string? currency, decimal fxRate, decimal amount)
+        {
+            if (!AllamErp.Domain.Calculators.MoneySums.IsFxMissing(currency, fxRate)) return;
+            count++;
+            if (samples.Count < SampleSize) samples.Add($"{label} {number}: {Money(amount)} {currency} بدون سعر صرف");
+        }
+
+        foreach (var row in invoices) Check("فاتورة", row.InvoiceNumber, row.CurrencyCode, row.FxRate, row.Total);
+        foreach (var row in vouchers) Check("سند", row.VoucherNumber, row.CurrencyCode, row.FxRate, row.Amount);
+        foreach (var row in bills) Check("فاتورة مورد", row.BillNumber, row.CurrencyCode, row.FxRate, row.Total);
+
+        // الأثر المالي صفر عن قصد: المبالغ بعملات مختلفة ومفيش سعر صرف نحول بيه —
+        // جمعها في خانة «ج.م» كان هيبقى نفس الغلط اللي الفحص بيحذر منه.
+        return new IntegrityFinding("money.fxMissing", "warn", "مستند بعملة أجنبية بدون سعر صرف",
+            "المبلغ بيتجمّع بعملته زي ما هو (مش بيتصفّر)، لكنه مش محوّل للجنيه — " +
+            "فكل رقم بيشمله في التقارير والأرصدة مش بالجنيه. الأثر المالي مش محسوب لنفس السبب.",
+            count, 0m, samples);
     }
 
     // ١) قيود غير متوازنة — الأثر = مجموع فرق المدين عن الدائن.

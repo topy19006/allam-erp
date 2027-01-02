@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -7,13 +8,14 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record InvoiceProfitRow(int InvoiceId, string Number, DateOnly Date, string Customer, decimal NetSales,
-    decimal Cogs, decimal GrossProfit)
+    decimal Cogs, decimal GrossProfit, bool CostRecorded = false)
 {
     /// <summary>
-    /// هامش الفاتورة. <c>null</c> لما مفيش مبيعات صافية — مش صفر: صفر معناها «بعت بلا ربح»،
-    /// ودي حاجة تانية خالص. العرض هو اللي يقرر يعرض «—» ولا لأ.
+    /// هامش الفاتورة. <c>null</c> لما التكلفة مش مرحّلة أو مفيش مبيعات صافية — مش صفر ومش ١٠٠٪:
+    /// فاتورة تكلفتها ما اتسجلتش كانت بتطلع هامش ١٠٠٪ (ربح كامل) ودي كذبة.
+    /// القاعدة في <see cref="MarginMath"/> ومحمد أقرّها في ٢ يناير ٢٠٢٧.
     /// </summary>
-    public decimal? MarginPct => NetSales <= 0m ? null : RoundingPolicy.Percent(GrossProfit / NetSales * 100m);
+    public decimal? MarginPct => MarginMath.MarginPct(NetSales, Cogs, CostRecorded);
 }
 
 /// <summary>
@@ -153,7 +155,7 @@ public sealed class InvoiceCostingService
         return Result.Success(total);
     }
 
-    /// <summary>ربح إجمالي بالفاتورة: صافي البيع ناقص التكلفة المرحّلة، والنسبة.</summary>
+    /// <summary>ربح الفواتير: صافي البيع (بدون ضريبة) ناقص التكلفة المرحّلة، والنسبة.</summary>
     public async Task<List<InvoiceProfitRow>> GrossProfitAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
@@ -166,16 +168,19 @@ public sealed class InvoiceCostingService
             select new
             {
                 invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, customer.Name, invoice.Subtotal,
-                invoice.DiscountAmount, invoice.AdditionAmount, invoice.CogsAmount
+                invoice.DiscountAmount, invoice.AdditionAmount, invoice.CogsAmount, invoice.CogsPosted,
+                invoice.BaseTotal, invoice.FxRate
             }).ToListAsync(cancellationToken);
 
         return rows.Select(r =>
         {
             // Subtotal صافي بعد الخصم؛ خصمه تاني كان بيقلّل إيراد الفاتورة في ربحية الفواتير.
-            var net = RoundingPolicy.Money(r.Subtotal + r.AdditionAmount);
+            // والإيراد بالعملة الأساسية: تكلفة البضاعة (CogsAmount) جاية من WAC بالجنيه، فمقارنتها
+            // بإيراد بعملة الفاتورة كانت بتطلّع ربح/خسارة مختلقة على أي فاتورة بعملة أجنبية.
+            var net = RoundingPolicy.Money(CurrencyService.ToBase(r.Subtotal + r.AdditionAmount, r.FxRate));
             var cogs = RoundingPolicy.Money(r.CogsAmount);
             return new InvoiceProfitRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, net, cogs,
-                RoundingPolicy.Money(net - cogs));
+                RoundingPolicy.Money(net - cogs), r.CogsPosted);
         }).ToList();
     }
 

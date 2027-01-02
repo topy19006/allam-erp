@@ -98,7 +98,8 @@ def is_query_block(line, block):
 def raw_sql_violations(props, root):
     """قراءة عمود عشري بـSQL خام من غير قسمة على ١٠٠٠٠ — بترجّع الرقم ×١٠^٤."""
     hits = []
-    for base, _, files in os.walk(root):
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in ('Migrations', 'bin', 'obj')]
         for name in files:
             if not name.endswith(".cs"):
                 continue
@@ -133,7 +134,8 @@ def raw_sql_violations(props, root):
 def find_violations(props, source_root=None):
     root = SRC if source_root is None else source_root
     violations = []
-    for base, _, files in os.walk(root):
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in ('Migrations', 'bin', 'obj')]
         for name in files:
             if not name.endswith(".cs"):
                 continue
@@ -236,6 +238,110 @@ def selftest():
     return 0
 
 
+
+# ===== قاعدة الضرب جوّه استعلام =====
+# الأعمدة العشرية متخزنة على SQLite كأعداد صحيحة ×١٠^٤ (DecimalScaleConverter)، فـ`a * b`
+# جوّه استعلام EF بيتنفّذ على القيم المخزّنة ويرجع ×١٠^٨؛ المحوّل بيقسم مرة واحدة وقت القراءة
+# فيفضل ×١٠^٤. القاعدة الموثّقة في ModelConventions: أي Sum/SumAsync جواه `a * b` لازم
+# ينتهي بـ`/ 1m` (بتتترجم /10000 وبتعوّض الزيادة). القاعدة دي بتفشل على أي ضرب من غيرها.
+# الضرب في الذاكرة (بعد ToListAsync/ToList) مش داخل القاعدة، فمش بيتمسك.
+DB_TERMINAL = re.compile(r"(Async|ToList|ToDictionary|ToArray|ToHashSet)\s*\(")
+# الجملة لازم تتنفّذ في القاعدة فعلاً: نهاية Async + مصدر استعلام (DbSet أو متغيّر استعلام).
+DB_EXECUTED = re.compile(r"Async\s*\(")
+QUERY_ROOT = re.compile(r"_db\.|IQueryable|FromSql|[Qq]uery\b")
+CLIENT_ONLY = re.compile(r"RoundingPolicy\.|\bMath\.|BaseFx\(|Result\.Success\(|\.ToString\(")
+DOUBLE_CAST = re.compile(r"\(double\)")
+STRING_LITERAL = re.compile(r'"(\\.|[^"\\])*"')
+DOTTED = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
+SCALE_OK = re.compile(r"/\s*1m\b")
+
+
+def _statements(lines):
+    """(سطر البداية، نص الجملة) — الجملة من `;` لـ`;`."""
+    out = []
+    buf, start = [], 0
+    for index, line in enumerate(lines):
+        if not buf:
+            start = index
+        buf.append(line)
+        if ";" in line:
+            out.append((start, "".join(buf)))
+            buf = []
+    if buf:
+        out.append((start, "".join(buf)))
+    return out
+
+
+def _left_operand(text, star):
+    depth = 0
+    i = star
+    while i > 0:
+        ch = text[i - 1]
+        if ch in ")]}":
+            depth += 1
+        elif ch in "([{":
+            if depth == 0:
+                return text[i:star]
+            depth -= 1
+        elif ch in ",;" and depth == 0:
+            return text[i:star]
+        i -= 1
+    return text[:star]
+
+
+def _right_operand(text, star):
+    depth = 0
+    i = star
+    while i < len(text):
+        ch = text[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                return text[star:i]
+            depth -= 1
+        elif ch in ",;" and depth == 0:
+            return text[star:i]
+        i += 1
+    return text[star:]
+
+
+def statement_products(path, props):
+    """مواضع ضرب جوّه استعلام من غير `/ 1m`."""
+    hits = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = handle.readlines()
+    except OSError:
+        return hits
+
+    for start, statement in _statements(lines):
+        code = STRING_LITERAL.sub('""', statement)
+        # سطور التعليق فيها `*` (تنسيق Markdown) — مش كود.
+        code = "\n".join("" if line.strip().startswith("//") else line for line in code.split("\n"))
+        if "*" not in code:
+            continue
+        # لازم الجملة تتنفّذ في القاعدة، ومفيش فيها نداء C# بيجبر التقييم في الذاكرة.
+        if not DB_EXECUTED.search(code) or not QUERY_ROOT.search(code) or CLIENT_ONLY.search(code):
+            continue
+        # استثناء مكتوب وموضّح: "sql-product-ok: <السبب>" قبل الجملة.
+        if "sql-product-ok" in "".join(lines[max(0, start - 3):start]) + statement:
+            continue
+        for star in [m.start() for m in re.finditer(r"\*", code)]:
+            left = _left_operand(code, star)
+            right = _right_operand(code, star + 1)
+            operands = left + right
+            columns = [name.split(".")[-1] for name in DOTTED.findall(operands)]
+            if not any(name in props for name in columns):
+                continue
+            if DOUBLE_CAST.search(operands) or SCALE_OK.search(left + right):
+                continue
+            line_no = start + code.count("\n", 0, star) + 1
+            hits.append((path, line_no, " ".join(left.strip().split())[-70:] + " * "
+                         + " ".join(right.strip().split())[:70]))
+    return hits
+
+
 def main():
     if "--selftest" in sys.argv:
         return selftest()
@@ -244,6 +350,17 @@ def main():
     violations = find_violations(props)
     for scan_root in SCAN_ROOTS:
         violations.extend(raw_sql_violations(props, scan_root))
+    for scan_root in SCAN_ROOTS:
+        for base, dirs, files in os.walk(scan_root):
+            dirs[:] = [d for d in dirs if d not in ('Migrations', 'bin', 'obj')]
+            for name in sorted(files):
+                if not name.endswith('.cs') or '.Designer.' in name:
+                    continue
+                for path, line, text in statement_products(os.path.join(base, name), props):
+                    violations.append((path, line, 'decimal-product',
+                        'ضرب جوّه استعلام من غير / 1m: العمود مخزّن ×١٠^٤ فالناتج بيرجع ×١٠^٤ زيادة '
+                        '(اتقاس: ٢٢٠٠ → ٢٢٬٠٠٠٬٠٠٠). اقسم التعبير على 1m زي InventoryService.StockValueAsync.',
+                        text))
     print(f"أعمدة decimal في الـentities: {len(props)}")
     print(f"مواضع ممنوعة: {len(violations)}")
     for path, line, kind, reason, text in violations:

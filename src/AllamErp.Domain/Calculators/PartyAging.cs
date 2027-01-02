@@ -23,7 +23,13 @@ public sealed record AgingBuckets(decimal Current, decimal Days1To30, decimal Da
 /// </summary>
 public static class PartyAging
 {
-    public static AgingBuckets Bucket(IEnumerable<(DateOnly? DueDate, decimal Remaining)> documents, DateOnly asOf)
+    /// <param name="storedBalance">
+    /// الرصيد المخزّن للطرف (رصيد افتتاحي أو دفعة مقدمة). الجزء اللي مالهوش مستند مفتوح بيتحسب
+    /// «حالي» — من غير كده الرصيد بيظهر في عمود الرصيد ومجموع الخانات بيطلع صفر، والتقرير
+    /// اللي بيتسلّم للعميل أو للمحاسب مابيقفلش.
+    /// </param>
+    public static AgingBuckets Bucket(IEnumerable<(DateOnly? DueDate, decimal Remaining)> documents, DateOnly asOf,
+        decimal storedBalance = 0m)
     {
         var current = 0m;
         var d30 = 0m;
@@ -31,9 +37,11 @@ public static class PartyAging
         var d90 = 0m;
         var over = 0m;
 
+        var explained = 0m;
         foreach (var (dueDate, remaining) in documents)
         {
             if (remaining <= 0m) continue;
+            explained += remaining;
 
             if (dueDate is null)
             {
@@ -48,6 +56,15 @@ public static class PartyAging
             else if (overdueDays <= 90) d90 += remaining;
             else over += remaining;
         }
+
+        // المستندات هي الحقيقة. الرصيد المخزّن بيزوّد **بس** الجزء اللي مش مغطّى بمستند مفتوح
+        // (رصيد افتتاحي). الطرح المطلق كان بيخصم المستندات من نفسها: عميل رصيده المخزّن صفر
+        // وعليه فاتورة ١٠٠٠ كان بيطلع صفر ويختفي صفه من التقرير.
+        // استثناء واحد: مفيش مستندات خالص والرصيد سالب (دفعة مقدمة) — بيتعرض بالسالب.
+        // الرصيد المخزّن **السالب** (دفعة مقدمة/رصيد دائن) بيتطبق دايمًا — هو فلوس العميل،
+        // ومش مغطّى بمستند. الموجب بيزوّد الجزء غير المغطّى بس، عشان المستند يفضل هو الحقيقة.
+        var uncovered = storedBalance - explained;
+        if (uncovered > 0m || storedBalance < 0m) current += uncovered;
 
         return new AgingBuckets(Round(current), Round(d30), Round(d60), Round(d90), Round(over));
     }

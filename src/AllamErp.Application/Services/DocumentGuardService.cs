@@ -209,23 +209,30 @@ public sealed class DocumentGuardService
             }
         }
 
+        // الخزنة وأرصدة الأطراف مخزّنة بالعملة الأساسية، والقيد الأصلي حرّكها بالمعادل
+        // (AutoPostingService سطر ٢٢٠ / VoucherService سطر ٢٨٢). الإلغاء كان بيرجّع مبلغ السند
+        // بعملته، فإلغاء سند صرف ١٠٠٠ دولار (×٥٠) كان بيزوّد الخزنة ١٠٠٠ بدل ٥٠٠٠٠ ويطلّع فرق جرد كاذب.
+        var voucherBase = voucher.BaseAmount != 0m
+            ? RoundingPolicy.Money(voucher.BaseAmount)
+            : CurrencyService.ToBase(voucher.Amount, voucher.FxRate <= 0m ? 1m : voucher.FxRate);
+
         var box = await _db.CashBoxes.FirstOrDefaultAsync(b => b.Id == voucher.CashBoxId, cancellationToken);
         if (box is not null)
         {
             box.Balance = voucher.VoucherType == "receipt"
-                ? RoundingPolicy.Money(box.Balance - voucher.Amount)
-                : RoundingPolicy.Money(box.Balance + voucher.Amount);
+                ? RoundingPolicy.Money(box.Balance - voucherBase)
+                : RoundingPolicy.Money(box.Balance + voucherBase);
         }
 
         if (voucher.PartyType == "customer" && voucher.PartyId is { } customerId)
         {
             var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId, cancellationToken);
-            if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance + voucher.Amount);
+            if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance + voucherBase);
         }
         else if (voucher.PartyType == "supplier" && voucher.PartyId is { } supplierId)
         {
             var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == supplierId, cancellationToken);
-            if (supplier is not null) supplier.Balance = RoundingPolicy.Money(supplier.Balance + voucher.Amount);
+            if (supplier is not null) supplier.Balance = RoundingPolicy.Money(supplier.Balance + voucherBase);
         }
 
         // فواتير السند كلها باستعلام واحد: كانت بتستعلم فاتورة لكل تخصيص، وسند فيه ٨ تخصيصات

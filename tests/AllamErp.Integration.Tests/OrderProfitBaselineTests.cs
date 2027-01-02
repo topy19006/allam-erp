@@ -109,6 +109,16 @@ public sealed class OrderProfitBaselineTests : IDisposable
         Db.ProductionOrders.Add(order);
         await Db.SaveChangesAsync();
 
+        // الأمر في الأساس بيوصف أمر خلص: الإيراد بقى على المسلّم (v20)، فالتسليم لازم يتسجل
+        // عشان الأرقام المكتوبة بالإيد (١٬٠٠٠ × ٢٥) تفضل هي المرجع. الأمر اللي ما اتسلّمش
+        // بقى «قيد التنفيذ» وهامشه null — وده متغطي في OrderProfitSurfacesTests.
+        Db.DeliveryNotes.Add(new DeliveryNote
+        {
+            DeliveryNumber = "DN-P1", ProductionOrderId = order.Id, DeliveryDate = today.AddDays(-5),
+            Qty = OrderQty, CreatedAt = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+
         // صرف خامات الخياطة ٦,٠٠٠
         var item = await Db.Items.AsNoTracking().Select(i => (int?)i.Id).FirstOrDefaultAsync() ?? 0;
         if (item == 0)

@@ -272,6 +272,10 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
     }
     [ObservableProperty] private PayrollBasisOption? selectedBasis;
     [ObservableProperty] private NoRecordOption? selectedNoRecord;
+    /// <summary>المسير محسوب بقاعدة حساب قديمة (الإعدادات اتغيّرت بعده).</summary>
+    [ObservableProperty] private bool ruleStampWarning;
+    [ObservableProperty] private string ruleStampMessage = string.Empty;
+
     [ObservableProperty] private string statusLabel = "لا يوجد مسير";
     [ObservableProperty] private string runMonthLabel = "—";
     [ObservableProperty] private bool isDraft;
@@ -447,6 +451,14 @@ public sealed partial class PayrollRunViewModel : ObservableObject, AllamErp.Wpf
         HasRun = true;
         IsLocked = run.Status == "locked" || run.LockedAt is not null;
         IsDraft = run.Status == "draft" && !IsLocked && run.JournalEntryId is null;
+
+        // المسير المخزّن اتحسب بقاعدة؛ لو إعدادات الضريبة/التأمينات اتغيّرت بعده، الأرقام
+        // اللي على الشاشة مش بالقاعدة الحالية — والتنبيه هو الفرق بين «رقم قديم» و«رقم غلط».
+        var stale = await _payroll.IsRuleStampStaleAsync(run.Id);
+        RuleStampWarning = stale == true;
+        RuleStampMessage = stale == true
+            ? "المسير محسوب بقاعدة ضريبية/تأمينات قديمة — الإعدادات اتغيّرت بعده. اضغط «توليد المسير» لإعادة الاحتساب بالقاعدة الحالية."
+            : string.Empty;
         CanCompute = !IsLocked;
         CanApprove = IsDraft && run.Lines.Count > 0;
         CanDiscard = IsDraft;

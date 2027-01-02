@@ -294,8 +294,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject, AllamErp.W
         if (Kind == "supplier")
         {
             var bills = await _db.SupplierBills.AsNoTracking().Where(b => b.SupplierId == partyId)
-                .Select(b => new { b.Total, b.PaidAmount, b.DueDate, b.BillDate }).ToListAsync();
-            total = bills.Sum(b => b.Total);
+                .Select(b => new { b.Total, b.PaidAmount, b.DueDate, b.BillDate, b.BaseTotal, b.FxRate }).ToListAsync();
+            total = bills.Sum(b => AllamErp.Domain.Calculators.MoneySums.BaseOf(b.BaseTotal, b.Total, b.FxRate));
             foreach (var bill in bills.Where(b => b.Total - b.PaidAmount > 0m))
             {
                 var due = bill.DueDate ?? bill.BillDate;
@@ -310,8 +310,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject, AllamErp.W
         else
         {
             var invoices = await _db.Invoices.AsNoTracking().Where(i => i.CustomerId == partyId && i.Status != "cancelled")
-                .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate }).ToListAsync();
-            total = invoices.Sum(i => i.Total);
+                .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate, i.BaseTotal, i.FxRate }).ToListAsync();
+            total = invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.BaseOf(i.BaseTotal, i.Total, i.FxRate));
             foreach (var invoice in invoices.Where(i => i.Total - i.PaidAmount > 0m))
             {
                 var due = invoice.DueDate ?? invoice.InvoiceDate;

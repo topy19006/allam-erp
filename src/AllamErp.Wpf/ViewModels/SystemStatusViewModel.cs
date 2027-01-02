@@ -16,6 +16,9 @@ public sealed record StatusRow(string Area, string Title, string Value, string S
     public string Tone => Status switch { "fail" => "danger", "warn" => "warning", _ => "success" };
 }
 
+/// <summary>صف مشكلة في الفحص الشامل: إيه المشكلة، كام حالة، وأول أمثلة.</summary>
+public sealed record IntegrityFindingRow(string Code, string TitleLine, string What, string SamplesText);
+
 /// <summary>
 /// شاشة حالة النظام (بند ١٧٢): إصدار البرنامج والقاعدة، آخر نسخة احتياطية، حجم القاعدة،
 /// آخر ١٠ أخطاء، الترخيص، الأداء — وزرار «في مشكلة» بيجمع ملف الدعم من نفس الشاشة.
@@ -33,6 +36,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     private readonly DemoDataService _demo;
     private readonly PurchasesIntegrityService _integrity;
     private readonly MonthlySummaryService _summaries;
+    private readonly DataIntegrityService _audit;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string headline = "بيتحمّل…";
@@ -49,7 +53,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         VersionHistoryService versions, SupportBundleService bundle, IActivityTrail trail, ICurrentUser user,
         AllamErp.Application.Abstractions.IAppDbContext db,
         AllamErp.Application.Abstractions.IPasswordHasher hasher, DemoDataService demo,
-        PurchasesIntegrityService integrity, MonthlySummaryService summaries)
+        PurchasesIntegrityService integrity, MonthlySummaryService summaries, DataIntegrityService audit)
     {
         _status = status;
         _maintenance = maintenance;
@@ -62,6 +66,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         _demo = demo;
         _integrity = integrity;
         _summaries = summaries;
+        _audit = audit;
         TrainingState = AllamErp.Wpf.Services.TrainingMode.Describe();
     }
 
@@ -238,6 +243,38 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         IntegrityMessage = report.IsClean
             ? "البيانات سليمة — مفيش اختلافات."
             : "فيه اختلافات — راجعها قبل الإصلاح. الإصلاح بيمشي لصالح السطور وبيتسجل في سجل التدقيق.";
+    }
+
+    // ===== فحص شامل لتكامل البيانات =====
+    // الفحص ده (DataIntegrityService.FullAuditAsync) كان متاح في أداة سطر أوامر بس — يعني محمد
+    // مكانش بيشوفه. بيغطي القيود والفاتورة مقابل سطورها والمخزون والعملة المفقودة وغيرهم.
+    // بيعرض المشاكل بس (Count > 0) مرتّبة بالأثر، وأول ٣ أمثلة لكل واحدة.
+    [ObservableProperty] private string integrityAuditSummary = string.Empty;
+
+    public ObservableCollection<IntegrityFindingRow> IntegrityFindings { get; } = new();
+
+    [RelayCommand]
+    private async Task RunFullAuditAsync()
+    {
+        var report = await _audit.FullAuditAsync();
+        IntegrityFindings.Clear();
+        foreach (var finding in report.Findings.Where(f => f.Count > 0)
+                     .OrderByDescending(f => f.Impact).ThenByDescending(f => f.Count))
+        {
+            var line = finding.Title + " — " +
+                       finding.Count.ToString("N0", CultureInfo.InvariantCulture) + " حالة";
+            if (finding.Impact > 0m)
+                line += " · أثر مالي " + ArFormat.Number(finding.Impact, "N2") + " ج.م";
+
+            IntegrityFindings.Add(new IntegrityFindingRow(finding.Code, line, finding.What,
+                string.Join(Environment.NewLine, finding.Samples.Take(3))));
+        }
+
+        IntegrityAuditSummary = IntegrityFindings.Count > 0
+            ? report.FailedChecks.ToString("N0", CultureInfo.InvariantCulture) + " فحص فيهم مشاكل من " +
+              report.Findings.Count.ToString("N0", CultureInfo.InvariantCulture) + " · " +
+              report.TotalCases.ToString("N0", CultureInfo.InvariantCulture) + " حالة محتاجة مراجعة"
+            : "✓ كل الفحوصات سليمة — مفيش مشاكل في البيانات.";
     }
 
     /// <summary>إصلاح ترويسات أوامر الشراء وإجماليات فواتير المورد لصالح السطور، بعد تأكيد.</summary>

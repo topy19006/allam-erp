@@ -216,7 +216,12 @@ public sealed partial class PayrollService
 
         // بنسجّل الاختيار مع المسودة عشان الاعتماد يتأكد إن الأرقام اللي المراجع شافها هي نفسها.
         if (_settings is not null)
+        {
             await _settings.SetAsync(NoRecordPolicyKeyPrefix + run.Id, policy, cancellationToken);
+            // بصمة الإعدادات اللي المسير ده اتحسب بيها — الشاشة بتقارنها بالحالية وتقول «قديم» لو اختلفت.
+            await _settings.SetAsync(RuleStampKeyPrefix + run.Id, await RuleStampAsync(cancellationToken),
+                cancellationToken);
+        }
 
         return Result.Success(new PayrollDraftResult(run, run.Lines.Count, run.TotalNet,
             built.Skipped ?? Array.Empty<string>(), built.NoRecordDays));

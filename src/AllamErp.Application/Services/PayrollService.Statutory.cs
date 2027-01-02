@@ -139,9 +139,14 @@ public sealed partial class PayrollService
     /// <summary>معاينة ضريبة موظف قبل المسير: الإجمالي، التأمينات، الضريبة، والصافي.</summary>
     public async Task<(decimal Gross, decimal EmployeeInsurance, decimal EmployerInsurance, decimal Tax,
         decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default,
-        int? payrollYear = null)
+        int? payrollYear = null, decimal absenceDeduction = 0m, decimal unpaidLeaveDeduction = 0m)
     {
-        // المعاينة بتستخدم نفس سياسة المسير بالحرف، فالرقم اللي بيتعرض هو اللي هيتحسب.
+        // المعاينة بتستخدم نفس دوال المسير ونفس الخصم لحصة التأمينات قبل الضريبة. اللي مش بتعرفه
+        // هو الغياب و«بدون أجر»، فلازم يتبعتوا في absenceDeduction/unpaidLeaveDeduction: المسير
+        // بيحسب التأمينات والضريبة على (الإجمالي − الغياب − بدون أجر) (PayrollService.Draft.cs:724، 737)
+        // مش على الإجمالي. قبل كده المعاينة كانت بتحسب على gross، فموظف عنده غياب كان بيشوف رقم
+        // والمعاينة بتقول «نفس المسير بالحرف» — والاتنين مش زي بعض.
+        var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absenceDeduction - unpaidLeaveDeduction));
         var policy = await PolicyAsync(cancellationToken, payrollYear ?? _clock.Today.Year);
         var brackets = policy.Brackets
             .Select(b => new AllamErp.Domain.Calculators.TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
@@ -150,26 +155,26 @@ public sealed partial class PayrollService
         // نفس دالة الدومين اللي المسير بيستخدمها: الحد الأدنى والحد الأقصى مع بعض،
         // عشان المعاينة ما تطلعش رقم والمسير يطلع رقم تاني.
         var insurance = policy.SocialInsuranceEnabled
-            ? PayrollTaxCalculator.SocialInsurance(gross, policy.EmployeePct, policy.EmployerPct,
+            ? PayrollTaxCalculator.SocialInsurance(taxable, policy.EmployeePct, policy.EmployerPct,
                 policy.MinInsurableWage, policy.MaxInsurableWage)
             : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
         // نفس تقييد المسير: حصة العامل ما تزيدش عن أجره، والفرق على الشركة — عشان المعاينة
         // تعرض نفس اللي هيتخصم فعلًا.
         var capped = PayrollTaxCalculator.CapEmployeeShareToWage(
-            insurance.EmployeeShare, insurance.EmployerShare, gross);
+            insurance.EmployeeShare, insurance.EmployerShare, taxable);
         var employeeShare = capped.EmployeeShare;
         var employerShare = capped.EmployerShare;
 
         // نفس وعاء المسير بالحرف: التأمينات بتتخصم قبل الضريبة لو الإعداد مفعّل.
         var taxBase = policy.TaxBaseDeductsInsurance
-            ? Math.Max(0m, RoundingPolicy.Money(gross - employeeShare))
-            : gross;
+            ? Math.Max(0m, RoundingPolicy.Money(taxable - employeeShare))
+            : taxable;
         var tax = policy.IncomeTaxEnabled
             ? AllamErp.Domain.Calculators.IncomeTaxCalculator.MonthlyTax(taxBase, policy.AnnualExemption, brackets)
             : 0m;
 
         return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,
-            RoundingPolicy.Money(gross - employeeShare - tax));
+            RoundingPolicy.Money(taxable - employeeShare - tax));
     }
 
     /// <summary>
@@ -251,5 +256,47 @@ public sealed partial class PayrollService
             cancellationToken: cancellationToken);
 
         return Result.Success(PayrollStatutoryDefaults.Brackets.Count);
+    }
+
+    /// <summary>مفتاح بصمة قاعدة الحساب المحفوظة مع كل مسير: <c>Payroll.RuleStamp.{runId}</c>.</summary>
+    public const string RuleStampKeyPrefix = "Payroll.RuleStamp.";
+
+    /// <summary>
+    /// بصمة كل الإعدادات اللي بتدخل في حساب المسير (الضريبة والتأمينات ونهاية الخدمة).
+    /// المسودة المخزّنة اتحسبت بقاعدة؛ لو الإعدادات اتغيّرت بعدها، البصمة بتختلف — والفرق ده
+    /// هو اللي بيخلي الشاشة تقول «المسير قديم» بدل ما تعرض رقمين لشهر واحد بصمت.
+    /// </summary>
+    public async Task<string> RuleStampAsync(CancellationToken cancellationToken = default)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var policy = await PolicyAsync(cancellationToken, _clock.Today.Year);
+        var brackets = string.Join(",", policy.Brackets.Select(b =>
+            b.From.ToString(culture) + ":" + (b.To?.ToString(culture) ?? "-") + ":" +
+            b.RatePct.ToString(culture)));
+        return string.Join(";", new[]
+        {
+            "tax=" + (policy.IncomeTaxEnabled ? "1" : "0"),
+            "ex=" + policy.AnnualExemption.ToString(culture),
+            "base=" + (policy.TaxBaseDeductsInsurance ? "1" : "0"),
+            "br=" + brackets,
+            "ins=" + (policy.SocialInsuranceEnabled ? "1" : "0"),
+            "pct=" + policy.EmployeePct.ToString(culture) + "/" + policy.EmployerPct.ToString(culture),
+            "lim=" + policy.MinInsurableWage.ToString(culture) + "/" + policy.MaxInsurableWage.ToString(culture),
+            "eos=" + (policy.EndOfServiceEnabled ? "1" : "0") + "/" +
+            policy.EndOfServiceMonthsPerYear.ToString(culture) + "/" +
+            policy.EndOfServiceMaxMonths.ToString(culture) + "/" +
+            policy.EndOfServiceAfterFiveYearsMonths.ToString(culture)
+        });
+    }
+
+    /// <summary>
+    /// هل المسير محسوب بقاعدة قديمة؟ <c>null</c> = مسير اتحسب قبل ما البصمة تتسجّل (مجهول).
+    /// </summary>
+    public async Task<bool?> IsRuleStampStaleAsync(int payrollRunId, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null) return null;
+        var stored = await _settings.GetAsync(RuleStampKeyPrefix + payrollRunId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(stored)) return null;
+        return stored != await RuleStampAsync(cancellationToken);
     }
 }

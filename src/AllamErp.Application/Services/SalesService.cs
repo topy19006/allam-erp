@@ -839,16 +839,16 @@ public sealed partial class SalesService
                 // بسيطة عشان يترجم لـSQL — نداء دالة في تجميع مش بيترجم.
                 Total = g.Sum(x => x.Invoice.BaseTotal > 0m
                     ? x.Invoice.BaseTotal
-                    : x.Invoice.Total * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
+                    : x.Invoice.Total * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate) / 1m),
                 Net = g.Sum(x => (x.Invoice.Subtotal + x.Invoice.AdditionAmount) *
-                                 (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
-                Tax = g.Sum(x => x.Invoice.VatAmount * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate)),
-                Paid = g.Sum(x => x.Invoice.PaidAmount),
+                                 (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate) / 1m),
+                Tax = g.Sum(x => x.Invoice.VatAmount * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate) / 1m),
+                Paid = g.Sum(x => x.Invoice.PaidAmount * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate) / 1m),
                 Count = g.Count(),
                 Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
                 Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
                 OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
-                    ? x.Invoice.Total - x.Invoice.PaidAmount
+                    ? (x.Invoice.Total - x.Invoice.PaidAmount) * (x.Invoice.FxRate <= 0m ? 1m : x.Invoice.FxRate) / 1m
                     : 0m)
             })
             .FirstOrDefaultAsync(cancellationToken);

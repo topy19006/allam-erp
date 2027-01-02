@@ -96,7 +96,7 @@ public sealed partial class SalesService
             .Where(i => i.SalesRepId != null && !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
                         && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .Select(i => new { i.SalesRepId, i.Total, i.VatAmount, i.CommissionAmount, i.CommissionPosted,
-                i.CommissionPaidAt })
+                i.CommissionPaidAt, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var rows = new List<CommissionReportRow>();
@@ -106,7 +106,7 @@ public sealed partial class SalesService
             if (own.Count == 0) continue;
 
             rows.Add(new CommissionReportRow(rep.Id, rep.Code, rep.Name, rep.CommissionPct, own.Count,
-                RoundingPolicy.Money(own.Sum(i => i.Total - i.VatAmount)),
+                RoundingPolicy.Money(own.Sum(i => CurrencyService.ToBase(i.Total - i.VatAmount, i.FxRate))),
                 RoundingPolicy.Money(own.Sum(i => i.CommissionAmount)),
                 RoundingPolicy.Money(own.Where(i => i.CommissionPosted).Sum(i => i.CommissionAmount)),
                 RoundingPolicy.Money(own.Where(i => i.CommissionPaidAt is not null).Sum(i => i.CommissionAmount))));
@@ -243,7 +243,7 @@ public sealed partial class SalesService
             select new
             {
                 customer.Id, customer.Code, customer.Name,
-                InvoiceId = invoice.Id, invoice.Total, invoice.VatAmount
+                InvoiceId = invoice.Id, invoice.Total, invoice.VatAmount, invoice.FxRate
             }).ToListAsync(cancellationToken);
 
         var costs = await (
@@ -257,9 +257,19 @@ public sealed partial class SalesService
             select new { invoice.CustomerId, line.Qty, AvgCost = item == null ? (decimal?)null : item.AvgCost })
             .ToListAsync(cancellationToken);
 
-        var returns = await _db.CreditNotes.AsNoTracking()
+        // الإشعار الدائن مالهوش عملة: بياخد سعر صرف فاتورته.
+        // بنقرا الإشعارات ككيانات (مش projection) وسعر الصرف من قاموس، والضرب في الذاكرة.
+        var creditNotes = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
-            .Select(c => new { c.CustomerId, c.Total, c.VatAmount }).ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+        var noteInvoiceIds = creditNotes.Select(c => c.InvoiceId).Distinct().ToList();
+        var fxByInvoice = noteInvoiceIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : (await _db.Invoices.AsNoTracking()
+                    .Where(i => noteInvoiceIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.FxRate })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id, i => i.FxRate <= 0m ? 1m : i.FxRate);
 
         var costByCustomer = new Dictionary<int, decimal>();
         // عدد السطور اللي تكلفتها مش مسجّلة وعدد اللي مسجّلة — بيهم بنفرّق بين «مفيش تكلفة خالص»
@@ -286,9 +296,10 @@ public sealed partial class SalesService
         }
 
         var returnsByCustomer = new Dictionary<int, decimal>();
-        foreach (var credit in returns)
+        foreach (var credit in creditNotes)
         {
-            var value = credit.Total - credit.VatAmount;
+            var value = CurrencyService.ToBase(credit.Total - credit.VatAmount,
+                fxByInvoice.TryGetValue(credit.InvoiceId, out var noteFx) ? noteFx : 1m);
             returnsByCustomer[credit.CustomerId] = returnsByCustomer.TryGetValue(credit.CustomerId, out var current)
                 ? current + value
                 : value;
@@ -297,7 +308,8 @@ public sealed partial class SalesService
         var rows = new List<CustomerProfitRow>();
         foreach (var group in revenue.GroupBy(i => new { i.Id, i.Code, i.Name }))
         {
-            var customerRevenue = RoundingPolicy.Money(group.Sum(i => i.Total - i.VatAmount));
+            var customerRevenue = RoundingPolicy.Money(group
+                .Sum(i => CurrencyService.ToBase(i.Total - i.VatAmount, i.FxRate)));
             var returned = RoundingPolicy.Money(returnsByCustomer.TryGetValue(group.Key.Id, out var credit)
                 ? credit
                 : 0m);
