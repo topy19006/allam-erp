@@ -17,12 +17,31 @@ public sealed record InventoryLedgerReconciliation(DateOnly AsOf, decimal StockV
     public bool IsMatched => Difference == 0m;
 }
 
-/// <summary>جرد الخزائن مقابل حساب النقدية: رصيد الخزائن المخزّن مقابل رصيد 1110 من الأستاذ.</summary>
-public sealed record CashBoxesReconciliation(DateOnly AsOf, decimal BoxesTotal, decimal LedgerValue,
-    IReadOnlyList<(int Id, string Name, decimal Balance)> Boxes)
+/// <summary>
+/// مطابقة خزائن حساب واحد مع رصيده في الأستاذ.
+/// <para>
+/// <b>رصيد الخزائن حالي</b> (رقم مخزّن على الخزنة وبيتحدّث مع كل حركة)، ورصيد الأستاذ بيتجمّع
+/// حتى تاريخ المطابقة. الاتنين من نفس اللحظة لأن المطابقة بتتحسب على «النهاردة» دايمًا —
+/// مقارنة رصيد خزنة حالي بأستاذ بتاريخ قديم مش مطابقة، دي خلط فترتين.
+/// </para>
+/// </summary>
+public sealed record CashAccountReconciliation(string AccountCode, string? AccountName,
+    decimal BoxesTotal, decimal LedgerValue, IReadOnlyList<(int Id, string Name, decimal Balance)> Boxes)
 {
     public decimal Difference => RoundingPolicy.Money(BoxesTotal - LedgerValue);
     public bool IsMatched => Difference == 0m;
+}
+
+/// <summary>
+/// مطابقة الخزائن مع دفاترها، <b>حساب بحساب</b>: خزنة بنك على ١١٢٠ مش داخلة في مطابقة النقدية،
+/// وخزنتين على نفس الحساب بيتقارنوا بمجموعهم مقابل الحساب — مش كل واحدة لوحدها.
+/// </summary>
+public sealed record CashBoxesReconciliation(DateOnly AsOf, IReadOnlyList<CashAccountReconciliation> Accounts)
+{
+    public decimal BoxesTotal => RoundingPolicy.Money(Accounts.Sum(a => a.BoxesTotal));
+    public decimal LedgerValue => RoundingPolicy.Money(Accounts.Sum(a => a.LedgerValue));
+    public decimal Difference => RoundingPolicy.Money(BoxesTotal - LedgerValue);
+    public bool IsMatched => Accounts.All(a => a.IsMatched);
 }
 
 public sealed record PartyBalanceRow(string Kind, int Id, string Code, string Name, decimal OpeningBalance,
@@ -59,12 +78,15 @@ public sealed class AccountingReconciliationService
     private readonly IAppDbContext _db;
     private readonly JournalPostingService _posting;
     private readonly IAuditWriter _audit;
+    private readonly IClock _clock;
 
-    public AccountingReconciliationService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit)
+    public AccountingReconciliationService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
+        IClock clock)
     {
         _db = db;
         _posting = posting;
         _audit = audit;
+        _clock = clock;
     }
 
     // ===== ٣٥: مطابقة المخزون مع الدفاتر =====
@@ -109,21 +131,52 @@ public sealed class AccountingReconciliationService
     }
 
     /// <summary>
-    /// مطابقة الخزائن مع حساب النقدية. شاشة الجرد كانت بتعرض رصيد الخزنة المخزّن بس،
-    /// وأي حركة على 1110 من غير خزنة (قيد يدوي، شيك، قرض، إقفال فترة) كانت بتخلّي
-    /// الرقم يختلف عن الدفاتر من غير ما حد يشوف الفرق.
+    /// مطابقة الخزائن مع دفاترها. الشاشة كانت بتعرض رصيد الخزنة المخزّن بس، وأي حركة على حساب
+    /// النقدية من غير خزنة (قيد يدوي، شيك، قرض، إقفال فترة) كانت بتخلّي الرقم يختلف عن الدفاتر
+    /// من غير ما حد يشوف الفرق.
+    /// <para>
+    /// التجميع بكود حساب الخزنة نفسه (<c>CashBox.AccountCode</c>) مش بكيان الخزائن كله: خزنة بنك
+    /// رصيدها على ١١٢٠، فجمعها مع النقدية كان بيطلّع فرق وهمي. وخزنتين على نفس الحساب
+    /// بيتقارنوا <b>بمجموعهم</b> مقابل الحساب — مقارنة كل خزنة لوحدها بحساب فيه خزنة تانية
+    /// بتطلّع فرق على بيانات سليمة.
+    /// </para>
     /// </summary>
-    public async Task<CashBoxesReconciliation> CashAsync(DateOnly asOf, CancellationToken cancellationToken = default)
+    public async Task<CashBoxesReconciliation> CashAsync(CancellationToken cancellationToken = default)
     {
+        var asOf = _clock.Today;
+
         var boxes = await _db.CashBoxes.AsNoTracking()
-            .Select(b => new { b.Id, b.Name, b.Balance }).ToListAsync(cancellationToken);
-        var rows = boxes.OrderBy(b => b.Id)
-            .Select(b => (Id: b.Id, Name: b.Name, Balance: RoundingPolicy.Money(b.Balance))).ToList();
+            .Select(b => new { b.Id, b.Name, b.AccountCode, b.Balance }).ToListAsync(cancellationToken);
 
+        var accounts = await _db.Accounts.AsNoTracking()
+            .Select(a => new { a.Id, a.Code, a.Name }).ToListAsync(cancellationToken);
+        var accountByCode = accounts
+            .GroupBy(a => a.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        // الخزنة اللي ملهاش كود حساب (قاعدة قديمة) بترجع لحساب النقدية من مفاتيح الربط.
         var cashId = await _posting.ResolveAccountIdAsync(AccountKeys.Cash, cancellationToken);
-        var ledgerValue = cashId is null ? 0m : await BalanceAsync(cashId.Value, asOf, cancellationToken);
+        var cashCode = cashId is null ? null : accounts.FirstOrDefault(a => a.Id == cashId.Value)?.Code;
 
-        return new CashBoxesReconciliation(asOf, RoundingPolicy.Money(rows.Sum(r => r.Balance)), ledgerValue, rows);
+        var groups = boxes
+            .GroupBy(b => string.IsNullOrWhiteSpace(b.AccountCode) ? cashCode ?? string.Empty : b.AccountCode,
+                StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => string.Equals(g.Key, cashCode, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(g => g.Key, StringComparer.Ordinal)
+            .ToList();
+
+        var rows = new List<CashAccountReconciliation>(groups.Count);
+        foreach (var group in groups)
+        {
+            accountByCode.TryGetValue(group.Key, out var account);
+            var ledgerValue = account is null ? 0m : await BalanceAsync(account.Id, asOf, cancellationToken);
+            var groupBoxes = group.OrderBy(b => b.Id)
+                .Select(b => (Id: b.Id, Name: b.Name, Balance: RoundingPolicy.Money(b.Balance))).ToList();
+            rows.Add(new CashAccountReconciliation(group.Key, account?.Name,
+                RoundingPolicy.Money(groupBoxes.Sum(b => b.Balance)), ledgerValue, groupBoxes));
+        }
+
+        return new CashBoxesReconciliation(asOf, rows);
     }
 
     // ===== ٤٢: مطابقة أرصدة العملاء والموردين =====
