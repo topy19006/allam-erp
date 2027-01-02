@@ -32,10 +32,14 @@ public static class PaperMoney
     public const decimal Tolerance = 0.01m;
 
     public static DiscountBreakdown Breakdown(decimal subtotal, decimal vat, decimal addition, decimal total,
-        decimal discountWithVat, decimal vatRatePct)
+        decimal discountWithVat, decimal vatRatePct,
+        // خصم الأصناف (على مستوى السطر) — صافي وضريبته. الخصم ده جزء من «قبل الخصم» كمان،
+        // وإلا رقم «قبل الخصم» بيبقى ناقص خصم الأصناف ومش مطابق لمجموع البنود.
+        decimal lineDiscountNet = 0m, decimal lineDiscountVat = 0m)
     {
         if (discountWithVat <= 0m)
-            return new(0m, 0m, subtotal, vat, subtotal + addition + vat, SubtotalIsPreDiscount: true);
+            return new(0m, 0m, subtotal + lineDiscountNet, vat + lineDiscountVat,
+                subtotal + lineDiscountNet + addition + vat + lineDiscountVat, SubtotalIsPreDiscount: true);
 
         var rate = vatRatePct;
         var vatOnDiscount = rate > 0m
@@ -49,21 +53,49 @@ public static class PaperMoney
 
         if (postDiscountBasis && !preDiscountBasis)
         {
-            var preNet = subtotal + netDiscount;
-            var preVat = vat + vatOnDiscount;
+            var preNet = subtotal + netDiscount + lineDiscountNet;
+            var preVat = vat + vatOnDiscount + lineDiscountVat;
             return new(netDiscount, vatOnDiscount, preNet, preVat, preNet + addition + preVat, SubtotalIsPreDiscount: false);
         }
 
         if (preDiscountBasis && !postDiscountBasis)
-            return new(netDiscount, vatOnDiscount, subtotal, vat, ladder, SubtotalIsPreDiscount: true);
+            return new(netDiscount, vatOnDiscount, subtotal + lineDiscountNet, vat + lineDiscountVat,
+                ladder + lineDiscountNet + lineDiscountVat, SubtotalIsPreDiscount: true);
 
         // البيانات مش متسقة مع أي أساس: الإجمالي المطبوع هو الرقم القانوني، فبنبني عليه
         // عشان الورقة تقفل — بدل ما تطبع إجمالي قبل الخصم أكبر من الإجمالي اللي جنبه.
-        var derivedPreTotal = total + discountWithVat;
-        return new(netDiscount, vatOnDiscount, derivedPreTotal - addition - vat, vat, derivedPreTotal,
-            SubtotalIsPreDiscount: false);
+        var derivedPreTotal = total + discountWithVat + lineDiscountNet + lineDiscountVat;
+        return new(netDiscount, vatOnDiscount, derivedPreTotal - addition - vat - lineDiscountVat,
+            vat + lineDiscountVat, derivedPreTotal, SubtotalIsPreDiscount: false);
     }
 
-    public static DiscountBreakdown Breakdown(InvoicePaperModel model) =>
-        Breakdown(model.Subtotal, model.Vat, model.AdditionAmount, model.Total, model.DiscountWithVat, model.VatRate);
+    public static DiscountBreakdown Breakdown(InvoicePaperModel model)
+    {
+        var (net, vat) = LineDiscounts(model);
+        return Breakdown(model.Subtotal, model.Vat, model.AdditionAmount, model.Total, model.DiscountWithVat,
+            model.VatRate, net, vat);
+    }
+
+    /// <summary>
+    /// خصم الأصناف على الفاتورة: صافي وضريبة. الضريبة بنسبة كل سطر (مش نسبة الفاتورة)، لأن
+    /// الأصناف ممكن تكون بنسب مختلفة. لو السطر معفى أو صافيه صفر، ضريبته صفر.
+    /// </summary>
+    public static (decimal Net, decimal Vat) LineDiscounts(InvoicePaperModel model)
+    {
+        var net = 0m;
+        var vat = 0m;
+        foreach (var line in model.Lines)
+        {
+            if (line.Discount <= 0m) continue;
+            net += line.Discount;
+            // نسبة السطر من أرقامه: الضريبة ÷ الصافي.
+            var rate = line.Net is { } lineNet && lineNet > 0m && line.Vat > 0m ? line.Vat / lineNet : model.VatRate / 100m;
+            vat += decimal.Round(line.Discount * rate, 2, MidpointRounding.AwayFromZero);
+        }
+        return (net, vat);
+    }
+
+    /// <summary>خصم الفاتورة صافي (مش شامل الضريبة) — للسلّم اللي بيتقفل بالصافي.</summary>
+    public static decimal InvoiceDiscountNet(InvoicePaperModel model) =>
+        model.DiscountWithVat <= 0m ? 0m : model.DiscountWithVat - Breakdown(model).VatOnDiscount;
 }

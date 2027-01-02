@@ -21,14 +21,13 @@ public sealed class InvoicePaperTotalsTests
     private static InvoicePaperModel Plain() => PaperSamples.Invoice();
 
     [Fact]
-    public void العمود_بيقرا_من_فوق_لتحت_صافي_بعد_الخصم_ثم_ضريبة_ثم_إجمالي_بعد_الخصم()
+    public void السلّم_بيبدأ_بقبل_الخصم_وينتهي_بالإجمالي_بعد_الخصم()
     {
-        var labels = PaperDocuments.TotalsRows(Discounted()).Select(r => r.Label).Take(3).ToArray();
+        var rows = PaperDocuments.TotalsRows(Discounted());
 
-        labels.Should().Equal(
-            "الصافي بعد الخصم",
-            "ضريبة 14٪",
-            "الإجمالي بعد الخصم");
+        rows.Select(r => r.Label).Should().ContainInOrder(
+            "صافي قبل الخصم", "ضريبة 14٪ قبل الخصم", "الإجمالي قبل الخصم",
+            "خصم الفاتورة", "ضريبة الخصم", "الإجمالي بعد الخصم", "المدفوع", "المتبقي");
     }
 
     [Fact]
@@ -37,40 +36,6 @@ public sealed class InvoicePaperTotalsTests
         var labels = PaperDocuments.TotalsRows(Plain()).Select(r => r.Label).Take(3).ToArray();
 
         labels.Should().Equal("قبل الضريبة", "ضريبة 14٪", "الإجمالي");
-    }
-
-    [Fact]
-    public void تفصيل_قبل_الخصم_بيطبع_صافي_قبل_الخصم_و_ضريبته()
-    {
-        var caption = PaperDocuments.DiscountCaption(Discounted());
-
-        caption.Should().NotBeNull();
-        caption.Should().Contain("6,160.00", "ده صافي ما قبل الخصم (٥٩١٠ + ٢٥٠)");
-        caption.Should().Contain("862.40", "ودي ضريبة ما قبل الخصم (٨٢٧٫٤٠ + ٣٥)");
-        caption.Should().NotContain("5,910.00", "٥٩١٠ هو صافي بعد الخصم — مكانه في العمود مش في التفصيل");
-    }
-
-    [Fact]
-    public void من_غير_خصم_مفيش_سطر_تفصيل()
-    {
-        PaperDocuments.DiscountCaption(Plain()).Should().BeNull();
-        PaperDocuments.DiscountRows(Plain()).Should().BeEmpty();
-    }
-
-    /// <summary>
-    /// الخصم و«قبل الخصم» صفوف مستقلة: تسمية في صفها ورقمها في نفس الصف. قبل كده كانوا
-    /// جملة واحدة طويلة، والعربي بيلفّ الأرقام جواها فتطلع التسمية جنب رقم مش بتاعها.
-    /// </summary>
-    [Fact]
-    public void الخصم_وقبل_الخصم_صفين_منفصلين_برقمين_صحيحين()
-    {
-        var rows = PaperDocuments.DiscountRows(Discounted());
-
-        rows.Should().HaveCount(2);
-        rows[0].Label.Should().Be("الخصم شامل الضريبة");
-        rows[0].Value.Should().Be("285.00");
-        rows[1].Label.Should().Be("الإجمالي قبل الخصم");
-        rows[1].Value.Should().Be("7,022.40");
     }
 
     [Fact]

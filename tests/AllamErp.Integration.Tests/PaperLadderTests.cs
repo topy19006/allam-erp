@@ -104,6 +104,35 @@ public sealed class InvoiceLineColumnTests
             "صافي + ضريبة = الإجمالي المطبوع");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void كل_سطر_بيفسّر_نفسه_الكمية_في_السعر_ناقص_الخصم_يساوي_الصافي(bool withDiscount)
+    {
+        foreach (var line in PaperSamples.Invoice(withDiscount).Lines)
+        {
+            var printed = PaperDocuments.LineDiscount(line);
+            (line.Qty * line.UnitPrice - printed).Should().Be(line.Net,
+                $"السطر «{line.Description}»: الكمية × السعر − الخصم = الصافي");
+        }
+    }
+
+    [Fact]
+    public void مجموع_عمود_الخصم_يساوي_سطور_الخصم_في_السلّم()
+    {
+        var model = PaperSamples.Invoice(withDiscount: true);
+        var column = model.Lines.Sum(PaperDocuments.LineDiscount);
+
+        var rows = PaperDocuments.TotalsRows(model);
+        // السطر مش موجود لو مفيش خصم من نوعه — يعني صفر.
+        decimal Row(string label) => rows.Where(r => r.Label == label).Select(r => decimal.Parse(
+                r.Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture))
+            .DefaultIfEmpty(0m).First();
+
+        (Row("خصم الأصناف") + Row("خصم الفاتورة")).Should().Be(column,
+            "مجموع عمود الخصم = خصم الأصناف + خصم الفاتورة، بالقرش");
+    }
+
     [Fact]
     public void كل_سطر_فيه_صافي_وضريبة_وإجمالي_مطابق()
     {
