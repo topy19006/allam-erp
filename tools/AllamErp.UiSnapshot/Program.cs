@@ -1131,6 +1131,24 @@ public static class Program
                 Pump(16);
                 var perfFrameMs = perfWatch.ElapsedMilliseconds - perfShowMs;
                 var perfAttachMs = perfWatch.ElapsedMilliseconds;
+                // عدد عناصر الشجرة المرئية بعد أول إطار: هو اللي بيقول إذا كانت التكلفة
+                // في عدد العناصر (مفيش virtualization) ولا في حتة تانية خالص.
+                var perfVisuals = 0;
+                if (shell.CurrentView is System.Windows.DependencyObject perfRoot)
+                {
+                    var pending = new Stack<System.Windows.DependencyObject>();
+                    pending.Push(perfRoot);
+                    while (pending.Count > 0)
+                    {
+                        var node = pending.Pop();
+                        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+                        for (var child = 0; child < count; child++)
+                        {
+                            perfVisuals++;
+                            pending.Push(System.Windows.Media.VisualTreeHelper.GetChild(node, child));
+                        }
+                    }
+                }
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
                 var perfSawBusy = false;
@@ -1157,6 +1175,7 @@ public static class Program
                     + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
                     + $"|peakMb={perfPeakMb.ToString("F0", CultureInfo.InvariantCulture)}"
                     + $"|attach={perfAttachMs}ms|show={perfShowMs}ms|frame={perfFrameMs}ms"
+                    + $"|visuals={perfVisuals}"
                     + $"|wait={perfWaitedMs}ms"
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);

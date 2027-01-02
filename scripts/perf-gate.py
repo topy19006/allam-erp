@@ -86,7 +86,7 @@ def parse_tsv(text: str):
             if peak.replace(".", "", 1).isdigit():
                 peaks.setdefault(key, []).append(float(peak))
             wait = cell(parts, "waitMs")
-            for extra in ("showMs", "frameMs"):
+            for extra in ("showMs", "frameMs", "visuals"):
                 value = cell(parts, extra)
                 if value.replace(".", "", 1).isdigit():
                     split.setdefault(key, {}).setdefault(extra, []).append(float(value))
@@ -189,8 +189,10 @@ def gate(path: pathlib.Path, confirm=None):
         parts_split = split.get(key, {})
         show_ms = statistics.median(parts_split["showMs"]) if parts_split.get("showMs") else None
         frame_ms = statistics.median(parts_split["frameMs"]) if parts_split.get("frameMs") else None
+        visuals = statistics.median(parts_split["visuals"]) if parts_split.get("visuals") else None
         if show_ms is not None:
-            wait_cell = f"{wait_cell} · بناء {show_ms:.0f} · إطار {frame_ms:.0f}"
+            wait_cell = (f"{wait_cell} · بناء {show_ms:.0f} · إطار {frame_ms:.0f}"
+                         + (f" · عناصر {visuals:.0f}" if visuals else ""))
         rows.append((screen, db, value, base_ms, mem_cell, wait_cell, verdict))
 
     for key, state in sorted(states.items()):
