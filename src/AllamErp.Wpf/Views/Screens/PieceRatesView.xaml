@@ -21,7 +21,7 @@
                 <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="266" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
                          AutomationProperties.Name="بحث في أسعار القطعة بالعامل أو المرحلة" />
@@ -164,7 +164,7 @@
 
                 <!-- الحالة الفاضية بكلام مش أيقونة: كانت بتطلع أيقونة بس والنص مش باين،
                      فالمستخدم مش عارف دي شاشة فاضية ولا بايظة. النص دلوقتي سطر واحد بيقول يعمل إيه -->
-                <ui:EmptyState Grid.Row="2" VerticalAlignment="Top" Margin="14,16,14,10"
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Top" Margin="14,16,14,10" Padding="24,8"
                                Title="مفيش أسعار مسجّلة للقطعة دي — ضيف سعر من الخانات فوق"
                                Hint="اختار العامل والمرحلة، اكتب سعر القطعة وتاريخ السريان، واضغط «حفظ السعر»."
                                Filtered="{Binding HasSearchFilter}"

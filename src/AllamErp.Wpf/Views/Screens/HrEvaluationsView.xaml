@@ -25,7 +25,7 @@
                 <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
-                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="200" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="208" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
                          AutomationProperties.Name="بحث في التقييم باسم الموظف" />

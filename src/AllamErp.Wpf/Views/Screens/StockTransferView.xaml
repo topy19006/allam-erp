@@ -166,7 +166,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState VerticalAlignment="Center"
+                <ui:EmptyState VerticalAlignment="Center" Padding="24,8"
                                Title="مفيش أصناف في التحويل"
                                Hint="اختار الصنف والكمية من فوق واضغط «أضف الصنف»."
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />

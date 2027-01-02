@@ -99,6 +99,7 @@
                     <Grid>
                     <DataGrid ItemsSource="{Binding Payslips}" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
