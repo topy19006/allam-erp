@@ -76,6 +76,15 @@ public static class SalesDocuments
         value < 0m ? "\u2066" + value.ToString("N2", CultureInfo.InvariantCulture) + "\u2069"
                    : value.ToString("N2", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// رصيد بالاتجاه الصريح: الموجب «عليه» (مدين للشركة) والسالب «له» (دائن له).
+    /// قبل كده كان بيطبع «-1,980.00» — عميل بياخد ورقة برقم سالب مش هيفهمها، ومحاسب
+    /// ممكن يقيّدها في الاتجاه الغلط. الرقم نفسه ما بيتغيّرش، اللي بيتغيّر إن معناه بقى مكتوب.
+    /// </summary>
+    private static string Balance(decimal value, string currency) =>
+        value == 0m ? $"0.00 {currency}"
+        : $"{Math.Abs(value).ToString("N2", CultureInfo.InvariantCulture)} {currency} {(value < 0m ? "له" : "عليه")}";
+
     public static IDocument PartyStatement(PartyStatementPrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
@@ -90,7 +99,7 @@ public static class SalesDocuments
                 column.Item().PaddingBottom(6).Text(text =>
                 {
                     text.Span($"من {model.From:dd/MM/yyyy} إلى {model.To:dd/MM/yyyy}   ·   ").FontSize(9);
-                    text.Span($"الرصيد الافتتاحي: {Money(model.OpeningBalance)} {model.CurrencySymbol}").FontSize(9);
+                    text.Span($"الرصيد الافتتاحي: {Balance(model.OpeningBalance, model.CurrencySymbol)}").FontSize(9);
                 });
 
                 column.Item().Table(table =>
@@ -119,7 +128,7 @@ public static class SalesDocuments
                         table.Cell().Padding(4).Text(row.Description).FontFamily(ArabicFont).FontSize(8);
                         table.Cell().Padding(4).AlignLeft().Text(Money(row.Debit)).FontFamily(ArabicFont).FontSize(8);
                         table.Cell().Padding(4).AlignLeft().Text(Money(row.Credit)).FontFamily(ArabicFont).FontSize(8);
-                        table.Cell().Padding(4).AlignLeft().Text(Money(row.Balance)).FontFamily(ArabicFont).FontSize(8);
+                        table.Cell().Padding(4).AlignLeft().Text(Balance(row.Balance, model.CurrencySymbol)).FontFamily(ArabicFont).FontSize(8);
                     }
                 });
 
@@ -127,7 +136,7 @@ public static class SalesDocuments
                 {
                     text.Span($"إجمالي مدين: {Money(model.TotalDebit)}   ·   إجمالي دائن: {Money(model.TotalCredit)}   ·   ")
                         .FontSize(10);
-                    text.Span($"الرصيد الختامي: {Money(model.ClosingBalance)} {model.CurrencySymbol}")
+                    text.Span($"الرصيد الختامي: {Balance(model.ClosingBalance, model.CurrencySymbol)}")
                         .FontSize(10).Bold();
                 });
             });
@@ -199,11 +208,11 @@ public static class SalesDocuments
                         Money(model.VatAmount), 7);
                 }
                 TotalLine(model.Discount > 0m ? "الإجمالي قبل الخصم" : "الإجمالي",
-                    $"{Money(beforeDiscount)} {model.CurrencySymbol}", 9, bold: true);
+                    Money(beforeDiscount), 9, bold: true);
                 if (model.Discount > 0m)
                 {
                     TotalLine("الخصم شامل الضريبة", Money(model.Discount), 7);
-                    TotalLine("الإجمالي بعد الخصم", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                    TotalLine("الإجمالي بعد الخصم", Money(model.Total), 9, bold: true);
                 }
                 TotalLine("المدفوع", Money(model.Paid), 7);
                 TotalLine("المتبقي", Money(model.Remaining), 7);
@@ -215,8 +224,11 @@ public static class SalesDocuments
 
                 column.Item().PaddingTop(5).AlignCenter().Text("شكرًا لتعاملكم معنا").FontFamily(ArabicFont).FontSize(7);
 
+                // العملة بتتضاف هنا لكل سطر فيه مبلغ — قبل كده كانت على سطرين بس،
+                // فالإيصال الواحد كان فيه أرقام بعملة وأرقام من غيرها.
                 void TotalLine(string label, string value, float size, bool bold = false)
                 {
+                    value = value + " " + model.CurrencySymbol;
                     column.Item().PaddingTop(1).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
                     column.Item().Row(row =>
                     {
