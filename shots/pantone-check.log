@@ -1,0 +1,16 @@
+PANTONE-LIB|count=1869
+PANTONE-CHECK|silenced.jpg|ink=أحمر|colour=#D05754|pantone=2032 C|pantoneHex=#D05A57|dE=0.75|covered=yes
+PANTONE-CHECK|silenced.jpg|ink=أسود|colour=#121111|pantone=Process Black C|pantoneHex=#000000|dE=3.07|covered=yes
+PANTONE-CHECK|silenced.jpg|uncovered=0|covered=2|total=2
+   Pantone: 2/2 مطابق (ΔE ≤ 5) · كل الأحبار ليها مطابق · أبعد فرق 3.07 (أسود ↔ Process Black C)
+PANTONE-CHECK|built-in-the-dark.jpg|ink=رمادي فاتح|colour=#BDBDBD|pantone=Cool Gray 4 C|pantoneHex=#BBBCBC|dE=0.62|covered=yes
+PANTONE-CHECK|built-in-the-dark.jpg|ink=أحمر|colour=#C46E6D|pantone=2341 C|pantoneHex=#B66C6D|dE=3.17|covered=yes
+PANTONE-CHECK|built-in-the-dark.jpg|ink=رمادي|colour=#6E6E6E|pantone=2333 C|pantoneHex=#716E6A|dE=2.55|covered=yes
+PANTONE-CHECK|built-in-the-dark.jpg|ink=أسود|colour=#121212|pantone=Process Black C|pantoneHex=#000000|dE=3.20|covered=yes
+PANTONE-CHECK|built-in-the-dark.jpg|uncovered=0|covered=4|total=4
+   Pantone: 4/4 مطابق (ΔE ≤ 5) · كل الأحبار ليها مطابق · أبعد فرق 3.20 (أسود ↔ Process Black C)
+PANTONE-CHECK|synthetic|ink=أزرق|colour=#8DB9CA|pantone=550 C|pantoneHex=#8DB9CA|dE=0.00|covered=yes
+PANTONE-CHECK|synthetic|ink=أحمر|colour=#C8102E|pantone=186 C|pantoneHex=#C8102E|dE=0.00|covered=yes
+PANTONE-CHECK|synthetic|ink=بنفسجي|colour=#0033A0|pantone=286 C|pantoneHex=#0033A0|dE=0.00|covered=yes
+PANTONE-CHECK|synthetic|uncovered=0|covered=3|total=3
+   Pantone: 3/3 مطابق (ΔE ≤ 5) · كل الأحبار ليها مطابق · أبعد فرق 0.00 (أزرق ↔ 550 C)

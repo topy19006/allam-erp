@@ -1,0 +1,4 @@
+FRAGMENT-CHECK|silenced.jpg|cleanup=off|channels=2|islandsBefore=4829|islandsAfter=4829|islandsRemoved=0|pixelsBefore=1211032|pixelsAfter=1211032|pixelsRemoved=0|minIsland=0
+FRAGMENT-CHECK|silenced.jpg|cleanup=on|channels=2|islandsBefore=4829|islandsAfter=55|islandsRemoved=4774|pixelsBefore=1211032|pixelsAfter=1195929|pixelsRemoved=15103|minIsland=50
+FRAGMENT-CHECK|built-in-the-dark.jpg|cleanup=off|channels=4|islandsBefore=44007|islandsAfter=44007|islandsRemoved=0|pixelsBefore=473954|pixelsAfter=473954|pixelsRemoved=0|minIsland=0
+FRAGMENT-CHECK|built-in-the-dark.jpg|cleanup=on|channels=4|islandsBefore=44007|islandsAfter=473|islandsRemoved=43534|pixelsBefore=473954|pixelsAfter=368581|pixelsRemoved=105373|minIsland=50
