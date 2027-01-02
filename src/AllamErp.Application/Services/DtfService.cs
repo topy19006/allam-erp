@@ -87,7 +87,9 @@ public sealed record DtfKpis(
     decimal AverageMarginPct,
     int PressedPiecesToday,
     decimal MetersThisMonth,
-    int UnderThreshold);
+    int UnderThreshold,
+    /// <summary>هل فيه تكلفة مسجّلة على أوامر اللوحة؟ لو لأ، الهامش «—» مش رقم.</summary>
+    bool CostRecorded = true);
 
 public sealed record DtfBoard(
     IReadOnlyList<DtfStageBucket> Stages,
@@ -851,7 +853,9 @@ public sealed partial class DtfService
             openRows.Count(r => r.Stage == DtfStage.Pressed),
             revenue, cost, profit,
             revenue > 0m ? Math.Round(profit / revenue * 100m, 2) : 0m,
-            pressedTodayTotal, metersThisMonth, underThreshold);
+            pressedTodayTotal, metersThisMonth, underThreshold,
+            // تكلفة صفر معناها «مفيش تكلفة مسجّلة»، مش «بنتكلفش» — الشاشة بتعرض «—» في الحالة دي.
+            CostRecorded: cost > 0m);
 
         return new DtfBoard(stages, machines, todo, kpis, settings);
     }
