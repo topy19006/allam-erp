@@ -305,7 +305,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="0.9*" MinWidth="128" />
+                        <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="Auto" MinWidth="128" />
                         <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

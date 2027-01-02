@@ -208,13 +208,13 @@
                             <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="*" MinWidth="126"
+                            <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="Auto" MinWidth="126"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="106"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="الهامش %" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="الهامش %" Width="Auto" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding ProfitPct}" Style="{StaticResource MarginText}" />

@@ -386,7 +386,7 @@
                         <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
                         <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="0.9*" MinWidth="80" />
+<DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="Auto" MinWidth="80" />
                         <DataGridTemplateColumn Header="الربح" Width="Auto" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -394,7 +394,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="70">
+                        <DataGridTemplateColumn Header="الهامش" Width="Auto" MinWidth="70">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Margin}" Style="{StaticResource ProfitCell}" />

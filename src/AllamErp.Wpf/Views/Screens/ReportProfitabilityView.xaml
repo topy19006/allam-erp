@@ -238,7 +238,7 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
+                                <DataGridTemplateColumn Header="الهامش" Width="Auto" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"
@@ -286,7 +286,7 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="90">
+                                <DataGridTemplateColumn Header="الهامش" Width="Auto" MinWidth="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Margin}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"

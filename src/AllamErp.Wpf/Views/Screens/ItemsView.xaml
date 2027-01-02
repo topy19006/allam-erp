@@ -207,7 +207,7 @@
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.9*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTemplateColumn Header="الرصيد" Width="1*" MinWidth="128" SortMemberPath="QtyValue">
+                            <DataGridTemplateColumn Header="الرصيد" Width="Auto" MinWidth="128" SortMemberPath="QtyValue">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Qty}" ToolTip="{Binding LevelHint}"

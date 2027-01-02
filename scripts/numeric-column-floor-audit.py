@@ -32,7 +32,58 @@ import pathlib
 
 # عمود جدول بأي نوع: DataGridTextColumn / DataGridTemplateColumn / DataGridComboBoxColumn …
 COLUMN = re.compile(r'<(?:[A-Za-z0-9_.]+:)?DataGrid[A-Za-z]*Column\b((?:(?!/>)[\s\S])*?)/?>')
+COLUMN_OPEN = re.compile(r'<((?:[A-Za-z0-9_.]+:)?DataGrid[A-Za-z]*Column)\b([^>]*?)(/?)>', re.S)
+
+
+def columns(text):
+    """(موضع البداية، خصائص التاج، نص العمود كامل) — القالب بيتقرا جوّاه."""
+    pos = 0
+    while True:
+        m = COLUMN_OPEN.search(text, pos)
+        if not m:
+            return
+        name = m.group(1)
+        if m.group(3) == "/":
+            yield m.start(), m.group(2), m.group(0)
+            pos = m.end()
+            continue
+        close = text.find(f"</{name}>", m.end())
+        if close == -1:
+            yield m.start(), m.group(2), m.group(0)
+            pos = m.end()
+        else:
+            stop = close + len(name) + 3
+            yield m.start(), m.group(2), text[m.start():stop]
+            pos = stop
 ATTR = r'\b{0}\s*=\s*"([^"]*)"'
+
+# ── إيه اللي يعتبر «عمود رقم/مبلغ» ──────────────────────────────────────────
+# البوابة القديمة كانت بتسأل سؤال واحد: «الستايل فيه كلمة NumericCell؟».
+# النتيجة إن ٥٦٤ عمود بس من ١١٥٩ كانوا في نطاقها، وSales-PartyAging —
+# الشاشة اللي فيها الرقم المقصوص فعلًا — عمرها ما اتفحصت، لأن ستايل المبلغ
+# هناك على الـTextBlock جوه CellTemplate مش على العمود.
+#
+# دلوقتي العمود بيدخل النطاق بثلاث إشارات، وأي واحدة كفاية:
+#   ١. ستايل رقم/مبلغ في أي مكان في العمود (ElementStyle أو جوه CellTemplate)
+#   ٢. عنوان العمود أو الـBinding فيه كلمة مبلغ
+#   ٣. أي إشارة تانية من الاتنين
+# والاستثناء الوحيد: عمود تاريخ/رقم سند **لبس** ستايل مبلغ — مش عمود مبلغ،
+# فبيتعدّ في خانة لوحده في اللوج بدل ما يفشّل البوابة على عمود مالوش علاقة.
+NUMERIC_STYLE = re.compile(r'(Numeric|Money|Profit|Amount|Currency|Decimal|Sum)', re.I)
+AMOUNT_WORD = re.compile(
+    r'(Amount|Price|Cost|Total|Value|Discount|Paid|Balance|Due|Fee|Tax|Revenue|Profit|'
+    r'Rate|Salary|Wage|Qty|Quantity|Sum|Net|Gross|Subtotal|Credit|Debit|Advance|Deposit|Charge|'
+    r'مبلغ|قيمة|سعر|تكلفة|إجمالي|اجمالي|صافي|رصيد|خصم|ضريبة|ربح|إيراد|ايراد|أجر|اجر|راتب|مستحق|مدين|دائن)',
+    re.I)
+DOC_WORD = re.compile(
+    r'(Date|Code|Number|Ref|Reference|Document|Time|تاريخ|السند|سند|الرقم|رقم|كود|الكود|حركة)',
+    re.I)
+
+
+def binding_path(block):
+    """مسار الـBinding للعمود (DataGridTextColumn) أو لأول TextBlock جوه القالب."""
+    m = re.search(r'Binding\s*=\s*"\{?\s*(?:Path\s*=\s*)?([A-Za-z_][\w.]*)', block)
+    return m.group(1) if m else ""
 
 
 def attrs_of(block):
@@ -47,47 +98,56 @@ def attrs_of(block):
 
 
 def check(text):
-    """يرجّع (رقم السطر، العنوان، العرض، الستايل، السبب) لكل عمود رقمي مخالف."""
+    """يرجّع (قائمة المخالفين، إحصاء الأعمدة) — المخالف = (سطر، عنوان، عرض، ستايل، سبب)."""
     out = []
-    for m in COLUMN.finditer(text):
-        block = m.group(1)
-        a = attrs_of(block)
-        style = a.get("ElementStyle", "")
-        if "NumericCell" not in style:
+    stats = {"total": 0, "checked": 0, "borrowed": 0}
+    for start, tag, block in columns(text):
+        a = attrs_of(tag)
+        stats["total"] += 1
+        header = a.get("Header", "?")
+        bind = binding_path(block)
+        signature = f"{header} {bind}"
+        amount_word = bool(AMOUNT_WORD.search(signature))
+        doc_word = bool(DOC_WORD.search(signature))
+        money_style = bool(NUMERIC_STYLE.search(block))
+
+        # عمود تاريخ/رقم سند لبس ستايل مبلغ: مش عمود مبلغ، وبيتعدّ لوحده.
+        if not amount_word and money_style and doc_word:
+            stats["borrowed"] += 1
             continue
-        line = text[:m.start()].count("\n") + 1
+        if not (amount_word or money_style):
+            continue
+        stats["checked"] += 1
+
+        style = a.get("ElementStyle", "") or ("(جوه CellTemplate)" if money_style else "")
+        line = text[:start].count("\n") + 1
+
         if (a.get("ColumnFloor.Ignore") or "").strip().lower() == "true":
-            # Ignore من غير سبب مكتوب = ثغرة باسم بريء: البوابة مش شايفة العمود،
-            # ومحدش عارف ليه اتستثنى. السبب لازم يكون في تعليق على نفس السطر
-            # (لما العمود كله في سطر واحد) أو في السطر اللي فوقه — XML مابيسمحش
-            # بتعليق جوه التاج نفسه.
-            line_start = text.rfind("\n", 0, m.start()) + 1
+            line_start = text.rfind("\n", 0, start) + 1
             prev_start = text.rfind("\n", 0, max(0, line_start - 1)) + 1
             nl = text.find("\n", line_start)
             same_line = text[line_start:nl if nl != -1 else len(text)]
             if "<!--" not in text[prev_start:line_start] and "<!--" not in same_line:
-                out.append((line, a.get("Header", "?"), a.get("Width", ""), style,
+                out.append((line, header, a.get("Width", ""), style,
                             "ColumnFloor.Ignore من غير سبب مكتوب — الاستثناء لازم يشرح نفسه"))
             continue
-        width = a.get("Width")
-        header = a.get("Header", "?")
+
+        width = (a.get("Width") or "").strip()
         # عرض ثابت = العمود مستحيل يكبر، والرقم بيتقص من قدامه مهما كانت الأرضية.
-        if width is not None and re.fullmatch(r'\d+(\.\d+)?', width.strip() or "") is not None:
-            out.append((line, header, width.strip(), style,
+        if re.fullmatch(r'\d+(\.\d+)?', width) is not None:
+            out.append((line, header, width, style,
                         "عرض ثابت — العمود مش بيكبر، والرقم بيتقص من قدامه"))
             continue
-        # مش مكتوب = Auto (الافتراضي في WPF) · Auto · SizeToCells · SizeToHeader
-        fluid = width is None or width.strip() in ("Auto", "SizeToCells", "SizeToHeader")
-        # * · 0.8* · 1.2* · 1.4* — مرن، بس أرضية ColumnFloor الافتراضية (١١٠px) مش
-        # مقاس مبالغ ولا أرقام مستندات، فالمطلوب أرضية مقيسة برضه.
-        star = width is not None and re.fullmatch(r'\d*\.?\d*\*', width.strip() or "") is not None
-        if not (fluid or star):
+        # النجمة كمان: العمود بياخد المساحة المتاحة، والـMinWidth بتمنع القص
+        # لحد حد معين وبعد كده يقص. ده عرض ثابت متنكّر في صورة أرضية.
+        if re.fullmatch(r'\d*\.?\d*\*', width) is not None:
+            out.append((line, header, width, style,
+                        "عرض نجمة — بياخد المساحة المتاحة ويقص تحت الأرضية. المطلوب Width=Auto"))
             continue
-        if a.get("MinWidth"):
-            continue
-        out.append((line, header, width or "(مش مكتوب = Auto)", style,
-                    "بلا MinWidth — بيتضغط تحت محتواه ويقص أول رقم"))
-    return out
+        if not a.get("MinWidth"):
+            out.append((line, header, width or "(مش مكتوب = Auto)", style,
+                        "بلا MinWidth — بيتضغط تحت محتواه ويقص أول رقم"))
+    return out, stats
 
 
 def git(*args):
@@ -109,6 +169,7 @@ def changed_xaml():
 
 def scan(root=pathlib.Path("src"), only=None):
     problems = []
+    total = {"total": 0, "checked": 0, "borrowed": 0}
     files = sorted(root.rglob("*.xaml")) if only is None else sorted(only)
     for p in files:
         if not p.exists():
@@ -119,9 +180,12 @@ def scan(root=pathlib.Path("src"), only=None):
             continue
         if "DataGrid" not in text:
             continue
-        for line, header, width, style, why in check(text):
+        found, stats = check(text)
+        for k in total:
+            total[k] += stats[k]
+        for line, header, width, style, why in found:
             problems.append(f"{p.as_posix()}:{line}: عمود رقمي «{header}» Width={width} — {why}")
-    return problems
+    return problems, total
 
 
 def selftest():
@@ -133,7 +197,7 @@ def selftest():
         ('<DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="Auto" />', 0),
         ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" ElementStyle="{StaticResource NumericCell}" />', 1),
-        ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" MinWidth="110" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" MinWidth="110" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="90" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="120" MinWidth="120" ElementStyle="{StaticResource NumericCell}" />', 1),
@@ -142,12 +206,19 @@ def selftest():
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="1.5*" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="0.8*" ElementStyle="{StaticResource NumericCell}" />', 1),
         ('<DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" ElementStyle="{StaticResource NumericCell}" />', 1),
-        ('<DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" MinWidth="150" ElementStyle="{StaticResource NumericCell}" />', 0),
-        ('<DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="*" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />', 0),
+        ('<DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" MinWidth="150" ElementStyle="{StaticResource NumericCell}" />', 1),
+        ('<DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="*" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />', 1),
+        # النجمة بقت فاشلة زي العرض الثابت — أي نجمة، بأي أرضية.
+        ('<DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="0.9*" MinWidth="130" />', 1),
+        # عمود جوه CellTemplate بستايل مبلغ — ده اللي كان أعمى عن البوابة.
+        ('<DataGridTemplateColumn Header="حالي" Width="*" MinWidth="90"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Current}" Style="{StaticResource ProfitText}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>', 1),
+        ('<DataGridTemplateColumn Header="حالي" Width="Auto" MinWidth="130"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Current}" Style="{StaticResource ProfitText}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>', 0),
+        # تاريخ لبس ستايل مبلغ: مش عمود مبلغ — بيتعدّ في خانة لوحده ومش بيفشّل.
+        ('<DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="128" ElementStyle="{StaticResource MoneyText}" />', 0),
     ]
     bad = 0
     for text, want in cases:
-        got = len(check(text))
+        got = len(check(text)[0])
         if got != want:
             bad += 1
             print(f"  FAIL expected {want} got {got}: {text[:70]}")
@@ -161,7 +232,10 @@ if __name__ == "__main__":
     only = changed_xaml() if "--changed" in sys.argv else None
     if only is not None:
         print("changed xaml files:", len(only))
-    problems = scan(only=only)
+    problems, stats = scan(only=only)
+    print(f"columns: total={stats['total']} in-scope={stats['checked']} "
+          f"borrowed-money-style={stats['borrowed']} "
+          f"out-of-scope={stats['total'] - stats['checked'] - stats['borrowed']}")
     print("numeric columns with a bad width:", len(problems))
     for x in problems:
         print(" ", x)
