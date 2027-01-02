@@ -63,7 +63,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" CornerRadius="11" Background="#2E8059">
+                            <Border x:Name="Bd" CornerRadius="11" Background="#2E8059" BorderThickness="2" BorderBrush="Transparent">
                                 <Border.Effect>
                                     <DropShadowEffect Color="#35906A" BlurRadius="26" ShadowDepth="8" Opacity="0.55" />
                                 </Border.Effect>
@@ -75,6 +75,9 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="Bd" Property="Background" Value="#2A7A58" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#CCF2EBDE" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="Bd" Property="Background" Value="#26443A" />
@@ -97,9 +100,14 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border Background="Transparent">
+                            <Border x:Name="Lb" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent">
                                 <ContentPresenter VerticalAlignment="Center" />
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Lb" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -246,7 +254,8 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="SerialBox" Grid.Column="0" Style="{StaticResource FieldBox}" />
+                                <TextBox x:Name="SerialBox" Grid.Column="0" Style="{StaticResource FieldBox}"
+                                         AutomationProperties.Name="السيريال الجديد" />
                                 <Button x:Name="ActivateButton" Grid.Column="1" Content="جدّد الاشتراك"
                                         Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Click="OnActivateClick" />
                             </Grid>
