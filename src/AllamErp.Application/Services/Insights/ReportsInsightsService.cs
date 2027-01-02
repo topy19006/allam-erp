@@ -417,7 +417,6 @@ public sealed partial class ReportsInsightsService
 
             var open = line.Bills.Select(b => ((DateOnly?)b.DueDate, b.Remaining)).ToList();
             var total = line.Total;
-            if (total <= 0m) continue;
 
             // مورد برصيد مخزّن من غير فواتير: الرصيد ده مستحق دلوقتي — بيتحط في خانة «الحالي».
             // قبل كده كان بيطلع صفر في كل الخانات لأن مفيش فواتير تتوزّع، فالرصيد كان بيختفي
@@ -429,6 +428,10 @@ public sealed partial class ReportsInsightsService
             // قبل كده كان بيتعرض في خانة «مستحق قريب» والـKPI «منه متأخر» ماكانش بيشوفه،
             // فمورد متأخر ٢١ يوم كان الكارت بيقول عليه صفر متأخر.
             var overdue = buckets.Days1To30 + buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
+            // مورد رصيده الصافي صفر أو سالب بس عليه متأخر: الصف كان بيتشال، والـ٧٣٢٠ المتأخرة
+            // بتختفي من التقرير. رصيد صفر مش معناه مفيش مستحق — معناه المستحق اتسدد أو الرصيد سالب.
+            // بنشيل الصف بس لو مفيش لا رصيد ولا متأخر — يعني فعلاً مفيش حاجة تتقال.
+            if (total <= 0m && overdue <= 0m) continue;
             var late = buckets.Days31To60 + buckets.Days61To90;
             // أقدم فاتورة **لسه عليها مبلغ**. قبل كده كان بياخد أقدم فاتورة حتى لو اتسددت،
             // فعمود «أقدم فاتورة مفتوحة» يقول ٢١ يوم وجمبه «متأخر ٠٫٠٠» — رقم مش تأخير أصلاً.
