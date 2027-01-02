@@ -29,20 +29,25 @@ public static class ProcessSeparator
         out IReadOnlyList<string> notes)
         => Separate(image, options, out notes, out _);
 
+    // التقارير دي داخلية بقصد: أي كود إنتاج بره مكتبة الفصل بيتعمله خطأ كومبايل لو حاول
+    // يقراها — لأنها حالة مشتركة على مستوى العملية وأي فصلين متوازيين بيكتبوا فوق بعض.
+    // المستهلك بياخد التقارير من `SeparationResult` (نفس التشغيل) أو من خصائص البايبلاين.
+    // التيستات بتشوفها عن طريق `InternalsVisibleTo`.
+
     /// <summary>تقرير ترابينج آخر تشغيل (لو الترابينج مفعّل).</summary>
-    public static TrapReport? LastTrap { get; private set; }
+    internal static TrapReport? LastTrap { get; private set; }
 
     /// <summary>تقرير الأرضية البيضا الأوتوماتيك آخر تشغيل.</summary>
-    public static UnderbaseBuilder.UnderbaseReport? LastUnderbase { get; private set; }
+    internal static UnderbaseBuilder.UnderbaseReport? LastUnderbase { get; private set; }
 
     /// <summary>تقرير الشظايا آخر تشغيل.</summary>
-    public static FragmentCleaner.FragmentReport? LastFragments { get; private set; }
+    internal static FragmentCleaner.FragmentReport? LastFragments { get; private set; }
 
     /// <summary>تقرير سد الفتحات الصغيرة آخر تشغيل (لو المفتاح مفتوح).</summary>
-    public static Masks.HoleFillTotals? LastHoles { get; private set; }
+    internal static Masks.HoleFillTotals? LastHoles { get; private set; }
 
     /// <summary>تقييم جودة القنوات آخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
-    public static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
+    internal static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
 
     /// <summary>
     /// تقارير التشغيل الواحد: الترابينج والأرضية والشظايا والفتحات وجودة القنوات.
