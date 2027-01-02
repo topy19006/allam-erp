@@ -592,7 +592,7 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="{StaticResource GapInline}">
                                         <TextBlock Text="TEXTILE ERP" Style="{StaticResource CardTitle}" />
-                                        <TextBlock Text="إصدار 5.0 · ترخيص تجاري" Style="{StaticResource CardDescription}" />
+                                        <TextBlock Text="{Binding VersionLine}" Style="{StaticResource CardDescription}" />
                                         <TextBlock Text="{Binding LicenseLine}" Style="{StaticResource Body}"
                                                    Margin="{StaticResource GapTight}" />
                                         <TextBlock Text="{Binding LicenseExpiry}" Style="{StaticResource CardDescription}" />

@@ -159,6 +159,13 @@ public sealed partial class SettingsViewModel : ObservableObject, AllamErp.Wpf.S
     [ObservableProperty] private string website = string.Empty;
     [ObservableProperty] private string manager = string.Empty;
     [ObservableProperty] private string currency = "ج.م";
+
+    /// <summary>
+    /// سطر الإصدار: الرقم من الـbuild نفسه (Directory.Build.props → AssemblyInformationalVersion)
+    /// بدل ما يتكتب بالإيد — «إصدار 5.0» كان بيكدب على 2.0.1 اللي الشريط بيعرضه.
+    /// </summary>
+    public string VersionLine => $"إصدار {AllamErp.Infrastructure.Services.UpdateService.CurrentVersion} · ترخيص تجاري";
+
     [ObservableProperty] private string fiscalStart = "01/01";
     [ObservableProperty] private string valuationMethod = "متوسط التكلفة المرجح";
     [ObservableProperty] private string vatRate = "14";
