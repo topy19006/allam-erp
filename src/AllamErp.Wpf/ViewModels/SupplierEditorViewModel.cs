@@ -45,6 +45,12 @@ public sealed partial class SupplierEditorViewModel : ObservableObject, AllamErp
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private bool isActive = true;
     [ObservableProperty] private string? message;
+    /// <summary>
+    /// اسم الحقل اللي سبب آخر رسالة خطأ — <see cref="Controls.ErrorFocus"/> بيرجّع التركيز عليه.
+    /// بيتحط عند كل فحص بيخص حقل بعينه، وبيتفضّى مع بداية كل حفظ.
+    /// </summary>
+    public string? ErrorFieldName { get; private set; }
+
     [ObservableProperty] private bool isBusy;
 
     public event EventHandler? Saved;
@@ -124,10 +130,12 @@ public sealed partial class SupplierEditorViewModel : ObservableObject, AllamErp
         if (IsBusy) return;
         IsBusy = true;
         Message = null;
+        ErrorFieldName = null;
         try
         {
             if (!AllamErp.Shared.ArabicInput.TryInt(PaymentTermsDays, out var terms))
             {
+                ErrorFieldName = "مدة السداد";
                 Message = "مدة السداد مش رقم صحيح.";
                 return;
             }
