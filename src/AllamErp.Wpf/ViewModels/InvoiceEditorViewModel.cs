@@ -788,13 +788,20 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             // المبلغ اللي بيتسجل مع الاعتماد هو **مبلغ الخصم** مش رقم الخانة:
             // «١٠٪» في الخانة معناها مبلغ بالجنيه على الفاتورة، والاعتماد بيتغطي لحد المبلغ ده.
             var discountValue = ParseDecimal(DiscountValue);
-            var approvalAmount = kind == AllamErp.Domain.Calculators.DiscountKind.Percent
+            var discountMoney = kind == AllamErp.Domain.Calculators.DiscountKind.Percent
                 ? AllamErp.Domain.Common.RoundingPolicy.Money(_previewLineNetTotal * discountValue / 100m)
                 : AllamErp.Domain.Common.RoundingPolicy.Money(discountValue);
 
+            // اعتماد حد الائتمان بيتسجل على **العميل** وبإجمالي الفاتورة — مش على الفاتورة وبمبلغ الخصم.
+            var isCreditApproval = approvalKind == "credit_limit";
+            var invoiceTotal = decimal.TryParse(PreviewTotal, NumberStyles.Any, CultureInfo.InvariantCulture,
+                out var previewed) ? previewed : _previewLineNetTotal;
+
             var approval = await _sales.ApproveAsync("sales", approvalKind,
-                nameof(AllamErp.Domain.Entities.Invoice), 0, approvalAmount, null, Approver,
-                result.Error.Message);
+                isCreditApproval ? nameof(AllamErp.Domain.Entities.Customer) : nameof(AllamErp.Domain.Entities.Invoice),
+                isCreditApproval ? SelectedCustomer!.Id : 0,
+                isCreditApproval ? AllamErp.Domain.Common.RoundingPolicy.Money(invoiceTotal) : discountMoney,
+                null, Approver, result.Error.Message);
 
             if (approval.IsSuccess)
             {
