@@ -1,3 +1,4 @@
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Infrastructure.Reporting.Paper;
 using FluentAssertions;
 using Xunit;
@@ -103,6 +104,41 @@ public sealed class InvoicePaperTotalsTests
         thermal.PreVat.Should().Be(a4.PreVat);
         thermal.PreTotal.Should().Be(a4.PreTotal);
         (thermal.PreTotal - model.DiscountWithVat).Should().Be(model.Total);
+    }
+
+    /// <summary>
+    /// سلّم الإيصال الحراري لازم يقفل بالقرش من فوق لتحت: صافي + إضافات + ضريبة = قبل الخصم،
+    /// ناقص الخصم = الإجمالي، والإجمالي = المدفوع + المتبقي. الاختبار بيجمع الأرقام المطبوعة
+    /// نفسها (نصوص) — مش بيقارنها بـA4، عشان الاتنين يقدروا «يتطابقوا» وترتيبهم غلط.
+    /// </summary>
+    [Fact]
+    public void سلّم_الإيصال_الحراري_بيقفل_سطر_بسطر()
+    {
+        var model = PaperSamples.Invoice(withDiscount: true);
+        var thermal = new ThermalReceiptPrintModel(
+            new CompanyHeader("علام تكستايل", "طنطا", null, null),
+            model.Number, model.Date, model.CustomerName,
+            Array.Empty<InvoicePrintLine>(),
+            Subtotal: model.Subtotal, Discount: model.DiscountWithVat, Total: model.Total,
+            Paid: model.Paid, Remaining: model.Total - model.Paid, Terms: null,
+            VatAmount: model.Vat, VatRatePct: model.VatRate);
+
+        var rows = SalesDocuments.ThermalTotals(thermal);
+        decimal Value(string label) => decimal.Parse(
+            rows.Single(r => r.Label.StartsWith(label, StringComparison.Ordinal)).Value,
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        var net = Value("المجموع قبل الضريبة");
+        var vat = Value("ض.ق.م");
+        var before = Value("الإجمالي قبل الخصم");
+        var discount = Value("الخصم شامل الضريبة");
+        var after = Value("الإجمالي بعد الخصم");
+        var paid = Value("المدفوع");
+        var remaining = Value("المتبقي");
+
+        (net + vat).Should().Be(before, "صافي + ضريبة = الإجمالي قبل الخصم");
+        (before - discount).Should().Be(after, "قبل الخصم − الخصم = الإجمالي المطبوع");
+        (paid + remaining).Should().Be(after, "المدفوع + المتبقي = الإجمالي");
     }
 
     /// <summary>بيانات بأساس «قبل الخصم» (زي عيّنة قديمة): بتتحسب صح برضه، وبتتعرف من الأرقام.</summary>

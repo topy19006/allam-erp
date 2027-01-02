@@ -138,7 +138,10 @@ public static class PaperAudit
             Total,
             "الباقي بعد ٣٠ يوم",
             VatAmount: Vat,
-            VatRatePct: VatRate)));
+            VatRatePct: VatRate,
+            // الإضافة جزء من الإجمالي، ولازم تتطبع على الحراري زي ما بتتطبع على A4 —
+            // العيّنة كانت بتبعت صفر هنا، فالسلّم كان بيقفز ٣٠٬٧٥٠ من غير سطر يفسّرها.
+            AdditionAmount: Addition)));
 
         // ٣) أمر تشغيل
         Save("03-work-order.pdf", PaperCards.WorkOrder(new WorkOrderPaperModel(

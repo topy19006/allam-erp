@@ -152,6 +152,47 @@ public static class SalesDocuments
     });
 
     /// <summary>
+    /// سلّم الحساب اللي بيطبع على الإيصال الحراري، بترتيب القراءة، وكل سطر مبني على اللي قبله:
+    /// صافي قبل الخصم + إضافات + ضريبة قبل الخصم = الإجمالي قبل الخصم، ناقص الخصم = الإجمالي.
+    /// الأرقام بتيجي من <see cref="Paper.PaperMoney.Breakdown"/> — نفس اللي بيطبع على الفاتورة A4.
+    /// </summary>
+    public static IReadOnlyList<(string Label, string Value, bool Bold)> ThermalTotals(ThermalReceiptPrintModel model)
+    {
+        var breakdown = AllamErp.Infrastructure.Reporting.Paper.PaperMoney
+            .Breakdown(model.Subtotal, model.VatAmount, model.AdditionAmount, model.Total,
+                model.Discount, model.VatRatePct);
+
+        var rows = new List<(string, string, bool)>();
+        if (model.VatAmount > 0m || model.AdditionAmount > 0m)
+        {
+            rows.Add(("المجموع قبل الضريبة", Money(breakdown.PreNet), false));
+            // الإضافات سطر مستقل دايمًا لما توجد — قبل كده كان جوه شرط الضريبة،
+            // ففاتورة بإضافة وبدون ضريبة كانت تطبع إجمالي أكبر من مجموع سطورها.
+            if (model.AdditionAmount > 0m)
+            {
+                rows.Add(("إضافات", Money(model.AdditionAmount), false));
+            }
+        }
+        if (model.VatAmount > 0m)
+        {
+            // عزل LTR للنسبة: من غيره «15٪» بترسم «٪15» (علامة النسبة محايدة اتجاهيًا).
+            rows.Add((model.VatRatePct > 0m
+                    ? "ض.ق.م " + PdfDocuments.Isolate(model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture) + "٪")
+                    : "ض.ق.م",
+                Money(breakdown.PreVat), false));
+        }
+        rows.Add((model.Discount > 0m ? "الإجمالي قبل الخصم" : "الإجمالي", Money(breakdown.PreTotal), true));
+        if (model.Discount > 0m)
+        {
+            rows.Add(("الخصم شامل الضريبة", Money(model.Discount), false));
+            rows.Add(("الإجمالي بعد الخصم", Money(model.Total), true));
+        }
+        rows.Add(("المدفوع", Money(model.Paid), false));
+        rows.Add(("المتبقي", Money(model.Remaining), false));
+        return rows;
+    }
+
+    /// <summary>
     /// إيصال حراري ٨٠ مم — تخطيط الورق الضيق: اسم الصنف سطر كامل لوحده، وتحته سطر الحساب
     /// «الكمية × السعر = الإجمالي»، والإجماليات تحت بعض بعنوان يمين ورقم شمال وسطر فاصل بينها.
     /// (التخطيط القديم كان بيحط الاسم في عمود بين عمودين ثابتين ٣٨+٤٢ مم على ورق ٨٠ مم،
@@ -190,36 +231,13 @@ public static class SalesDocuments
                 }
 
                 column.Item().PaddingVertical(2).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
-                // سلّم الحساب: مجموع البنود + الضريبة = الإجمالي قبل الخصم، وناقص الخصم
-                // (شامل ضريبته) = الإجمالي بعد الخصم. كل رقم هنا جاي من الفاتورة نفسها
-                // أو فرق بين رقمين مطبوعين، فالعميل يقدر يطرح بالآلة ويطلع على اللي تحته.
-                // نفس حساب الفاتورة A4 بالحرف — من نفس المساعد، عشان الورقتين ما يختلفوش
-                // على رقم واحد لنفس الفاتورة.
-                var beforeDiscount = AllamErp.Infrastructure.Reporting.Paper.PaperMoney
-                    .Breakdown(model.Subtotal, model.VatAmount, model.AdditionAmount, model.Total,
-                        model.Discount, model.VatRatePct).PreTotal;
-                if (model.VatAmount > 0m)
+                // سلّم الحساب كله على أساس واحد: **قبل الخصم**. صافي + إضافات + ضريبة =
+                // الإجمالي قبل الخصم، ناقص الخصم = الإجمالي المطبوع. قبل كده الضريبة كانت
+                // ضريبة بعد الخصم جنب إجمالي قبل الخصم، فالسلّم كان بيقفز ٣٠٬٧٥٠ مش مبرَّرة.
+                foreach (var (label, value, bold) in ThermalTotals(model))
                 {
-                    TotalLine("المجموع قبل الضريبة", Money(model.Subtotal), 7);
-                    if (model.AdditionAmount > 0m)
-                    {
-                        TotalLine("إضافات", Money(model.AdditionAmount), 7);
-                    }
-                    // عزل LTR للنسبة: من غيره «15٪» بترسم «٪15» (علامة النسبة محايدة اتجاهيًا).
-                    TotalLine(model.VatRatePct > 0m
-                            ? "ض.ق.م " + PdfDocuments.Isolate(model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture) + "٪")
-                            : "ض.ق.م",
-                        Money(model.VatAmount), 7);
+                    TotalLine(label, value, bold ? 9 : 7, bold);
                 }
-                TotalLine(model.Discount > 0m ? "الإجمالي قبل الخصم" : "الإجمالي",
-                    Money(beforeDiscount), 9, bold: true);
-                if (model.Discount > 0m)
-                {
-                    TotalLine("الخصم شامل الضريبة", Money(model.Discount), 7);
-                    TotalLine("الإجمالي بعد الخصم", Money(model.Total), 9, bold: true);
-                }
-                TotalLine("المدفوع", Money(model.Paid), 7);
-                TotalLine("المتبقي", Money(model.Remaining), 7);
 
                 if (!string.IsNullOrWhiteSpace(model.Terms))
                 {
