@@ -30,6 +30,9 @@ public sealed record EtaRawResponse(bool Ok, int HttpStatus, string Body, string
     private static string Truncate(string body) => body.Length <= 200 ? body : body[..200] + "…";
 }
 
+/// <summary>ملف جايّ من ETA (زي نسخة الـPDF) — المحتوى بايتات عشان الـPDF ما يتلغبطش بترميز نص.</summary>
+public sealed record EtaFileResponse(bool Ok, int HttpStatus, byte[] Content, string? ErrorCode, string? ErrorMessage);
+
 /// <summary>توكن الدخول وحالته.</summary>
 public sealed record EtaTokenResult(bool Ok, string? AccessToken, DateTime ExpiresAtUtc, string? Message);
 
@@ -138,6 +141,41 @@ public sealed class EtaApiClient
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue("ar"));
         return await SendAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// نسخة الضريبة الرسمية (PDF) — فيها الـUUID والـQR وعلامة مائية حسب الحالة.
+    /// https://sdk.invoicing.eta.gov.eg/einvoicingapi/10-get-document-printout/
+    /// </summary>
+    public async Task<EtaFileResponse> GetPrintoutAsync(EtaEndpoints endpoints, string token, string uuid,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"{endpoints.ApiBaseUrl}/api/v1.0/documents/{Uri.EscapeDataString(uuid)}/pdf");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/pdf"));
+
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                var (code, message) = ReadError(body);
+                return new EtaFileResponse(false, (int)response.StatusCode, Array.Empty<byte>(), code, message);
+            }
+
+            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            return new EtaFileResponse(true, (int)response.StatusCode, bytes, null, null);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new EtaFileResponse(false, 0, Array.Empty<byte>(), "timeout", "ETA ماردتش في الوقت المحدد.");
+        }
+        catch (HttpRequestException ex)
+        {
+            return new EtaFileResponse(false, 0, Array.Empty<byte>(), "network", ex.Message);
+        }
     }
 
     private async Task<EtaRawResponse> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

@@ -57,7 +57,7 @@ public class EtaDocumentTotalsTests
         invoice.Lines = lines;
 
         var outcome = new EtaDocumentBuilder().Build(new EtaBuildInput(invoice,
-            new Customer { Name = "شركة النور", TaxRegNo = "987654321" },
+            new Customer { Name = "شركة النور", TaxRegNo = "987654321", Address = "شارع الجيش" },
             lines, new Dictionary<int, Item>(), new Dictionary<int, EtaItemCode>(), Setup()));
 
         outcome.Problems.Should().BeEmpty();

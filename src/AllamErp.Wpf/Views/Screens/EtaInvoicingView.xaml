@@ -166,6 +166,8 @@
                             Style="{StaticResource SecondaryButton}" AutomationProperties.Name="تحديث حالة الفاتورة" />
                     <Button Content="صدّر المستند" Command="{Binding ExportSelectedCommand}" Margin="0,0,8,0"
                             Style="{StaticResource GhostButton}" AutomationProperties.Name="تصدير مستند الفاتورة" />
+                    <Button Content="نسخة الضريبة (QR)" Command="{Binding PrintoutSelectedCommand}" Margin="0,0,8,0"
+                            Style="{StaticResource GhostButton}" AutomationProperties.Name="تحميل نسخة الضريبة بالـQR" />
                     <Button Content="ارفع كل الجاهز" Command="{Binding SubmitAllCommand}"
                             Style="{StaticResource SecondaryButton}" AutomationProperties.Name="رفع كل الفواتير الجاهزة" />
                     <Button Content="افتح مجلد المستندات" Command="{Binding OpenDocumentFolderCommand}"
