@@ -79,7 +79,11 @@ public sealed partial class DataExchangeViewModel : ObservableObject, AllamErp.W
     public IReadOnlyList<int> Months { get; } = Enumerable.Range(1, 12).ToList();
 
     /// <summary>سياق المسح: أي حاجة، أو صنف/أمر/فاتورة/موظف — قارئ الباركود بيبعت الكود + Enter.</summary>
-    public IReadOnlyList<string> ScanContexts { get; } = new[] { "any", "item", "order", "invoice", "employee", "job" };
+    // العناصر صفوف فيها المفتاح والنص العربي — البحث بيدوّر في النص اللي على الشاشة.
+    public IReadOnlyList<LabeledOption> ScanContexts { get; } = new[]
+    {
+        "any", "item", "order", "invoice", "employee", "job"
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 
