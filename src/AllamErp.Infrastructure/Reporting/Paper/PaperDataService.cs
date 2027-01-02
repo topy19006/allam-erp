@@ -704,16 +704,34 @@ public sealed class PaperDataService
             new PaperColumn("التقديري", 75, true),
             new PaperColumn("الفعلي", 75, true),
             new PaperColumn("للقطعة", 75, true)
-        }, costLines.Select(c =>
+        }, CostRows());
+
+        IEnumerable<string[]> CostRows()
         {
-            var amount = c.Actual > 0 ? c.Actual : c.Estimated;
-            return new[]
+            foreach (var c in costLines)
             {
-                string.IsNullOrWhiteSpace(c.Description) ? c.Category : c.Description!,
-                c.Qty > 0 ? "كمية × سعر" : "مبلغ ثابت",
-                Q(c.Qty), M(c.Estimated), M(c.Actual), M(amount / qty)
+                var amount = c.Actual > 0 ? c.Actual : c.Estimated;
+                yield return new[]
+                {
+                    string.IsNullOrWhiteSpace(c.Description) ? c.Category : c.Description!,
+                    c.Qty > 0 ? "كمية × سعر" : "مبلغ ثابت",
+                    Q(c.Qty), M(c.Estimated), M(c.Actual), M(amount / qty)
+                };
+            }
+
+            // صف المجموع: ورقة تكلفة مفيهاش مجموع بتجبر القارئ يجمع بنفسه — وده بالظبط اللي بيعمل أخطاء.
+            // الرقم بيتكتب في العمود اللي بيوصفه: تقديري لو كل البنود تقديرية، وإلا فعلي.
+            var allEstimated = estimatedLines == costLines.Count;
+            yield return new[]
+            {
+                allEstimated ? "إجمالي تكلفة الدفعة (تقديري)" : "إجمالي تكلفة الدفعة",
+                string.Empty,
+                Q(qty),
+                allEstimated ? M(totalCost) : string.Empty,
+                allEstimated ? string.Empty : M(totalCost),
+                M(perPiece)
             };
-        }));
+        }
 
         var variable = costLines.Where(c => c.Qty > 0).Sum(c => c.Actual > 0 ? c.Actual : c.Estimated) / qty;
         var fixedCost = totalCost - variable * qty;
