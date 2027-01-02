@@ -321,7 +321,7 @@
                                         <TextBlock Grid.Column="0" Text="&#xE70F;" Style="{StaticResource FieldIcon}"
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}" Margin="0,0,8,0"
-                                                 Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="عنوان الأمر"/>
                                     </Grid>
                                 </Border>
                                 <TextBlock Text="{Binding TitleError}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource DangerBrush}"
@@ -330,7 +330,7 @@
 
                                 <TextBlock Text="تاريخ الأمر" Style="{StaticResource CardDescription}" Margin="4,10,0,4" />
                                 <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding OrderDate}"
-                                            Width="180" HorizontalAlignment="Right" FlowDirection="LeftToRight" />
+                                            Width="180" HorizontalAlignment="Right" FlowDirection="LeftToRight"  AutomationProperties.Name="تاريخ الأمر"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
@@ -366,7 +366,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="الكمية المطلوبة"/>
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="قطعة" Style="{StaticResource FieldUnitText}" />
                                         </Border>
@@ -397,7 +397,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding QtyPrinted, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding QtyPrinted, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="الكمية المطبوعة"/>
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
                                                     Command="{Binding StepCommand}" CommandParameter="printed+"
@@ -446,7 +446,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="عدد الألوان"/>
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
                                                     Command="{Binding StepCommand}" CommandParameter="colors+"
@@ -472,7 +472,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="عدد الشاشات"/>
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
                                                     Command="{Binding StepCommand}" CommandParameter="screens+"
@@ -528,7 +528,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  FlowDirection="LeftToRight" TextAlignment="Right"
-                                                 Text="{Binding DryerTemp, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding DryerTemp, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="حرارة الفرن"/>
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="°C" Style="{StaticResource FieldUnitText}" />
                                         </Border>
@@ -549,7 +549,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding DefectQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding DefectQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="كمية الهالك"/>
                                         <StackPanel Grid.Column="2" Margin="4,0,8,0" VerticalAlignment="Center">
                                             <Button Content="▲" Style="{StaticResource StepperButton}"
                                                     Command="{Binding StepCommand}" CommandParameter="defects+"
@@ -575,7 +575,7 @@
                                                    Margin="8,0,4,0" />
                                         <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                  TextAlignment="Right"
-                                                 Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                 Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="سعر البيع"/>
                                         <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                             <TextBlock Text="ج.م" Style="{StaticResource FieldUnitText}" />
                                         </Border>
@@ -765,7 +765,7 @@
                                              VerticalAlignment="Stretch" VerticalContentAlignment="Top"
                                              Padding="8,8" BorderThickness="0" Background="Transparent"
                                              FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontLabel}"
-                                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="ملاحظات الأمر"/>
                                 </Border>
                             </Grid>
                         </Grid>

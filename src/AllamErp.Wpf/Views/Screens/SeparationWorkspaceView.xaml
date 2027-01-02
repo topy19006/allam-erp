@@ -349,7 +349,7 @@
                                        FontSize="{StaticResource FontLabel}" />
                             <Slider Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
                                     Value="{Binding CleanupTolerance, UpdateSourceTrigger=PropertyChanged}"
-                                    Margin="0,2,0,2" />
+                                    Margin="0,2,0,2"  AutomationProperties.Name="نسبة تنظيف الألوان المتقاربة"/>
                             <TextBlock Text="{Binding CleanupSummary}" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,0,0,6" />
                         </StackPanel>
@@ -420,11 +420,11 @@
                             <StackPanel>
                                 <TextBlock Text="اسم اللون" Style="{StaticResource CardDescription}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
-                                         Text="{Binding NewColorName, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding NewColorName, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="اسم اللون الجديد"/>
                                 <TextBlock Text="الكود (hex أو rgb)" Style="{StaticResource CardDescription}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
                                          FlowDirection="LeftToRight"
-                                         Text="{Binding NewColorValue, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding NewColorValue, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="كود اللون"/>
                                 <TextBlock Text="{Binding NewColorError}" Foreground="{DynamicResource DangerBrush}" FontSize="{StaticResource FontLabel}"
                                            TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -448,15 +448,15 @@
                         </WrapPanel>
 
                         <TextBlock Text="خيارات الطبقات" Style="{StaticResource CardTitle}" />
-                        <CheckBox Content="طبقة رمادي" IsChecked="{Binding IncludeGray}" Margin="0,4,0,0" />
-                        <CheckBox Content="طبقة أسود" IsChecked="{Binding BlackLayer}" Margin="0,4,0,0" />
+                        <CheckBox Content="طبقة رمادي" IsChecked="{Binding IncludeGray}" Margin="0,4,0,0"  AutomationProperties.Name="طبقة الرمادي"/>
+                        <CheckBox Content="طبقة أسود" IsChecked="{Binding BlackLayer}" Margin="0,4,0,0"  AutomationProperties.Name="طبقة الأسود"/>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="حد الأسود (0–255)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="حد الأسود"/>
                         </Grid>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
@@ -464,16 +464,16 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="قوة الأسود %" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding BlackStrength, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding BlackStrength, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="قوة الأسود"/>
                         </Grid>
-                        <CheckBox Content="أرضية سادة" IsChecked="{Binding SolidUnderbase}" Margin="0,6,0,0" />
+                        <CheckBox Content="أرضية سادة" IsChecked="{Binding SolidUnderbase}" Margin="0,6,0,0"  AutomationProperties.Name="أندر بيس سوليد"/>
                         <Grid Margin="0,4,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="شوك (مم)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding ChokeMm, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ChokeMm, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الشوك (مم)"/>
                         </Grid>
 
                         <Grid Margin="0,4,0,0">
@@ -482,7 +482,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="زاوية القناة (°)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding ChannelAngle, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ChannelAngle, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="زاوية القناة"/>
                         </Grid>
                         <Grid Margin="0,4,0,8">
                             <Grid.ColumnDefinitions>
@@ -490,18 +490,18 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="شوك (pt)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding ChokePt, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ChokePt, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الشوك (pt)"/>
                         </Grid>
 
                         <CheckBox Content="ترابينج على الحواف المشتركة" IsChecked="{Binding TrapEnabled}"
-                                  Margin="0,6,0,0" />
+                                  Margin="0,6,0,0"  AutomationProperties.Name="تفعيل التراب"/>
                         <Slider Minimum="0.1" Maximum="0.5" TickFrequency="0.05" SmallChange="0.05"
                                 IsSnapToTickEnabled="True" Margin="0,2,0,0"
                                 Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
-                                IsEnabled="{Binding TrapEnabled}" />
+                                IsEnabled="{Binding TrapEnabled}"  AutomationProperties.Name="مقدار التراب"/>
                         <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                         <CheckBox Content="تراب اتجاهي (الأفتح تحت الأغمق بس)" IsChecked="{Binding TrapUnderDark}"
-                                  IsEnabled="{Binding TrapEnabled}" Margin="0,2,0,0" />
+                                  IsEnabled="{Binding TrapEnabled}" Margin="0,2,0,0"  AutomationProperties.Name="تراب تحت الغامق"/>
                         <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
@@ -509,10 +509,10 @@
                         <!-- مفتاح واحد صريح: مقفول افتراضيًا، ولما يتشغّل بيطلع فيلم أرضية زيادة.
                              اللي تحته خيار فرعي للتصميمات اللي مالهاش شفافية (خلفية ورق). -->
                         <CheckBox Content="أرضية بيضا (فيلم زيادة)" IsChecked="{Binding AutoUnderbase}"
-                                  Margin="0,10,0,0" />
+                                  Margin="0,10,0,0"  AutomationProperties.Name="أندر بيس تلقائي"/>
                         <CheckBox Content="كمان للتصميمات اللي مالهاش شفافية (خلفية ورق)"
                                   IsChecked="{Binding AutoUnderbaseOpaque}"
-                                  IsEnabled="{Binding AutoUnderbase}" Margin="0,4,0,0" />
+                                  IsEnabled="{Binding AutoUnderbase}" Margin="0,4,0,0"  AutomationProperties.Name="أندر بيس تلقائي معتم"/>
                         <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                         <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
@@ -521,7 +521,7 @@
                             <TextBlock Text="حد أدنى للمساحة % (0–70)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الحد الأدنى للمساحة"/>
                         </Grid>
                         <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
@@ -537,7 +537,7 @@
                                 Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Content="صفر شظايا (حذف الجزر الصغيرة)" IsChecked="{Binding CleanupEnabled}"
-                                  Margin="0,10,0,0" />
+                                  Margin="0,10,0,0"  AutomationProperties.Name="تنظيف الجزر الصغيرة"/>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
@@ -546,14 +546,14 @@
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      IsEnabled="{Binding CleanupEnabled}"
-                                     Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="أقل جزيرة (بكسل)"/>
                         </Grid>
                         <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Content="سد الفتحات الصغيرة" IsChecked="{Binding FillSmallHoles}"
-                                  Margin="0,10,0,0" />
+                                  Margin="0,10,0,0"  AutomationProperties.Name="ملء الفتحات الصغيرة"/>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
@@ -562,7 +562,7 @@
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      IsEnabled="{Binding FillSmallHoles}"
-                                     Text="{Binding FillSmallHolesMm, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding FillSmallHolesMm, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="أقصى قطر فتحة"/>
                         </Grid>
                         <TextBlock Text="{Binding HolesSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
@@ -591,7 +591,7 @@
                             <TextBlock Text="زوايا الأحبار" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
                                       ItemsSource="{Binding AnglePresetOptions}"
-                                      SelectedItem="{Binding AnglePresetLabel}" />
+                                      SelectedItem="{Binding AnglePresetLabel}"  AutomationProperties.Name="زوايا الأحبار"/>
                         </Grid>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
@@ -600,7 +600,7 @@
                             <TextBlock Text="شكل النقطة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
                                       ItemsSource="{Binding DotShapeOptions}"
-                                      SelectedItem="{Binding DotShapeLabel}" />
+                                      SelectedItem="{Binding DotShapeLabel}"  AutomationProperties.Name="شكل النقطة"/>
                         </Grid>
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
@@ -609,24 +609,24 @@
                             <TextBlock Text="التردد LPI (25–65)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="التردد LPI للطباعة"/>
                         </Grid>
                         <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
 
                         <TextBlock Text="خصائص CMYK" Style="{StaticResource CardTitle}" />
-                        <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
+                        <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0"  AutomationProperties.Name="قنوات CMYK فقط"/>
                         <Grid Margin="0,4,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="أقصى حبر %" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
-                                     Text="{Binding MaxInk, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding MaxInk, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="أقصى حبر"/>
                         </Grid>
 
                         <TextBlock Text="الورق" Style="{StaticResource CardTitle}" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,12"
-                                  ItemsSource="{Binding Papers}" SelectedItem="{Binding PaperLabel}" />
+                                  ItemsSource="{Binding Papers}" SelectedItem="{Binding PaperLabel}"  AutomationProperties.Name="الورق"/>
 
                         <Grid Margin="0,0,0,8"
                               Visibility="{Binding IsCustomPaper, Converter={StaticResource BoolToVis}}">
@@ -638,24 +638,24 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="مقاس مخصص" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26" Margin="2,0"
-                                     Text="{Binding CustomWidthDisplay, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding CustomWidthDisplay, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="العرض المخصص"/>
                             <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="26" Margin="2,0"
-                                     Text="{Binding CustomHeightDisplay, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding CustomHeightDisplay, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الارتفاع المخصص"/>
                             <ComboBox Grid.Column="3" Style="{StaticResource AppComboBox}" Height="26"
-                                      ItemsSource="{Binding Units}" SelectedItem="{Binding PaperUnit}" />
+                                      ItemsSource="{Binding Units}" SelectedItem="{Binding PaperUnit}"  AutomationProperties.Name="وحدة القياس"/>
                         </Grid>
 
                         <TextBlock Text="عرض الطباعة (مم)" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
-                                 Text="{Binding PrintWidthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding PrintWidthMm, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="عرض الطباعة"/>
 
                         <TextBlock Text="التردد LPI" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
-                                 Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="التردد LPI للقناة"/>
 
                         <TextBlock Text="مسار التصميم" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
-                                 Text="{Binding DesignPath, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DesignPath, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="مسار التصميم"/>
 
                     </StackPanel>
                     </ScrollViewer>
@@ -758,7 +758,7 @@
                         Margin="8,0,0,0" Command="{Binding ToggleProofCommand}" />
                 <ComboBox Style="{StaticResource AppComboBox}" Height="26" Width="120" Margin="6,0,0,0"
                           ItemsSource="{Binding GarmentOptions}" SelectedItem="{Binding Garment}"
-                          ToolTip="لون التيشيرت في المعاينة" />
+                          ToolTip="لون التيشيرت في المعاينة"  AutomationProperties.Name="نوع القطعة"/>
                 <Button Content="طباعة الأفلام" Style="{StaticResource SecondaryButton}" Width="130" Height="28"
                         Margin="16,0,0,0" Command="{Binding PrintFilmsCommand}" />
                 <Button Content="تصدير للطباعة (PDF)" Style="{StaticResource PrimaryButton}" Width="170"

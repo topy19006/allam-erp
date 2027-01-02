@@ -165,7 +165,7 @@
                             <TextBox BorderThickness="0" Background="Transparent" Height="32"
                                      VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                      FontSize="{StaticResource FontBase}"
-                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="بحث في أوامر السلك سكرين"/>
                             <TextBlock Text="رقم الأمر أو العميل أو اسم الرسمة..." FontSize="{StaticResource FontBase}"
                                        Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
                                        IsHitTestVisible="False"
@@ -174,11 +174,11 @@
                     </Grid>
                 </Border>
                 <ComboBox Grid.Column="1" Width="140" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
-                          ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding StatusFilter}" />
+                          ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding StatusFilter}"  AutomationProperties.Name="فلتر الحالة"/>
                 <ComboBox Grid.Column="2" Width="140" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
-                          ItemsSource="{Binding PaymentOptions}" SelectedItem="{Binding PaymentFilter}" />
+                          ItemsSource="{Binding PaymentOptions}" SelectedItem="{Binding PaymentFilter}"  AutomationProperties.Name="فلتر السداد"/>
                 <ComboBox Grid.Column="3" Width="120" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
-                          ItemsSource="{Binding InkOptions}" SelectedItem="{Binding InkFilter}" />
+                          ItemsSource="{Binding InkOptions}" SelectedItem="{Binding InkFilter}"  AutomationProperties.Name="فلتر الحبر"/>
             </Grid>
         </Border>
 
@@ -433,23 +433,23 @@
                     <StackPanel Visibility="{Binding IsProductionDialog, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="المرحلة" Style="{StaticResource CardDescription}" />
                         <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
-                                  ItemsSource="{Binding ProductionStageNames}" SelectedItem="{Binding DialogStage}" />
+                                  ItemsSource="{Binding ProductionStageNames}" SelectedItem="{Binding DialogStage}"  AutomationProperties.Name="المرحلة"/>
                         <TextBlock Text="العامل (بيملا الأجر بسعره في المرحلة)" Style="{StaticResource CardDescription}" />
                         <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding DialogWorkers}" SelectedItem="{Binding DialogWorker}"
-                                  DisplayMemberPath="Name" />
+                                  DisplayMemberPath="Name"  AutomationProperties.Name="العامل"/>
                         <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogProduced, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DialogProduced, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الكمية المطبوعة"/>
                         <TextBlock Text="الهالك" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                 Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="الهالك"/>
                         <TextBlock Text="أجر/مصنعية القطعة (ج)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogPieceRate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                 Text="{Binding DialogPieceRate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="أجر القطعة"/>
                         <TextBlock Text="{Binding ProductionLaborHint}" Style="{StaticResource CardDescription}"
                                    TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
@@ -458,31 +458,31 @@
                         <TextBlock Text="المبلغ المحصل" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                 Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="المبلغ المحصل"/>
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="تاريخ التحصيل"/>
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource CardDescription}" />
                         <ComboBox Margin="0,4,0,4" Style="{StaticResource AppComboBox}"
-                                  ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding DialogMethod}" />
+                                  ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding DialogMethod}"  AutomationProperties.Name="طريقة الدفع"/>
                         <CheckBox Content="تسوية وإغلاق الأمر (تحصيل كامل + خصم بموافقة + فرق)"
-                                  IsChecked="{Binding IsCloseSettlement}" Margin="0,4,0,6" />
+                                  IsChecked="{Binding IsCloseSettlement}" Margin="0,4,0,6"  AutomationProperties.Name="تسوية وإغلاق الأمر"/>
                         <StackPanel Visibility="{Binding IsCloseSettlement, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="الخصم" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      FontFamily="{StaticResource AppFont}"
-                                     Text="{Binding DialogDiscount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                     Text="{Binding DialogDiscount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"  AutomationProperties.Name="الخصم"/>
                             <TextBlock Text="الفرق" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                     Text="{Binding DialogDifference, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding DialogDifference, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="الفرق"/>
                             <TextBlock Text="اسم المعتمد (لو فيه خصم أو فرق)" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
-                                     Text="{Binding DialogApprover, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding DialogApprover, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="اسم المعتمد"/>
                             <TextBlock Text="سبب التسوية" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
-                                     Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}"  AutomationProperties.Name="سبب التسوية"/>
                         </StackPanel>
                     </StackPanel>
 
