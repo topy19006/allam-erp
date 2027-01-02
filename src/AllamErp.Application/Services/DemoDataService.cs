@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -91,7 +92,7 @@ public sealed class DemoDataService
                 Sku = $"ITM-{i:0000}",
                 Name = $"{ItemNames[(i - 1) % ItemNames.Length]} {i}",
                 BaseUnit = i % 5 == 0 ? "كجم" : "متر",
-                SalePrice = Math.Round(cost * 1.35m, 2),
+                SalePrice = RoundingPolicy.Round(cost * 1.35m, 2),
                 MinQty = 10m + i % 40,
                 AvgCost = cost,
                 IsActive = true,
@@ -187,7 +188,7 @@ public sealed class DemoDataService
             var customer = customers[i % customers.Count];
             var qty = 50 + random.Next(0, 950);
             var salePrice = 40m + random.Next(0, 160);
-            var estimated = Math.Round(salePrice * 0.72m, 2);
+            var estimated = RoundingPolicy.Round(salePrice * 0.72m, 2);
             var order = new ProductionOrder
             {
                 OrderNumber = $"PO-DEMO-{i:0000}",
@@ -201,7 +202,7 @@ public sealed class DemoDataService
                 Qty = qty,
                 SalePrice = salePrice,
                 EstimatedCost = estimated,
-                ActualCost = Math.Round(estimated * (0.9m + (decimal)random.NextDouble() * 0.3m), 2),
+                ActualCost = RoundingPolicy.Round(estimated * (0.9m + (decimal)random.NextDouble() * 0.3m), 2),
                 TargetMarginPct = 20m,
                 CreatedAt = _clock.UtcNow
             };
@@ -261,8 +262,8 @@ public sealed class DemoDataService
 
             // التكلفة من بنودها: خامات + أجور التشغيل من السجلات، والمجاميع بتتجمّع من البنود —
             // نفس اللي بيحصل في ProductionService.cs:240.
-            var materialEstimated = Math.Round(estimated * 0.8m, 2);
-            var materialActual = Math.Round(materialEstimated * (0.95m + (decimal)random.NextDouble() * 0.1m), 2);
+            var materialEstimated = RoundingPolicy.Round(estimated * 0.8m, 2);
+            var materialActual = RoundingPolicy.Round(materialEstimated * (0.95m + (decimal)random.NextDouble() * 0.1m), 2);
             order.CostLines.Add(new OrderCostLine
             {
                 Category = "material", Description = "خامات", Qty = qty,

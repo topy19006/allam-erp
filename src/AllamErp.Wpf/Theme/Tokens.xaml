@@ -292,9 +292,9 @@
     <sys:Double x:Key="FontNavChild">12</sys:Double>
     <sys:Double x:Key="FontNano">9</sys:Double>
 
-    <sys:Double x:Key="LineHeightDisplay">44</sys:Double>
+    <sys:Double x:Key="LineHeightDisplay">54</sys:Double>
     <sys:Double x:Key="LineHeightHeading">40</sys:Double>
-    <sys:Double x:Key="LineHeightKpi">34</sys:Double>
+    <sys:Double x:Key="LineHeightKpi">42</sys:Double>
     <sys:Double x:Key="LineHeightCardTitle">20</sys:Double>
     <sys:Double x:Key="LineHeightBody">21</sys:Double>
     <sys:Double x:Key="LineHeightLabel">16</sys:Double>
