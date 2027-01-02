@@ -438,7 +438,7 @@ public sealed partial class SilkScreenService
             rate = await ResolveStageRateAsync(rateWorker, "طباعة", cancellationToken);
 
         var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
-        var batch = await production.LogBatchAsync(order.Id, _clock.Today,
+        var batch = await production.LogBatchAsync(order.Id, WorkDateFor(job),
             new[]
             {
                 new ProductionLogRow(employeeId, stageEntity.Id, produced, defects, 0, minutesWorked,
@@ -492,7 +492,7 @@ public sealed partial class SilkScreenService
             effectiveRate = await ResolveStageRateAsync(rateEmployee, stage, cancellationToken);
 
         var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
-        var batch = await production.LogBatchAsync(order.Id, _clock.Today,
+        var batch = await production.LogBatchAsync(order.Id, WorkDateFor(job),
             new[] { new ProductionLogRow(employeeId, stageEntity.Id, qtyOut, defects, 0, minutesWorked,
                 effectiveRate > 0m ? effectiveRate : null) },
             cancellationToken: cancellationToken);
@@ -541,6 +541,12 @@ public sealed partial class SilkScreenService
     /// قبل كده كانت الحالة بتتحدد من الكمية لوحدها، فتسجيل ٢٠٠ قطعة على «تحضير» كان بيخلّي
     /// الأمر «مكتمل» قبل ما يتطبع أصلاً.
     /// </summary>
+    /// <summary>
+    /// تاريخ الأجر = **تاريخ أمر العميل** مش تاريخ تشغيل الكود: أمر يونيو اتسجل في يناير كان
+    /// بيدخل مسير يناير. ولو تاريخ الأمر مش مسجّل بنرجع لتاريخ النهارده.
+    /// </summary>
+    private DateOnly WorkDateFor(PrintingJob job) => job.OrderDate.Year >= 1900 ? job.OrderDate : _clock.Today;
+
     private static string StatusAfterStage(string stage, bool reachedRequired) => stage switch
     {
         "تحضير" => SilkStatus.ScreensPrep,

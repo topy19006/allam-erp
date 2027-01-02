@@ -153,8 +153,12 @@ public sealed partial class PayrollService
             ? PayrollTaxCalculator.SocialInsurance(gross, policy.EmployeePct, policy.EmployerPct,
                 policy.MinInsurableWage, policy.MaxInsurableWage)
             : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
-        var employeeShare = insurance.EmployeeShare;
-        var employerShare = insurance.EmployerShare;
+        // نفس تقييد المسير: حصة العامل ما تزيدش عن أجره، والفرق على الشركة — عشان المعاينة
+        // تعرض نفس اللي هيتخصم فعلًا.
+        var capped = PayrollTaxCalculator.CapEmployeeShareToWage(
+            insurance.EmployeeShare, insurance.EmployerShare, gross);
+        var employeeShare = capped.EmployeeShare;
+        var employerShare = capped.EmployerShare;
 
         // نفس وعاء المسير بالحرف: التأمينات بتتخصم قبل الضريبة لو الإعداد مفعّل.
         var taxBase = policy.TaxBaseDeductsInsurance
