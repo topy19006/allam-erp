@@ -86,7 +86,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject, Alla
     [ObservableProperty] private string lateNote = string.Empty;
     [ObservableProperty] private string overloadLabel = "0";
 
-    public IReadOnlyList<string> MachineStatuses { get; } = new[] { "running", "maintenance", "breakdown", "idle" };
+    public IReadOnlyList<LabeledOption> MachineStatuses { get; } = new[]
+    {
+        "running", "maintenance", "breakdown", "idle"
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
 

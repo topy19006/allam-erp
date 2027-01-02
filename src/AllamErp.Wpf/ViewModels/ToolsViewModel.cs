@@ -243,13 +243,14 @@ public sealed partial class ToolsViewModel : ObservableObject
         StatusMessage = $"{tool.Title} — آخر نتيجة ({tool.LastRunAt}): {tool.LastResult}";
     }
 
-    public string[] Kinds { get; } =
+    public LabeledOption[] Kinds { get; } = new[]
     {
         ExcelImportService.KindItems, ExcelImportService.KindCustomers, ExcelImportService.KindSuppliers,
         ExcelImportService.KindOpening
-    };
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
 
-    public string[] LabelKinds { get; } = { "shelf", "carton", "screen" };
+    public LabeledOption[] LabelKinds { get; } = new[] { "shelf", "carton", "screen" }
+        .Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
 
     public async Task LoadAsync()
     {

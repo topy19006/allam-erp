@@ -166,6 +166,8 @@
                             Style="{StaticResource SecondaryButton}" AutomationProperties.Name="تحديث حالة الفاتورة" />
                     <Button Content="صدّر المستند" Command="{Binding ExportSelectedCommand}" Margin="0,0,8,0"
                             Style="{StaticResource GhostButton}" AutomationProperties.Name="تصدير مستند الفاتورة" />
+                    <Button Content="نسخة الضريبة (QR)" Command="{Binding PrintoutSelectedCommand}" Margin="0,0,8,0"
+                            Style="{StaticResource GhostButton}" AutomationProperties.Name="تحميل نسخة الضريبة بالـQR" />
                     <Button Content="ارفع كل الجاهز" Command="{Binding SubmitAllCommand}"
                             Style="{StaticResource SecondaryButton}" AutomationProperties.Name="رفع كل الفواتير الجاهزة" />
                     <Button Content="افتح مجلد المستندات" Command="{Binding OpenDocumentFolderCommand}"
@@ -369,10 +371,11 @@
                     <StackPanel Margin="0,0,10,8" Width="220">
                         <TextBlock Text="البيئة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <ComboBox Height="{StaticResource ControlHeight}" ItemsSource="{Binding Environments}"
-                                  SelectedItem="{Binding Environment}" AutomationProperties.Name="بيئة الإرسال">
+                                  SelectedValuePath="Key" SelectedValue="{Binding Environment}"
+                                  TextSearch.TextPath="Label" AutomationProperties.Name="بيئة الإرسال">
     <ComboBox.ItemTemplate>
         <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+            <TextBlock Text="{Binding Label}" />
         </DataTemplate>
     </ComboBox.ItemTemplate>
 </ComboBox>

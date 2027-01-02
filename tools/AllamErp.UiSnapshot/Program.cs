@@ -1124,16 +1124,22 @@ public static class Program
                 shell.ShowScreen(screen);
                 // الشاشة بتدخل التحميل بعد ما تتوصل بالشجرة، فأول لحظة ممكن تكون مشغولة=false.
                 // بنستنى أول لحظة تشتغل فيها (بسقف قصير) وبعدين نقيس لحد ما تخلص.
+                // الشاشة اللي مابتعلنش «مشغولة» (IsLoading/ShowSkeleton/ShowRefreshing كلهم false
+                // من أول لحظة) عمرها ما هتعلنها. الانتظار ٣ ثواني كان بيحرقهم كلهم على أي شاشة
+                // سريعة، والرقم اللي بيطلع (٣٠٠٠+ مللي) أرضية أداة مش قياس — ١١ من ١٢ شاشة
+                // طلعوا كده. بنستنى ٣٠٠ مللي بس (الستارة البصرية بتتأخر ١٨٠)، وبعدها نسجّل
+                // busy=unknown ونمشي: ready ساعتها مش زمن تحميل، والقياس الحقيقي هو PERF-SETTLE.
+                const int perfBusyHuntMs = 300;
                 var perfSawBusy = false;
-                while (perfWatch.ElapsedMilliseconds < 3000)
+                while (perfWatch.ElapsedMilliseconds < perfBusyHuntMs)
                 {
                     if (IsScreenBusy(shell)) { perfSawBusy = true; break; }
-                    Pump(50);
+                    Pump(25);
                 }
-                while (perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
-                var perfBusy = IsScreenBusy(shell);
+                while (perfSawBusy && perfWatch.ElapsedMilliseconds < perfCapMs && IsScreenBusy(shell)) Pump(100);
+                var perfBusy = !perfSawBusy ? "unknown" : IsScreenBusy(shell) ? "yes" : "no";
                 var perfLine = $"PERF|{screen}|entry={entry}|ready={perfWatch.ElapsedMilliseconds}ms"
-                    + $"|busy={(perfBusy ? "yes" : "no")}|sawBusy={(perfSawBusy ? "yes" : "no")}"
+                    + $"|busy={perfBusy}|sawBusy={(perfSawBusy ? "yes" : "no")}"
                     + $"|gate={AllamErp.Wpf.Services.ScreenLoadGate.Snapshot()}|{DescribeScreen(shell)}";
                 Console.WriteLine(perfLine);
                 Log(perfLine);
@@ -2243,14 +2249,14 @@ public static class Program
                 foreach (var recent in (ValueOf(args, "--recent") ?? string.Empty)
                              .Split(';', StringSplitOptions.RemoveEmptyEntries))
                 {
-                    sepMenuVm.RecentFiles.Add(recent);
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(recent, null));
                 }
 
                 if (sepMenuVm.RecentFiles.Count == 0)
                 {
-                    sepMenuVm.RecentFiles.Add(@"D:\work\front-tooth.jpg");
-                    sepMenuVm.RecentFiles.Add(@"D:\work\workshop-logo.png");
-                    sepMenuVm.RecentFiles.Add(@"D:\work\shirt-back.svg");
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\front-tooth.jpg", null));
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\workshop-logo.png", null));
+                    sepMenuVm.RecentFiles.Add(new AllamErp.Wpf.ViewModels.SeparationRecentItem(@"D:\work\shirt-back.svg", null));
                 }
 
                 Log($"recent files seeded: {sepMenuVm.RecentFiles.Count}");

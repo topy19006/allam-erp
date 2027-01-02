@@ -122,7 +122,10 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
     public ObservableCollection<EtaAttemptRow> Attempts { get; } = new();
     public ObservableCollection<EtaItemRow> ItemCodes { get; } = new();
 
-    public IReadOnlyList<string> Environments { get; } = new[] { EtaEnvironments.PreProduction, EtaEnvironments.Production };
+    public IReadOnlyList<LabeledOption> Environments { get; } = new[]
+    {
+        EtaEnvironments.PreProduction, EtaEnvironments.Production
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
     public IReadOnlyList<string> ItemTypes { get; } = new[] { "EGS", "GS1" };
 
     /// <summary>فلاتر حالة المستند زي ما ETA بتقسّمها: مقبولة / مرسلة / مرفوضة / معلقة.</summary>
@@ -410,6 +413,10 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.W
 
     [RelayCommand]
     private Task ExportSelectedAsync() => RunAsync(row => _service.ExportAsync(row.InvoiceId));
+
+    /// <summary>نسخة الضريبة الرسمية بالـPDF: هي اللي فيها الـUUID والـQR اللي القانون بيلزم بيهم على الورق.</summary>
+    [RelayCommand]
+    private Task PrintoutSelectedAsync() => RunAsync(row => _service.DownloadPrintoutAsync(row.InvoiceId));
 
     [RelayCommand]
     private async Task SubmitAllAsync()

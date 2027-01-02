@@ -42,12 +42,18 @@ public sealed record EtaTaxGroup(string TaxType, string SubType, decimal Rate, d
 ///   salesTotal = quantity × unitValue.amountEGP
 ///   netTotal   = salesTotal − discount.amount
 ///   total      = netTotal + مجموع الضرائب
-///   totalAmount = netAmount + مجموع taxTotals
+///   totalAmount = netAmount + مجموع taxTotals = مجموع total لكل البنود
+///
+/// كل حقل إجباري في المواصفة بيتفحص هنا قبل الإرسال، والرسالة بتقول اسم الحقل والصنف بالعربي —
+/// ETA بترفض المستند بعد الرفع لو أي حقل ناقص، والرفض بيوصل متأخر وبأسماء إنجليزية.
 /// </summary>
 public sealed class EtaDocumentBuilder
 {
     /// <summary>نوع الضريبة القياسية في مصر: قيمة مضافة ١٤٪.</summary>
-    public const string VatTaxType = "T1";
+    public const string VatTaxType = EtaCodes.Vat;
+
+    /// <summary>أقصى طول لوصف البند في المواصفة.</summary>
+    private const int DescriptionMax = 500;
 
     public EtaBuildOutcome Build(EtaBuildInput input)
     {
@@ -59,19 +65,50 @@ public sealed class EtaDocumentBuilder
         // بيانات المستند بس: الشهادة وبيانات الدخول بتوقف التوقيع والرفع، مش بناء المستند.
         problems.AddRange(setup.DocumentProblems);
 
+        // internalId إجباري: ETA بتربط الرد بالفاتورة عن طريقه، ومن غيره الرد مالوش مرجع.
+        if (string.IsNullOrWhiteSpace(invoice.InvoiceNumber))
+            problems.Add("رقم الفاتورة (internalId) مش موجود — ETA بتربط المستند بالفاتورة عن طريقه.");
+
         if (invoice.Lines.Count == 0 && input.Lines.Count == 0)
             problems.Add("الفاتورة مفيهاش بنود.");
 
-        if (invoice.InvoiceDate > AllamErp.Domain.Common.CairoTime.Today.AddDays(1))
-            problems.Add("تاريخ الفاتورة في المستقبل — ETA مش بتقبل مستند بتاريخ لسه ماجاش.");
+        // dateTimeIssued ممنوع يكون في المستقبل — ETA بترفض المستند.
+        if (invoice.InvoiceDate > CairoTime.Today)
+            problems.Add($"تاريخ الفاتورة {invoice.InvoiceDate:yyyy-MM-dd} لسه ماجاش — ETA مش بتقبل مستند بتاريخ مستقبلي. ابعتها في يومها.");
+
+        // العملة: الفاتورة بالجنيه مالهاش سعر صرف، وأي عملة تانية لازم يكون معاها سعر صرف مسجل
+        // (currencyExchangeRate حقل إجباري عند ETA لما currencySold مش EGP).
+        var currency = NormalizeCurrency(invoice.CurrencyCode);
+        var foreign = !CurrencyCodes.IsBase(currency);
+        var fx = 1m;
+        if (foreign)
+        {
+            fx = invoice.FxRate;
+            if (fx <= 0m)
+            {
+                fx = 0m;
+                problems.Add($"الفاتورة بعملة {currency} وسعر الصرف مش مسجل — ETA بتطلب سعر الصرف وكل المبالغ محوّلة للجنيه.");
+            }
+            else
+            {
+                fx = Round5(fx);
+            }
+        }
+
+        // كود الفرع إجباري للمُصدر من نوع شركة. لو المستخدم ماسجلهوش بنستخدم 0 (الفرع الرئيسي)
+        // بس بنقول له — الفرع الغلط بيسجّل المستند في مكان مش مكانه.
+        if (string.IsNullOrWhiteSpace(setup.BranchId))
+            warnings.Add("كود الفرع (branchId) مش مسجل في الإعدادات — استخدمنا 0 (الفرع الرئيسي). اتأكد إنه كود الفرع المسجل عند الضريبة.");
 
         var exempt = InvoiceKinds.Of(invoice, input.Lines) == InvoiceKinds.Exempt;
         var lines = new List<EtaInvoiceLine>();
         var taxGroups = new Dictionary<(string TaxType, string SubType, decimal Rate), (decimal Net, decimal Tax)>();
         var lineTaxTotal = 0m;
+        var lineTaxTotalLocal = 0m;
         var lineNetTotal = 0m;
         var salesTotal = 0m;
         var discountTotal = 0m;
+        var linesTotal = 0m;
 
         foreach (var line in input.Lines.OrderBy(l => l.LineNo))
         {
@@ -83,18 +120,39 @@ public sealed class EtaDocumentBuilder
 
             var item = line.ItemId is { } itemId && input.Items.TryGetValue(itemId, out var found) ? found : null;
             var mapping = line.ItemId is { } mapId && input.ItemCodes.TryGetValue(mapId, out var code) ? code : null;
+            var label = item?.Name ?? (string.IsNullOrWhiteSpace(line.Description) ? $"بند {line.LineNo}" : line.Description!);
 
-            var itemType = mapping?.ItemType ?? setup.DefaultItemType;
+            // الوصف إجباري عند ETA.
+            var description = Trim(line.Description ?? item?.Name ?? string.Empty, DescriptionMax);
+            if (description.Length == 0)
+            {
+                description = $"بند {line.LineNo}";
+                problems.Add($"البند {line.LineNo}: وصف البند مطلوب — ETA مش بتقبل سطر من غير وصف.");
+            }
+
+            // نوع الكود: GS1 أو EGS بس.
+            var itemTypeRaw = string.IsNullOrWhiteSpace(mapping?.ItemType) ? setup.DefaultItemType : mapping!.ItemType;
+            var itemType = EtaCodes.Egs;
+            if (!EtaCodes.TryItemType(itemTypeRaw, out itemType))
+                problems.Add($"الصنف «{label}»: نوع الكود «{itemTypeRaw}» مش من أنواع ETA — المسموح GS1 أو EGS.");
+
             var itemCode = mapping?.ItemCode;
             if (string.IsNullOrWhiteSpace(itemCode)) itemCode = setup.DefaultItemCode;
             if (string.IsNullOrWhiteSpace(itemCode))
-                problems.Add($"الصنف «{item?.Name ?? line.Description ?? "بند " + line.LineNo}» مالوش كود ETA — سجّله من جدول أكواد الأصناف أو حدّد كود افتراضي.");
+                problems.Add($"الصنف «{label}» مالوش كود ETA — سجّله من جدول أكواد الأصناف أو حدّد كود افتراضي.");
 
-            var unitType = string.IsNullOrWhiteSpace(mapping?.UnitType) ? setup.DefaultUnitType : mapping!.UnitType;
+            // وحدة القياس من جدول ETA — أي كود براه بيترفض من فاحص الأكواد.
+            var unitTypeRaw = string.IsNullOrWhiteSpace(mapping?.UnitType) ? setup.DefaultUnitType : mapping!.UnitType;
+            var unitType = "EA";
+            if (!EtaCodes.TryUnitType(unitTypeRaw, out unitType))
+                problems.Add($"الصنف «{label}»: وحدة القياس «{unitTypeRaw}» مش في جدول وحدات ETA — اختار كود من الجدول (EA للحبة، KGM للكيلو…).");
 
-            // الإجمالي قبل الخصم = الكمية × سعر الوحدة (بحد أقصى ٥ أرقام عشرية زي ETA).
-            var gross = Round5(line.Qty * line.UnitPrice);
-            var net = Round5(line.Net);
+            // المبالغ: البرنامج بيخزّن بالعملة اللي الفاتورة بيها، وETA عايزة الجنيه + العملة وسعر الصرف.
+            var unitPriceLocal = Round5(line.UnitPrice);
+            var unitPriceEgp = Round5(unitPriceLocal * fx);
+            var gross = Round5(line.Qty * unitPriceEgp);
+            var netLocal = Round5(line.Net);
+            var net = Round5(netLocal * fx);
             var discount = Round5(gross - net);
             if (discount < 0m)
             {
@@ -102,32 +160,65 @@ public sealed class EtaDocumentBuilder
                 discount = 0m;
             }
 
-            var vat = Round5(line.Vat);
-            var subType = string.IsNullOrWhiteSpace(mapping?.TaxSubType)
-                ? (exempt ? setup.ZeroVatSubType : line.VatRatePct > 0m ? "V009" : setup.ZeroVatSubType)
-                : mapping!.TaxSubType;
+            var vatLocal = Round5(line.Vat);
+            var vat = Round5(vatLocal * fx);
+
+            // النوع الفرعي: الفاتورة المعفاة بتتعلن معفاة (V003) مهما كان كود الصنف،
+            // والسطر اللي عليه نسبة بيتعلن «سلع عامة» (V009)، والصفري بياخد نوعه من الإعدادات.
+            var subTypeRaw = exempt
+                ? EtaCodes.ExemptSubType
+                : string.IsNullOrWhiteSpace(mapping?.TaxSubType)
+                    ? (line.VatRatePct > 0m ? EtaCodes.GeneralSubType : setup.ZeroVatSubType)
+                    : mapping!.TaxSubType;
+
+            var subType = EtaCodes.GeneralSubType;
+            if (!EtaCodes.TryTaxSubType(VatTaxType, subTypeRaw, out subType))
+                problems.Add($"الصنف «{label}»: النوع الفرعي للضريبة «{subTypeRaw}» مش تابع لنوع الضريبة {VatTaxType} في جدول ETA.");
+
+            var rate = exempt ? 0m : Round5(line.VatRatePct);
+            if (rate is < 0m or > 999m)
+                problems.Add($"البند {line.LineNo}: نسبة الضريبة {rate} خارج المدى المسموح (من 0 لـ 999).");
+
+            // معادلة ETA: مبلغ الضريبة = صافي السطر × النسبة.
+            if (!exempt && rate > 0m)
+            {
+                var expectedVat = Round5(net * rate / 100m);
+                if (Math.Abs(vat - expectedVat) > 0.01m)
+                    problems.Add($"البند {line.LineNo}: الضريبة {Format(vat)} مش مطابقة لصافي السطر {Format(net)} × {Format(rate)}% = {Format(expectedVat)}.");
+            }
+
+            var lineTotal = Round5(net + vat);
+            var storedTotal = Round5(line.Total * fx);
+            if (Math.Abs(lineTotal - storedTotal) > 0.01m)
+                problems.Add($"البند {line.LineNo}: إجمالي السطر المسجل {Format(storedTotal)} مش مطابق لصافي السطر + ضريبته ({Format(lineTotal)}).");
 
             var lineDocument = new EtaInvoiceLine
             {
-                Description = Trim(line.Description ?? item?.Name ?? $"بند {line.LineNo}", 500),
-                ItemType = string.IsNullOrWhiteSpace(itemType) ? "EGS" : itemType,
+                Description = description,
+                ItemType = itemType,
                 ItemCode = itemCode ?? string.Empty,
-                UnitType = string.IsNullOrWhiteSpace(unitType) ? "EA" : unitType,
+                UnitType = unitType,
                 Quantity = Round5(line.Qty),
-                UnitValue = new EtaUnitValue { CurrencySold = "EGP", AmountEgp = Round5(line.UnitPrice) },
+                UnitValue = new EtaUnitValue
+                {
+                    CurrencySold = currency,
+                    AmountEgp = unitPriceEgp,
+                    AmountSold = foreign ? unitPriceLocal : null,
+                    CurrencyExchangeRate = foreign ? fx : null
+                },
                 SalesTotal = gross,
                 NetTotal = net,
-                Total = Round5(net + vat),
+                Total = lineTotal,
                 Discount = discount > 0m ? new EtaDiscount { Amount = discount } : null,
-                // الفاتورة المعفاة بتتبعت للضريبة كذلك، بس بنسبة صفر ونوع ضريبي معفى (V004).
-                TaxableItems = vat != 0m || line.VatRatePct > 0m || exempt
+                // الفاتورة المعفاة بتتبعت للضريبة كذلك، بس بنسبة صفر ونوع ضريبي معفى.
+                TaxableItems = vat != 0m || rate > 0m || exempt
                     ? new List<EtaTaxableItem>
                     {
                         new()
                         {
                             TaxType = VatTaxType,
                             SubType = subType,
-                            Rate = exempt ? 0m : Round5(line.VatRatePct),
+                            Rate = rate,
                             Amount = exempt ? 0m : vat
                         }
                     }
@@ -145,19 +236,23 @@ public sealed class EtaDocumentBuilder
                     taxGroups[key] = (RoundingPolicy.Money(current.Item1 + net), RoundingPolicy.Money(current.Item2 + tax.Amount));
                 }
             }
+
             salesTotal += gross;
             discountTotal += discount;
             lineNetTotal += net;
             lineTaxTotal += vat;
+            lineTaxTotalLocal += vatLocal;
+            linesTotal += lineTotal;
         }
 
         // الإضافات على الفاتورة (شحن/خدمات) بتتحول لبند مستقل، عشان totalAmount يفضل مطابق لإجمالي البرنامج.
-        var addition = Round5(invoice.AdditionAmount);
+        var additionLocal = Round5(invoice.AdditionAmount);
+        var addition = Round5(additionLocal * fx);
         // ضريبة الإضافة هي اللي الفاتورة حسبتها فعلاً (الفرق المخزّن)، والنسبة هي نسبة الفاتورة —
         // مش نسبة مستخرجة بالقسمة من المبلغ (القسمة كانت بتزيغ: ٣٣٫٣٣ إضافة بضريبة ٤٫٦٦ كانت تطلع ١٣٫٩٨٪).
         var additionRate = Round5(invoice.VatRatePct);
-        var storedAdditionVat = Round5(invoice.VatAmount - lineTaxTotal);
-        var additionVat = storedAdditionVat >= 0m ? storedAdditionVat : Round5(addition * additionRate / 100m);
+        var storedAdditionVatLocal = Round5(invoice.VatAmount - lineTaxTotalLocal);
+        var additionVat = storedAdditionVatLocal >= 0m ? Round5(storedAdditionVatLocal * fx) : Round5(addition * additionRate / 100m);
         if (additionVat < 0m) additionVat = 0m;
         // فاتورة قديمة نسبة فاتورتها صفر وضريبة إضافتها متسجلة: نستخرج النسبة كحل أخير عشان المستند يعدي فحص ETA.
         if (addition > 0m && additionRate <= 0m && additionVat > 0m)
@@ -166,45 +261,63 @@ public sealed class EtaDocumentBuilder
         if (addition > 0m)
         {
             var additionCode = string.IsNullOrWhiteSpace(setup.DefaultItemCode) ? "ADD-000" : setup.DefaultItemCode;
-            var additionUnit = string.IsNullOrWhiteSpace(setup.DefaultUnitType) ? "EA" : setup.DefaultUnitType;
+            var additionUnit = "EA";
+            if (!EtaCodes.TryUnitType(setup.DefaultUnitType, out additionUnit)) additionUnit = "EA";
+            var additionItemType = EtaCodes.Egs;
+            if (!EtaCodes.TryItemType(setup.DefaultItemType, out additionItemType)) additionItemType = EtaCodes.Egs;
             var rate = additionRate;
+            // الإضافة سلعة/خدمة عامة: نوعها الفرعي V009 زي السطور اللي عليها نسبة.
+            var additionSubType = EtaCodes.GeneralSubType;
 
             lines.Add(new EtaInvoiceLine
             {
-                Description = Trim(string.IsNullOrWhiteSpace(invoice.AdditionNote) ? "إضافات وخدمات" : invoice.AdditionNote!, 500),
-                ItemType = string.IsNullOrWhiteSpace(setup.DefaultItemType) ? "EGS" : setup.DefaultItemType,
+                Description = Trim(string.IsNullOrWhiteSpace(invoice.AdditionNote) ? "إضافات وخدمات" : invoice.AdditionNote!, DescriptionMax),
+                ItemType = additionItemType,
                 ItemCode = additionCode,
                 UnitType = additionUnit,
                 Quantity = 1m,
-                UnitValue = new EtaUnitValue { CurrencySold = "EGP", AmountEgp = addition },
+                UnitValue = new EtaUnitValue
+                {
+                    CurrencySold = currency,
+                    AmountEgp = addition,
+                    AmountSold = foreign ? additionLocal : null,
+                    CurrencyExchangeRate = foreign ? fx : null
+                },
                 SalesTotal = addition,
                 NetTotal = addition,
                 Total = Round5(addition + additionVat),
                 TaxableItems = additionVat != 0m
                     ? new List<EtaTaxableItem>
                     {
-                        new() { TaxType = VatTaxType, SubType = "V009", Rate = rate, Amount = additionVat }
+                        new() { TaxType = VatTaxType, SubType = additionSubType, Rate = rate, Amount = additionVat }
                     }
                     : null
             });
 
             if (additionVat > 0m)
             {
-                var key = (VatTaxType, "V009", rate);
+                var key = (VatTaxType, additionSubType, rate);
                 var current = taxGroups.TryGetValue(key, out var foundGroup) ? foundGroup : (0m, 0m);
                 taxGroups[key] = (RoundingPolicy.Money(current.Item1 + addition), RoundingPolicy.Money(current.Item2 + additionVat));
             }
+
             salesTotal += addition;
             lineNetTotal += addition;
             lineTaxTotal += additionVat;
+            linesTotal += Round5(addition + additionVat);
         }
 
         var netAmount = Round5(lineNetTotal);
         var taxTotal = Round5(lineTaxTotal);
         var totalAmount = Round5(netAmount + taxTotal);
 
-        if (Math.Abs(totalAmount - Round5(invoice.Total)) > 0.01m)
-            problems.Add($"إجمالي المستند ({totalAmount:0.####}) مش مطابق لإجمالي الفاتورة ({invoice.Total:0.####}) — راجع الخصم والضريبة قبل الإرسال.");
+        // معادلة ETA على مستوى الفاتورة: totalAmount = مجموع إجمالي البنود (بدون خصم إضافي على المستند).
+        if (Math.Abs(Round5(linesTotal) - totalAmount) > 0.01m)
+            problems.Add($"إجمالي المستند ({Format(totalAmount)}) مش مطابق لمجموع البنود ({Format(Round5(linesTotal))}).");
+
+        var expectedTotal = Round5(invoice.Total * fx);
+        if (Math.Abs(totalAmount - expectedTotal) > 0.01m)
+            problems.Add($"إجمالي المستند ({Format(totalAmount)}) مش مطابق لإجمالي الفاتورة ({Format(expectedTotal)}) — راجع الخصم والضريبة قبل الإرسال.");
 
         var receiver = BuildReceiver(input, invoice, problems, warnings);
 
@@ -230,7 +343,7 @@ public sealed class EtaDocumentBuilder
             DocumentType = input.DocumentType,
             References = input.References is null ? null : new List<string>(input.References),
             DocumentTypeVersion = "1.0",
-            DateTimeIssued = EtaJson.Stamp(invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)),
+            DateTimeIssued = EtaJson.Stamp(IssueStampUtc(invoice)),
             TaxpayerActivityCode = setup.ActivityCode.Trim(),
             InternalId = invoice.InvoiceNumber,
             InvoiceLines = lines,
@@ -251,7 +364,7 @@ public sealed class EtaDocumentBuilder
         // الضريبة اللي في المستند لازم تساوي مجموع اللي على السطور بالنوع الفرعي — وإلا ETA بترفضه.
         var breakdownTax = Round5(breakdown.Sum(g => g.Tax));
         if (Math.Abs(breakdownTax - taxTotal) > 0.01m)
-            problems.Add($"تفصيل الضريبة ({breakdownTax:0.####}) مش مطابق لإجمالي ضريبة المستند ({taxTotal:0.####}).");
+            problems.Add($"تفصيل الضريبة ({Format(breakdownTax)}) مش مطابق لإجمالي ضريبة المستند ({Format(taxTotal)}).");
 
         return new EtaBuildOutcome(document, problems, warnings, breakdown);
     }
@@ -275,17 +388,32 @@ public sealed class EtaDocumentBuilder
             if (taxNumber == setup.Rin.Trim())
                 problems.Add($"رقم تسجيل المستلم «{customer?.Name}» هو نفس رقم المُصدر — ETA مش بتقبل فاتورة لنفس الشركة.");
 
+            // اسم المستلم وعنوانه إجباريين للمستلم من نوع شركة.
+            var name = Trim(customer?.Name ?? string.Empty, 200);
+            if (name.Length == 0)
+            {
+                name = "عميل";
+                problems.Add("اسم العميل مطلوب — ETA مش بتقبل فاتورة لشركة من غير اسم.");
+            }
+
+            var street = Trim(customer?.Address ?? customer?.DeliveryAddress ?? string.Empty, 200);
+            if (street.Length == 0)
+            {
+                street = Trim(setup.Street, 200);
+                problems.Add($"عنوان العميل «{name}» ناقص (الشارع) — ETA بتطلب عنوان المستلم في فاتورة الشركات.");
+            }
+
             return new EtaTaxpayer
             {
                 Type = "B",
                 Id = taxNumber,
-                Name = Trim(customer?.Name ?? "عميل", 200),
+                Name = name,
                 Address = new EtaAddress
                 {
                     Country = "EG",
                     Governate = string.IsNullOrWhiteSpace(setup.ReceiverGovernate) ? Trim(setup.Governate, 200) : setup.ReceiverGovernate,
                     RegionCity = string.IsNullOrWhiteSpace(setup.ReceiverCity) ? Trim(setup.City, 200) : setup.ReceiverCity,
-                    Street = Trim(customer?.Address ?? customer?.DeliveryAddress ?? "غير محدد", 200),
+                    Street = street,
                     BuildingNumber = string.IsNullOrWhiteSpace(setup.ReceiverBuilding) ? "0" : setup.ReceiverBuilding
                 }
             };
@@ -339,6 +467,31 @@ public sealed class EtaDocumentBuilder
             Name = Trim(customer?.Name ?? "عميل نقدي", 200)
         };
     }
+
+    /// <summary>
+    /// وقت الإصدار UTC وممنوع يكون في المستقبل.
+    /// لو الفاتورة بتاريخ النهاردة وعندنا وقت إنشائها الحقيقي بنستخدمه (أدق)، غير كده تاريخ الفاتورة
+    /// الساعة ٠٠:٠٠ بتوقيت القاهرة — يعني ٢٢:٠٠ UTC اليوم اللي قبله، وده ماضي دايمًا.
+    /// </summary>
+    public static DateTime IssueStampUtc(Invoice invoice)
+    {
+        var now = DateTime.UtcNow;
+
+        if (invoice.CreatedAt != default && invoice.InvoiceDate == CairoTime.Today)
+        {
+            var created = invoice.CreatedAt.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(invoice.CreatedAt, DateTimeKind.Utc)
+                : invoice.CreatedAt.ToUniversalTime();
+            if (created <= now) return created;
+        }
+
+        var stamp = CairoTime.ToUtc(invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified));
+        return stamp > now ? now : stamp;
+    }
+
+    /// <summary>عملة الفاتورة بالشكل الرسمي (ISO 4217) — الفاضي معناه الجنيه.</summary>
+    private static string NormalizeCurrency(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? CurrencyCodes.Base : code.Trim().ToUpperInvariant();
 
     private static string? Digits(string? value)
     {

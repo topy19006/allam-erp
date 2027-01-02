@@ -96,7 +96,10 @@ public sealed partial class IntegrationsViewModel : ObservableObject, AllamErp.W
     public ObservableCollection<ApiKeyRow> Keys { get; } = new();
     public ObservableCollection<NotificationRow> Notifications { get; } = new();
 
-    public IReadOnlyList<string> Scopes { get; } = new[] { "read", "write" };
+    public IReadOnlyList<LabeledOption> Scopes { get; } = new[]
+    {
+        "read", "write"
+    }.Select(key => new LabeledOption(key, Converters.StatusToArabicConverter.Translate(key))).ToArray();
 
     /// <summary>
     /// قايمة قناة التنبيه. القيم المخزّنة زي ما هي (email/whatsapp/sms) عشان الإعدادات

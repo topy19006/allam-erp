@@ -1,4 +1,3 @@
-using AllamErp.Application.Services;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
@@ -45,8 +44,6 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
-    /// <summary>نفس مصدر «التاريخ الوظيفي» اللي شاشة `HrTimeline` بتقرا منه — مصدر واحد للحقيقة.</summary>
-    private readonly EmployeesQueryService _employees;
     private bool _loading;
 
 
@@ -94,11 +91,10 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowRefreshing));
     }
 
-    public EmployeeFileViewModel(IAppDbContext db, IClock clock, EmployeesQueryService employees)
+    public EmployeeFileViewModel(IAppDbContext db, IClock clock)
     {
         _db = db;
         _clock = clock;
-        _employees = employees;
     }
 
     public ObservableCollection<FileEmployeeOption> Employees { get; } = new();
@@ -114,13 +110,16 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
     [ObservableProperty] private bool isLoansTab;
     [ObservableProperty] private bool isDocsTab;
     [ObservableProperty] private string dropHint = "اسحب عقد أو صورة بطاقة أو شهادة وارميها هنا";
-    public ObservableCollection<string> DocumentKinds { get; } = new()
+    public ObservableCollection<LabeledOption> DocumentKinds { get; } = new()
     {
-        "contract", "id_card", "certificate", "other"
+        new("contract", Converters.StatusToArabicConverter.Translate("contract")), new("id_card", Converters.StatusToArabicConverter.Translate("id_card")),
+        new("certificate", Converters.StatusToArabicConverter.Translate("certificate")), new("other", Converters.StatusToArabicConverter.Translate("other"))
     };
-    public ObservableCollection<string> EventKinds { get; } = new()
+    // صفوف فيها المفتاح والنص العربي — البحث بالكتابة بيدوّر في اللي على الشاشة.
+    public ObservableCollection<LabeledOption> EventKinds { get; } = new()
     {
-        "hired", "promoted", "transferred", "terminated"
+        new("hired", Converters.StatusToArabicConverter.Translate("hired")), new("promoted", Converters.StatusToArabicConverter.Translate("promoted")),
+        new("transferred", Converters.StatusToArabicConverter.Translate("transferred")), new("terminated", Converters.StatusToArabicConverter.Translate("terminated"))
     };
 
     [ObservableProperty] private FileEmployeeOption? selectedEmployee;
@@ -258,35 +257,14 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
                 loan.Remaining.ToString("N2", CultureInfo.InvariantCulture), loan.Status));
         }
 
-        // التاريخ الوظيفي من نفس دالة `HrTimeline` بالحرف: كانت الشاشة دي بتقرا جدول
-        // `EmployeeJobHistory` لوحده، فموظف متعيّن من سنين ومعه تقييمات كان بيقول «٠ أحداث»
-        // والشاشة التانية بتعرض نفس الأحداث. المصدر واحد، والفلتر واحد.
-        History.Clear();
-        var timeline = await _employees.TimelineAsync(employee.Id);
-        var index = 0;
-        foreach (var entry in timeline.OrderByDescending(e => e.Date))
+        foreach (var entry in await _db.EmployeeJobHistory.AsNoTracking()
+                     .Where(h => h.EmployeeId == employee.Id).OrderByDescending(h => h.EventDate).ToListAsync())
         {
-            History.Add(new JobHistoryRow(++index, TimelineKindArabic(entry.Kind),
-                entry.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
-                entry.Title ?? "—", entry.Document ?? "—", entry.Detail ?? "—"));
+            History.Add(new JobHistoryRow(entry.Id, EventKindArabic(entry.EventKind),
+                entry.EventDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+                entry.Title ?? "—", entry.Department ?? "—", entry.Note ?? "—"));
         }
     }
-
-    /// <summary>نوع الحدث بعربي — نفس مفردات `EmployeesQueryService.TimelineAsync`.</summary>
-    private static string TimelineKindArabic(string kind) => kind switch
-    {
-        "hired" => "تعيين",
-        "promoted" => "ترقية",
-        "transferred" => "نقل قسم",
-        "terminated" => "إنهاء خدمة",
-        "salary" => "تعديل راتب",
-        "adjustment" => "مكافأة/جزاء",
-        "evaluation" => "تقييم",
-        "loan" => "سلفة",
-        "contract" => "عقد",
-        "leave" => "إجازة",
-        _ => kind
-    };
 
     [RelayCommand]
     private async Task AddDocumentAsync()

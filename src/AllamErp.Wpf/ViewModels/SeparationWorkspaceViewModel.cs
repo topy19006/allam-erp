@@ -104,6 +104,29 @@ public sealed partial class SeparationTile : ObservableObject
 }
 
 /// <summary>
+/// عنصر في قائمة «ملفات أخيرة»: الاسم والمسار **وصورة مصغّرة** (المرجع بيعرض كروت بصور،
+/// مش سطور نص). المصغّرة بتتولد مرة وتتخزن — لو الملف مش صورة، بيفضل مكانها فاضي.
+/// </summary>
+public sealed class SeparationRecentItem
+{
+    public SeparationRecentItem(string path, string? thumbnailPath)
+    {
+        Path = path;
+        Name = System.IO.Path.GetFileName(path);
+        ThumbnailPath = thumbnailPath;
+    }
+
+    public string Path { get; }
+    public string Name { get; }
+    public string? ThumbnailPath { get; }
+
+    public bool HasThumbnail => ThumbnailPath is not null;
+
+    public System.Windows.Media.ImageSource? ThumbnailImage =>
+        Controls.ImageSourceHelper.FromPath(ThumbnailPath);
+}
+
+/// <summary>
 /// شاشة فصل التصميمات: كانفس + شريط أفلام + رافعة يمين + إجراء واحد أساسي.
 /// الفيلم بيتولّد بالكامل من محركنا، وكل بلاطة بتطبع فيلمها هي.
 /// </summary>
@@ -144,7 +167,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         Settings = SeparationSettings.Load();
         _recovery.BeginSession(Settings.LastDesignPath);
         RecentFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentFiles));
-        foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
+        foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(RecentItem(recent));
         ReloadSettings(Settings);
         if (!string.IsNullOrWhiteSpace(Settings.LastDesignPath) && File.Exists(Settings.LastDesignPath))
             DesignPath = Settings.LastDesignPath;
@@ -358,6 +381,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         _loadingSettings = true;
         PaperLabel = LabelOf(string.IsNullOrEmpty(settings.LastPaper) ? settings.PrintSize : settings.LastPaper);
         _loadingSettings = false;
+        // قائمة الملفات الأخيرة بتتبني من الإعدادات، فمسحها من التفضيلات لازم يبان في نفس
+        // اللحظة — قبل كده كان لازم يقفل البرنامج ويفتحه عشان القائمة تتمسح.
+        RecentFiles.Clear();
+        foreach (var recent in settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(RecentItem(recent));
+        OnPropertyChanged(nameof(HasRecentFiles));
     }
 
     private bool _loadingSettings;
@@ -461,7 +489,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     [ObservableProperty]
     private SeparationPaletteItem? _selectedSwatch;
 
-    /// <summary>دمج البلاطة المختارة مع اللي بعدها: قناع واحد بأقصى تغطية، وشارة +N.</summary>
+    /// <summary>
+    /// دمج البلاطة المختارة مع اللي بعدها: لوحة جديدة بقناع أقصى تغطية، **وفيلم جديد بيتكتب على القرص**،
+    /// والتراجع بيرجّع اللوحتين الأصليتين بقناعهما. إعادة الرسم مش رفاهية: الشارة لوحدها كانت
+    /// بتوهم الفني إن الدمج اتعمل، والفيلم اللي بيروح المطبعة لسه اللي قبل الدمج.
+    /// </summary>
     [RelayCommand]
     private void MergeNext()
     {
@@ -471,25 +503,37 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
 
         var first = Channels[index];
         var second = Channels[index + 1];
-        var data = first.Channel.Coverage.Data;
-        for (var i = 0; i < data.Length; i++)
-            if (second.Channel.Coverage.Data[i] > data[i]) data[i] = second.Channel.Coverage.Data[i];
+        SyncFilmSettings();
+        var mergedChannel = LayerMerger.Merge(first.Channel, second.Channel);
+        var mergedPath = Path.Combine(Path.GetDirectoryName(first.FilmPath) ?? Path.GetTempPath(),
+            $"{mergedChannel.Name}-مدموج.png");
+        try
+        {
+            SeparationPipeline.RenderChannelToPng(mergedChannel, _options, mergedPath);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Status = $"مفيش دمج — {ex.Message}";
+            return;
+        }
 
-        var mergedBefore = first.MergedCount;
-        var secondCount = second.MergedCount;
-        first.MergedCount += second.MergedCount + 1;
+        var merged = new SeparationTile(mergedChannel, mergedPath)
+        {
+            MergedCount = first.MergedCount + second.MergedCount + 1,
+            QualityScore = first.QualityScore,
+        };
+        Channels[index] = merged;
         Channels.RemoveAt(index + 1);
-        SelectedTile = first;
+        SelectedTile = merged;
         PushUndo($"دمج {second.Name} في {first.Name}", () =>
         {
-            first.MergedCount = mergedBefore;
             Channels.Insert(Math.Min(index + 1, Channels.Count), second);
-            second.MergedCount = secondCount;
+            Channels[index] = first;
             SelectedTile = first;
             OnPropertyChanged(nameof(HasFilms));
         });
         OnPropertyChanged(nameof(HasFilms));
-        Status = $"اتدمجت {first.Name} — الشارة +{first.MergedCount}";
+        Status = $"اتدمجت {second.Name} في {first.Name} — فيلم واحد جديد وفيه الاتنين";
     }
 
     /// <summary>فك الدمج بيرجّع آخر بلاطة اتدمجت (بيحتاج إعادة توليد عشان ترجع درجاتها).</summary>
@@ -501,30 +545,108 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
         await GenerateFilmsAsync();
     }
 
-    /// <summary>تبديل لون الحبر المختار من اللوحة.</summary>
+    /// <summary>
+    /// تبديل لون الحبر المختار من اللوحة. الفيلم بيشيل اسم الحبر وكوده، فتبديل اللون من غير
+    /// إعادة رسم بيخلّي المطبعة تطبع الاسم القديم — البلاطة الجديدة بتيجي بفيلمها المعاد رسمه.
+    /// </summary>
     [RelayCommand]
     private void ApplySwatch()
     {
         if (SelectedTile is null || SelectedSwatch is null) return;
         var tile = SelectedTile;
+        var index = Channels.IndexOf(tile);
         var oldColor = tile.Channel.InkColor;
         var oldName = tile.Channel.Name;
-        tile.SwapInk(SelectedSwatch.Color, SelectedSwatch.Name);
+        var recolored = RecolorTile(tile, SelectedSwatch.Color, SelectedSwatch.Name);
+        if (recolored is null) return;
+        if (index >= 0) Channels[index] = recolored;
+        SelectedTile = recolored;
         PushUndo($"لون {oldName}", () =>
         {
-            tile.SwapInk(oldColor, oldName);
-            SelectedTile = tile;
+            var back = RecolorTile(recolored, oldColor, oldName);
+            if (index >= 0 && back is not null) Channels[index] = back;
+            SelectedTile = back ?? tile;
         });
-        Status = $"لون {SelectedTile.Name}: {SelectedSwatch.Name} {SelectedSwatch.Hex}";
+        Status = $"لون {recolored.Name}: {SelectedSwatch.Name} {recolored.InkHex}";
+    }
+
+    /// <summary>
+    /// مزامنة إعدادات الفيلم من الشاشة للمحرك قبل أي إعادة رسم خارج التوليد الكامل.
+    /// من غيرها، الفني اللي يغيّر الورق أو الدقة بعد التوليد ويعمل دمج بياخد فيلم بالمقاس القديم.
+    /// </summary>
+    private void SyncFilmSettings()
+    {
+        Settings.PrintWidthMm = PrintWidthMm;
+        Settings.LinePerInch = Lpi;
+        Settings.Dpi = Dpi;
+        Settings.ApplyTo(_options);
+        _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("45") ? "pair45" : "pair22";
+        _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
+    }
+
+    /// <summary>بلاطة بلون حبر تاني وفيلم معاد رسمه — الكوفرج نفسه، الاسم والكود الجديد على الفيلم.</summary>
+    private SeparationTile? RecolorTile(SeparationTile tile, Rgb color, string name)
+    {
+        var channel = new SeparationChannel
+        {
+            Name = name,
+            InkColor = color,
+            Coverage = tile.Channel.Coverage,
+            Kind = tile.Channel.Kind,
+            PressOrder = tile.Channel.PressOrder,
+            AngleDegrees = tile.Channel.AngleDegrees,
+            Visible = tile.Channel.Visible,
+            IsFlat = tile.Channel.IsFlat,
+        };
+        var dir = Path.GetDirectoryName(tile.FilmPath) ?? Path.GetTempPath();
+        var path = Path.Combine(dir, $"{name}-{color.Hex.TrimStart('#')}.png");
+        SyncFilmSettings();
+        try
+        {
+            SeparationPipeline.RenderChannelToPng(channel, _options, path);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Status = $"مفيش تبديل لون — {ex.Message}";
+            return null;
+        }
+
+        return new SeparationTile(channel, path)
+        {
+            MergedCount = tile.MergedCount,
+            QualityScore = tile.QualityScore,
+        };
     }
 
     /// <summary>طباعة الأفلام من طابور ويندوز — الحوار بيتفتح على الأفلام المولّدة.</summary>
     [RelayCommand]
     private void PrintFilms()
     {
-        if (Channels.Count == 0) return;
+        PrintChannels(Channels);
+    }
+
+    /// <summary>
+    /// طباعة بلاطة واحدة: الزر اللي على البلاطة لازم يطبع اللي هو عليه. قبل كده الزر ده
+    /// كان بينادي طباعة الكل، فالفني اللي عايز لوح واحد كان بيطبع الشغل كله ويحرق ورق وريك.
+    /// </summary>
+    [RelayCommand]
+    private void PrintTile(SeparationTile? tile)
+    {
+        if (tile is null) return;
+        PrintChannels([tile]);
+    }
+
+    /// <summary>الألواح اللي هتتطبع بالاسم ومسار الفيلم — منطق لوحده عشان يتختبر من غير فتح نافذة.</summary>
+    public static IReadOnlyList<(string Name, string FilmPath)> PrintQueue(IEnumerable<SeparationTile> tiles)
+        => tiles.Select(t => (t.Name, t.FilmPath)).ToList();
+
+    /// <summary>حوار الطباعة على الألواح المطلوبة بس — بيستقبل لوح واحد أو كل الشريط.</summary>
+    private void PrintChannels(IReadOnlyList<SeparationTile> tiles)
+    {
+        var queue = PrintQueue(tiles);
+        if (queue.Count == 0) return;
         var window = new AllamErp.Wpf.Views.FilmPrintWindow(
-            Channels.Select(c => (c.Name, c.FilmPath)),
+            queue,
             PaperLabel,
             Settings.SelectedMarkerId != "none")
         {
@@ -1577,7 +1699,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     }
 
     // ---- ملفات أخيرة: آخر ٨ تصميمات اتفتحت، في قائمة «ملف» ----
-    public ObservableCollection<string> RecentFiles { get; } = new();
+    public ObservableCollection<SeparationRecentItem> RecentFiles { get; } = new();
 
     /// <summary>حجم واجهة القسم من التفضيلات — بيغيّر خط الشاشة كلها.</summary>
     public string UiScale => Settings.UiScale;
@@ -1595,29 +1717,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject, All
     {
         if (string.IsNullOrWhiteSpace(path)) return;
         if (!Settings.KeepRecentFiles) return;
-        var existing = RecentFiles.FirstOrDefault(r => string.Equals(r, path, StringComparison.OrdinalIgnoreCase));
+        var existing = RecentFiles.FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase));
         if (existing is not null) RecentFiles.Remove(existing);
-        RecentFiles.Insert(0, path);
+        RecentFiles.Insert(0, RecentItem(path));
         while (RecentFiles.Count > 8) RecentFiles.RemoveAt(RecentFiles.Count - 1);
         OnPropertyChanged(nameof(HasRecentFiles));
-        Settings.RecentFiles = RecentFiles.ToList();
+        Settings.RecentFiles = RecentFiles.Select(r => r.Path).ToList();
         try { Settings.Save(); } catch (Exception) { /* قائمة الملفات مش بتوقف الشغل */ }
     }
 
     [RelayCommand]
-    private void OpenRecent(string? path)
+    private void OpenRecent(SeparationRecentItem? item)
     {
-        if (string.IsNullOrWhiteSpace(path)) return;
-        if (!File.Exists(path))
+        if (item is null) return;
+        if (!File.Exists(item.Path))
         {
-            RecentFiles.Remove(path);
+            RecentFiles.Remove(item);
             OnPropertyChanged(nameof(HasRecentFiles));
             ShowToast("الملف ده اتنقل أو اتمسح — اتشال من القائمة");
             return;
         }
 
-        DesignPath = path;
-        ShowToast($"اتفتح: {Path.GetFileName(path)}");
+        DesignPath = item.Path;
+        ShowToast($"اتفتح: {item.Name}");
+    }
+
+    /// <summary>عنصر قائمة بصورته المصغّرة — التوليد بيتخزن في مجلد بيانات القسم.</summary>
+    private static SeparationRecentItem RecentItem(string path)
+    {
+        var cache = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamErp", "sep-thumbs");
+        var thumb = Allam.Separation.Output.DesignThumbnail.GetOrCreate(path, cache);
+        return new SeparationRecentItem(path, thumb);
     }
 
     /// <summary>تقرير جودة الفصل بالأرقام (ألوان/أحبار/ΔE) — بيتكتب تحت الكروت.</summary>

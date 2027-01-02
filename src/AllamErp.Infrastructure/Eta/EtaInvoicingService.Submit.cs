@@ -124,10 +124,9 @@ public sealed partial class EtaInvoicingService
                 $"المستند ده اتوقّع على {EtaEnvironments.Label(record.Environment)} — مش هينفع يترفع على {EtaEnvironments.Label(setup.Environment)}. ولّد المستند تاني.");
 
         var payload = await File.ReadAllTextAsync(record.DocumentPath!, cancellationToken);
-        var envelope = JsonSerializer.Serialize(new EtaSubmissionEnvelope
-        {
-            Documents = new List<EtaInvoiceDocument> { JsonSerializer.Deserialize<EtaInvoiceDocument>(payload, EtaJson.Options)! }
-        }, EtaJson.Options);
+        // الحمولة بتتبني من نفس نص الملف الموقّع حرفيًا: أي إعادة تسلسل للكائن بعد التوقيع ممكن
+        // تغيّر شكل الأرقام (1.10 تبقى 1.1) فيتغيّر الهاش والتوقيع يبقى باطل عند ETA.
+        var envelope = SubmissionEnvelope(payload);
 
         // ٢) توكن (بيتجدد تلقائيًا لو انتهى).
         var token = await _client.GetTokenAsync(setup.Endpoints, setup.ClientId!, setup.ClientSecret!, false, cancellationToken);
@@ -293,7 +292,82 @@ public sealed partial class EtaInvoicingService
             File.Copy(record.DocumentPath!, path, overwrite: true);
         }
 
-        return EtaOperationResult.Success(record.Status, $"المستند الموقّع: {path}");
+        // ملف الرفع اليدوي: نفس شكل الحمولة اللي ETA بتستقبلها ({"documents":[...]})، عشان يقدر
+        // يترفع من بوابة الضريبة لو بيانات الدخول أو الشهادة لسه مش متسجلة في البرنامج.
+        var folder = Path.GetDirectoryName(path);
+        var envelopePath = Path.Combine(string.IsNullOrWhiteSpace(folder) ? "." : folder,
+            Path.GetFileNameWithoutExtension(path) + "-submission.json");
+        var documentJson = await File.ReadAllTextAsync(path, cancellationToken);
+        await File.WriteAllTextAsync(envelopePath, SubmissionEnvelope(documentJson),
+            new System.Text.UTF8Encoding(false), cancellationToken);
+
+        var signed = !string.Equals(record.Status, EtaDocumentStatus.Draft, StringComparison.OrdinalIgnoreCase);
+        return EtaOperationResult.Success(record.Status,
+            signed
+                ? $"المستند الموقّع وملف الرفع اليدوي: {envelopePath}"
+                : $"المستند اتحفظ مسودة من غير توقيع — ينفع للمراجعة ومالوش قيمة عند الضريبة قبل شهادة eSeal. الملف: {envelopePath}");
+    }
+
+    /// <summary>غلاف الإرسال: نفس شكل الحمولة اللي <c>POST /api/v1.0/documentsubmissions/</c> بتستقبله.</summary>
+    internal static string SubmissionEnvelope(string documentJson) =>
+        "{\"documents\":[" + documentJson.Trim() + "]}";
+
+    /// <summary>
+    /// نسخة الضريبة الرسمية (PDF) بالـUUID والـQR: ETA هي اللي بتولّدها بعد قبول المستند، والتوثيق بيقول
+    /// إن الـQR اللي فيها بيوصل لصفحة المستند من غير تسجيل دخول، والـPDF بيتحط عليه علامة مائية حسب الحالة.
+    /// https://sdk.invoicing.eta.gov.eg/einvoicingapi/10-get-document-printout/
+    /// البرنامج ما بيعملش الـQR بنفسه: محتواه هو رابط ETA العام للمستند، ومعرفوش قبل ما ETA تقبل المستند.
+    /// </summary>
+    public async Task<EtaOperationResult> DownloadPrintoutAsync(int invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        var setup = await LoadSetupAsync(cancellationToken);
+        var record = await _db.EtaDocuments
+            .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
+            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+
+        if (record is null)
+            return EtaOperationResult.Fail(EtaDocumentStatus.Prepared,
+                "الفاتورة دي ملهاش مستند عند الضريبة لسه — ولّد المستند وارفعه الأول.");
+
+        if (string.IsNullOrWhiteSpace(record.Uuid))
+            return EtaOperationResult.Fail(record.Status,
+                "مفيش UUID — نسخة الضريبة بتتطلب بعد ما ETA تقبل المستند وترجّع رقمه.");
+
+        if (!setup.HasCredentials)
+            return EtaOperationResult.Fail(record.Status,
+                "بيانات الدخول (Client ID / Client Secret) ناقصة — تحميل نسخة الضريبة محتاج توكن من بوابة ETA.");
+
+        var token = await _client.GetTokenAsync(setup.Endpoints, setup.ClientId ?? string.Empty,
+            setup.ClientSecret ?? string.Empty, false, cancellationToken);
+        if (!token.Ok)
+            return EtaOperationResult.Fail(record.Status, token.Message ?? "فشل تسجيل الدخول عند ETA.");
+
+        var startedAt = _clock.UtcNow;
+        var response = await _client.GetPrintoutAsync(setup.Endpoints, token.AccessToken!, record.Uuid!, cancellationToken);
+        await LogAttemptAsync(record, "printout", response.HttpStatus, response.Ok,
+            response.Ok ? $"PDF {response.Content.Length} بايت" : response.ErrorMessage,
+            (int)(_clock.UtcNow - startedAt).TotalMilliseconds, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (!response.Ok)
+        {
+            // 400 NotReady = المستند لسه بيتفحص؛ 404 = الحالة مش من الحالات اللي ليها نسخة.
+            var reason = response.HttpStatus switch
+            {
+                400 => "ETA لسه بتفحص المستند — استنى وحدّث الحالة وبعدين اطلب النسخة.",
+                404 => "ETA مش بتدي نسخة للمستند في حالته الحالية.",
+                _ => response.ErrorMessage ?? response.ErrorCode ?? $"HTTP {response.HttpStatus}"
+            };
+            return EtaOperationResult.Fail(record.Status, reason);
+        }
+
+        var path = Path.Combine(DocumentFolder(setup.Environment),
+            $"{SafeFileName(record.InternalId)}-{SafeFileName(record.Uuid!)}-eta.pdf");
+        await File.WriteAllBytesAsync(path, response.Content, cancellationToken);
+
+        return EtaOperationResult.Success(record.Status,
+            $"نسخة الضريبة (فيها الـUUID والـQR) اتحفظت: {path}");
     }
 
     // ===== أكواد الأصناف عند ETA =====
