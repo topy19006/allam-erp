@@ -1,4 +1,6 @@
 using System.Globalization;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Infrastructure.Reporting.Paper;
 using QuestPDF.Fluent;
@@ -36,16 +38,34 @@ public static class PaperAudit
     private const string Footer = "علام تكستيل — نظام إدارة مصانع الملابس";
     private static readonly DateOnly Day = new(2027, 1, 1);
 
-    // الأرقام متطابقة عن قصد: ٨٬٧٠٠٬٠٠٠ + ١٥٪ (١٬٣٠٥٬٠٠٠) − خصم ٥٬٠٠٠٫٠١ = ٩٬٩٩٩٬٩٩٩٫٩٩
-    private const decimal Subtotal = 8_700_000.00m;
+    // أرقام العيّنة بتتحسب من محرك الفواتير نفسه (InvoiceCalculator) مش مكتوبة بإيد.
+    // قبل كده كانت ثوابت: صافي ٨٬٧٠٠٬٠٠٠ وضريبة ١٬٣٠٥٬٠٠٠ وإجمالي ٩٬٩٩٩٬٩٩٩٫٩٩ — أرقام
+    // قاعدة البيانات بترفضها (CK_Invoices_Total) لأن الضريبة كانت محسوبة على الصافي
+    // قبل الخصم، والإجمالي بعد الخصم. العيّنة كانت بتحمي عيب بدل ما تكشفه.
+    private const decimal DiscountNet = 5_000.00m;   // خصم فاتورة صافي — شامل الضريبة ٥٬٧٥٠٫٠٠
+    private const decimal Addition = 25_000.00m;     // إضافات بضريبتها
     private const decimal VatRate = 15m;
-    private const decimal Addition = 25_000.00m;          // إضافات بضريبتها
-    private const decimal Vat = 1_308_750.00m;            // ١٥٪ على الصافي + على الإضافة
-    private const decimal Discount = 5_000.01m;
-    // Total = Subtotal + Addition + Vat — نفس قيد CK_Invoices_Total بالحرف.
-    private const decimal Total = 10_033_750.00m;
+
+    private static readonly InvoiceResult Calculated = InvoiceCalculator.Calculate(
+        Inputs(), DiscountKind.Amount, DiscountNet, Addition, VatRate, VatRate);
+
+    private static decimal Subtotal => Calculated.Subtotal;
+    private static decimal Vat => Calculated.VatAmount;
+    private static decimal Total => Calculated.Total;
+    // نفس معادلة PaperDataService: الخصم المخزّن صافي، والورق بيطبع الشامل.
+    private static decimal Discount => RoundingPolicy.Money(DiscountNet * (1m + VatRate / 100m));
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    /// <summary>مدخلات المحرك لنفس الـ١٢ بند — هي اللي بتطلع الأرقام المطبوعة.</summary>
+    private static InvoiceLineInput[] Inputs()
+    {
+        var inputs = new List<InvoiceLineInput>();
+        for (var i = 1; i <= 11; i++)
+            inputs.Add(new InvoiceLineInput(i, 100, 7_000.00m, 0m, VatRate, $"تيشيرت قطن رجالي — TS-{1000 + i}"));
+        inputs.Add(new InvoiceLineInput(12, 100, 10_000.00m, 0m, VatRate, "هودي رجالي مبطن — HD-2001"));
+        return inputs.ToArray();
+    }
 
     /// <summary>١٢ بند: ١١ × (١٠٠ × ٧٬٠٠٠٫٠٠) + ١ × (١٠٠ × ١٠٬٠٠٠٫٠٠) = ٨٬٧٠٠٬٠٠٠٫٠٠</summary>
     private static PaperLine[] Lines()
@@ -118,7 +138,10 @@ public static class PaperAudit
             Total,
             "الباقي بعد ٣٠ يوم",
             VatAmount: Vat,
-            VatRatePct: VatRate)));
+            VatRatePct: VatRate,
+            // الإضافة جزء من الإجمالي، ولازم تتطبع على الحراري زي ما بتتطبع على A4 —
+            // العيّنة كانت بتبعت صفر هنا، فالسلّم كان بيقفز ٣٠٬٧٥٠ من غير سطر يفسّرها.
+            AdditionAmount: Addition)));
 
         // ٣) أمر تشغيل
         Save("03-work-order.pdf", PaperCards.WorkOrder(new WorkOrderPaperModel(
@@ -158,16 +181,18 @@ public static class PaperAudit
                     new[] { "3", "خياطة", "قسم الخياطة", "1180", "1160", "20" },
                     new[] { "4", "تشطيب", "قسم التشطيب", "1160", "1160", "0" }
                 }),
+            // الخامات ٣ أعمدة — التصميم بيحجز ٢٨٠+١٢٠+١٢٠ نقطة لـ٣ أعمدة، والملاحظة مكانها
+            // في نص القيمة. (٤ أعمدة كانت بتضرب حارس الجدول: خانة زيادة = بيانات هتضيع.)
             new PaperTable(
                 new[]
                 {
-                    new PaperColumn("الخامة", 180), new PaperColumn("المطلوب", 80, true),
-                    new PaperColumn("الوحدة", 70), new PaperColumn("ملاحظة", 170)
+                    new PaperColumn("الخامة", 280), new PaperColumn("المطلوب", 120, true),
+                    new PaperColumn("الوحدة", 120)
                 },
                 new[]
                 {
-                    new[] { "قماش قطن 180", "1,260", "متر", "زيادة ٥٪ للهالك" },
-                    new[] { "خيط بوليستر", "12", "بكرة", string.Empty }
+                    new[] { "قماش قطن 180 — زيادة ٥٪ للهالك", "1,260", "متر" },
+                    new[] { "خيط بوليستر", "12", "بكرة" }
                 }),
             "الصرف من مخزن الخامات بإذن صرف مرتبط بالأمر.",
             Signatures,
@@ -184,6 +209,14 @@ public static class PaperAudit
         // وإلا المراجعة البصرية بتقول «تمام» على صفحة مستحيل تتحفظ في الداتابيز.
         Guard(nameof(PaperDocuments.Invoice),
             ("Total", Total, Subtotal + Addition + Vat));
+
+        // السلّم المطبوع لازم يقفل بالقرش: الإجمالي قبل الخصم − الخصم = الإجمالي،
+        // وقبل الخصم = صافي البنود + الإضافات + ضريبتها. الحراري بيقرا من نفس المساعد.
+        var breakdown = PaperMoney.Breakdown(Subtotal, Vat, Addition, Total, Discount, VatRate);
+        Guard(nameof(PaperMoney.Breakdown) + " ladder",
+            ("before discount - discount", breakdown.PreTotal - Discount, Total));
+        Guard(nameof(PaperMoney.Breakdown) + " basis",
+            ("pre-discount net", breakdown.PreNet, Calculated.LineNetTotal));
         Guard(nameof(PaperPurchase.PurchaseOrder),
             ("Total", poTotal, poSubtotal + poVat));
 

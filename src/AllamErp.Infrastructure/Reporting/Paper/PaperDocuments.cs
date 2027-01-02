@@ -21,6 +21,28 @@ public static class PaperDocuments
         {
             AllamPaper.Setup(page);
 
+            // ترويسة الصفحات اللي بعد الأولى: فاتورة ضريبية من صفحتين والتانية من غير رقمها
+            // ولا اسمها مستند مش مقبول. الصفحة الأولى عندها الهوية والعنوان بالكامل.
+            page.Header().SkipOnce().PaddingBottom(3).Row(row =>
+            {
+                row.RelativeItem().Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(7).FontColor(Colors.Black));
+                    text.Span(model.Company.Name + " · ");
+                    text.Span($"{AllamErp.Domain.Entities.InvoiceKinds.TitleAr(model.Kind)} ").Bold();
+                    text.Span(AllamPaper.Ltr(model.Number) + " · ");
+                    text.Span(model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                });
+                row.ConstantItem(60).AlignLeft().Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(7).FontColor(Colors.Black));
+                    text.Span("صفحة ");
+                    text.CurrentPageNumber();
+                    text.Span(" من ");
+                    text.TotalPages();
+                });
+            });
+
             page.Content().Column(column =>
             {
                 column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
@@ -116,9 +138,13 @@ public static class PaperDocuments
                         }
                         // تفصيل ما قبل الخصم: ٧pt مش ٤٫٦ — الحراري بيطبع نفس المعلومة ٩pt،
                         // والورق الأكبر مش المفروض يطبع أصغر.
+                        foreach (var (label, value, bold) in DiscountRows(model))
+                        {
+                            TotalsLine(col, label, value, bold);
+                        }
                         if (DiscountCaption(model) is { } caption)
                         {
-                            col.Item().PaddingTop(2).Element(c => AllamPaperV2.Rtl(c, caption, 7f));
+                            col.Item().PaddingTop(1).Element(c => AllamPaperV2.Rtl(c, caption, 6.6f));
                         }
                     });
                 });
@@ -222,9 +248,13 @@ public static class PaperDocuments
     {
         var rate = model.VatRate.ToString("0.##", CultureInfo.InvariantCulture);
         var discounted = model.DiscountWithVat > 0m;
+        // اللافتة بتتبع أساس البيانات: لو الصافي المخزّن قبل الخصم، «بعد الخصم» بتكذب.
+        var breakdown = PaperMoney.Breakdown(model);
         var rows = new List<(string Label, string Value, bool Bold)>
         {
-            (discounted ? "الصافي بعد الخصم" : "قبل الضريبة", Money(model.Subtotal), false)
+            (discounted
+                ? (breakdown.SubtotalIsPreDiscount ? "الصافي قبل الخصم" : "الصافي بعد الخصم")
+                : "قبل الضريبة", Money(model.Subtotal), false)
         };
         // الإضافات سطر مستقل في السلّم. قاعدة النظام Total = Subtotal + Addition + Vat
         // (قيد CK_Invoices_Total)، فبدون السطر ده أي فاتورة فيها إضافة بتطبع
@@ -248,29 +278,34 @@ public static class PaperDocuments
     }
 
     /// <summary>
-    /// سطر تفصيل الخصم: بيبني «الإجمالي قبل الخصم» من **صافي ما قبل الخصم + ضريبته**،
-    /// مش من الإجمالي بعد الخصم + الخصم. الاتنين بيدّوا نفس الرقم (٧٠٢٢٫٤٠)، لكن التفصيل
-    /// لازم يطبع ٦١٦٠٫٠٠ و٨٦٢٫٤٠ — وإلا العميل بيجمع صافي بعد الخصم على ضريبته ويلاقي فرق.
+    /// صفوف «ما قبل الخصم» على الفاتورة: الخصم شامل الضريبة، ثم الإجمالي قبل الخصم.
+    /// كل تسمية في صفها مع رقمها (تسمية يمين، قيمة شمال) — قبل كده كانت جملة واحدة طويلة
+    /// في سطر واحد، والعربي بيعيد ترتيب الأرقام جواها فتطلع التسمية جنب رقم مش بتاعها،
+    /// وتظهر «الإجمالي بعد الخصم» مرتين بقيمتين.
+    /// </summary>
+    public static IReadOnlyList<(string Label, string Value, bool Bold)> DiscountRows(InvoicePaperModel model)
+    {
+        if (model.DiscountWithVat <= 0m) return Array.Empty<(string, string, bool)>();
+        var breakdown = PaperMoney.Breakdown(model);
+        return new[]
+        {
+            ("الخصم شامل الضريبة", Money(model.DiscountWithVat), false),
+            ("الإجمالي قبل الخصم", Money(breakdown.PreTotal), true)
+        };
+    }
+
+    /// <summary>
+    /// تفصيل الإجمالي قبل الخصم: من إيه اتكوّن. الأرقام نفسها اللي بيطبعها الإيصال الحراري
+    /// لنفس الفاتورة (صافي + إضافات + ضريبة) — الاتنين بيقروا من <see cref="PaperMoney.Breakdown"/>.
     /// </summary>
     public static string? DiscountCaption(InvoicePaperModel model)
     {
         if (model.DiscountWithVat <= 0m) return null;
-
-        var rate = model.VatRate;
-        var vatOnDiscount = decimal.Round(model.DiscountWithVat * rate / (100m + rate), 2, MidpointRounding.AwayFromZero);
-        var netDiscount = model.DiscountWithVat - vatOnDiscount;
-        var preNet = model.Subtotal + netDiscount;
-        var preVat = model.Vat + vatOnDiscount;
-        // الإضافة جزء من الإجمالي قبل الخصم زي ما هي جزء من Total (Total = Subtotal + Addition + Vat).
-        // بدونها بلوك «قبل الخصم» بيرجع مش بيركّب على أي فاتورة فيها إضافة.
-        var preTotal = preNet + preVat + model.AdditionAmount;
-
-        // الإضافة بتتكتب في التفصيل كمان: القارئ بيجمع اللي بين القوسين ويقارن بالإجمالي،
-        // فلو الإضافة مش مذكورة بيرجع فرق تاني.
+        var breakdown = PaperMoney.Breakdown(model);
         var parts = model.AdditionAmount > 0m
-            ? $"(صافي {Money(preNet)} + إضافات {Money(model.AdditionAmount)} + ضريبة {Money(preVat)})"
-            : $"(صافي {Money(preNet)} + ضريبة {Money(preVat)})";
-        return $"الخصم شامل الضريبة {Money(model.DiscountWithVat)} — الإجمالي قبل الخصم {Money(preTotal)} {parts}";
+            ? $"(صافي {Money(breakdown.PreNet)} + إضافات {Money(model.AdditionAmount)} + ضريبة {Money(breakdown.PreVat)})"
+            : $"(صافي {Money(breakdown.PreNet)} + ضريبة {Money(breakdown.PreVat)})";
+        return $"الإجمالي قبل الخصم = {parts}";
     }
 
     private static void TotalsLine(ColumnDescriptor column, string label, string value, bool bold = false)
