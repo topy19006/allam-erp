@@ -246,6 +246,8 @@ public sealed partial class ProductionService
 
         var total = await rowQuery.CountAsync(cancellationToken);
 
+        // sql-product-ok: النسبة مش مبلغ — البسط والمقام الاتنين ×١٠^٤ فالمقياس بيتشيل،
+        // والناتج نسبة مئوية (٪) مش فلوس، فمفيش تحويل مطلوب.
         var header = await rowQuery.GroupBy(x => 1).Select(g => new
         {
             Count = g.Count(),

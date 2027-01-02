@@ -8,6 +8,8 @@ using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Integrations;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
 using AllamErp.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -332,15 +334,87 @@ public sealed class MoneyAxisAuditTests : IDisposable
                 })
                 .ToListAsync()).Sum(x => x.Total);
 
+        // هل القسمة على 1m بتعوّض المقياس؟ (InvoicePaymentLedger:281 بيعمل كده)
+        var sqlMultiplyDivided = (await db.CreditNotes.AsNoTracking()
+                .Join(db.Invoices.AsNoTracking(), n => n.InvoiceId, i => i.Id,
+                    (n, i) => new { n.Total, n.VatAmount, i.FxRate })
+                .GroupBy(x => 1)
+                .Select(g => new
+                {
+                    Total = g.Sum(x => (x.Total - x.VatAmount) * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m)
+                })
+                .ToListAsync()).Sum(x => x.Total);
+
         var report = $"flat={flat} entity={entity} joined1={joined} nested={nested} joined2={j2} " +
                      $"joinedFx={j3} joined5={j4} grouped={grouped} invoiceFlat={invoiceFlat} " +
-                     $"sqlMultiply={sqlMultiply}";
+                     $"sqlMultiply={sqlMultiply} sqlMultiplyDivided={sqlMultiplyDivided}";
         // القراءة ككيان أو projection كلها سليمة (٢٤٠ = ٢٠٠ + ٤٠).
         // sqlMultiply = 240 × ١٠٤ = ٢٬٤٠٠٬٠٠٠ — إثبات إن الضرب جوّه SQL بيرجع بمقياس التخزين.
         report.Should().Be(
             "flat=240 entity=240 joined1=240 nested=240 joined2=240 joinedFx=240 joined5=240 grouped=240 " +
-            "invoiceFlat=1100 sqlMultiply=22000000",
+            "invoiceFlat=1100 sqlMultiply=22000000 sqlMultiplyDivided=2200",
             "القراءة سليمة في كل الأشكال؛ الضرب جوّه SQL هو اللي بيرجع ×١٠٤");
+    }
+
+    /// <summary>
+    /// ملخص شاشة المبيعات لفاتورة دولارية من غير BaseTotal مخزّن (صفوف الاستيراد والصفوف
+    /// اللي بتتحسب في SQL): الصافي والضريبة والمتأخر كانوا بيتضربوا في سعر الصرف جوّه
+    /// استعلام، والقيمة المخزّنة ×١٠^٤ فالناتج كان بيطلع ×١٠٬٠٠٠ (٢٢٨ → ٢٬٢٨٠٬٠٠٠).
+    /// </summary>
+    [Fact]
+    public async Task Sales_summary_converts_a_foreign_invoice_once()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "SUM1");
+
+        // ١٠٠ صافي + ١٤ ضريبة = ١١٤ دولار بسعر ٢، مدفوع ٥٠، ومستحقة قبل ٥ أيام.
+        var invoice = UsdInvoice(customer.Id, "USD-SUM-1", 114m, 2m, Today.AddDays(-5), paidAmount: 50m);
+        invoice.Subtotal = 100m;
+        invoice.VatAmount = 14m;
+        invoice.BaseTotal = 0m;
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var page = await sales.SalesOverviewAsync(Today.AddDays(-60), Today, null, null, 1, 50);
+
+        page.Summary.Total.Should().Be(228m, "١١٤ دولار × ٢ = ٢٢٨ جنيه، مش ٢٬٢٨٠٬٠٠٠");
+        page.Summary.Net.Should().Be(200m);
+        page.Summary.Tax.Should().Be(28m);
+        page.Summary.Overdue.Should().Be(128m, "(١١٤ − ٥٠) × ٢ = ١٢٨ جنيه متأخر");
+    }
+
+    /// <summary>
+    /// تقرير المبيعات (قسم أعمار الديون): نفس الفاتورة الدولارية لازم تظهر في شريحة «جاري»
+    /// بالجنيه. قبل الإصلاح كل خانات الأعمار كانت بتتضرب في سعر الصرف جوّه SQL من غير / 1m،
+    /// فالرقم كان بيطلع ٢٬٢٨٠٬٠٠٠ بدل ٢٢٨.
+    /// </summary>
+    [Fact]
+    public async Task Aging_report_buckets_a_foreign_invoice_in_base_currency()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var customer = await SeedCustomerAsync(db, "AGE1");
+
+        var invoice = UsdInvoice(customer.Id, "USD-AGE-1", 114m, 2m, Today.AddDays(10));
+        invoice.Subtotal = 100m;
+        invoice.VatAmount = 14m;
+        invoice.BaseTotal = 0m;
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var builder = new ReportBuilder(db, scope.ServiceProvider.GetRequiredService<IClock>());
+        var sections = await builder.BuildAsync("sales", Today.AddDays(-60), Today);
+        var aging = sections.First(section => section.Title.Contains("أعمار"));
+
+        aging.Rows.Should().ContainSingle();
+        aging.Rows[0][1].Should().Contain("228.00", "المتبقي ١١٤ دولار × ٢ = ٢٢٨ جنيه في شريحة «جاري»");
+        aging.Summary[0].Should().Contain("228.00");
     }
 
     /// <summary>إجمالي الإشعارات بنفس صيغة الاستعلام القديم (join + تجميع) — مرجع للمقارنة.</summary>

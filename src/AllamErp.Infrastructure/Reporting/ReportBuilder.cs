@@ -259,15 +259,15 @@ public sealed partial class ReportBuilder
                 // التعبير مكتوب بعمليات بسيطة عشان يترجم لـSQL (نداء دالة جوه تجميع مش بيترجم)،
                 // وده نفس النمط المستخدم في SalesService ملخص المبيعات.
                 Current = g.Sum(i => (i.DueDate >= asOf ? i.Total - i.PaidAmount : 0m)
-                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                    * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m),
                 D30 = g.Sum(i => (i.DueDate < asOf && i.DueDate >= d30 ? i.Total - i.PaidAmount : 0m)
-                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                    * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m),
                 D60 = g.Sum(i => (i.DueDate < d30 && i.DueDate >= d60 ? i.Total - i.PaidAmount : 0m)
-                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                    * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m),
                 D90 = g.Sum(i => (i.DueDate < d60 && i.DueDate >= d90 ? i.Total - i.PaidAmount : 0m)
-                    * (i.FxRate <= 0m ? 1m : i.FxRate)),
+                    * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m),
                 Over = g.Sum(i => (i.DueDate < d90 ? i.Total - i.PaidAmount : 0m)
-                    * (i.FxRate <= 0m ? 1m : i.FxRate))
+                    * (i.FxRate <= 0m ? 1m : i.FxRate) / 1m)
             })
             .ToListAsync(ct);
 
@@ -369,7 +369,7 @@ public sealed partial class ReportBuilder
                 CustomerId = g.Key,
                 Total = g.Sum(x => x.BaseTotal > 0m
                     ? x.BaseTotal
-                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate))
+                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m)
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
@@ -381,7 +381,7 @@ public sealed partial class ReportBuilder
                 CustomerId = g.Key,
                 Total = g.Sum(x => x.BaseTotal > 0m
                     ? x.BaseTotal
-                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate))
+                    : x.Total * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m)
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
@@ -389,14 +389,14 @@ public sealed partial class ReportBuilder
             .Where(v => v.PartyType == "customer" && v.VoucherType == "receipt" && v.Status != "cancelled"
                         && v.VoucherDate >= from && v.VoucherDate <= to && v.PartyId != null)
             .GroupBy(v => v.PartyId)
-            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate)) })
+            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m) })
             .ToDictionaryAsync(x => x.PartyId ?? 0, x => x.Amount, ct);
 
         var priorReceipts = await _db.Vouchers.AsNoTracking()
             .Where(v => v.PartyType == "customer" && v.VoucherType == "receipt" && v.Status != "cancelled"
                         && v.VoucherDate < from && v.PartyId != null)
             .GroupBy(v => v.PartyId)
-            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate)) })
+            .Select(g => new { PartyId = g.Key, Amount = g.Sum(x => x.Amount * (x.FxRate <= 0m ? 1m : x.FxRate) / 1m) })
             .ToDictionaryAsync(x => x.PartyId ?? 0, x => x.Amount, ct);
 
         // الإشعار الدائن مالهوش عملة: بياخد سعر صرف فاتورته (join مع الفواتير).
@@ -409,7 +409,7 @@ public sealed partial class ReportBuilder
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
+                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate) / 1m)
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
@@ -420,7 +420,7 @@ public sealed partial class ReportBuilder
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate))
+                Total = g.Sum(x => x.n.Total * (x.i.FxRate <= 0m ? 1m : x.i.FxRate) / 1m)
             })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, ct);
 
