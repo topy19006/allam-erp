@@ -96,6 +96,34 @@ public sealed class SilkStageProgressTests : IDisposable
         Setup: null, MinQtyOverrideReason: null);
 
     [Fact]
+    public async Task Stage_log_beyond_the_remaining_capacity_fails_with_an_actionable_message()
+    {
+        var customer = await CustomerAsync("C-CAP");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 300));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        var first = await silk.LogStageProductionAsync(job.Id, "طباعة", 300, 300, 0, 0m, null, 0);
+        first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
+
+        // دورة زيادة عن سعة المرحلة: لازم تفشل برسالة مفهومة، مش نجاح صامت.
+        var over = await silk.LogStageProductionAsync(job.Id, "طباعة", 10, 10, 0, 0m, null, 0);
+        over.IsFailure.Should().BeTrue("الزيادة عن السعة لازم تفشل مش تعدّي بصمت");
+        over.Error.Code.Should().Be("silk.capacity");
+        over.Error.Message.Should().Contain("قلّل الكمية", "الرسالة لازم تقول للعامل يعمل إيه");
+
+        var orderId = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ProductionOrderId;
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == orderId!.Value).CountAsync();
+        logs.Should().Be(1, "الدورة المرفوضة ما تسجّلش سطر");
+    }
+
+    [Fact]
     public async Task Stage_log_keeps_the_worker_note_on_the_production_log()
     {
         var customer = await CustomerAsync("C-NOTE");

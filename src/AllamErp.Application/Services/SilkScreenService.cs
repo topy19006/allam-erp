@@ -517,6 +517,16 @@ public sealed partial class SilkScreenService
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
 
+        // سطر اترمى في دفعة الإنتاج (زيادة عن سعة المرحلة) مش فشل في النتيجة، فالخدمة كانت
+        // بترجّع نجاح والعامل يشوف «تم» والسطر مش موجود — أجر مش محسوب وتكلفة ناقصة بلا أثر.
+        // بنحوّل السبب لرسالة فشل بتقول للعامل يعمل إيه.
+        if (batch.Value.Skipped.Count > 0)
+        {
+            var reason = string.Join(" · ", batch.Value.Skipped.Select(s => s.Reason));
+            return Result.Failure<PrintingJob>(new Error("silk.capacity",
+                reason + " — قلّل الكمية أو راجع كمية الأمر"));
+        }
+
         // الكمية الكلية = مخرج آخر مرحلة، والهالك مجموع المراحل — من نفس سجلات أمر الإنتاج.
         var logs = await _db.ProductionLogs.Where(l => l.ProductionOrderId == order.Id).ToListAsync(cancellationToken);
         var stageNames = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
