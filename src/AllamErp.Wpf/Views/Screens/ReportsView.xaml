@@ -201,11 +201,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <!-- CacheMode: الكارت بيتصور مرة واحدة (بالظل جوّه الصورة) وبيتعاد
-                                                 رسمه بدل ما الـDropShadow يتحسب كل فريم. الشكل ما بيتغيّرش،
-                                                 والتكلفة ذاكرة — عشان كده على الكارت بس مش على الشاشة. -->
                                             <Border Style="{StaticResource Card}" Width="300" Margin="0,0,10,10" Padding="14"
-                                                    CacheMode="BitmapCache"
                                                     AutomationProperties.Name="{Binding Title}">
                                                 <StackPanel>
                                                     <Grid>
