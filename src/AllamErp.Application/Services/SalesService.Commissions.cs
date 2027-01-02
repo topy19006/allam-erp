@@ -257,9 +257,19 @@ public sealed partial class SalesService
             select new { invoice.CustomerId, line.Qty, AvgCost = item == null ? (decimal?)null : item.AvgCost })
             .ToListAsync(cancellationToken);
 
-        var returns = await _db.CreditNotes.AsNoTracking()
+        // الإشعار الدائن مالهوش عملة: بياخد سعر صرف فاتورته.
+        // بنقرا الإشعارات ككيانات (مش projection) وسعر الصرف من قاموس، والضرب في الذاكرة.
+        var creditNotes = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
-            .Select(c => new { c.CustomerId, c.Total, c.VatAmount }).ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+        var noteInvoiceIds = creditNotes.Select(c => c.InvoiceId).Distinct().ToList();
+        var fxByInvoice = noteInvoiceIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : (await _db.Invoices.AsNoTracking()
+                    .Where(i => noteInvoiceIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.FxRate })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id, i => i.FxRate <= 0m ? 1m : i.FxRate);
 
         var costByCustomer = new Dictionary<int, decimal>();
         // عدد السطور اللي تكلفتها مش مسجّلة وعدد اللي مسجّلة — بيهم بنفرّق بين «مفيش تكلفة خالص»
@@ -286,9 +296,10 @@ public sealed partial class SalesService
         }
 
         var returnsByCustomer = new Dictionary<int, decimal>();
-        foreach (var credit in returns)
+        foreach (var credit in creditNotes)
         {
-            var value = credit.Total - credit.VatAmount;
+            var value = CurrencyService.ToBase(credit.Total - credit.VatAmount,
+                fxByInvoice.TryGetValue(credit.InvoiceId, out var noteFx) ? noteFx : 1m);
             returnsByCustomer[credit.CustomerId] = returnsByCustomer.TryGetValue(credit.CustomerId, out var current)
                 ? current + value
                 : value;
