@@ -243,6 +243,24 @@ public partial class App : System.Windows.Application
                 }
             };
 
+            // بوابة القفل: لو الاشتراك خلص، البرنامج كله بيقف — مفيش شاشة تانية بتفتح.
+            // الشاشة دي مالهاش مخرج غير التفعيل الناجح (Esc و Alt+F4 مبلوعين، والإغلاق ملغي).
+            using (var licenseScope = _host.Services.CreateScope())
+            {
+                var license = licenseScope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.ILicenseService>();
+                if (license.IsReadOnly)
+                {
+                    var lockWindow = new AllamErp.Wpf.Views.LicenseLockWindow(
+                        license, _host.Services.GetRequiredService<IServiceScopeFactory>());
+                    lockWindow.ShowDialog();
+                    if (license.IsReadOnly)
+                    {
+                        Shutdown(0);
+                        return;
+                    }
+                }
+            }
+
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();
