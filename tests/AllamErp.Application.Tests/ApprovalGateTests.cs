@@ -161,6 +161,101 @@ public sealed class ApprovalGateTests : IDisposable
         invoice.Value.DiscountAmount.Should().Be(50m);
     }
 
+    private async Task<int> ItemAsync(decimal salePrice, decimal avgCost)
+    {
+        var item = new Item
+        {
+            Sku = "I-GATE", Name = "قماش بوابة", SalePrice = salePrice, AvgCost = avgCost,
+            CreatedAt = DateTime.UtcNow
+        };
+        Db.Items.Add(item);
+        await Db.SaveChangesAsync();
+        return item.Id;
+    }
+
+    [Fact]
+    public async Task A_credit_approval_for_one_customer_does_not_cover_another_customer()
+    {
+        var customerA = await CustomerAsync();
+        var customerB = new Customer { Code = "C-GATE-B", Name = "عميل تاني", CreatedAt = DateTime.UtcNow };
+        Db.Customers.Add(customerB);
+        await Db.SaveChangesAsync();
+
+        var sales = Service<SalesService>();
+        var requestB = new InvoiceRequest(customerB.Id, Today, null,
+            new[] { new SalesLineRequest(1, null, "توريد", 1m, 20000m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null);
+
+        // العميل ب بحد ائتمان ١٠٠٠: الفاتورة بتترفض.
+        var customer = await Db.Customers.SingleAsync(c => c.Id == customerB.Id);
+        customer.CreditLimit = 1000m;
+        await Db.SaveChangesAsync();
+
+        var refused = await sales.CreateInvoiceAsync(requestB);
+        refused.Error.Code.Should().Be("sales.creditLimit");
+
+        // اعتماد مسجّل على العميل **أ** — مايعدّيش على العميل ب.
+        var approvalForA = await sales.ApproveAsync("sales", "credit_limit", nameof(Customer), customerA,
+            50000m, null, "محمد علام", "اعتماد للعميل أ");
+        approvalForA.IsSuccess.Should().BeTrue(approvalForA.IsFailure ? approvalForA.Error.Message : string.Empty);
+
+        var crossed = await sales.CreateInvoiceAsync(requestB with { CreditLimitApprovalId = approvalForA.Value.Id });
+        crossed.IsFailure.Should().BeTrue("اعتماد عميل مايعدّيش على عميل تاني");
+        crossed.Error.Code.Should().Be("sales.creditApproval");
+    }
+
+    [Fact]
+    public async Task A_credit_limit_approval_of_1000_does_not_cover_a_50000_invoice()
+    {
+        var customerId = await CustomerAsync();
+        var sales = Service<SalesService>();
+
+        var customer = await Db.Customers.SingleAsync(c => c.Id == customerId);
+        customer.CreditLimit = 1000m;
+        await Db.SaveChangesAsync();
+
+        var request = new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, null, "توريد كبير", 1m, 50000m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null);
+
+        var refused = await sales.CreateInvoiceAsync(request);
+        refused.Error.Code.Should().Be("sales.creditLimit");
+
+        var smallApproval = await sales.ApproveAsync("sales", "credit_limit", nameof(Customer), customerId,
+            1000m, null, "محمد علام", "اعتماد ١٠٠٠");
+        smallApproval.IsSuccess.Should().BeTrue(smallApproval.IsFailure ? smallApproval.Error.Message : string.Empty);
+
+        var big = await sales.CreateInvoiceAsync(request with { CreditLimitApprovalId = smallApproval.Value.Id });
+        big.IsFailure.Should().BeTrue("اعتماد ١٠٠٠ مش بيغطي فاتورة ٥٠٠٠٠");
+        big.Error.Code.Should().Be("sales.creditApprovalAmount");
+    }
+
+    [Fact]
+    public async Task Selling_below_cost_is_refused_for_a_user_without_settings_permission_and_allowed_for_a_manager()
+    {
+        var customerId = await CustomerAsync();
+        var itemId = await ItemAsync(salePrice: 500m, avgCost: 500m);
+        var sales = Service<SalesService>();
+
+        var request = new InvoiceRequest(customerId, Today, null,
+            new[] { new SalesLineRequest(1, itemId, "قماش", 1m, 400m, 0m, 0m) },
+            DiscountKind.None, 0m, 0m, null);
+
+        // الكاشير: السعر تحت التكلفة مرفوض — التجاوز صلاحية مدير مش قرار شاشة.
+        SignInAs(settings: false);
+        var refused = await sales.CreateInvoiceAsync(request);
+        refused.IsFailure.Should().BeTrue("السعر تحت التكلفة محتاج صلاحية مدير");
+        refused.Error.Code.Should().Be("sales.belowCost");
+
+        // المدير: بيبيع عادي (ورشة بمستخدم واحد ماتتعطّلش)، والحالة بتتسجل في التدقيق.
+        SignInAs(settings: true);
+        var allowed = await sales.CreateInvoiceAsync(request);
+        allowed.IsSuccess.Should().BeTrue(allowed.IsFailure ? allowed.Error.Message : string.Empty);
+
+        var audited = await Db.AuditLogs.AnyAsync(a => a.Action == "sales.belowCost" && a.EntityId == allowed.Value.Id.ToString());
+        audited.Should().BeTrue("بيع تحت التكلفة لازم يتسجل باسم اللي عمله");
+    }
+
     [Fact]
     public async Task A_credit_approval_for_1000_does_not_cover_a_50000_invoice()
     {
