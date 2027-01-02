@@ -11,4 +11,9 @@ public sealed class DtfOrder : IScreenRegistration
     public string Key => "DtfOrder";
 
     public Type ViewType => typeof(DtfOrderView);
+    /// <summary>
+    /// اسم الشاشة العربي لسجل التدقيق. الشاشة نفسها مش بتستخدمه — عنوانها بيتحسب في الـViewModel،
+    /// وده تحية مش اسم شاشة. المصدر: صياغة مني — محتاجة تأكيد.
+    /// </summary>
+    public const string ScreenTitle = "أوامر DTF";
 }

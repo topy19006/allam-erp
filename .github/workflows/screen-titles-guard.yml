@@ -1,0 +1,32 @@
+name: screen-titles-guard
+
+# القاموس المتولّد (Formatting/ScreenTitles.g.cs) لازم يفضل مطابق لمصدره (PageTitle في XAML
+# و ScreenTitle في تسجيلات الشاشات). ملف متولّد بيبقى قديم في صمت أسوأ من مفيش ملف متولّد:
+# القاموس بيباعد عن الشاشات، وسجل التدقيق يرجع يعرض أسماء إنجليزي من غير ما حد ياخد باله.
+#
+# ⚠️ مش required دلوقتي — بيتشغّل ويبلّغ، ولما يبقى main أخضر يتحدد كـrequired.
+
+on:
+  pull_request:
+    paths:
+      - 'src/AllamErp.Wpf/Views/Screens/**.xaml'
+      - 'src/AllamErp.Wpf/Navigation/Registrations/**.cs'
+      - 'src/AllamErp.Wpf/Formatting/ScreenTitles.g.cs'
+      - 'scripts/gen-screen-titles.py'
+      - '.github/workflows/screen-titles-guard.yml'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: الملف المتولّد مطابق لمصدره
+        run: python3 scripts/gen-screen-titles.py --check
