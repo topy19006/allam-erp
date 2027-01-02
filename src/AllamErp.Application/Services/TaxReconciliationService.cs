@@ -63,18 +63,22 @@ public sealed class TaxReconciliationService
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
                         && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.VatAmount, i.JournalEntryId })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.VatAmount, i.JournalEntryId, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var creditNotes = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
-            .Select(c => new { c.Id, c.NoteNumber, c.IssueDate, c.VatAmount, c.JournalEntryId })
+            .Select(c => new { c.Id, c.NoteNumber, c.IssueDate, c.VatAmount, c.JournalEntryId, c.InvoiceId })
             .ToListAsync(cancellationToken);
 
         var bills = await _db.SupplierBills.AsNoTracking()
             .Where(b => b.BillDate >= fromDate && b.BillDate <= toDate)
-            .Select(b => new { b.Id, b.BillNumber, b.BillDate, b.VatAmount, b.JournalEntryId })
+            .Select(b => new { b.Id, b.BillNumber, b.BillDate, b.VatAmount, b.JournalEntryId, b.FxRate })
             .ToListAsync(cancellationToken);
+
+        // الإشعار الدائن بياخد سعر صرف فاتورته (مالوش عملة)، والمقارنة مع الدفاتر بالجنيه.
+        var fxByInvoice = invoices.ToDictionary(i => i.Id, i => i.FxRate <= 0m ? 1m : i.FxRate);
+        decimal FxOf(int invoiceId) => fxByInvoice.TryGetValue(invoiceId, out var fx) ? fx : 1m;
 
         var entryIds = invoices.Select(i => i.JournalEntryId).Concat(creditNotes.Select(c => c.JournalEntryId))
             .Concat(bills.Select(b => b.JournalEntryId))
@@ -126,8 +130,11 @@ public sealed class TaxReconciliationService
                     bill.VatAmount, ledger));
         }
 
-        var invoiceVat = RoundingPolicy.Money(invoices.Sum(i => i.VatAmount) - creditNotes.Sum(c => c.VatAmount));
-        var billVat = RoundingPolicy.Money(bills.Sum(b => b.VatAmount));
+        var invoiceVat = RoundingPolicy.Money(
+            invoices.Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.VatAmount, i.FxRate))
+            - creditNotes.Sum(c => AllamErp.Domain.Calculators.MoneySums.ToBase(c.VatAmount, FxOf(c.InvoiceId))));
+        var billVat = RoundingPolicy.Money(
+            bills.Sum(b => AllamErp.Domain.Calculators.MoneySums.ToBase(b.VatAmount, b.FxRate)));
 
         var ledgerOutput = outputId is null ? 0m : await NetCreditAsync(outputId.Value, fromDate, toDate, cancellationToken);
         var ledgerInput = inputId is null ? 0m : await NetDebitAsync(inputId.Value, fromDate, toDate, cancellationToken);
@@ -144,18 +151,24 @@ public sealed class TaxReconciliationService
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
                         && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
-            .Select(i => new { i.InvoiceDate, i.Subtotal, i.DiscountAmount, i.AdditionAmount, i.VatAmount })
+            .Select(i => new { i.Id, i.InvoiceDate, i.Subtotal, i.DiscountAmount, i.AdditionAmount, i.VatAmount,
+                i.BaseTotal, i.FxRate })
             .ToListAsync(cancellationToken);
 
+        // الإشعار الدائن مالهوش عملة: بياخد سعر صرف فاتورته.
         var creditNotes = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
-            .Select(c => new { c.IssueDate, c.Subtotal, c.VatAmount })
+            .Select(c => new { c.InvoiceId, c.IssueDate, c.Subtotal, c.VatAmount })
             .ToListAsync(cancellationToken);
 
         var bills = await _db.SupplierBills.AsNoTracking()
             .Where(b => b.BillDate >= fromDate && b.BillDate <= toDate)
-            .Select(b => new { b.BillDate, b.Subtotal, b.VatAmount })
+            .Select(b => new { b.BillDate, b.Subtotal, b.VatAmount, b.BaseTotal, b.FxRate })
             .ToListAsync(cancellationToken);
+
+        // كل الأرقام هنا بالعملة الأساسية: الإقرار والدفاتر بالجنيه، والمستند ممكن يكون بعملة أجنبية.
+        var fxByInvoice = invoices.ToDictionary(i => i.Id, i => i.FxRate <= 0m ? 1m : i.FxRate);
+        decimal FxOf(int invoiceId) => fxByInvoice.TryGetValue(invoiceId, out var fx) ? fx : 1m;
 
         var rows = new List<MonthlyVatRow>(12);
         for (var month = 1; month <= 12; month++)
@@ -167,15 +180,20 @@ public sealed class TaxReconciliationService
                 .Where(i => i.InvoiceDate >= start && i.InvoiceDate <= end)
                 // Subtotal بعد خصم الفاتورة — طرح DiscountAmount تاني كان بيقلّل أساس ضريبة
                 // المخرجات بقيمة الخصم في الإقرار (فاتورة ١٠٬٠٠٠ بخصم ٧٥٠ كانت بتقرّر على ٨٬٥٠٠).
-                .Sum(i => i.Subtotal + i.AdditionAmount)
-                - creditNotes.Where(c => c.IssueDate >= start && c.IssueDate <= end).Sum(c => c.Subtotal));
+                .Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.Subtotal + i.AdditionAmount, i.FxRate))
+                - creditNotes.Where(c => c.IssueDate >= start && c.IssueDate <= end)
+                    .Sum(c => AllamErp.Domain.Calculators.MoneySums.ToBase(c.Subtotal, FxOf(c.InvoiceId))));
             var purchases = RoundingPolicy.Money(bills
-                .Where(b => b.BillDate >= start && b.BillDate <= end).Sum(b => b.Subtotal));
+                .Where(b => b.BillDate >= start && b.BillDate <= end)
+                .Sum(b => AllamErp.Domain.Calculators.MoneySums.BaseOf(b.BaseTotal, b.Subtotal, b.FxRate)));
             var invoiceVat = RoundingPolicy.Money(
-                invoices.Where(i => i.InvoiceDate >= start && i.InvoiceDate <= end).Sum(i => i.VatAmount)
-                - creditNotes.Where(c => c.IssueDate >= start && c.IssueDate <= end).Sum(c => c.VatAmount));
+                invoices.Where(i => i.InvoiceDate >= start && i.InvoiceDate <= end)
+                    .Sum(i => AllamErp.Domain.Calculators.MoneySums.ToBase(i.VatAmount, i.FxRate))
+                - creditNotes.Where(c => c.IssueDate >= start && c.IssueDate <= end)
+                    .Sum(c => AllamErp.Domain.Calculators.MoneySums.ToBase(c.VatAmount, FxOf(c.InvoiceId))));
             var billVat = RoundingPolicy.Money(bills
-                .Where(b => b.BillDate >= start && b.BillDate <= end).Sum(b => b.VatAmount));
+                .Where(b => b.BillDate >= start && b.BillDate <= end)
+                .Sum(b => AllamErp.Domain.Calculators.MoneySums.ToBase(b.VatAmount, b.FxRate)));
 
             var reconciliation = await ReconcileAsync(start, end, cancellationToken);
             rows.Add(new MonthlyVatRow(month, sales, purchases, invoiceVat, billVat,

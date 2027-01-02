@@ -98,14 +98,14 @@ public sealed class PaymentCollectionService
     {
         var payments = await _db.InvoicePayments
             .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
-            .Select(p => new { p.Method, p.Amount }).ToListAsync(cancellationToken);
+            .Select(p => new { p.Method, p.Amount, p.FxRate }).ToListAsync(cancellationToken);
         var channels = await _db.PaymentChannels.Where(c => c.IsActive).ToListAsync(cancellationToken);
 
         var rows = payments.GroupBy(p => p.Method)
             .Select(g =>
             {
                 var channel = channels.FirstOrDefault(c => c.Code == g.Key);
-                var collected = g.Sum(x => x.Amount);
+                var collected = g.Sum(x => AllamErp.Domain.Calculators.MoneySums.ToBase(x.Amount, x.FxRate));
                 var commission = channel is null
                     ? 0m
                     : RoundingPolicy.Money(collected * channel.CommissionPct / 100m + channel.FixedFee * g.Count());

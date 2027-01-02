@@ -177,7 +177,7 @@ public sealed class InvoiceCostingService
             // Subtotal صافي بعد الخصم؛ خصمه تاني كان بيقلّل إيراد الفاتورة في ربحية الفواتير.
             // والإيراد بالعملة الأساسية: تكلفة البضاعة (CogsAmount) جاية من WAC بالجنيه، فمقارنتها
             // بإيراد بعملة الفاتورة كانت بتطلّع ربح/خسارة مختلقة على أي فاتورة بعملة أجنبية.
-            var net = RoundingPolicy.Money(CurrencyService.BaseOf(r.BaseTotal, r.Subtotal + r.AdditionAmount, r.FxRate));
+            var net = RoundingPolicy.Money(CurrencyService.ToBase(r.Subtotal + r.AdditionAmount, r.FxRate));
             var cogs = RoundingPolicy.Money(r.CogsAmount);
             return new InvoiceProfitRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, net, cogs,
                 RoundingPolicy.Money(net - cogs), r.CogsPosted);
