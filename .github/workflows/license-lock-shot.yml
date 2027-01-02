@@ -42,3 +42,5 @@ jobs:
         with:
           name: license-lock-shot
           path: lock-shot
+
+# إعادة تشغيل اللقطة بعد تعديل الشكل (2027-01-02).
