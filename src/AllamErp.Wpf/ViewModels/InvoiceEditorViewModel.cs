@@ -785,8 +785,15 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             (result.Error?.Code == "sales.discountLimit" || result.Error?.Code == "sales.creditLimit"))
         {
             var approvalKind = result.Error.Code == "sales.creditLimit" ? "credit_limit" : "discount";
+            // المبلغ اللي بيتسجل مع الاعتماد هو **مبلغ الخصم** مش رقم الخانة:
+            // «١٠٪» في الخانة معناها مبلغ بالجنيه على الفاتورة، والاعتماد بيتغطي لحد المبلغ ده.
+            var discountValue = ParseDecimal(DiscountValue);
+            var approvalAmount = kind == AllamErp.Domain.Calculators.DiscountKind.Percent
+                ? AllamErp.Domain.Common.RoundingPolicy.Money(_previewLineNetTotal * discountValue / 100m)
+                : AllamErp.Domain.Common.RoundingPolicy.Money(discountValue);
+
             var approval = await _sales.ApproveAsync("sales", approvalKind,
-                nameof(AllamErp.Domain.Entities.Invoice), 0, ParseDecimal(DiscountValue), null, Approver,
+                nameof(AllamErp.Domain.Entities.Invoice), 0, approvalAmount, null, Approver,
                 result.Error.Message);
 
             if (approval.IsSuccess)
