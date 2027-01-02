@@ -269,6 +269,19 @@ public sealed partial class DataIntegrityService
                 $"{entry.EntryDate:dd/MM/yyyy} — مش تابع لسنة مالية مفتوحة", entry.EntryNumber));
         }
 
+        // ١٦) مراجع يتيمة في أعمدة من غير مفتاح خارجي — نفس فحص ٢٠ في الفحص الشامل (مصدر العدّ واحد).
+        // الفحص ده هو اللي بيكشف فقد الربط في الاستيراد: المرجع المفقود بيوصل NULL مش رقم مكسور،
+        // فـforeign_key_check بيطلع نضيف والبيانات ناقصة. سطر لكل عمود فيه يتيم (بعدّده) مش سطر
+        // لكل صف: العدد هو الرقم اللي بيتعمل عليه قرار، وقائمة الصفوف هتغرق الشاشة.
+        foreach (var (column, orphans) in await OrphanCountsAsync(cancellationToken))
+        {
+            if (orphans == 0) continue;
+            issues.Add(new IntegrityIssue("reference.fkOrphans", "danger",
+                "مراجع يتيمة في أعمدة من غير مفتاح خارجي",
+                $"{column}: {orphans} صف بيشاور على سجل مش موجود — الربط ضاع (استيراد قديم أو تعديل من بره البرنامج)",
+                column));
+        }
+
         if (issues.Count == 0)
         {
             issues.Add(new IntegrityIssue("ok", "ok", "مفيش مشاكل",
