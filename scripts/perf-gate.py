@@ -70,6 +70,10 @@ def parse_tsv(text: str):
             samples.setdefault(key, []).append(float(ready))
             if peak.replace(".", "", 1).isdigit():
                 peaks.setdefault(key, []).append(float(peak))
+        elif state.startswith(("PERF-SCREEN|", "PERF-TOTAL|")):
+            # سطور ملخّص الأداة بتتحط في نفس الجدول — دي مش حالة شاشة، ومش دليل إن
+            # الشاشة مش مقيسة. عدّها كـ«مش مقيس» كان بيفشّل البوابة على كود سليم.
+            continue
         elif state and state not in ("ok", "-"):
             states[key] = state
     return samples, states, peaks
@@ -133,8 +137,11 @@ def gate(path: pathlib.Path):
 
         # الذاكرة: نفس قاعدة الـ٢٠٪. الشاشة اللي بترجع لنفس الزمن وبتضاعف الذاكرة هي تراجع.
         got_peak = peak.get(key)
-        if got_peak is None or base_peak is None:
+        if got_peak is None:
             mem_cell, mem_verdict = "—", "الذاكرة مش مقيسة"
+        elif base_peak is None:
+            # الرقم بيتعرض حتى من غير خط أساس — العمود الفاضي بيخلي البوابة تبان شغالة وهي مش شغالة.
+            mem_cell, mem_verdict = f"{got_peak:.0f}", "جديد (مفيش خط أساس للذاكرة)"
         elif got_peak > base_peak * (1 + THRESHOLD):
             mem_cell = f"{got_peak:.0f} (خط الأساس {base_peak:.0f})"
             mem_verdict = f"تراجع ذاكرة +{(got_peak / base_peak - 1) * 100:.0f}%"
@@ -181,6 +188,7 @@ SELFTEST_MEM_TSV = """db\tseed\tscreen\tentry\treadyMs\tbusy\tsawBusy\tstate\tpe
 big\tabc\tReports\t1\t100\tno\tyes\tok\t400
 big\tabc\tReports\t2\t100\tno\tyes\tok\t420
 big\tabc\tStock\t1\t100\tno\tyes\tok\t900
+big\tabc\tReports\t-\t-\t-\t-\tPERF-TOTAL|loads=5|queries=2077\t
 """
 
 
@@ -219,6 +227,11 @@ def selftest():
     ok = same_time and mem_regress
     failures += 0 if ok else 1
     print(f"  [{'ok' if ok else 'FAIL'}] نفس الزمن + ذاكرة أعلى ٢٠٪ ← تفشل: {mem_regress}")
+
+    # سطور ملخّص الأداة (PERF-SCREEN / PERF-TOTAL) مش شاشات مش مقيسة.
+    ok = ("big", "Reports") not in _st
+    failures += 0 if ok else 1
+    print(f"  [{'ok' if ok else 'FAIL'}] سطر PERF-TOTAL مش بيفشّل الشاشة: {ok}")
 
     print(f"selftest: {'passed' if failures == 0 else f'{failures} failed'}")
     return 0 if failures == 0 else 1
