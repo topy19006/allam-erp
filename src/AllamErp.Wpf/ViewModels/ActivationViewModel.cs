@@ -38,6 +38,22 @@ public partial class ActivationViewModel : ObservableObject
     /// من ١ لـ٢٠)، مش من الخطة ومش رقم مكتوب هنا. لو السيرفر مارجّعش (نسخة قديمة أو أوفلاين)
     /// بنقولها صريح بدل ما نخترع رقم — قبل كده كان مكتوب «٥ أجهزة» ثابت لكل العملاء.
     /// </summary>
+    /// <summary>
+    /// السطر الكبير في كارت «خطة الترخيص»: اسم الخطة **من السيرفر** (نفس اللي المالك أصدره).
+    /// قبل كده كان «4,800 ج.م سنوي» مكتوب بالإيد، فعميل على ٣٠ يوم أو ربع سنوي كان بيشوف
+    /// سعر ومدة مش بتاعته. مفيش سعر هنا خالص: السعر مش في رد السيرفر، واختراعه أسوأ من سكوته.
+    /// </summary>
+    public string PlanTitleText
+        => _license.CloudSummary?.Plan switch
+        {
+            "daily" => "يومي",
+            "monthly" => "٣٠ يوم",
+            "quarterly" => "ربع سنوي",
+            "annual" => "سنوي",
+            "perpetual" => "دائم — من غير تجديد",
+            _ => "خطة الترخيص"
+        };
+
     public string PlanDevicesText
         => _license.CloudSummary?.MaxDevices is int devices && devices > 0
             ? $"اشتراك سنوي — {devices} أجهزة"
@@ -104,6 +120,7 @@ public partial class ActivationViewModel : ObservableObject
     private void LoadSerialState()
     {
         OnPropertyChanged(nameof(PlanDevicesText));
+        OnPropertyChanged(nameof(PlanTitleText));
         var summary = _license.CloudSummary;
         if (summary is null)
         {
