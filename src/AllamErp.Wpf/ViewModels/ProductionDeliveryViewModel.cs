@@ -239,7 +239,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject, Alla
 
     partial void OnSelectedOrderChanged(DeliveryOrderOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(ProductionDeliveryViewModel));
     }
 
     [RelayCommand]

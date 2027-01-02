@@ -204,10 +204,10 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
 
     partial void OnSelectedEmployeeChanged(DuesEmployeeOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(WorkerDuesViewModel));
     }
 
-    partial void OnSelectedStatusChanged(string value) => _ = RefreshAsync();
+    partial void OnSelectedStatusChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(WorkerDuesViewModel));
 
     [RelayCommand]
     private Task ChangePeriodAsync() => RefreshAsync();

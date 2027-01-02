@@ -472,17 +472,17 @@ public sealed partial class SalesViewModel : ObservableObject
         });
     }
 
-    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnStatusFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "SalesView");
     partial void OnFromDateChanged(string value)
     {
         OnPropertyChanged(nameof(PeriodLabel));
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "SalesView");
     }
 
     partial void OnToDateChanged(string value)
     {
         OnPropertyChanged(nameof(PeriodLabel));
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "SalesView");
     }
 
     private async Task ReloadAsync()

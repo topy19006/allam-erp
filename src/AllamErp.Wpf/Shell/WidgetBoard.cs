@@ -174,7 +174,7 @@ public static class WidgetBoard
 
         if (state.Loading) return;
         state.Loading = true;
-        _ = LoadLayoutAsync(state);
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadLayoutAsync(state), nameof(WidgetBoard));
     }
 
     private static void OnHostUnloaded(object sender, RoutedEventArgs e)

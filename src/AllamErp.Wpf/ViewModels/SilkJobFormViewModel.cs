@@ -168,7 +168,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wp
         _parties = parties;
         _designs = designs;
         Recalculate();
-        _ = LoadLibraryAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadLibraryAsync(), "SilkJobFormView");
     }
 
     private readonly AllamErp.Infrastructure.Services.DesignLibraryService _designs;

@@ -364,7 +364,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         await LoadAsync();
     }
 
-    partial void OnWarehouseFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnWarehouseFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "ItemsView");
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -411,10 +411,10 @@ public sealed partial class InventoryViewModel : ObservableObject
     {
         UiState.Set(SearchKey, value);
         OnPropertyChanged(nameof(HasSearch));
-        _ = ReloadAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "ItemsView");
     }
 
-    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnStatusFilterChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => ReloadAsync(), "ItemsView");
 
     private async Task ReloadAsync()
     {

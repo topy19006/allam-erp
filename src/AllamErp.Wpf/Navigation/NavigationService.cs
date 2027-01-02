@@ -472,9 +472,14 @@ public sealed class NavigationService
                 }
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // الشاشة بتفضل بالبيانات القديمة، والخطأ بيتسجل في الشل
+            // الشاشة بتفضل بالبيانات القديمة بالقصد (إعادة تحميل في الخلفية مش عملية المستخدم)،
+            // لكن الخطأ لازم يتسجل: قبل كده كان التعليق بيقول «بيتسجل في الشل» ومفيش أي تسجيل،
+            // فإعادة تحميل فاشلة كانت بتختفي من غير أثر — لا بانر ولا سطر في السجل.
+            Serilog.Log.Warning(ex,
+                "Navigation.reload_cache_failed: إعادة تحميل الشاشة {Key} في الخلفية فشلت — الشاشة فضلت بالبيانات القديمة",
+                key);
         }
         finally
         {
@@ -718,13 +723,22 @@ public sealed class NavigationService
             _ = audit.LogScreenAsync(key, title + (module is null ? string.Empty : $" ({module})"))
                 .ContinueWith(task =>
                 {
-                    _ = task.Exception;
+                    // _ = task.Exception كان بيمرّر الاستثناء ويرميه: الكتابة تفشل والشاشة تفتح
+                    // ومحدش يعرف إن سطر المراجعة مش موجود.
+                    if (task.Exception is { } failure)
+                    {
+                        Serilog.Log.Warning(failure,
+                            "Navigation.screen_open_audit_failed: تسجيل فتح الشاشة {Key} فشل", key);
+                    }
+
                     scope.Dispose();
                 }, TaskScheduler.Default);
         }
-        catch
+        catch (Exception ex)
         {
-            // السجل مش حرج: فشل التسجيل مايمنعش فتح الشاشة
+            // السجل مش حرج: فشل التسجيل مايمنعش فتح الشاشة — بس لازم يبان في السجل العام.
+            Serilog.Log.Warning(ex,
+                "Navigation.screen_open_audit_failed: تسجيل فتح الشاشة {Key} فشل قبل ما يبدأ", key);
         }
     }
 

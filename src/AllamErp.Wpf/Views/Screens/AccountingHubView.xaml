@@ -165,6 +165,9 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <TextBlock Text="مفيش حاجة محتاجة تصرف النهارده." Style="{StaticResource Caption}"
+                                       Margin="2,0,0,8"
+                                       Visibility="{Binding Alerts.Count, Converter={StaticResource EmptyCollection}}" />
                         </StackPanel>
                     </Border>
 
@@ -228,6 +231,10 @@
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="100" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <controls:EmptyState Title="مفيش قيود على الدفاتر لسه"
+                                             Hint="أول قيد هيتسجل هيبان هنا — من شاشة القيود أو من أي عملية بترحّل تلقائي."
+                                             Visibility="{Binding RecentEntries.Count, Converter={StaticResource EmptyCollection}}"
+                                             Margin="14,6,14,14" />
                     </StackPanel>
                 </Border>
             </StackPanel>

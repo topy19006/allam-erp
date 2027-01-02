@@ -345,7 +345,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogNotes = string.Empty;
         DialogStage = "طباعة";
         DialogWorker = null;
-        _ = LoadDialogWorkersAsync();
+        AllamErp.Wpf.Services.UiTask.Fire(() => LoadDialogWorkersAsync(), "SilkScreenView");
         ProductionLaborHint = string.Empty;
         HasDialogError = false;
         IsDialogOpen = true;
@@ -438,7 +438,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     }
 
     // تغيير المرحلة بيغيّر العمال المؤهلين وأسعارهم — القايمة تتحدث والاختيار يتصفّر.
-    partial void OnDialogStageChanged(string value) => _ = LoadDialogWorkersAsync();
+    partial void OnDialogStageChanged(string value) => AllamErp.Wpf.Services.UiTask.Fire(() => LoadDialogWorkersAsync(), "SilkScreenView");
 
     // اختيار العامل بيملا خانة الأجر بسعره في المرحلة دي — الرقم بيبان قبل الحفظ مش بعده.
     partial void OnDialogWorkerChanged(SilkStageWorker? value) =>

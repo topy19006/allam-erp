@@ -192,7 +192,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
 
     partial void OnSelectedItemChanged(CardItemOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(ItemCardViewModel));
     }
 
     [RelayCommand]

@@ -192,12 +192,12 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject, Allam
 
     partial void OnSelectedFilterChanged(MaterialKindOption? value)
     {
-        if (!_loading && value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(PrintingMaterialsViewModel));
     }
 
     partial void OnSearchChanged(string value)
     {
-        if (!_loading) _ = RefreshAsync();
+        if (!_loading) AllamErp.Wpf.Services.UiTask.Fire(() => RefreshAsync(), nameof(PrintingMaterialsViewModel));
     }
 
     [RelayCommand]

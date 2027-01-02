@@ -297,6 +297,23 @@ jobs:
           path: "**/test-results.trx"
           if-no-files-found: ignore
 
+      # الحالة الفاضية: قايمة فاضية من غير كلمة بتقرأ كإن الشاشة عطلانة مش فاضية. البوابة بتفشل
+      # على **الجديد بس**: أي شاشة فيها ItemsSource ومفيش EmptyState/سطر «مفيش» — والـbaseline
+      # كل سطر فيه سبب مكتوب (اختبار EmptyStateGateTests بيتأكد من ده).
+      - name: Empty state gate (every data list says when it is empty)
+        shell: pwsh
+        run: |
+          python scripts/empty-state-gate.py --gate
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # تحميل بيتشغّل ومحدش بيستنى نتيجته: `_ = LoadAsync()` بيسيب الاستثناء في Task محدش
+      # بيقراه، فالشاشة تفضل فاضية والمستخدم مش عارف ليه. البوابة بتفشل على الجديد بس.
+      - name: Fire-and-forget load gate (no unobserved load task)
+        shell: pwsh
+        run: |
+          python scripts/fire-and-forget-load-audit.py --gate
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Record CI status (success)
         if: success()
         shell: pwsh
