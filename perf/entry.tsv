@@ -1,0 +1,53 @@
+db	seed_hash	screen	entry	readyMs	busy	sawBusy	state	peakMb	attachMs	showMs	frameMs	visuals	waitMs
+big	8CF3949FA95F	Reports	1	3061	no	no	attach=3061ms|show=81ms|frame=2980ms|visuals=1577|wait=7ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	335	3061	81	2980	1577	7
+big	8CF3949FA95F	Reports	2	536	no	no	attach=536ms|show=101ms|frame=435ms|visuals=1577|wait=2490ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	349	536	101	435	1577	2490
+big	8CF3949FA95F	Reports	3	391	no	no	attach=391ms|show=78ms|frame=313ms|visuals=1577|wait=2665ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	356	391	78	313	1577	2665
+big	8CF3949FA95F	Reports	4	357	no	no	attach=357ms|show=70ms|frame=287ms|visuals=1577|wait=2668ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	407	357	70	287	1577	2668
+big	8CF3949FA95F	Reports	5	359	no	no	attach=359ms|show=34ms|frame=325ms|visuals=1577|wait=2686ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	382	359	34	325	1577	2686
+big	8CF3949FA95F	Reports	6	373	no	no	attach=373ms|show=79ms|frame=294ms|visuals=1577|wait=2681ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	386	373	79	294	1577	2681
+big	8CF3949FA95F	Reports	7	375	no	no	attach=375ms|show=60ms|frame=315ms|visuals=1577|wait=2684ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	392	375	60	315	1577	2684
+big	8CF3949FA95F	Reports	8	362	no	no	attach=362ms|show=40ms|frame=322ms|visuals=1577|wait=2654ms|gate=none|dc=ReportsViewModel view=ReportsView ShowSkeleton=False ShowRefreshing=False IsLoading=False	383	362	40	322	1577	2654
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|3078.5ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2452.5ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2335.3ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2292.7ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2261ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2224.1ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2215.4ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2146.3ms|queries=59						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|270.6ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|217.7ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|197.4ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|195ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|192.3ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|188.8ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports (إعادة تحميل)|170.8ms|queries=26						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Dashboard|170ms|queries=0						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-SCREEN|Reports|41.4ms|queries=0						
+big	8CF3949FA95F	Reports	-	-	-	-	PERF-TOTAL|loads=17|queries=942						
+big	8CF3949FA95F	ProductionStages	1	802	no	no	attach=802ms|show=54ms|frame=748ms|visuals=1348|wait=2198ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	323	802	54	748	1348	2198
+big	8CF3949FA95F	ProductionStages	2	448	no	no	attach=448ms|show=100ms|frame=348ms|visuals=1348|wait=2574ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	356	448	100	348	1348	2574
+big	8CF3949FA95F	ProductionStages	3	255	no	no	attach=255ms|show=35ms|frame=220ms|visuals=1348|wait=2767ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	361	255	35	220	1348	2767
+big	8CF3949FA95F	ProductionStages	4	510	no	no	attach=510ms|show=35ms|frame=475ms|visuals=1348|wait=2541ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	388	510	35	475	1348	2541
+big	8CF3949FA95F	ProductionStages	5	482	no	no	attach=482ms|show=35ms|frame=447ms|visuals=1348|wait=2520ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	378	482	35	447	1348	2520
+big	8CF3949FA95F	ProductionStages	6	236	no	no	attach=236ms|show=32ms|frame=204ms|visuals=1348|wait=2767ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	383	236	32	204	1348	2767
+big	8CF3949FA95F	ProductionStages	7	486	no	no	attach=486ms|show=39ms|frame=447ms|visuals=1348|wait=2574ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	413	486	39	447	1348	2574
+big	8CF3949FA95F	ProductionStages	8	223	no	no	attach=223ms|show=33ms|frame=190ms|visuals=1348|wait=2810ms|gate=none|dc=ProductionStagesViewModel view=ProductionStagesView ShowSkeleton=False ShowRefreshing=False	421	223	33	190	1348	2810
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2395.7ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2280.7ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2276.4ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2254.8ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2253.6ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2206.6ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2205.5ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard (إعادة تحميل)|2194.6ms|queries=59						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|142.1ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|Dashboard|124ms|queries=0						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|98.8ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|57ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|55.2ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|50.9ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|50.7ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages (إعادة تحميل)|46.5ms|queries=11						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-SCREEN|ProductionStages|22.1ms|queries=0						
+big	8CF3949FA95F	ProductionStages	-	-	-	-	PERF-TOTAL|loads=17|queries=793						
