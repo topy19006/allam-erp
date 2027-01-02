@@ -168,7 +168,7 @@ var job2 = await silk.CreateAsync(new SilkJobRequest(null, customerId, "أمر �
 if (job2.IsSuccess) await silk.LogProductionAsync(job2.Value.Id, 500, 0);
 
 var report = await silk.ProfitabilityReportAsync(from, today);
-foreach (var r in report) Console.WriteLine($"تقرير ربحية السلك: {r.JobNumber} · إيراد={r.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · خامات={r.Materials.ToString("N2", CultureInfo.InvariantCulture)} · عمالة={r.Labor.ToString("N2", CultureInfo.InvariantCulture)} · هالك={r.Waste.ToString("N2", CultureInfo.InvariantCulture)} · ربح={r.Profit.ToString("N2", CultureInfo.InvariantCulture)} · هامش={r.ProfitPct.ToString("N1", CultureInfo.InvariantCulture)}% · عمالة مسجّلة={(r.LaborRecorded ? "آه" : "لأ")}");
+foreach (var r in report) Console.WriteLine($"تقرير ربحية السلك: {r.JobNumber} · إيراد={r.Revenue.ToString("N2", CultureInfo.InvariantCulture)} · خامات={r.Materials.ToString("N2", CultureInfo.InvariantCulture)} · عمالة={r.Labor.ToString("N2", CultureInfo.InvariantCulture)} · هالك={r.Waste.ToString("N2", CultureInfo.InvariantCulture)} · ربح={r.Profit.ToString("N2", CultureInfo.InvariantCulture)} · هامش={r.ProfitPct?.ToString("N1", CultureInfo.InvariantCulture) ?? "—"}% · عمالة مسجّلة={(r.LaborRecorded ? "آه" : "لأ")}");
 // تقرير الإغلاق: لازم يقول إن التكلفة فيها تقديري ولا كله فعلي.
 var closeCost = await silk.JobCostAsync(jobId);
 Check("١٢) إغلاق الأمر: خامات فعلية", "آه", closeCost!.MaterialsActual ? "آه" : "لأ");
@@ -201,7 +201,9 @@ Check("١١) إيراد الأمر: الشاشتين", row1.Revenue, jobProfit?.
 Check("١١) ربح الأمر: الشاشتين", row1.Profit, jobProfit?.Profit ?? -1m);
 Check("١٠) أجر المرحلة المسجّل = ١٢٠٠ × ١٫٥", 1800m, row1.Labor);
 Check("١٠) العمالة معلّمة إنها مسجّلة على الأمر الأول", "آه", row1.LaborRecorded ? "آه" : "لأ");
-Check("١٠) الهامش بعد ما العمالة دخلت (٧٦٢٠ ÷ ١٥٠٠٠)", 50.80m, Math.Round(row1.ProfitPct, 2));
+// الأمر ده تكلفته مسجّلة، فلو الهامش رجع null الاختبار لازم يفشل — مش يتحسب صفر.
+Check("١٠) الهامش بعد ما العمالة دخلت (٧٦٢٠ ÷ ١٥٠٠٠)", 50.80m,
+    row1.ProfitPct is { } margin ? Math.Round(margin, 2) : (object)"—");
 if (job2.IsSuccess)
 {
     var row2 = report.First(r => r.JobId == job2.Value.Id);
