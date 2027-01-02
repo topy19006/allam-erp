@@ -24,7 +24,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32" Margin="0,0,8,0"
                           ItemsSource="{Binding Employees}" DisplayMemberPath="Value"
-                          SelectedItem="{Binding SelectedEmployee}" />
+                          SelectedItem="{Binding SelectedEmployee}" AutomationProperties.Name="الموظف" />
                 <Button Content="حساب المخالصة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding CalculateCommand}" />
                 <Button Content="تنفيذ التصفية" Style="{StaticResource PrimaryButton}"
@@ -98,7 +98,7 @@
                     <StackPanel>
                         <TextBlock Text="سبب الخروج" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,8"
-                                  SelectedValue="{Binding ExitReason}" SelectedValuePath="Tag">
+                                  SelectedValue="{Binding ExitReason}" SelectedValuePath="Tag" AutomationProperties.Name="سبب الخروج">
                             <ComboBoxItem Content="استقالة" Tag="استقالة" />
                             <ComboBoxItem Content="إنهاء من الشركة" Tag="إنهاء من الشركة" />
                             <ComboBoxItem Content="انتهاء العقد" Tag="انتهاء العقد" />
