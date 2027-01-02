@@ -419,8 +419,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         if (card is null) return;
 
         var labels = Enumerable.Range(0, count)
-            .Select(_ => new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty,
-                card.LastPurchasePrice))
+            .Select(_ => new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty))
             .ToList();
 
         Message = SaveLabels(labels, card.Header.Sku, count);
@@ -442,8 +441,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         var card = await _inventory.ItemCardAsync(SelectedItem.Id);
         if (card is null) return;
 
-        var label = new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty,
-            card.LastPurchasePrice);
+        var label = new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty);
         Message = SaveLabels(new[] { label }, card.Header.Sku, 1);
         HasMessage = true;
     }
@@ -468,7 +466,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
             return;
         }
 
-        var labels = batches.Select(batch => new ItemLabelModel(batch.Sku, batch.Name, batch.Unit, batch.Qty, null,
+        var labels = batches.Select(batch => new ItemLabelModel(batch.Sku, batch.Name, batch.Unit, batch.Qty,
             batch.LotNo, batch.ExpiryDate, batch.Code)).ToList();
         Message = SaveLabels(labels, "batches-" + SelectedItem.Id, labels.Count);
         HasMessage = true;

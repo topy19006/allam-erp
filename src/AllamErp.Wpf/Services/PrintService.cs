@@ -19,12 +19,15 @@ public sealed class PrintService
     private readonly SettingsService _settings;
     private readonly AdminSettingsService _admin;
     private readonly IAppDbContext _db;
+    private readonly AllamErp.Infrastructure.Reporting.Paper.PaperDataService _paper;
 
-    public PrintService(SettingsService settings, AdminSettingsService admin, IAppDbContext db)
+    public PrintService(SettingsService settings, AdminSettingsService admin, IAppDbContext db,
+        AllamErp.Infrastructure.Reporting.Paper.PaperDataService paper)
     {
         _settings = settings;
         _admin = admin;
         _db = db;
+        _paper = paper;
     }
 
     public static string PrintFolder
@@ -38,34 +41,31 @@ public sealed class PrintService
         }
     }
 
-    private async Task<CompanyHeader> HeaderAsync(CancellationToken cancellationToken)
-    {
-        return new CompanyHeader(
-            await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "علام تكستايل",
-            await _settings.GetAsync(SettingKeys.CompanyAddress, cancellationToken) ?? string.Empty,
-            await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken),
-            await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken));
-    }
-
     /// <summary>سند قبض أو صرف بطباعة وتوقيعات من قالب المستند.</summary>
     public async Task<Result<string>> PrintVoucherAsync(Voucher voucher, string cashBoxName, string partyName,
         CancellationToken cancellationToken = default)
     {
-        var header = await HeaderAsync(cancellationToken);
         var template = (await _admin.TemplatesAsync(cancellationToken))
             .FirstOrDefault(t => t.DocType == "voucher");
 
         var title = CashBoxService.VoucherTitle(voucher.VoucherType);
-        var model = new VoucherPrintModel(header, title, voucher.VoucherNumber, voucher.VoucherDate, partyName,
-            voucher.Amount, voucher.PaymentMethod, cashBoxName, voucher.Notes,
-            template?.ShowSignatures == false ? null : template?.Signature1,
-            template?.ShowSignatures == false ? null : template?.Signature2,
-            template?.ShowSignatures == false ? null : template?.Signature3);
+
+        // سند واحد للورقة الواحدة: نفس المستند اللي بيطلع من مركز الطباعة (PaperCards.Voucher)،
+        // مش مستند تاني بشكل تاني لنفس السند. قبل كده السند اللي بيتطبع بعد الحفظ كان
+        // ورق مختلف عن اللي بيتطبع من المركز — نفس السند، ورقتين، ومحمد مش هيعرف ليه.
+        var paperModel = await _paper.VoucherAsync(voucher.Id, cancellationToken);
+        if (paperModel is null)
+            return Result.Failure<string>(new Error("print.missing",
+                "مفيش سند بالرقم ده — اعمل تحديث واختار تاني"));
+
+        // مفتاح التوقيعات في قالب المستند لسه بيمشي: لو مقفول، الورقة بتطلع من غير توقيعات.
+        if (template?.ShowSignatures == false)
+            paperModel = paperModel with { Signatures = Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperSignature>() };
 
         var path = Path.Combine(PrintFolder, $"{title}-{voucher.VoucherNumber}.pdf");
         try
         {
-            AdminPdfDocuments.Voucher(model).GeneratePdf(path);
+            AllamErp.Infrastructure.Reporting.Paper.PaperCards.Voucher(paperModel).GeneratePdf(path);
             return Result.Success(path);
         }
         catch (Exception ex)

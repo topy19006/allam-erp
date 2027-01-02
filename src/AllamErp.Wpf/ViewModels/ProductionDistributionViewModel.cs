@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record DistributionOrderOption(int Id, string Label) { public override string ToString() => Label; }
+public sealed record DistributionOrderOption(int Id, string Label, DateOnly? DueDate = null) { public override string ToString() => Label; }
 
 public sealed class DistributionRow
 {
@@ -145,7 +145,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
                          .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && !AllamErp.Domain.Calculators.ProductionLate.ClosedStatuses.Contains(o.Status))
                          .OrderBy(o => o.DueDate).Take(60).ToListAsync())
             {
-                Orders.Add(new DistributionOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
+                Orders.Add(new DistributionOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}", order.DueDate));
             }
 
             DateLabel = _clock.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -298,7 +298,8 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         if (path is null) return;
 
         var model = new DistributionPrintModel(CompanyHeader.Default, _clock.Today, SelectedOrder.Label,
-            Rows.Select(r => new DistributionPrintRow(r.Stage, r.Worker, r.Qty, r.Remaining)).ToList());
+            Rows.Select(r => new DistributionPrintRow(r.Stage, r.Worker, r.Qty, r.Remaining)).ToList(),
+            SelectedOrder.DueDate);
         ProductionPrints.WorkDistribution(model).GeneratePdf(path);
         Message = $"اتطبع التوزيع: {path}";
         HasMessage = true;

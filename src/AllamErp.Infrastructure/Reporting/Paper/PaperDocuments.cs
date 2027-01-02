@@ -21,6 +21,28 @@ public static class PaperDocuments
         {
             AllamPaper.Setup(page);
 
+            // ترويسة الصفحات اللي بعد الأولى: فاتورة ضريبية من صفحتين والتانية من غير رقمها
+            // ولا اسمها مستند مش مقبول. الصفحة الأولى عندها الهوية والعنوان بالكامل.
+            page.Header().SkipOnce().PaddingBottom(3).Row(row =>
+            {
+                row.RelativeItem().Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(7).FontColor(Colors.Black));
+                    text.Span(model.Company.Name + " · ");
+                    text.Span($"{AllamErp.Domain.Entities.InvoiceKinds.TitleAr(model.Kind)} ").Bold();
+                    text.Span(AllamPaper.Ltr(model.Number) + " · ");
+                    text.Span(model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                });
+                row.ConstantItem(60).AlignLeft().Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(7).FontColor(Colors.Black));
+                    text.Span("صفحة ");
+                    text.CurrentPageNumber();
+                    text.Span(" من ");
+                    text.TotalPages();
+                });
+            });
+
             page.Content().Column(column =>
             {
                 column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
@@ -46,27 +68,39 @@ public static class PaperDocuments
 
                 column.Item().PaddingTop(2).Table(table =>
                 {
+                    // عمود «خصم» بيظهر بس لما يكون فيه خصم سطر فعلي — عمود فاضي على كل
+                    // فاتورة بياخد عرض من الوصف من غير فايدة.
+                    // خصم السطر المطبوع = الكمية × السعر − صافي السطر: بيشمل خصم الصنف
+                    // ونصيب السطر من خصم الفاتورة. كده كل سطر بيفسّر نفسه لوحده، ومجموع
+                    // العمود = مجموع سطور الخصم في السلّم.
+                    var hasLineDiscount = model.Lines.Any(l => LineDiscount(l) > 0m);
+
                     table.ColumnsDefinition(columns =>
                     {
                         columns.ConstantColumn(20);
                         columns.RelativeColumn(3);
-                        columns.ConstantColumn(58);
-                        columns.ConstantColumn(74);
+                        columns.ConstantColumn(52);
+                        columns.ConstantColumn(hasLineDiscount ? 62 : 72);
                         columns.ConstantColumn(42);
                         // 60 مش 52: «9,999,999.99» بعرض 48.8pt بخط Noto Naskh 8.5pt — الهامش
                         // كان 3.2pt بس، وأي خط أعرض أو حجم أكبر كان هيقص الرقم من أوله
                         // (والقص في الورق بيبان كرقم تاني، مش كخطأ). الـ8pt من عمود الوصف النسبي.
                         columns.ConstantColumn(60);
+                        // عمود الخصم لازم يكون في تعريف الأعمدة كمان، مش في العناوين بس —
+                        // عناوين أكتر من أعمدة بتكسر الجدول كله (الوصف بيتقص والأرقام تتلخبط).
+                        if (hasLineDiscount) columns.ConstantColumn(52);
                         columns.ConstantColumn(64);
                     });
 
                     table.Header(header =>
                     {
-                        foreach (var (title, numeric) in new[]
-                                 {
-                                     ("#", true), ("الوصف", false), ("اللون", false), ("المقاسات", false),
-                                     ("الكمية", true), ("السعر", true), ("الإجمالي", true)
-                                 })
+                        var titles = new List<string> { "#", "الوصف", "اللون", "المقاسات", "الكمية", "السعر" };
+                        if (hasLineDiscount) titles.Add("خصم");
+                        // «الصافي قبل الضريبة» مش «الإجمالي»: العمود ده مش شامل الضريبة،
+                        // و«إجمالي» جنبه ضريبة تحته بتتقري شامل وبتخلي العميل يجمع رقم أكبر من الصافي.
+                        titles.Add("الصافي قبل الضريبة");
+
+                        foreach (var title in titles)
                         {
                             header.Cell().BorderBottom(0.8f).BorderColor(Colors.Black)
                                 .PaddingBottom(3).PaddingTop(2)
@@ -89,8 +123,14 @@ public static class PaperDocuments
                             .Element(c => AllamPaperV2.LtrText(c, line.Qty.ToString("0.###", CultureInfo.InvariantCulture), 8.5f));
                         table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, Money(line.UnitPrice), 8.5f));
+                        if (hasLineDiscount)
+                        {
+                            table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
+                                .Element(c => AllamPaperV2.LtrText(c, LineDiscount(line) > 0m ? Money(LineDiscount(line)) : "—", 8.5f));
+                        }
+                        // الصافي قبل الضريبة: مجموع العمود ده = الصافي المطبوع في السلّم بالقرش.
                         table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
-                            .Element(c => AllamPaperV2.Strong(c, Money(line.Total), 8.5f, rightAligned: false));
+                            .Element(c => AllamPaperV2.Strong(c, Money(line.Net ?? line.Total), 8.5f, rightAligned: false));
                         index++;
                     }
                 });
@@ -116,10 +156,7 @@ public static class PaperDocuments
                         }
                         // تفصيل ما قبل الخصم: ٧pt مش ٤٫٦ — الحراري بيطبع نفس المعلومة ٩pt،
                         // والورق الأكبر مش المفروض يطبع أصغر.
-                        if (DiscountCaption(model) is { } caption)
-                        {
-                            col.Item().PaddingTop(2).Element(c => AllamPaperV2.Rtl(c, caption, 7f));
-                        }
+
                     });
                 });
 
@@ -218,17 +255,49 @@ public static class PaperDocuments
     /// مع خصم فاتورة الأساس هو الصافي **بعد** الخصم (نفس اللي InvoiceCalculator بيحسب عليه
     /// الضريبة)، عشان العمود كله يتقرا على أساس واحد.
     /// </summary>
+    /// <summary>
+    /// الخصم المطبوع على السطر = الكمية × السعر − صافي السطر: خصم الصنف + نصيب السطر من
+    /// خصم الفاتورة. كده كل سطر بيفسّر نفسه: الكمية × السعر − الخصم = الصافي المطبوع.
+    /// </summary>
+    public static decimal LineDiscount(PaperLine line) =>
+        line.Net is { } net ? line.Qty * line.UnitPrice - net : line.Discount;
+
     public static IReadOnlyList<(string Label, string Value, bool Bold)> TotalsRows(InvoicePaperModel model)
     {
         var rate = model.VatRate.ToString("0.##", CultureInfo.InvariantCulture);
-        var discounted = model.DiscountWithVat > 0m;
-        var rows = new List<(string Label, string Value, bool Bold)>
+        var breakdown = PaperMoney.Breakdown(model);
+        var (lineNet, lineVat) = PaperMoney.LineDiscounts(model);
+        var invoiceNet = PaperMoney.InvoiceDiscountNet(model);
+        var hasDiscount = model.DiscountWithVat > 0m || lineNet > 0m;
+
+        var rows = new List<(string Label, string Value, bool Bold)>();
+        if (hasDiscount)
         {
-            (discounted ? "الصافي بعد الخصم" : "قبل الضريبة", Money(model.Subtotal), false),
-            (discounted ? $"ضريبة {rate}٪ على الصافي بعد الخصم" : $"ضريبة {rate}٪", Money(model.Vat), false),
-            (discounted ? "الإجمالي بعد الخصم" : "الإجمالي", Money(model.Total), true),
-            ("المدفوع", Money(model.Paid), false)
-        };
+            // السلّم كله على أساس واحد (صافي)، وكل خصم ليه سطره: خصم الأصناف وخصم الفاتورة
+            // منفصلين، وضريبة الخصم سطر لوحدها. كده مجموع عمود «خصم» في جدول البنود =
+            // مجموع سطور الخصم هنا بالقرش، ومفيش رقم على الورقة من غير تفسير.
+            rows.Add(("صافي قبل الخصم", Money(breakdown.PreNet), false));
+            if (model.AdditionAmount > 0m) rows.Add(("إضافات", Money(model.AdditionAmount), false));
+            rows.Add(($"ضريبة {rate}٪ قبل الخصم", Money(breakdown.PreVat), false));
+            rows.Add(("الإجمالي قبل الخصم", Money(breakdown.PreTotal), true));
+            if (lineNet > 0m) rows.Add(("خصم الأصناف", Money(lineNet), false));
+            if (invoiceNet > 0m) rows.Add(("خصم الفاتورة", Money(invoiceNet), false));
+            var discountVat = lineVat + breakdown.VatOnDiscount;
+            if (discountVat > 0m) rows.Add(("ضريبة الخصم", Money(discountVat), false));
+            rows.Add(("الإجمالي بعد الخصم", Money(model.Total), true));
+        }
+        else
+        {
+            rows.Add(("قبل الضريبة", Money(model.Subtotal), false));
+            // الإضافات سطر مستقل في السلّم. قاعدة النظام Total = Subtotal + Addition + Vat
+            // (قيد CK_Invoices_Total)، فبدون السطر ده أي فاتورة فيها إضافة بتطبع
+            // «صافي + ضريبة» مايساويش الإجمالي، والعميل مش لاقي فلوس الإضافة فين.
+            if (model.AdditionAmount > 0m) rows.Add(("إضافات", Money(model.AdditionAmount), false));
+            rows.Add(($"ضريبة {rate}٪", Money(model.Vat), false));
+            rows.Add(("الإجمالي", Money(model.Total), true));
+        }
+
+        rows.Add(("المدفوع", Money(model.Paid), false));
         if (model.Credited > 0m)
         {
             rows.Add(("مرتجعات (إشعارات دائنة)", Money(model.Credited), false));
@@ -236,26 +305,6 @@ public static class PaperDocuments
         // المتبقي = الإجمالي − المدفوع − الإشعارات الدائنة، نفس قاعدة InvoiceDetail.Remaining.
         rows.Add(("المتبقي", Money(model.Total - model.Paid - model.Credited), true));
         return rows;
-    }
-
-    /// <summary>
-    /// سطر تفصيل الخصم: بيبني «الإجمالي قبل الخصم» من **صافي ما قبل الخصم + ضريبته**،
-    /// مش من الإجمالي بعد الخصم + الخصم. الاتنين بيدّوا نفس الرقم (٧٠٢٢٫٤٠)، لكن التفصيل
-    /// لازم يطبع ٦١٦٠٫٠٠ و٨٦٢٫٤٠ — وإلا العميل بيجمع صافي بعد الخصم على ضريبته ويلاقي فرق.
-    /// </summary>
-    public static string? DiscountCaption(InvoicePaperModel model)
-    {
-        if (model.DiscountWithVat <= 0m) return null;
-
-        var rate = model.VatRate;
-        var vatOnDiscount = decimal.Round(model.DiscountWithVat * rate / (100m + rate), 2, MidpointRounding.AwayFromZero);
-        var netDiscount = model.DiscountWithVat - vatOnDiscount;
-        var preNet = model.Subtotal + netDiscount;
-        var preVat = model.Vat + vatOnDiscount;
-        var preTotal = preNet + preVat;
-
-        return $"الخصم شامل الضريبة {Money(model.DiscountWithVat)} — الإجمالي قبل الخصم {Money(preTotal)} "
-             + $"(صافي {Money(preNet)} + ضريبة {Money(preVat)})";
     }
 
     private static void TotalsLine(ColumnDescriptor column, string label, string value, bool bold = false)

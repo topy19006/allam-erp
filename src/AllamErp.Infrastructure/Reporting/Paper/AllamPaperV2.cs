@@ -126,9 +126,15 @@ public static class AllamPaperV2
 
             row.ConstantItem(96, Unit.Millimetre).Row(factsRow =>
             {
-                foreach (var (label, value) in facts)
+                // عرض كل خانة على قد أطول حاجة فيها. قبل كده كانوا متساويين، ورقم كارت طويل
+                // زي «SILK-SC-2026-0204» كان بيتكسر على سطرين في ترويسة مستند رسمي.
+                var weights = facts
+                    .Select(f => (float)Math.Clamp(Math.Max(f.Value?.Length ?? 0, f.Label.Length + 2), 4, 24))
+                    .ToArray();
+                for (var i = 0; i < facts.Length; i++)
                 {
-                    factsRow.RelativeItem().PaddingRight(7f, Unit.Millimetre).Column(col =>
+                    var (label, value) = facts[i];
+                    factsRow.RelativeColumn(weights[i]).PaddingRight(7f, Unit.Millimetre).Column(col =>
                     {
                         col.Item().Element(c => Caption(c, label));
                         col.Item().PaddingTop(0.6f, Unit.Millimetre).Text(text =>
@@ -354,6 +360,18 @@ public static class AllamPaperV2
     {
         if (table.Rows.Count == 0 || table.Columns.Count == 0) return;
 
+        // صف فيه خانات أكتر من الأعمدة = بيانات بتتبلع في صمت. الورق بيطلع ناقص والمراجع
+        // مش شايف إن فيه رقم ضاع — فبنوقف الطباعة برسالة تقول الصف والأرقام.
+        for (var r = 0; r < table.Rows.Count; r++)
+        {
+            if (table.Rows[r].Count > table.Columns.Count)
+            {
+                throw new AllamErp.Domain.Common.DomainException(
+                    $"جدول الورق: الصف {r + 1} فيه {table.Rows[r].Count} خانة والأعمدة {table.Columns.Count} — "
+                    + "الفرق ده بيانات هتضيع، صلّح الجدول قبل الطباعة");
+            }
+        }
+
         container.Table(grid =>
         {
             grid.ColumnsDefinition(columns =>
@@ -387,9 +405,22 @@ public static class AllamPaperV2
         });
     }
 
+    /// <summary>
+    /// «٥٪» في نص عربي بتترسم «٪٥» — علامة النسبة محايدة اتجاهيًا فبتنزل على شمال الرقم.
+    /// على ورق المخزن «٪٥» بتتقري «٢٥» (حصل فعلًا في مراجعة أمر تشغيل)، والعميل بيصرف
+    /// على أساسها قماش. كل رقم بنسبة بيتعزل LTR مع علامته قبل ما يترسم.
+    /// </summary>
+    public static string IsolatePercent(string text)
+    {
+        if (string.IsNullOrEmpty(text) || !text.Contains('٪')) return text;
+        return System.Text.RegularExpressions.Regex.Replace(text,
+            @"(?<![0-9٠-٩])[0-9٠-٩]+(?:\.[0-9٠-٩]+)?\s*٪",
+            match => "\u2066" + match.Value + "\u2069");
+    }
+
     public static void Rtl(IContainer container, string text, float size = 6.6f, bool bold = false)
     {
-        var span = container.Text(text).FontFamily(ArabicFonts.Family).FontSize(size)
+        var span = container.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(size)
             .FontColor(Colors.Black).DirectionFromRightToLeft();
         if (bold) span.SemiBold();
     }
@@ -403,12 +434,12 @@ public static class AllamPaperV2
     public static void Strong(IContainer container, string text, float size, bool rightAligned)
     {
         var target = rightAligned ? container.AlignRight() : container.AlignLeft();
-        target.Text(text).FontFamily(ArabicFonts.Family).FontSize(size).SemiBold().FontColor(Colors.Black);
+        target.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(size).SemiBold().FontColor(Colors.Black);
     }
 
     /// <summary>تسمية صغيرة 4.6pt.</summary>
     public static void Caption(IContainer container, string text) =>
-        container.Text(text).FontFamily(ArabicFonts.Family).FontSize(4.6f).Bold().FontColor(Colors.Black);
+        container.Text(IsolatePercent(text)).FontFamily(ArabicFonts.Family).FontSize(4.6f).Bold().FontColor(Colors.Black);
 
     /// <summary>حروف متباعدة للأسطر الإنجليزية (تقليد تباعد التصميم بدون خط تاني).</summary>
     public static string Track(string text, float spacingEm)

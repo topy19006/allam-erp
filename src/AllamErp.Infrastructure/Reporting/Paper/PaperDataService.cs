@@ -108,7 +108,8 @@ public sealed class PaperDataService
 
         var lines = invoice.Lines
             .OrderBy(l => l.LineNo)
-            .Select(l => new PaperLine(string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!, l.Qty, l.UnitPrice, l.Total))
+            .Select(l => new PaperLine(string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!,
+                l.Qty, l.UnitPrice, l.Total, Discount: l.Discount, Net: l.Net, Vat: l.Vat))
             .ToList();
 
         var paid = invoice.Payments.Count > 0 ? invoice.Payments.Sum(p => p.Amount) : invoice.PaidAmount;
@@ -132,7 +133,13 @@ public sealed class PaperDataService
 
         // خصم الفاتورة شامل الضريبة: بنسبة الضريبة الفعلية على الفاتورة (ضريبة ÷ صافي)،
         // فبيشتغل مع بنود بنسب مختلفة، وبيطلع صفر لفاتورة من غير خصم.
-        var invoiceVatRate = invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
+        // نسبة الضريبة على الفاتورة: النسبة المخزّنة أولًا. الحساب القديم (ضريبة ÷ صافي)
+        // كان بيخلط ضريبة الإضافات في النسبة، فخصم فاتورة على فاتورة فيها إضافة كان
+        // بيتحوّل لمبلغ شامل ضريبة أكبر من حقيقته، و«قبل الخصم» على الورق بيطلع
+        // صافي مش مطابق لمجموع البنود بفارق قروش.
+        var invoiceVatRate = invoice.VatRatePct > 0m
+            ? invoice.VatRatePct / 100m
+            : invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
         var discountWithVat = invoice.DiscountAmount > 0m
             ? RoundingPolicy.Money(invoice.DiscountAmount * (1m + invoiceVatRate))
             : 0m;
@@ -174,7 +181,8 @@ public sealed class PaperDataService
             Kind: AllamErp.Domain.Entities.InvoiceKinds.Of(invoice, invoice.Lines),
             IssuedBy: null,
             DiscountWithVat: discountWithVat,
-            Credited: credited);
+            Credited: credited,
+            AdditionAmount: invoice.AdditionAmount);
     }
 
     // ===== ٠٢ — أمر الشغل =====
@@ -703,16 +711,52 @@ public sealed class PaperDataService
             new PaperColumn("التقديري", 75, true),
             new PaperColumn("الفعلي", 75, true),
             new PaperColumn("للقطعة", 75, true)
-        }, costLines.Select(c =>
+        }, CostRows());
+
+        IEnumerable<string[]> CostRows()
         {
-            var amount = c.Actual > 0 ? c.Actual : c.Estimated;
-            return new[]
+            // عمود «للقطعة» لازم يجمّع للرقم الكبير بالظبط: تقريب كل سطر لوحده كان بيخلي
+            // مجموع العمود 4.71 والإجمالي 4.70، والقارئ بيجمع بنفسه ويلاقي فرق.
+            var chosen = costLines.Select(c => c.Actual > 0 ? c.Actual : c.Estimated).ToList();
+            var perPieceEach = chosen
+                .Select(a => Math.Round(a / qty, 2, MidpointRounding.AwayFromZero)).ToList();
+            var target = Math.Round(perPiece, 2, MidpointRounding.AwayFromZero);
+            var drift = target - perPieceEach.Sum();
+            if (perPieceEach.Count > 0 && drift != 0m)
             {
-                string.IsNullOrWhiteSpace(c.Description) ? c.Category : c.Description!,
-                c.Qty > 0 ? "كمية × سعر" : "مبلغ ثابت",
-                Q(c.Qty), M(c.Estimated), M(c.Actual), M(amount / qty)
+                // الفرق كله على أكبر بند: أصغر تأثير نسبي، ومحدش بيقارن قرش في بند كبير.
+                var biggest = 0;
+                for (var i = 1; i < perPieceEach.Count; i++)
+                {
+                    if (perPieceEach[i] > perPieceEach[biggest]) biggest = i;
+                }
+                perPieceEach[biggest] += drift;
+            }
+
+            for (var i = 0; i < costLines.Count; i++)
+            {
+                var c = costLines[i];
+                yield return new[]
+                {
+                    string.IsNullOrWhiteSpace(c.Description) ? c.Category : c.Description!,
+                    c.Qty > 0 ? "كمية × سعر" : "مبلغ ثابت",
+                    Q(c.Qty), M(c.Estimated), M(c.Actual), M(perPieceEach[i])
+                };
+            }
+
+            // صف المجموع: ورقة تكلفة مفيهاش مجموع بتجبر القارئ يجمع بنفسه — وده بالظبط اللي بيعمل أخطاء.
+            // الرقم بيتكتب في العمود اللي بيوصفه: تقديري لو كل البنود تقديرية، وإلا فعلي.
+            var allEstimated = estimatedLines == costLines.Count;
+            yield return new[]
+            {
+                allEstimated ? "إجمالي تكلفة الدفعة (تقديري)" : "إجمالي تكلفة الدفعة",
+                string.Empty,
+                Q(qty),
+                allEstimated ? M(totalCost) : string.Empty,
+                allEstimated ? string.Empty : M(totalCost),
+                M(perPiece)
             };
-        }));
+        }
 
         var variable = costLines.Where(c => c.Qty > 0).Sum(c => c.Actual > 0 ? c.Actual : c.Estimated) / qty;
         var fixedCost = totalCost - variable * qty;
@@ -871,6 +915,68 @@ public sealed class PaperDataService
             cashBox ?? "—",
             voucher.Notes,
             await _settings.SignaturesAsync("voucher", cancellationToken),
+            await _settings.FooterAsync(cancellationToken));
+    }
+
+    // ===== ٠٧ب — الإشعار الدائن =====
+
+    /// <summary>
+    /// إشعار دائن من البيانات الحقيقية. بيرفض الطباعة لو الإشعار مش صادر (ملغي أو مسودة)،
+    /// ولو مش مربوط بفاتورة أصلية — إشعار من غير فاتورة مش مستند ضريبي سليم.
+    /// </summary>
+    public async Task<CreditNotePaperModel?> CreditNoteAsync(int creditNoteId,
+        CancellationToken cancellationToken = default)
+    {
+        var note = await _db.CreditNotes.AsNoTracking()
+            .Include(n => n.Lines)
+            .FirstOrDefaultAsync(n => n.Id == creditNoteId, cancellationToken);
+        if (note is null) return null;
+
+        if (!string.Equals(note.Status, "issued", StringComparison.OrdinalIgnoreCase))
+            throw new AllamErp.Domain.Common.DomainException(
+                $"الإشعار {note.NoteNumber} حالته «{note.Status}» — الإشعار الملغي أو غير الصادر مايتطبعش");
+
+        if (note.InvoiceId <= 0)
+            throw new AllamErp.Domain.Common.DomainException(
+                $"الإشعار {note.NoteNumber} مش مربوط بفاتورة أصلية — مستند ضريبي ناقص");
+
+        var invoice = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == note.InvoiceId, cancellationToken);
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == note.CustomerId, cancellationToken);
+
+        var rate = note.Subtotal > 0m ? Math.Round(note.VatAmount / note.Subtotal * 100m, 2) : 0m;
+
+        return new CreditNotePaperModel(
+            await _settings.CompanyAsync(cancellationToken),
+            note.NoteNumber,
+            note.IssueDate,
+            customer?.Name ?? "—",
+            customer?.Code,
+            invoice?.InvoiceNumber ?? "—",
+            invoice?.InvoiceDate ?? note.IssueDate,
+            invoice?.Total ?? 0m,
+            note.Total,
+            note.Reason,
+            note.Lines
+                .OrderBy(l => l.Id)
+                .Select(l => new CreditNoteLinePaper(
+                    string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!,
+                    l.Qty,
+                    l.Amount,
+                    l.ReturnAction switch
+                    {
+                        "scrap" => "تالف",
+                        "rework" => "إعادة تشغيل",
+                        _ => "يرجع للمخزن"
+                    }))
+                .ToList(),
+            note.Subtotal,
+            note.VatAmount,
+            rate,
+            note.Total,
+            Tafqeet.Amount(note.Total),
+            await _settings.SignaturesAsync("invoice", cancellationToken),
             await _settings.FooterAsync(cancellationToken));
     }
 

@@ -63,9 +63,9 @@ Save("03-توزيع-عمل.pdf", ProductionPrints.WorkDistribution(new Distribut
 // ٤) ملصقات أصناف — كود + اسم + سعر بكسور
 Save("04-ملصقات.pdf", ItemLabelDocument.Build(new[]
 {
-    new ItemLabelModel("TS-1001", "تيشيرت قطن رجالي", "قطعة", 240, 185.00m),
-    new ItemLabelModel("HD-2001", "هودي رجالي", "قطعة", 95, 420.50m),
-    new ItemLabelModel("PL-3001", "بنطلون جينز", "قطعة", 60, 550.00m)
+    new ItemLabelModel("TS-1001", "تيشيرت قطن رجالي", "قطعة", 240),
+    new ItemLabelModel("HD-2001", "هودي رجالي", "قطعة", 95),
+    new ItemLabelModel("PL-3001", "بنطلون جينز", "قطعة", 60)
 }));
 
 
@@ -110,4 +110,76 @@ Save("09-فاتورة-ضريبية-بخصم.pdf",
     AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(
         AllamErp.Infrastructure.Reporting.Paper.PaperSamples.Invoice(withDiscount: true)));
 
+// ١٠) كشف راتب — الصافي = الاستحقاقات − الاستقطاعات، والخصومات كل واحدة باسمها.
+// مفيش عيّنة رواتب كانت موجودة قبل كده، يعني الورقة دي عمرها ما اتراجعت بصريًا.
+var payrollCompany = new AllamErp.Infrastructure.Reporting.Paper.PaperCompany(
+    "علام تكستايل", "ALLAM TEXTILE", "512345678900003", "12345",
+    "المنطقة الصناعية — طنطا، الغربية", new[] { "01001234567", "0403331234" }, null,
+    new[] { new AllamErp.Infrastructure.Reporting.Paper.PaperBankAccount("بنك مصر", "1234567890123456", "EG380019000500000000263180002") });
+
+var payrollAmounts = new AllamErp.Infrastructure.Reporting.Paper.PayslipAmounts(
+    Base: 6000m, Piecework: 1850.50m, Overtime: 320m, Allowance: 400m, Bonus: 250m, Gross: 8820.50m,
+    Absence: 200m, Penalty: 50m, Loan: 500m, IncomeTax: 145.25m, EmployeeInsurance: 484m,
+    EmployerInsurance: 726m, Net: 7441.25m, Disbursed: 7441.25m);
+
+Save("10-كشف-راتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayroll.Payslip(
+    new AllamErp.Infrastructure.Reporting.Paper.PayslipPaperModel(
+        payrollCompany, "ديسمبر 2026", "معتمد", "EMP-014", "فيصل عبد الرحمن", "قسم الخياطة",
+        "خياط أول", "شهري + بالقطعة", "12/03/2024",
+        new AllamErp.Infrastructure.Reporting.Paper.PayslipAttendanceSummary(30, 26, 2, 1, 1, 12.5m, 35),
+        payrollAmounts, LoanRemaining: 1500m, LeaveAvailable: 14m, LeaveUsed: 3m,
+        new[]
+        {
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("الموظف"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المحاسب"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المدير", true)
+        },
+        "كشف راتب — يُحفظ مع مسير الشهر.", PrintedBy: "محمد")));
+
+// ١١) مسير الرواتب المجمّع — سطر لكل موظف، وفحص على مستوى الصف مش على المجموع بس:
+// المجموع الكلي ممكن يظبط وصف غلط جواه (خصم في العمود الغلط، أو نوع خصم مش معروض).
+var registerRows = new[]
+{
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-001", "فيصل عبد الرحمن", "الخياطة",
+        6000m, 1850.50m, 400m, 250m, 8500.50m, 250m, 500m, 484m, 145.25m, 7121.25m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-002", "هدى مصطفى", "التشطيب",
+        5200m, 640m, 300m, 0m, 6140m, 0m, 0m, 420m, 84.50m, 5635.50m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-003", "سمير فؤاد", "الطباعة",
+        7500m, 2100.75m, 500m, 500m, 10600.75m, 400m, 1000m, 604m, 220.75m, 8376.00m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-004", "محمد سعيد", "القص",
+        4800m, 0m, 250m, 0m, 5050m, 168m, 0m, 388m, 45.00m, 4449.00m),
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetRow("EMP-005", "عبد الله رمضان", "المخازن",
+        5600m, 320m, 300m, 0m, 6220m, 0m, 300m, 452m, 92.00m, 5376.00m)
+};
+
+foreach (var row in registerRows)
+{
+    var earned = row.Base + row.Piecework + row.Allowance + row.Bonus;
+    if (earned != row.Gross)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الاستحقاق {Money(row.Gross)} ≠ مجموع أعمدة الاستحقاق {Money(earned)}");
+    var taken = row.AbsenceAndPenalty + row.Loan + row.EmployeeInsurance + row.IncomeTax;
+    if (taken != row.Deductions)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: إجمالي الخصم {Money(row.Deductions)} ≠ مجموع أعمدة الخصم {Money(taken)}");
+    if (row.Gross - row.Deductions != row.Net)
+        throw new InvalidOperationException(
+            $"مسير الرواتب {row.EmployeeCode}: الصافي {Money(row.Net)} ≠ الاستحقاق − الخصم {Money(row.Gross - row.Deductions)}");
+}
+
+Save("11-مسير-رواتب.pdf", AllamErp.Infrastructure.Reporting.Paper.PaperPayrollSheet.Sheet(
+    new AllamErp.Infrastructure.Reporting.Paper.PayrollSheetPaperModel(
+        payrollCompany, "ديسمبر 2026", "PR-2026-012", "31/12/2026", registerRows,
+        EmployerInsurance: 2898m,
+        new[]
+        {
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المحاسب"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("المدير"),
+            new AllamErp.Infrastructure.Reporting.Paper.PaperSignature("أمين الصندوق")
+        },
+        "مسير معتمد — يُحفظ مع قيود الشهر.", PrintedBy: "محمد")));
+
 Console.WriteLine("done");
+
+// نفس تنسيق المبالغ في المستندات: من غير كسور ثقافة الجهاز.
+static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);

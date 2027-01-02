@@ -46,6 +46,28 @@ public sealed record PayslipPaperModel(
 /// </summary>
 public static class PaperPayroll
 {
+    private static readonly string[] ArabicMonths =
+    {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
+    /// <summary>
+    /// شهر المسير مخزّن «2026-12». الكشف بيتسلّم للموظف، فلازم يقرا «ديسمبر 2026» —
+    /// قبل كده كان بيطبع «2026-12» على كل كشف راتب.
+    /// </summary>
+    public static string MonthLabel(string? month)
+    {
+        if (string.IsNullOrWhiteSpace(month)) return "—";
+        var parts = month.Split('-');
+        if (parts.Length >= 2 && int.TryParse(parts[0], out var year)
+            && int.TryParse(parts[1], out var index) && index is >= 1 and <= 12)
+        {
+            return $"{ArabicMonths[index - 1]} {year}";
+        }
+        return month;
+    }
+
     private static string Money(decimal value) =>
         value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -80,7 +102,7 @@ public static class PaperPayroll
 
             column.Item().Element(c => AllamPaperV2.Title(c, "كشف راتب", "PAYSLIP",
                 ("كود الموظف", model.EmployeeCode),
-                ("الشهر", model.Month),
+                ("الشهر", MonthLabel(model.Month)),
                 ("الحالة", model.StatusLabel)));
 
             // ===== ٠١ بيانات الموظف =====
@@ -93,7 +115,7 @@ public static class PaperPayroll
 
             column.Item().PaddingTop(1.6f, Unit.Millimetre).Element(c => AllamPaperV2.FactRows(c,
                 ("تاريخ التعيين", model.HireDate),
-                ("شهر المسير", model.Month)));
+                ("شهر المسير", MonthLabel(model.Month))));
 
             // ===== ٠٢ الحضور والغياب =====
             var attendance = model.Attendance;

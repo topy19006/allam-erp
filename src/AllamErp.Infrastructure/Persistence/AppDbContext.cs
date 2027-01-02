@@ -475,6 +475,14 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Quote>().HasIndex(x => x.QuoteNumber).IsUnique();
         modelBuilder.Entity<Invoice>().HasIndex(x => x.InvoiceNumber).IsUnique();
         modelBuilder.Entity<CreditNote>().HasIndex(x => x.NoteNumber).IsUnique();
+        // الإشعار الدائن كان بيشاور على الفاتورة والعميل بأرقام مجرّدة: استيراد قديم أو تعديل
+        // مباشر يقدر يحط إشعار بفاتورة مش موجودة ومحدش يمنع، والحساب بيختل من غير ما حد يعرف.
+        // القيد هنا بيتحوّل لمفتاح أجنبي في القاعدة، ومسار الترقية بيضيفه للقواعد القديمة
+        // ويتخطاه لو فيه صفوف يتيمة (وبيقول كام صف) بدل ما يوقف البرنامج.
+        modelBuilder.Entity<CreditNote>()
+            .HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CreditNote>()
+            .HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Employee>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<Attendance>().HasIndex(x => new { x.EmployeeId, x.WorkDate }).IsUnique();
         modelBuilder.Entity<EmployeeStageRate>().HasIndex(x => new { x.EmployeeId, x.StageId }).IsUnique();

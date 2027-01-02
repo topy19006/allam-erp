@@ -3,11 +3,16 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
+using AllamErp.Infrastructure.Reporting.Paper;
+
 namespace AllamErp.Infrastructure.Reporting;
 
 public sealed record VoucherPrintModel(CompanyHeader Company, string Title, string VoucherNumber, DateOnly Date,
     string PartyName, decimal Amount, string PaymentMethod, string CashBoxName, string? Notes,
-    string? Signature1, string? Signature2, string? Signature3);
+    string? Signature1, string? Signature2, string? Signature3,
+    // المبلغ كتابةً: مطلوب في السندات المحاسبية المصرية — القبض والصرف بيتسلّموا بتوقيع
+    // والرقم بالحروف بيمنع التعديل على الأرقام. فاضي = بيتحسب من المبلغ نفسه.
+    string? AmountInWords = null);
 
 public sealed record LabelPrintModel(string Title, string Code, string? Subtitle, string? Workshop, int Copies);
 
@@ -60,7 +65,15 @@ public static class AdminPdfDocuments
         return builder.ToString();
     }
 
-    public static IDocument Voucher(VoucherPrintModel model) => Document.Create(container =>
+    public static IDocument Voucher(VoucherPrintModel model)
+    {
+        // سند بصفر جنيه في دفتر محاسب أو مراجع بيبقى سؤال مالوش إجابة. ارفضه قبل الطباعة.
+        if (model.Amount == 0m)
+            throw new AllamErp.Domain.Common.DomainException("سند بمبلغ صفر مايتطبعش — راجع المبلغ الأول");
+        return VoucherDocument(model);
+    }
+
+    private static IDocument VoucherDocument(VoucherPrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
         {
@@ -92,6 +105,10 @@ public static class AdminPdfDocuments
                     .FontFamily(ArabicFont).FontSize(11).DirectionFromRightToLeft();
                 column.Item().PaddingTop(6).Text($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)}")
                     .FontFamily(ArabicFont).FontSize(14).Bold().DirectionFromRightToLeft();
+                // كان السند بيطلع بالرقم بس، وأي سند قبض/صرف بيتسلّم للطرف لازم يبقى فيه المبلغ بالحروف.
+                var words = model.AmountInWords is { Length: > 0 } w ? w : Paper.Tafqeet.Amount(model.Amount);
+                column.Item().PaddingTop(2).Text($"المبلغ كتابةً: {words}")
+                    .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
                 column.Item().PaddingTop(4).Text($"طريقة الدفع: {model.PaymentMethod} · الخزينة: {model.CashBoxName}")
                     .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
 
@@ -132,6 +149,15 @@ public static class AdminPdfDocuments
             page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Text(model.Company.Name).FontSize(15).SemiBold().FontColor(Colors.Black);
+                // الشهادة بتتسلّم لمأمورية الضرائب، فبيانات الشركة الضريبية لازم تكون عليها
+                if (!string.IsNullOrWhiteSpace(model.Company.Address))
+                    column.Item().Text(model.Company.Address).FontSize(8).FontColor(Colors.Grey.Darken2);
+                if (!string.IsNullOrWhiteSpace(model.Company.TaxNumber))
+                    column.Item().Text(text =>
+                    {
+                        text.Span("الرقم الضريبي للشركة: ").FontSize(8);
+                        text.Span(PdfDocuments.Isolate(model.Company.TaxNumber!)).FontSize(8);
+                    });
                 column.Item().Text("شهادة خصم وإضافة من المنبع").FontSize(13).Bold();
                 column.Item().Text($"رقم: {model.CertNumber}    التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9);
                 column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Medium);
@@ -173,10 +199,18 @@ public static class AdminPdfDocuments
                             .AlignLeft().Text(value).FontFamily(ArabicFont);
                     }
 
-                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2", CultureInfo.InvariantCulture));
+                    // شهادة بتتسلّم للمورد ولمأمورية الضرائب: كل مبلغ بعملته، والصافي مكتوب
+                    // بالحروف كمان — ورقة مالية بأرقام بس مش كافية لو حصل خلاف على رقم.
+                    var net = model.GrossAmount - model.WhtAmount;
+                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
                     Row("نسبة الخصم", model.RatePct.ToString("N2", CultureInfo.InvariantCulture) + "٪");
-                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2", CultureInfo.InvariantCulture));
-                    Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2", CultureInfo.InvariantCulture));
+                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
+                    Row("الصافي المدفوع", net.ToString("N2", CultureInfo.InvariantCulture) + " ج.م");
+                    table.Cell().ColumnSpan(2).Padding(4).Text(text =>
+                    {
+                        text.Span("الصافي بالحروف: ").SemiBold();
+                        text.Span(Tafqeet.Amount(net));
+                    });
                 });
 
                 if (!string.IsNullOrWhiteSpace(model.Notes))

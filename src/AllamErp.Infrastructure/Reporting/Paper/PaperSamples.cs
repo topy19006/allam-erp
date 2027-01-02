@@ -102,18 +102,37 @@ public static class PaperSamples
     /// </summary>
     public static InvoicePaperModel Invoice(bool withDiscount = false)
     {
-        var lines = new List<PaperLine>
+        var grossLines = new (decimal Gross, string Color, string Sizes)[]
         {
-            new("تيشيرت رجالي — قطن 180 جم", 200, 22.00m, 4400.00m, "أبيض", "S · M · L · XL"),
-            new("تيشيرت رجالي — قطن 180 جم", 60, 22.00m, 1320.00m, "أسود", "M · L · XL"),
-            new("تيشيرت رجالي — قطن 180 جم", 20, 22.00m, 440.00m, "رمادي", "L")
+            (4400.00m, "أبيض", "S · M · L · XL"),
+            (1320.00m, "أسود", "M · L · XL"),
+            (440.00m, "رمادي", "L")
         };
 
-        var gross = lines.Sum(l => l.Total);
+        var gross = grossLines.Sum(l => l.Gross);
         // خصم ٢٨٥ شامل الضريبة = ٢٥٠ صافي + ٣٥ ضريبة (١٤٪)
         var subtotal = withDiscount ? gross - 250.00m : gross;
         var vat = Math.Round(subtotal * 0.14m, 2);
         var discountWithVat = withDiscount ? 285.00m : 0m;
+
+        // خصم الفاتورة بيتوزّع على السطور (زي InvoiceCalculator)، فصافي السطر المطبوع أقل من
+        // «الكمية × السعر» — والفرق بيبان في السلّم كسطر خصم. صافي السطور لازم يساوي الصافي
+        // المطبوع في السلّم بالقرش، وإلا الورقة مجموعها مش مطابق.
+        var share = withDiscount ? 250.00m : 0m;
+        var allocated = 0m;
+        var lines = new List<PaperLine>();
+        for (var i = 0; i < grossLines.Length; i++)
+        {
+            var (lineGross, color, sizes) = grossLines[i];
+            var lineShare = i == grossLines.Length - 1
+                ? share - allocated
+                : Math.Round(share * lineGross / gross, 2, MidpointRounding.AwayFromZero);
+            allocated += lineShare;
+            var net = lineGross - lineShare;
+            var lineVat = Math.Round(net * 0.14m, 2);
+            lines.Add(new PaperLine("تيشيرت رجالي — قطن 180 جم", lineGross / 22.00m, 22.00m, net + lineVat,
+                color, sizes, Discount: 0m, Net: net, Vat: lineVat));
+        }
 
         return new InvoicePaperModel(Company, withDiscount ? "INV-2026-0842" : "INV-2026-0841",
             new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 7),

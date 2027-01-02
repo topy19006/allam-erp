@@ -151,4 +151,86 @@ public sealed class SchemaUpgradeTests : IDisposable
 
         report.Value.Steps.Should().Contain(step => step.Contains("السبليميشن"));
     }
+
+    /// <summary>
+    /// إشعار دائن بيشاور على فاتورة مش موجودة: الترقية لازم تكمّل، وتقول كام صف، وتسيب
+    /// البيانات زي ما هي — مش توقف البرنامج ومش تفرّغ الرابط.
+    /// </summary>
+    [Fact]
+    public async Task Upgrade_reports_credit_note_orphans_and_keeps_the_data()
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        db.Customers.Add(new Customer { Code = "C-1", Name = "عميل", CreatedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var customerId = await db.Customers.Select(c => c.Id).FirstAsync();
+
+        // إشعار سليم + إشعار يتيم (فاتورة رقم ٩٩٩٩٩٩ مش موجودة) — القيد الأجنبي متعطّل هنا
+        // عن قصد: بنحاكي قاعدة قديمة استوردت بيانات قبل ما القيد يتولد.
+        // على اتصال خاص بنا: PRAGMA foreign_keys على اتصال EF المجمّع مش مضمون إنه يشتغل
+        // (الاتصال بييجي ومعاه القيد شغال). الاتصال ده بيتقفل بعد الإدخال.
+        await using (var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_path}"))
+        {
+            await raw.OpenAsync();
+            await using var off = raw.CreateCommand();
+            off.CommandText = "PRAGMA foreign_keys = OFF";
+            await off.ExecuteNonQueryAsync();
+
+            foreach (var (number, invoiceId) in new[] { ("CN-ORPHAN", 999999) })
+            {
+                await using var insert = raw.CreateCommand();
+                insert.CommandText =
+                    "INSERT INTO \"CreditNotes\" (\"NoteNumber\",\"InvoiceId\",\"CustomerId\",\"IssueDate\"," +
+                    "\"Subtotal\",\"VatAmount\",\"Total\",\"Status\",\"StockReturned\",\"CreatedAt\") " +
+                    "VALUES ($n, $i, $c, '2026-12-30', 0, 0, 0, 'issued', 0, CURRENT_TIMESTAMP)";
+                insert.Parameters.AddWithValue("$n", number);
+                insert.Parameters.AddWithValue("$i", invoiceId);
+                insert.Parameters.AddWithValue("$c", customerId);
+                await insert.ExecuteNonQueryAsync();
+            }
+        }
+
+        // قاعدة «قديمة»: CreditNotes من غير قيود المفاتيح الأجنبية. بنبني الجدول من أعمدة
+        // PRAGMA table_info بنفس الأنواع (زي ما كانت قبل الإصلاح) وننقل الصفوف.
+        await using (var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_path}"))
+        {
+            await raw.OpenAsync();
+            var columns = new List<(string Name, string Type)>();
+            await using (var info = raw.CreateCommand())
+            {
+                info.CommandText = "PRAGMA table_info(\"CreditNotes\")";
+                await using var reader = await info.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                    columns.Add((reader.GetString(1), reader.IsDBNull(2) ? "TEXT" : reader.GetString(2)));
+            }
+
+            var definition = string.Join(", ", columns.Select(c =>
+                c.Name == "Id" ? "\"Id\" INTEGER PRIMARY KEY AUTOINCREMENT" : $"\"{c.Name}\" {c.Type}"));
+            var list = string.Join(", ", columns.Select(c => $"\"{c.Name}\""));
+
+            await using var script = raw.CreateCommand();
+            script.CommandText =
+                "ALTER TABLE \"CreditNotes\" RENAME TO \"CreditNotes_keep\";" +
+                $"CREATE TABLE \"CreditNotes\" ({definition});" +
+                $"INSERT INTO \"CreditNotes\" ({list}) SELECT {list} FROM \"CreditNotes_keep\";" +
+                "DROP TABLE \"CreditNotes_keep\";";
+            await script.ExecuteNonQueryAsync();
+        }
+
+        await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 19");
+
+        var upgrade = new DatabaseUpgradeService(db,
+            _scope.ServiceProvider.GetRequiredService<IClock>());
+        var report = await upgrade.UpgradeAsync(Path.Combine(_folder, "backups"));
+
+        report.IsSuccess.Should().BeTrue(report.IsFailure ? report.Error.Message : string.Empty);
+        var warnings = string.Join(" | ", report.Value.Warnings ?? Array.Empty<string>());
+        _out.WriteLine("تحذيرات: " + warnings);
+        warnings.Should().Contain("CreditNotes.InvoiceId", "العيب لازم يتقال بالاسم");
+        warnings.Should().Contain("1 صف", "وكام صف");
+
+        (await db.CreditNotes.CountAsync()).Should().Be(1, "مفيش صف اتمسح");
+        (await db.CreditNotes.AnyAsync(c => c.NoteNumber == "CN-ORPHAN")).Should().BeTrue();
+    }
 }

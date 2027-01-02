@@ -21,7 +21,7 @@ public class TafqeetTests
 
         text.Should().StartWith("فقط ");
         text.Should().EndWith(" لا غير");
-        text.Should().Be("فقط ستة آلاف وسبعمئة وسبعة وثلاثون جنيهاً وأربعون قرشاً لا غير");
+        text.Should().Be("فقط ستة آلاف وسبعمئة وسبعة وثلاثون جنيهًا وأربعون قرشًا لا غير");
     }
 
     [Theory]
@@ -63,7 +63,7 @@ public class TafqeetTests
     {
         var text = Tafqeet.Amount(0.25m);
 
-        text.Should().Contain("قرشاً");
+        text.Should().Contain("قرشًا");
         text.Should().NotContain("جنيه");
     }
 
