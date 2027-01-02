@@ -67,11 +67,13 @@ internal static class Verifier
             // صفوف الأطراف فوق بتفضل مطابقة والفرق مختفي — والاستيراد بينذر منه، فلازم الأداة
             // تشوفه هي كمان. القديم بيمسك الذمم على ١٢٠٠/٢١٠٠ والجديد على ١٢١٠/٢١١٠.
             new("ذمم العملاء (حساب ١٢٠٠)", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '1200'") / 10000m,
+                // raw-sql-ok: القسمة على StorageFactor بتحصل في NewScaled بره نص الـSQL.
                 NewScaled("""
                     SELECT COALESCE(SUM(l.Debit),0) - COALESCE(SUM(l.Credit),0) FROM JournalLines l
                     JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '1210'
                     """)),
             new("ذمم الموردين (حساب ٢١٠٠)", OldScalar("SELECT COALESCE(SUM(balance_int),0) FROM accounts WHERE code = '2100'") / 10000m,
+                // raw-sql-ok: القسمة على StorageFactor بتحصل في NewScaled بره نص الـSQL.
                 NewScaled("""
                     SELECT COALESCE(SUM(l.Credit),0) - COALESCE(SUM(l.Debit),0) FROM JournalLines l
                     JOIN Accounts a ON a.Id = l.AccountId WHERE a.Code = '2110'
