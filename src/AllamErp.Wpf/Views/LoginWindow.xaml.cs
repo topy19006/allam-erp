@@ -79,6 +79,21 @@ public partial class LoginWindow : Window
         LoginPanel.Visibility = firstRun ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // ===== شريط العنوان (WindowStyle=None) =====
+    private void AuthTitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // دبل-كليك على الشريط بيكبّر/يرجّع زي شريط ويندوز.
+        if (AuthWindowBar.OnTitleBarPressed(this, e.ClickCount, e)) return;
+
+        AuthWindowBar.Drag(this, e);
+    }
+
+    private void CaptionMinimize_Click(object sender, RoutedEventArgs e) => AuthWindowBar.Minimize(this);
+
+    private void CaptionMaximize_Click(object sender, RoutedEventArgs e) => AuthWindowBar.ToggleMaximize(this);
+
+    private void CaptionClose_Click(object sender, RoutedEventArgs e) => AuthWindowBar.Close(this);
+
     private void OnPasswordChanged(object sender, RoutedEventArgs e) => _viewModel.Password = PasswordInput.Password;
 
     private void OnFirstRunPasswordChanged(object sender, RoutedEventArgs e) =>

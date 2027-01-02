@@ -21,6 +21,18 @@ public partial class ActivationViewModel : ObservableObject
     [ObservableProperty] private string serialDetail = string.Empty;
     [ObservableProperty] private bool isBusy;
 
+    /// <summary>
+    /// شريط التقدّم في كارت الحالة: بيتحسب من أيام الترخيص الحقيقية.
+    /// لو مفيش أيام (مفيش ترخيص/انتهى) بيختفي — مش بيتقفل على نسبة ثابتة.
+    /// </summary>
+    [ObservableProperty] private int daysLeft;
+    [ObservableProperty] private int totalDays;
+    [ObservableProperty] private double progressPercent;
+    [ObservableProperty] private bool showProgress;
+
+    /// <summary>إصدار البرنامج من الأسمبلي — مش رقم مكتوب في XAML.</summary>
+    public string VersionLabel => AllamErp.Wpf.Services.AppVersion.Label;
+
     public ActivationViewModel(ILicenseService license)
     {
         _license = license;
@@ -42,6 +54,9 @@ public partial class ActivationViewModel : ObservableObject
             LicenseDetail = _license.TrialDaysLeft is { } days
                 ? $"البرنامج شغال تجربة {days} يوم كاملة المزايا. بعد كده بيبقى قراءة وطباعة بس. ابعت كود الجهاز للمالك لتفعيله."
                 : "التجربة خلصت. البرنامج في وضع القراءة فقط — فعّله بكود أو سيريال من المالك.";
+
+            // التجربة: الباقي من الخدمة، والإجمالي هو طول التجربة نفسه (مش رقم مخترع).
+            SetProgress(_license.TrialDaysLeft, AllamErp.Infrastructure.Licensing.LicenseService.TrialDays);
             return;
         }
 
@@ -54,6 +69,25 @@ public partial class ActivationViewModel : ObservableObject
         StatusMessage = _license.ReadOnlyReason ?? (expired
             ? "انتهت صلاحية الترخيص — البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
             : "الترخيص ساري على هذا الجهاز.");
+
+        // الترخيص: الباقي من تاريخ الانتهاء، والإجمالي من مدة الترخيص نفسها (إصدار ← انتهاء).
+        SetProgress(
+            (int)Math.Floor((stored.ExpiresAt - DateTime.UtcNow).TotalDays),
+            (int)Math.Round((stored.ExpiresAt - stored.IssuedAt).TotalDays));
+    }
+
+    /// <summary>
+    /// بيضبط شريط التقدّم من أرقام حقيقية. الشريط بيختفي لو مفيش أيام متبقية
+    /// أو مدة غير معروفة — عرض شريط ثابت على شاشة ترخيص = رقم مزيّف.
+    /// </summary>
+    private void SetProgress(int? left, int total)
+    {
+        DaysLeft = left ?? 0;
+        TotalDays = total;
+
+        var known = left is > 0 && total > 0;
+        ShowProgress = known;
+        ProgressPercent = known ? Math.Clamp(DaysLeft * 100d / TotalDays, 0d, 100d) : 0d;
     }
 
     /// <summary>ملخص السيريال السحابي: الحالة وآخر اتصال بالسيرفر والمهلة.</summary>
