@@ -37,6 +37,12 @@ public sealed partial class WarehouseEditorViewModel : ObservableObject, AllamEr
     [ObservableProperty] private WarehouseParentOption? selectedParent;
     [ObservableProperty] private string responsibleName = string.Empty;
     [ObservableProperty] private string? message;
+    /// <summary>
+    /// اسم الحقل اللي سبب آخر رسالة خطأ — <see cref="Controls.ErrorFocus"/> بيرجّع التركيز عليه.
+    /// بيتحط عند كل فحص بيخص حقل بعينه، وبيتفضّى مع بداية كل حفظ.
+    /// </summary>
+    public string? ErrorFieldName { get; private set; }
+
     [ObservableProperty] private bool isBusy;
 
     public event EventHandler? Saved;
@@ -73,6 +79,7 @@ public sealed partial class WarehouseEditorViewModel : ObservableObject, AllamEr
         if (IsBusy) return;
         IsBusy = true;
         Message = null;
+        ErrorFieldName = null;
         try
         {
             var draft = new WarehouseDraft(Code, NameAr, Kind, SelectedParent?.Id, null, ResponsibleName);

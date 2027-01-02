@@ -33,6 +33,12 @@ public sealed partial class StageEditorViewModel : ObservableObject, AllamErp.Wp
     [ObservableProperty] private string defaultPieceRate = "0";
     [ObservableProperty] private bool isActive = true;
     [ObservableProperty] private string? message;
+    /// <summary>
+    /// اسم الحقل اللي سبب آخر رسالة خطأ — <see cref="Controls.ErrorFocus"/> بيرجّع التركيز عليه.
+    /// بيتحط عند كل فحص بيخص حقل بعينه، وبيتفضّى مع بداية كل حفظ.
+    /// </summary>
+    public string? ErrorFieldName { get; private set; }
+
     [ObservableProperty] private bool isBusy;
 
     public event EventHandler? Saved;
@@ -70,16 +76,19 @@ public sealed partial class StageEditorViewModel : ObservableObject, AllamErp.Wp
         if (IsBusy) return;
         IsBusy = true;
         Message = null;
+        ErrorFieldName = null;
         try
         {
             if (!AllamErp.Shared.ArabicInput.TryInt(SortOrder, out var order))
             {
+                ErrorFieldName = "ترتيب المرحلة";
                 Message = "الترتيب مش رقم صحيح.";
                 return;
             }
 
             if (!AllamErp.Shared.ArabicInput.TryNumber(DefaultPieceRate, out var rate))
             {
+                ErrorFieldName = "سعر القطعة";
                 Message = "سعر القطعة مش رقم صحيح.";
                 return;
             }
