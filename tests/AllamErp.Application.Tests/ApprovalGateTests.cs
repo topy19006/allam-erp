@@ -267,6 +267,44 @@ public sealed class ApprovalGateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_printing_settlement_with_a_discount_needs_a_manager_not_a_typed_name()
+    {
+        await CustomerAsync();
+        var silk = Service<SilkScreenService>();
+
+        SignInAs(settings: false);
+        var refused = await silk.SettleAndCloseAsync(999, 0m, 500m, 0m, Today, "cash", null,
+            "محمد علام", "خصم");
+        refused.IsFailure.Should().BeTrue("الخصم على أمر طباعة صلاحية مدير مش اسم في خانة");
+        refused.Error.Code.Should().Be("silk.discountApproval");
+
+        // المدير بيعدي البوابة (وبعدها بيقول إن الأمر مش موجود — يعني الفحص اللي قبله عدّى).
+        SignInAs(settings: true);
+        var pastGate = await silk.SettleAndCloseAsync(999, 0m, 500m, 0m, Today, "cash", null,
+            "محمد علام", "خصم");
+        pastGate.Error.Code.Should().Be("silk.missing");
+    }
+
+    [Fact]
+    public async Task Editing_a_printing_job_after_save_needs_a_manager_not_a_typed_name()
+    {
+        await CustomerAsync();
+        var silk = Service<SilkScreenService>();
+        // الطلب مش مستخدم في التست: البوابة بتتنفذ قبل أي قراءة للأمر، والفحص اللي بعده
+        // بيرجع «الأمر مش موجود» — وده اللي بيثبت إن البوابة عدّت.
+        SilkJobRequest request = null!;
+
+        SignInAs(settings: false);
+        var refused = await silk.UpdateWithApprovalAsync(999, request, "تعديل", "");
+        refused.IsFailure.Should().BeTrue("تعديل أمر بعد الحفظ صلاحية مدير");
+        refused.Error.Code.Should().Be("silk.approval");
+
+        SignInAs(settings: true);
+        var pastGate = await silk.UpdateWithApprovalAsync(999, request, "تعديل", "");
+        pastGate.Error.Code.Should().Be("silk.missing");
+    }
+
+    [Fact]
     public async Task Selling_below_cost_is_refused_for_a_user_without_settings_permission_and_allowed_for_a_manager()
     {
         var customerId = await CustomerAsync();
