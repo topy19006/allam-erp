@@ -62,8 +62,10 @@ public static class Tafqeet
         var piastres = (int)Math.Round((rounded - pounds) * 100m, 0, MidpointRounding.AwayFromZero);
         if (piastres == 100) { pounds++; piastres = 0; }
 
-        // «صفر جنيه» بتتكتب حتى لو المبلغ كله كسور: سند بقرش واحد لازم يقول
-        // «صفر جنيه وقرش واحد»، مش «قرش واحد» بس — السند بيتقدم لجهة، مش ورقة داخلية.
+        // مبلغ أقل من جنيه: القروش لوحدها. «صفر جنيه وخمسة قروش» بتتقري كأنها خطأ
+        // حسابي على الورق — الرقم اللي على السطر بيقول ٠٫٠٥ والكلام بيقول صفر.
+        if (pounds == 0 && piastres > 0) return Typographic(WithUnit(piastres, false));
+
         var parts = new List<string>(2) { WithUnit(pounds, true) };
         if (piastres > 0) parts.Add(WithUnit(piastres, false));
         return Typographic(string.Join(" و", parts));

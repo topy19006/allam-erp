@@ -51,16 +51,16 @@ public sealed class TafqeetAccuracyTests
     [InlineData("1", "فقط جنيه واحد لا غير")]
     [InlineData("2", "فقط جنيهان لا غير")]
     [InlineData("0.05", "فقط خمسة قروش لا غير")]
-    [InlineData("0.99", "فقط تسعة وتسعون قرشاً لا غير")]
-    [InlineData("1.99", "فقط جنيه واحد وتسعة وتسعون قرشاً لا غير")]
+    [InlineData("0.99", "فقط تسعة وتسعون قرشًا لا غير")]
+    [InlineData("1.99", "فقط جنيه واحد وتسعة وتسعون قرشًا لا غير")]
     [InlineData("200", "فقط مئتا جنيه لا غير")]
-    [InlineData("1234.57", "فقط ألف ومئتان وأربعة وثلاثون جنيهاً وسبعة وخمسون قرشاً لا غير")]
+    [InlineData("1234.57", "فقط ألف ومئتان وأربعة وثلاثون جنيهًا وسبعة وخمسون قرشًا لا غير")]
     [InlineData("2000", "فقط ألفا جنيه لا غير")]
     [InlineData("11000", "فقط أحد عشر ألف جنيه لا غير")]
     [InlineData("102000", "فقط مئة وألفا جنيه لا غير")]
     [InlineData("200000", "فقط مئتا ألف جنيه لا غير")]
     [InlineData("2000000", "فقط مليونا جنيه لا غير")]
-    [InlineData("-15.5", "فقط سالب خمسة عشر جنيهاً وخمسون قرشاً لا غير")]
+    [InlineData("-15.5", "فقط سالب خمسة عشر جنيهًا وخمسون قرشًا لا غير")]
     public void Amount_is_read_correctly(string value, string expected) =>
         Tafqeet.Amount(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).Should().Be(expected);
 
@@ -94,8 +94,8 @@ public sealed class TafqeetAccuracyTests
     public void Large_amounts_are_read_without_failing()
     {
         Tafqeet.Amount(999_999_999_999_999_999m).Should()
-            .StartWith("فقط تسعمئة وتسعة وتسعون كوادريليوناً");
-        Tafqeet.Amount(123456789.5m).Should().Contain("جنيهاً");
+            .StartWith("فقط تسعمئة وتسعة وتسعون كوادريليونًا");
+        Tafqeet.Amount(123456789.5m).Should().Contain("جنيهًا");
     }
 
     /// <summary>حدود التفقيط: بره المدى بيرمي خطأ مفهوم، مش OverflowException أو IndexOutOfRange.</summary>
